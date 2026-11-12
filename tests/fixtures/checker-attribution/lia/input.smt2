@@ -1,0 +1,5 @@
+(set-logic QF_LIA)
+(declare-fun x () Int)
+(assert (<= (* 2 x) 1))
+(assert (>= x 1))
+(check-sat)
