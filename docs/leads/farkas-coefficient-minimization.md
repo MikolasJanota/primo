@@ -408,3 +408,10 @@ SAT, on those three cases. Kernel
 samples concentrate on number decoding and replay; native certificates expand
 to 90–166 million primitive proof steps. Profiles and replay inputs are retained
 for the checker author. No checker optimization is implemented.
+
+The [input attribution experiment](../evidence/checker-attribution-20261112.md)
+now maps exact proof-step ranges and observed producer/kernel CPU back to
+conflicts and LIA cuts. Weighted linear normalization dominates these cases;
+the largest ten conflicts account for only 1.6–4.8% of measured producer conflict CPU.
+The packet retains exact source excerpts and complete replay inputs for the
+checker author. This is diagnostic attribution, not an optimization result.

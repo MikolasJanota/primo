@@ -3,6 +3,87 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-12",
+      "status": "complete",
+      "scope": "Three saved original CORE witnesses; exact generated instruction spans with observed producer/kernel CPU mapped to native conflicts and integer cuts.",
+      "workflow_git": "1448f7bf387de9a35018f03b057a2f5551e26315",
+      "native_export_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "native_solving_rerun": false,
+      "optimizer_called": false,
+      "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "jobs": {
+        "build": "385314",
+        "smoke": "385373_0..1",
+        "measurement": "385425_0..2",
+        "archive": "385429"
+      },
+      "allocation": {
+        "build_cpus": 4,
+        "build_memory_gib": 8,
+        "build_minutes": 10,
+        "workers": 3,
+        "cpus_per_worker": 3,
+        "memory_gib_per_worker": 8,
+        "wall_minutes": 20,
+        "archive_cpus": 1,
+        "archive_memory_gib": 3,
+        "archive_minutes": 5
+      },
+      "limits": {
+        "axioms_seconds": 30,
+        "challenge_seconds": 60,
+        "pipeline_seconds": 300,
+        "child_address_bytes": 3221225472,
+        "child_file_bytes": 268435456,
+        "observer_scope_depth": 256,
+        "native_expression_bytes": 67108864,
+        "native_token_bytes": 1048576
+      },
+      "counts": {
+        "real_cases": 3,
+        "real_proof_pipelines_verified": 9,
+        "authored_smoke_cases": 2,
+        "smoke_proof_pipelines_verified": 6,
+        "pure_tests_per_worker": 5,
+        "proof_timeout": 0,
+        "proof_error": 0,
+        "changed_proof_stream": 0,
+        "mapping_or_conservation_error": 0
+      },
+      "selection": {
+        "path": "benchmarks/checker-regressions/checker-medium-comparison-20261111/selection.json",
+        "sha256": "f0252197921255c77ff05a5f640171844daf720e8f0c648c3da6b777a23ebab9"
+      },
+      "bundle": {
+        "path": "benchmarks/checker-regressions/checker-attribution-20261112/results.tar.gz",
+        "sha256": "72a0829b68bb1e6773962fe1c07447e1a24bd40cb76d1a48e5150442a3057ef1",
+        "bytes": 11272769,
+        "payload_files": 426
+      },
+      "method": "One qualified control, one observed-producer/qualified-kernel run, one qualified-producer/observed-kernel run. All triplets byte-identical. Kernel replay boundaries from the prior observed producer; inclusive intervals and exclusive conservation validated.",
+      "limitations": [
+        "Input association relies on pinned reader array order and public interface, supplemented by fixture/source-span checks.",
+        "Times are instrumented single-pass measurements, not intrinsic per-lemma cost or statistical speed comparisons.",
+        "First-use/cache effects depend on proof order. Same-TU internal calls may bypass wrapped suboperation entries.",
+        "Parent/child inclusive timings overlap; use exclusive phases for totals.",
+        "Per-scope CPU excludes waited-for SAT; GNU time command CPU includes waited-for descendants.",
+        "Source-to-CNF equivalence remains trusted."
+      ],
+      "result": "Normalization dominates arithmetic reconstruction. Largest ten conflicts account for only about 1.6%,2.3%,4.8% of measured producer conflict CPU; cost is distributed. Exact byte excerpts retained for author inspection.",
+      "id": "2026-11-12-arithmetic-input-attribution",
+      "kind": "byte-identical-streamed-conflict-cut-cpu-and-instruction-attribution",
+      "evidence_status": "complete",
+      "finished": true,
+      "report": "docs/evidence/checker-attribution-20261112.md",
+      "ledger": "docs/coverage/checker-attribution-20261112.json",
+      "commands": {
+        "build": "sbatch scripts/slurm_build_checker_attribution.sbatch (required environment in wrapper)",
+        "smoke": "sbatch --array=0-1 scripts/slurm_checker_attribution.sbatch (fixture selection/root)",
+        "measurement": "sbatch scripts/slurm_checker_attribution.sbatch (saved medium selection/root)",
+        "driver": "python3 scripts/checker_attribution.py --selection SELECTION --saved SAVED --checker QUALIFIED --build-report BUILD --trace-checker OBSERVED --trace-build OBSERVED_BUILD --checker-git REV --workflow-git COMMIT --cadical CADICAL --time-tool TIME --index INDEX --out OUT"
+      }
+    },
+    {
       "date": "2026-11-11",
       "status": "complete",
       "scope": "Gprof function profiles and separate GNU time accounting for three original saved CORE successes.",

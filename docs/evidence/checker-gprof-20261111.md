@@ -8,6 +8,10 @@ and Clock7 main invariant (QF_LRA). It follows the
 [bounded coefficient comparison](checker-medium-comparison-20261111.md), which
 found unchanged proof volume and no optimization gain on these inputs.
 
+The subsequent [input attribution experiment](checker-attribution-20261112.md)
+measures exact conflict/cut instruction spans and observed CPU costs, locating
+normalization work in specific native certificate records.
+
 ## Baseline CPU and memory
 
 | Case | Pipeline wall seconds | Producer CPU seconds | Kernel CPU seconds | Producer maximum RSS MiB | Kernel maximum RSS MiB |
