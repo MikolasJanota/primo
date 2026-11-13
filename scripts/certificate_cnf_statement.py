@@ -52,8 +52,13 @@ def tokens(stream):
         yield "".join(token)
 
 
-def write_cnf_statement(source, output, expected_logic):
-    """Copy declarations/clauses only; stream and discard the conflict section."""
+def write_cnf_statement(source, output, expected_logic, *, prefix_only=False):
+    """Copy the CNF; optionally stop as soon as the conflicts section begins.
+
+    A prefix caller must retain every character read, including lexer lookahead,
+    and then transport the remaining source to the certificate reader. Only the
+    default mode validates the complete certificate's syntax here.
+    """
     lex = iter(tokens(source))
 
     def take():
@@ -126,6 +131,10 @@ def write_cnf_statement(source, output, expected_logic):
         clauses += 1
     expect("(")
     expect("conflicts")
+    output.write("(check-sat)\n")
+    result = {"logic": logic, "declarations": declarations, "clauses": clauses}
+    if prefix_only:
+        return result
     depth = 1
     while depth:
         token = take()
@@ -133,8 +142,7 @@ def write_cnf_statement(source, output, expected_logic):
     expect(")")
     if next(lex, None) is not None:
         raise ValueError("trailing certificate tokens")
-    output.write("(check-sat)\n")
-    return {"logic": logic, "declarations": declarations, "clauses": clauses}
+    return result
 
 
 def convert_certificate(certificate, target, logic):
