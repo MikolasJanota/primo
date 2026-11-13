@@ -1,7 +1,7 @@
 {
   "date": "2026-11-13",
-  "status": "running",
-  "finished": false,
+  "status": "complete",
+  "finished": true,
   "workflow_git": "c5ae6eadd8cee0059e2c67974b5a04b8b975af34",
   "native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
   "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
@@ -74,7 +74,7 @@
     "workflow": "results/arithmetic-stream-workflow-c5ae6ead",
     "remaining": "results/arithmetic-stream-385545/case-INDEX/summary.json"
   },
-  "interpretation": "All 581 unresolved cases dispatched exactly once; all 3268 historically verified cases excluded. The previously timed-out 10-clock LRA certificate now kernel-verifies in 148.27 seconds end to end, byte-identical to the historical native export. Two tiny LIA qualification cases remain incomplete in native cut reconstruction. Remaining array active; partial outcomes are not final coverage or a controlled speed comparison.",
+  "interpretation": "Completed original 581-case unresolved-only replay: 120 recoveries (39 LRA,81 LIA),461 remaining failures. All 605 recorded LRA UNSAT cases now have verified certificates cumulatively. Native guards unchanged; no external time/file limits,5 GiB per instance. Separate split-reconstruction replay uses a new binary and recovers six additional LIA cases.",
   "allocation": {
     "qualification_cases": 3,
     "remaining_cases": 578,
@@ -89,12 +89,14 @@
     "native_incomplete": 2
   },
   "remaining_snapshot": {
-    "started": 8,
-    "verified": 0,
-    "native_incomplete": 3,
-    "native_error": 2,
-    "running": 3,
-    "not_started": 570
+    "started": 578,
+    "verified": 119,
+    "native_incomplete": 101,
+    "native_error": 47,
+    "workflow_error": 229,
+    "process_error": 82,
+    "running": 0,
+    "not_started": 0
   },
   "allocation_changes": [
     {
@@ -111,6 +113,45 @@
     }
   ],
   "latest_snapshot": {
+    "finished": 581,
+    "verified": 120,
+    "failed": 461,
+    "running": 0,
+    "not_started": 0
+  },
+  "counts": {
+    "native_incomplete": 103,
+    "verified": 120,
+    "workflow_error": 229,
+    "process_error": 82,
+    "native_error": 47
+  },
+  "by_logic": {
+    "QF_LRA": {
+      "verified": 39
+    },
+    "QF_LIA": {
+      "native_incomplete": 103,
+      "workflow_error": 229,
+      "verified": 81,
+      "process_error": 82,
+      "native_error": 47
+    }
+  },
+  "cumulative_with_previous_evidence": {
+    "QF_LRA": {
+      "known_solved_unsat": 605,
+      "verified": 605
+    },
+    "QF_LIA": {
+      "known_solved_unsat": 3244,
+      "verified": 2783
+    },
+    "verified_total": 3388,
+    "scope": "Cumulative original successes and original-certificate failure replays; old successes not freshly rechecked by the latest checker."
+  },
+  "reconstruction_followup": "docs/coverage/lia-split-elimination-20261113.json",
+  "historical_in_progress_snapshot": {
     "observed_at_utc": "2026-11-13T13:42:48.171592+00:00",
     "finished": 324,
     "verified": 60,

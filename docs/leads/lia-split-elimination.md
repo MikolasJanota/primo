@@ -1,6 +1,6 @@
 # Integer split elimination during certificate reconstruction
 
-Status: implemented bounded baseline, with SLURM qualification in progress. The
+Status: implemented bounded baseline, with SLURM qualification complete. The
 checklist below was written before implementation. This is an
 original bounded reconstruction strategy based on the split-elimination argument
 in the current LIA design discussion. It is not a complete branch-and-bound
@@ -108,10 +108,66 @@ SAT and inconclusive cases; cancellation and budget exhaustion;
 independent rejection of corrupted weights/divisors; and the existing Pugh
 §2.3.3 four-inequality regression. The latter has an existing cut-only proof but
 is not solved by the current projection baseline. The exporter regression
-already checks fallback success and serialization. Independent serialized-proof
-replay and the fresh {liasplitsource}`1,000-case reference/certificate gate
-<scripts/fuzz_lia_split_certificates.py>` remain to be run. Run native checks,
-sanitizers and real unresolved-core comparisons in SLURM. Keep proof correctness and coverage separate from timing claims.
+already checks fallback success and serialization. The fresh
+{liasplitsource}`1,000-case reference/certificate gate
+<scripts/fuzz_lia_split_certificates.py>`, native checks, sanitizers and real
+unresolved-core comparison have completed in SLURM; results follow below.
+Proof correctness and coverage are separate from timing claims.
+
+## Qualification on 13 November 2026
+
+Native revision `6e8a7377` was built in SLURM job `387606`. Job `387732`
+passed `make check` (50 C++ tests; 411 Python tests run, two skipped) and
+`make asan-test` (50 C++ tests). Four workers in job `387733` checked 1,000
+generated LIA inputs against Z3: 409 SAT agreements and 591 UNSAT certificates
+independently replayed for integer arithmetic and checked for propositional
+UNSAT with CaDiCaL. There were no wrong answers, crashes, invalid certificates,
+timeouts or inconclusive results. All 200 translated/rescaled variants of the
+projection-incompleteness regression exercised this fallback and verified;
+202 generated inputs exercised it in total.
+
+Job `387962` then replayed the frozen set of 99 original reconstruction failures
+using CORE reduction, a 5 GiB process/address-space limit and no external
+stage-time or file-size caps. All 99 were still native reconstruction failures
+in the preceding baseline replay (`a5123159`). With the new implementation,
+six produced certificates accepted by Micromath's kernel at `62353d2d`:
+
+| Input within the QF_LIA corpus | Witness checks | Learned split cuts | Published cuts | Certificate bytes |
+| --- | ---: | ---: | ---: | ---: |
+| `prime-cone/prime_cone_unsat_3.smt2` | 101 | 13 | 13 | 1,324 |
+| `prime-cone/prime_cone_unsat_4.smt2` | 119 | 15 | 14 | 1,750 |
+| `prime-cone/prime_cone_unsat_5.smt2` | 174 | 19 | 14 | 2,186 |
+| `prime-cone/prime_cone_unsat_6.smt2` | 253 | 23 | 17 | 2,771 |
+| `tightrhombus/tightrhombus-273-245-0.smt2` | 45 | 10 | 12 | 1,086 |
+| `tightrhombus/tightrhombus-283-245-0.smt2` | 45 | 10 | 11 | 1,059 |
+
+Witness checks include temporary-assumption probes and the final assumption-free
+linear witness. Learned cuts count search work; published cuts include the final
+refutation and exclude discarded proof nodes. The 93 remaining cases stayed inconclusive:
+88 reported reconstruction resource limits, four reported no proof found, and
+one reached the internal 60-second reconstruction deadline. Of those 93,
+87 made no split LP query (the deadline case plus eligibility/setup limits;
+the precise guard was not logged), two exhausted the 256-witness budget, and
+four exhausted the chosen directions without finding a refutable assumption.
+This is evidence for a bounded additional proof mechanism, not complete LIA
+reconstruction or a general runtime improvement.
+
+The [qualification ledger](../coverage/lia-split-elimination-20261113.json)
+records input identities, baseline/candidate outcomes, counters, binary hashes,
+seeds, commands and resource limits. The
+[small input](../../benchmarks/certificate-regressions/lia-split-20261113/example.smt2)
+and its unchanged-format
+[integer-cut certificate](../../benchmarks/certificate-regressions/lia-split-20261113/example.sexp)
+come from the generated gate. That pair passed Z3 agreement, independent
+integer-cut replay and Boolean UNSAT checking; it has not separately been
+replayed by Micromath. The six real certificates above passed the kernel.
+Source-to-CNF transformation remains trusted in both checks.
+
+Whole-tree static analysis covered 145 translation units. The unused-include
+gate passed and the new implementation `.cpp` had no direct clang-tidy
+diagnostics. Its header received the repository-conventional `#pragma once`
+portability warning; existing project-wide style/missing-include findings
+remain. This is not a claim that the entire static-analysis baseline is clean.
 
 ## Sources and implemented subset
 

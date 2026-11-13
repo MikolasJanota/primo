@@ -324,3 +324,7 @@ instructions are serialized. Source variables and cut IDs are numeric and owned
 by the reconstructor; main-search terms, tableaux and SAT assignments are not
 borrowed. Counters distinguish split witness/model checks, pivots, refutations,
 learned cuts and successful fallback proofs.
+
+The [SLURM qualification](../leads/lia-split-elimination.md#qualification-on-13-november-2026)
+records the 1,000-case gate and six kernel-verified recoveries among 99 prior
+reconstruction failures, with the remaining bounds and inconclusive cases.

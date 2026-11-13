@@ -1,0 +1,8 @@
+(set-logic QF_LIA)
+(declare-fun x0 () Int)
+(declare-fun x1 () Int)
+(assert (<= (+ 0 (* 44 x0) (* 52 x1)) 32))
+(assert (< (+ 0 (* 7 x0) (* (- 9) x1)) 16))
+(assert (< (+ 0 (* (- 44) x0) (* (- 52) x1)) 41))
+(assert (<= (+ 0 (* (- 7) x0) (* 9 x1)) (- 1)))
+(check-sat)

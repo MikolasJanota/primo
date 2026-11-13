@@ -4,8 +4,222 @@
   "entries": [
     {
       "date": "2026-11-13",
-      "status": "running",
-      "finished": false,
+      "status": "complete",
+      "finished": true,
+      "native_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
+      "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "scope": "Bounded post-CORE root split-cut reconstruction; complete fixed set of 99 original native reconstruction failures only. Source-to-CNF remains trusted.",
+      "source_to_cnf_verified": false,
+      "jobs": {
+        "bootstrap_cancelled": "387582",
+        "preliminary_cached_build": "387584",
+        "qualified_build": "387606",
+        "native_and_asan": "387732",
+        "fuzz": "387733_0..3",
+        "real_replay": "387962 (99 selected indices)"
+      },
+      "limits": {
+        "split_witness_checks_per_attempt": 256,
+        "split_source_variables": 8,
+        "split_original_premises": 64,
+        "cuts_per_attempt": 8192,
+        "active_rows_per_attempt": 4096,
+        "integer_digits": 1024,
+        "collector_reconstruction_seconds": 60,
+        "real_process_address_bytes": 5368709120,
+        "real_slurm_memory_gib": 5,
+        "real_external_time_and_file_caps": null
+      },
+      "allocation": {
+        "build_cpus": 4,
+        "build_memory_gib": 8,
+        "verification_cpus": 4,
+        "verification_memory_gib": 12,
+        "fuzz_workers": 4,
+        "fuzz_cpus_per_worker": 1,
+        "fuzz_memory_gib_per_worker": 5,
+        "real_workers_max": 99,
+        "real_cpus_per_worker": 2,
+        "real_memory_gib_per_worker": 5
+      },
+      "verification": {
+        "make_check": "passed",
+        "native_cpp_tests": 50,
+        "python_tests_run": 411,
+        "python_tests_skipped": 2,
+        "make_asan_test": "passed",
+        "asan_cpp_tests": 50,
+        "focused_debug_ctest": "passed (0.02 seconds; explicitly bounded individual debugging smoke)",
+        "make_lint": "passed",
+        "make_docs_site": "passed",
+        "documentation_link_check": {
+          "pages": 286,
+          "local_links": 39682,
+          "git_links": 1257,
+          "failures": 0
+        },
+        "check_log_sha256": "27476293f1517eb4f07ff18f0fb1a65edb38f802d642ad4210043c5d80a4b628",
+        "asan_log_sha256": "87e4767fcf75d0986afdf4f1207106d5bb737b31f6665876c9a8af94394cff5b"
+      },
+      "fuzz": {
+        "generated": 1000,
+        "counts": {
+          "verified": 591,
+          "sat_agrees": 409
+        },
+        "wrong_answer": 0,
+        "crash_or_rejection": 0,
+        "invalid_certificate": 0,
+        "timeout": 0,
+        "reference_timeout": 0,
+        "inconclusive": 0,
+        "targeted_translated_regressions": 200,
+        "targeted_regressions_verified": 200,
+        "cases_exercising_split_fallback": 202,
+        "shards": [
+          {
+            "git": "6e8a7377",
+            "seed": 202611130,
+            "count": 250,
+            "timeout": 15.0,
+            "counts": {
+              "verified": 145,
+              "sat_agrees": 105
+            },
+            "binary_sha256": {
+              "solver": "e1f220dec491332a9f4ee55583afe6bfb750915486e96b1f5f5e812772b69a26",
+              "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+              "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+            },
+            "summary_sha256": "06686c5a28b64f58b0b000dff7671f6250efecb2632558c6b1f5dd40af85cead"
+          },
+          {
+            "git": "6e8a7377",
+            "seed": 202611131,
+            "count": 250,
+            "timeout": 15.0,
+            "counts": {
+              "verified": 148,
+              "sat_agrees": 102
+            },
+            "binary_sha256": {
+              "solver": "e1f220dec491332a9f4ee55583afe6bfb750915486e96b1f5f5e812772b69a26",
+              "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+              "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+            },
+            "summary_sha256": "5a22e7d691d196ca97fd55549785fa6c290b7fd1efb7109cc2dba29e467bfe6e"
+          },
+          {
+            "git": "6e8a7377",
+            "seed": 202611132,
+            "count": 250,
+            "timeout": 15.0,
+            "counts": {
+              "verified": 152,
+              "sat_agrees": 98
+            },
+            "binary_sha256": {
+              "solver": "e1f220dec491332a9f4ee55583afe6bfb750915486e96b1f5f5e812772b69a26",
+              "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+              "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+            },
+            "summary_sha256": "d05cec95e46086c56c108c9932577dd7a634d396cf2bbef194dda87aca7fba91"
+          },
+          {
+            "git": "6e8a7377",
+            "seed": 202611133,
+            "count": 250,
+            "timeout": 15.0,
+            "counts": {
+              "verified": 146,
+              "sat_agrees": 104
+            },
+            "binary_sha256": {
+              "solver": "e1f220dec491332a9f4ee55583afe6bfb750915486e96b1f5f5e812772b69a26",
+              "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+              "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+            },
+            "summary_sha256": "476a387d5169db437c88058ed0384c9fb848df1689e072545d77b5fc4fefbd8f"
+          }
+        ],
+        "validation": "Every answer compared with Z3; all 591 UNSAT certificates checked by the independent Python integer-cut replay and propositional UNSAT checker.",
+        "generator": "scripts/fuzz_lia_split_certificates.py at 6e8a7377",
+        "generator_command": "python3 scripts/fuzz_lia_split_certificates.py --solver NATIVE --z3 Z3 --cadical CADICAL --git 6e8a7377 --seed SEED --count 250 --timeout 15 --out SHARD_OUTPUT",
+        "native_command": "NATIVE --quiet --stats --preprocessing-mode=off --export-cnf-reduction=core --export-cnf CERTIFICATE INPUT",
+        "reference_command": "Z3 INPUT",
+        "parser_or_type_errors": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "artifacts": {
+        "verification": "results/lia-split-verification-387732",
+        "fuzz": "fuzz-results/lia-split-387733/shard-INDEX",
+        "real_replay": "results/arithmetic-stream-387962/case-INDEX",
+        "static": "results/lia-split-static-final (local)",
+        "preparation": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target all (qualified installed CMake and native dependency cache; private paths external)"
+      },
+      "commands": {
+        "verification": "sbatch scripts/slurm_lia_split_verification.sbatch (frozen workflow 1990a0cc; dependency/runtime/tool environment external)",
+        "fuzz": "sbatch scripts/slurm_lia_split_fuzz.sbatch (native/workflow 6e8a7377; 4 x 250, seeds 202611130..202611133)",
+        "real_replay": "sbatch --array=INDICES%99 scripts/slurm_stream_arithmetic_certificates.sbatch (workflow c5ae6ead; INDICES from frozen 99-case selection; native 6e8a7377)"
+      },
+      "interpretation": "Accepted principled bounded reconstruction extension: six previously unexportable real inputs now have kernel-verified certificates, plus the focused projection-incompleteness example and all 200 translated generated variants. No format or main-search change.",
+      "limitations": [
+        "No arbitrary nested branch-dependent rounded proof discharge.",
+        "Bounded root probing over unit and pair directions; not a complete LIA reconstruction procedure.",
+        "Witness LPs are rebuilt for each query; model-satisfied probes are not yet skipped.",
+        "Unresolved-only real evaluation; no claim of broad solver speedup or rechecking old successful certificates."
+      ],
+      "id": "2026-11-13-lia-split-elimination",
+      "kind": "post-core-integer-split-cut-reconstruction",
+      "evidence_status": "complete",
+      "ledger": "docs/coverage/lia-split-elimination-20261113.json",
+      "real_evaluation": {
+        "selection": "benchmarks/certificate-regressions/lia-split-20261113/selection.json",
+        "selection_sha256": "bc10c320edc23c5620d866efeb27330c4c99a0993cbf780f11d0863655338dd9",
+        "cases": 99,
+        "baseline_counts": {
+          "native_incomplete": 99
+        },
+        "candidate_counts": {
+          "native_incomplete": 93,
+          "verified": 6
+        },
+        "identity_mismatches": 0,
+        "checker_errors": 0,
+        "remaining_diagnostics": {
+          "cut_reconstruction_limit": 88,
+          "not_found": 4,
+          "internal_reconstruction_deadline": 1
+        },
+        "remaining_split_work": {
+          "no_split_lp_query": 87,
+          "witness_budget_exhausted": 2,
+          "directions_exhausted_without_refutation": 4
+        }
+      },
+      "static_review": {
+        "tool": "clang-tidy 21.1.8",
+        "translation_units": 145,
+        "missing": 0,
+        "changed_inputs": 0,
+        "status": "complete-with-findings",
+        "unique_project_diagnostics": 856,
+        "unused_include_gate": "passed",
+        "include_cleaner_translation_units": 145,
+        "include_cleaner_unused_gate": "passed",
+        "baseline_findings": "Existing missing-direct-include/style diagnostics remain; third-party CLI leak warning is outside owned code. Repeated forwarding warning does not itself move the visitor; current lambda callers do not consume it. No baseline-wide cleanup claim.",
+        "new_implementation_cpp_direct_diagnostics": 0,
+        "new_header_direct_diagnostics": {
+          "portability-avoid-pragma-once": 1
+        }
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "status": "complete",
+      "finished": true,
       "scope": "Only 581 unresolved historical solved-UNSAT cases; all 3268 verified cases excluded. Frozen full-sweep sources reused and SHA256 checked.",
       "workflow_git": "c5ae6eadd8cee0059e2c67974b5a04b8b975af34",
       "native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
@@ -58,10 +272,10 @@
         "workflow": "results/arithmetic-stream-workflow-c5ae6ead",
         "remaining": "results/arithmetic-stream-385545/case-INDEX/summary.json"
       },
-      "interpretation": "All 581 unresolved cases dispatched exactly once; all 3268 historically verified cases excluded. The previously timed-out 10-clock LRA certificate now kernel-verifies in 148.27 seconds end to end, byte-identical to the historical native export. Two tiny LIA qualification cases remain incomplete in native cut reconstruction. Remaining array active; partial outcomes are not final coverage or a controlled speed comparison.",
+      "interpretation": "Completed original 581-case unresolved-only replay: 120 recoveries (39 LRA,81 LIA),461 remaining failures. All 605 recorded LRA UNSAT cases now have verified certificates cumulatively. Native guards unchanged; no external time/file limits,5 GiB per instance. Separate split-reconstruction replay uses a new binary and recovers six additional LIA cases.",
       "id": "2026-11-13-unresolved-arithmetic-streaming",
       "kind": "unresolved-only-streamed-certificate-diagnostic-replay",
-      "evidence_status": "running",
+      "evidence_status": "complete",
       "ledger": "docs/coverage/arithmetic-stream-20261113.json",
       "validation": {
         "focused_python_tests": 14,
@@ -76,12 +290,14 @@
         "native_incomplete": 2
       },
       "remaining_snapshot": {
-        "started": 8,
-        "verified": 0,
-        "native_incomplete": 3,
-        "native_error": 2,
-        "running": 3,
-        "not_started": 570
+        "started": 578,
+        "verified": 119,
+        "native_incomplete": 101,
+        "native_error": 47,
+        "workflow_error": 229,
+        "process_error": 82,
+        "running": 0,
+        "not_started": 0
       },
       "qualification_details": {
         "clock10": {
@@ -109,6 +325,45 @@
         }
       ],
       "latest_snapshot": {
+        "finished": 581,
+        "verified": 120,
+        "failed": 461,
+        "running": 0,
+        "not_started": 0
+      },
+      "counts": {
+        "native_incomplete": 103,
+        "verified": 120,
+        "workflow_error": 229,
+        "process_error": 82,
+        "native_error": 47
+      },
+      "by_logic": {
+        "QF_LRA": {
+          "verified": 39
+        },
+        "QF_LIA": {
+          "native_incomplete": 103,
+          "workflow_error": 229,
+          "verified": 81,
+          "process_error": 82,
+          "native_error": 47
+        }
+      },
+      "cumulative_with_previous_evidence": {
+        "QF_LRA": {
+          "known_solved_unsat": 605,
+          "verified": 605
+        },
+        "QF_LIA": {
+          "known_solved_unsat": 3244,
+          "verified": 2783
+        },
+        "verified_total": 3388,
+        "scope": "Cumulative original successes and original-certificate failure replays; old successes not freshly rechecked by the latest checker."
+      },
+      "reconstruction_followup": "docs/coverage/lia-split-elimination-20261113.json",
+      "historical_in_progress_snapshot": {
         "observed_at_utc": "2026-11-13T13:42:48.171592+00:00",
         "finished": 324,
         "verified": 60,
