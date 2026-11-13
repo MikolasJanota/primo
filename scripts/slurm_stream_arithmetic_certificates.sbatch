@@ -15,29 +15,14 @@ set -euo pipefail
 : "${MICROMATH_UPDATE_GIT:?checker revision}"
 : "${CHECKER_UPDATE_BUILD_REPORT:?qualified checker hashes}"
 : "${PRIMO_SAT_SOLVER:?LRAT-capable SAT executable}"
-: "${LRA_CORPUS:?QF_LRA corpus}"
-: "${LIA_CORPUS:?QF_LIA corpus}"
+: "${ARITHMETIC_STREAM_SAVED:?full-sweep saved input snapshots}"
 cd "$PRIMO_WORKDIR"
 ledger="$ARITHMETIC_STREAM_WORKFLOW/docs/coverage/full-arithmetic-certificates-20261108.json"
 replay="$ARITHMETIC_STREAM_WORKFLOW/docs/coverage/remaining-checker-replay-20261110.json"
-logic=$(python3 - "$ARITHMETIC_STREAM_WORKFLOW/scripts" "$ledger" "$replay" "$SLURM_ARRAY_TASK_ID" <<'PY'
-import json
-import sys
-sys.path.insert(0, sys.argv[1])
-from stream_arithmetic_certificate import unresolved_cases
-cases = unresolved_cases(json.load(open(sys.argv[2])), json.load(open(sys.argv[3])))
-print(cases[int(sys.argv[4])]['logic'])
-PY
-)
-case "$logic" in
-  QF_LRA) corpus=$LRA_CORPUS ;;
-  QF_LIA) corpus=$LIA_CORPUS ;;
-  *) exit 2 ;;
-esac
 (cd "$MICROMATH_UPDATE_DIR" && sha256sum -c "$CHECKER_UPDATE_BUILD_REPORT/binaries.sha256")
 python3 "$ARITHMETIC_STREAM_WORKFLOW/scripts/stream_arithmetic_certificate.py" \
   --ledger "$ledger" --previous-replay "$replay" --index "$SLURM_ARRAY_TASK_ID" \
-  --corpus "$corpus" --solver "$PRIMO_WORKDIR/build-slurm-rel/primo" \
+  --saved-sweep "$ARITHMETIC_STREAM_SAVED" --solver "$PRIMO_WORKDIR/build-slurm-rel/primo" \
   --cadical "$PRIMO_SAT_SOLVER" --micromath "$MICROMATH_UPDATE_DIR" \
   --workflow-git "$ARITHMETIC_STREAM_GIT" --native-git "$PRIMO_EXPECTED_GIT" \
   --checker-git "$MICROMATH_UPDATE_GIT" \

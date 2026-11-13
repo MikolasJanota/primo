@@ -100,9 +100,23 @@ def interrupted(signum, frame):
 def replay_case(args, case):
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    source = (args.corpus / case["file"]).resolve()
-    if not source.is_relative_to(args.corpus.resolve()):
-        raise ValueError("input escapes corpus")
+    saved = getattr(args, "saved_sweep", None)
+    if saved is not None:
+        root = saved.resolve()
+        source = (
+            root
+            / case["logic"]
+            / f"shard-{int(case['shard'])}"
+            / "run"
+            / f"{int(case['index']):03d}"
+            / "input.smt2"
+        )
+    else:
+        root = args.corpus.resolve()
+        source = root / case["file"]
+    source = source.resolve()
+    if not source.is_relative_to(root):
+        raise ValueError("input escapes source root")
     if digest(source) != case["input_sha256"]:
         raise ValueError("input differs from frozen solved-UNSAT inventory")
     arithmetic = "lia" if case["logic"] == "QF_LIA" else "lra"
@@ -344,14 +358,17 @@ def main():
     parser.add_argument("--ledger", type=Path, required=True)
     parser.add_argument("--previous-replay", type=Path, required=True)
     parser.add_argument("--index", type=int, required=True)
-    for name in ("corpus", "solver", "cadical", "micromath", "out"):
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--corpus", type=Path)
+    inputs.add_argument("--saved-sweep", type=Path)
+    for name in ("solver", "cadical", "micromath", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     for name in ("workflow-git", "native-git", "checker-git"):
         parser.add_argument(f"--{name}", required=True)
     args = parser.parse_args()
     if not os.environ.get("SLURM_JOB_ID"):
         parser.error("solver/checker replay requires SLURM")
-    for name in ("corpus", "solver", "cadical", "micromath", "out"):
+    for name in ("solver", "cadical", "micromath", "out"):
         setattr(args, name, getattr(args, name).resolve())
     cases = unresolved_cases(
         json.loads(args.ledger.read_text()),

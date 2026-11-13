@@ -86,7 +86,7 @@ class StreamingTests(unittest.TestCase):
         self.assertIn("--fsize=unlimited", command)
         self.assertIn("--cpu=unlimited", command)
 
-    def fake_replay(self, root, native_exit=0, producer_exit=0):
+    def fake_replay(self, root, native_exit=0, producer_exit=0, saved_input=False):
         tools = root / "tools"
         (tools / "smt").mkdir(parents=True)
         corpus = root / "corpus"
@@ -140,6 +140,13 @@ class StreamingTests(unittest.TestCase):
             "input_sha256": digest(source),
             "status": "export_error",
         }
+        if saved_input:
+            snapshot = root / "saved/QF_LIA/shard-7/run/003"
+            snapshot.mkdir(parents=True)
+            (snapshot / "input.smt2").write_bytes(source.read_bytes())
+            case.update(shard=7, index=3)
+            args.saved_sweep = root / "saved"
+            args.corpus = None
         with patch.dict(os.environ, {"SLURM_JOB_ID": "unit-test-fake-processes"}):
             return replay_case(args, case)
 
@@ -152,6 +159,11 @@ class StreamingTests(unittest.TestCase):
             self.assertEqual(result["limits"]["external_stage_seconds"], None)
             self.assertFalse(list((root / "out").glob("*.sexp")))
             self.assertFalse(list((root / "out").glob("*.ump")))
+
+    def test_reuse_frozen_input_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.fake_replay(Path(directory), saved_input=True)
+            self.assertEqual(result["status"], "verified", result)
 
     def test_post_answer_native_crash_overrides_valid_proof(self):
         with tempfile.TemporaryDirectory() as directory:
