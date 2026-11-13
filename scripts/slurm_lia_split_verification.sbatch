@@ -23,9 +23,10 @@ out="$PWD/results/lia-split-verification-$SLURM_JOB_ID"
 mkdir -p "$out"
 build-slurm-rel/primo --version > "$out/native-version.txt"
 grep -Fx "git: $PRIMO_EXPECTED_GIT" "$out/native-version.txt"
-make check BUILD_DIR=build-slurm-rel > "$out/check.log" 2>&1
+reuse_native=(-o contrib/local/.cli11.stamp -o contrib/local/.cadical.stamp -o contrib/local/.gmp.stamp)
+make "${reuse_native[@]}" check BUILD_DIR=build-slurm-rel > "$out/check.log" 2>&1
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
   -DCMAKE_PREFIX_PATH="$PWD/contrib/local" -DPRIMO_SANITIZERS=address \
   -DPRIMO_GIT_REVISION_OVERRIDE="$PRIMO_EXPECTED_GIT" > "$out/asan-configure.log" 2>&1
-make asan-test > "$out/asan-test.log" 2>&1
+make "${reuse_native[@]}" asan-test > "$out/asan-test.log" 2>&1
 touch "$out/FINISHED"
