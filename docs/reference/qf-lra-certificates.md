@@ -1256,3 +1256,58 @@ The [complete checker-failure replay](../evidence/checker-replay-20261110.md)
 revisits all 109 saved checker failures with the newer build and adds bounded
 coefficient comparisons for the remaining LRA pipeline timeouts. Native
 producer failures and reference timeouts are outside that replay.
+
+### Streaming unresolved arithmetic cases
+
+{arithmeticstreamsource}`streaming runner <scripts/stream_arithmetic_certificate.py>` retries only unresolved cases from the
+full arithmetic inventory, incorporating each original-certificate outcome from
+[remaining-checker replay](../coverage/remaining-checker-replay-20261110.json). It checks input/export/statement hashes
+when joining the ledgers and excludes every verified row. This selects 581
+instances: 540 stopped before checking, 25 producer errors and 16 proof-pipeline
+timeouts. The 3,268 already verified instances are not rerun. Those counts refer
+to the historical solved-UNSAT cohort, not all SAT/UNSAT benchmarks.
+
+The diagnostic replay skips Yices and retains CORE theory-lemma reduction. Each
+external process has a 5 GiB address-space limit; the SLURM wrapper requests a
+5 GiB total job allocation. There are no external per-stage deadlines or
+file-size caps. The wrapper requests unlimited scheduler time (`--time=0`),
+subject to cluster policy. Primo's internal reconstruction time/work guards are
+unchanged; this transport experiment does not turn bounded cut reconstruction
+into a complete procedure. Memory failures and incomplete reconstruction remain
+possible and are not checker rejections.
+
+The transport is:
+
+```text
+Primo --export-cnf /dev/fd/N
+  → CNF-prefix adapter → Micromath prove-{lra,lia} --raw
+                        | Micromath check-solution
+```
+
+Micromath needs a challenge before consuming the certificate. The adapter uses
+{arithmeticstreamsource}`write_cnf_statement(..., prefix_only=True) <scripts/certificate_cnf_statement.py>` to extract
+only the exported signature and CNF, stopping at the start of `conflicts`. A
+temporary disk spool records exactly the consumed certificate prefix, including
+lexer lookahead. Once the challenge is built, that prefix and the live remaining
+certificate feed the prover. Only the LIA header version changes from 3 to 2,
+as in earlier replays. No complete certificate or raw proof is materialized.
+The prefix spool, SMT-LIB statement and challenge still use disk; Primo and
+Micromath may also use their own temporary files. Source-to-CNF equivalence
+remains trusted.
+
+One SLURM array task owns one unresolved instance. `summary.json` checkpoints the
+current stage, commands, binary/workflow hashes, input identity and process exits;
+stderr files retain diagnostics. All processes have independent groups that the
+adapter kills on interruption or failure, including descendants. Acceptance
+requires native UNSAT, successful exits from every stage, and the kernel's exact
+`challenge proven` response without `Inconsistency proven!`. A post-answer crash
+is an error even if a proof was accepted. An OOM kill of the entire job can leave
+a checkpoint marked running; scheduler accounting must classify that task.
+
+The {arithmeticstreamsource}`SLURM wrapper <scripts/slurm_stream_arithmetic_certificates.sbatch>` takes qualified native and
+checker paths, corpus roots and the frozen workflow through environment
+variables. Its default array is `0-580%4`. Submit only after checking the pinned
+executables and qualifying the streaming path on small unresolved inputs.
+Transport tests in the {arithmeticstreamsource}`transport tests <tests/python/test_stream_arithmetic_certificate.py>` cover exact prefix
+replay, quoted/non-ASCII symbols, version adaptation, inventory identity,
+exclusion of verified instances, and rejection of nonzero exits after output.
