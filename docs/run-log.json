@@ -45,7 +45,8 @@
         "remaining_concurrency": 3,
         "cpus_per_case": 2,
         "memory_gib_per_case": 5,
-        "wall_time": "unlimited"
+        "wall_time": "unlimited",
+        "remaining_current_concurrency": 240
       },
       "commands": {
         "preflight": "scripts/slurm_prepare_benchmark_workspace.py --check-only --no-sync --local-dir PINNED_NATIVE_CHECKOUT (authorized route and paths external)",
@@ -92,7 +93,21 @@
           "matches_historical_certificate": true,
           "all_processes_exit_zero": true
         }
-      }
+      },
+      "allocation_changes": [
+        {
+          "recorded_at_utc": "2026-11-13 13:33:08 UTC",
+          "job": "385545",
+          "from": 3,
+          "to": 240,
+          "command": "scontrol update JobId=385545 ArrayTaskThrottle=240",
+          "reason": "Use idle cluster capacity; original three-worker qualification throttle was retained too long.",
+          "verification": "scontrol reports ArrayTaskThrottle=240; compute partition has 504 CPU slots, six initially allocated to this array.",
+          "selection_changed": false,
+          "native_or_checker_changed": false,
+          "per_case_limits_changed": false
+        }
+      ]
     },
     {
       "date": "2026-11-12",

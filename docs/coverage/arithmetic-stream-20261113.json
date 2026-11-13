@@ -81,7 +81,8 @@
     "remaining_concurrency": 3,
     "cpus_per_case": 2,
     "memory_gib_per_case": 5,
-    "wall_time": "unlimited"
+    "wall_time": "unlimited",
+    "remaining_current_concurrency": 240
   },
   "qualification_counts": {
     "verified": 1,
@@ -94,5 +95,19 @@
     "native_error": 2,
     "running": 3,
     "not_started": 570
-  }
+  },
+  "allocation_changes": [
+    {
+      "recorded_at_utc": "2026-11-13 13:33:08 UTC",
+      "job": "385545",
+      "from": 3,
+      "to": 240,
+      "command": "scontrol update JobId=385545 ArrayTaskThrottle=240",
+      "reason": "Use idle cluster capacity; original three-worker qualification throttle was retained too long.",
+      "verification": "scontrol reports ArrayTaskThrottle=240; compute partition has 504 CPU slots, six initially allocated to this array.",
+      "selection_changed": false,
+      "native_or_checker_changed": false,
+      "per_case_limits_changed": false
+    }
+  ]
 }
