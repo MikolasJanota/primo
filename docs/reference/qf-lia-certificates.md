@@ -126,7 +126,7 @@ have integer points even when the original system has none, so no contradiction
 found means **inconclusive**, never satisfiable. Pugh's §2.3.3 example is an
 explicit regression for this limitation. No full QF_LIA coverage is claimed.
 
-Default per-lemma limits are 8,192 generated cuts, 4,096 active rows, 65,536
+Default per-attempt limits are 8,192 generated cuts, 4,096 active rows, 65,536
 generated bound pairs and 1,024 decimal digits per integer. Original premises
 also count against the row limit. A separate 60-second cooperative budget
 covers the whole reconstruction phase. Polls occur during setup, projection,
@@ -294,3 +294,33 @@ Pugh's optimized constraint-key machinery or complete integer procedure.
 The private linear-witness fast path reuses the implemented
 [LRA construction](qf-lra-certificates.md). Source-to-CNF proof, complete integer
 proof reconstruction and proof-language translation remain outside this work.
+
+## Split elimination during post-CORE reconstruction
+
+The projection reconstructor remains the first attempt. After `NotFound` or
+`ResourceLimit`, bounded root-level split probing can produce additional integer
+cuts. It does not replay the main solver's branch tree. Each split-witness query
+uses globally certified rows plus one temporary integer split assumption; a
+checked linear witness discharges that assumption by cancellation and integer
+flooring. Separate root-feasibility checks use no temporary assumption; an
+infeasible root database is closed by an ordinary linear witness. Every learned
+row is assumption-free before the next query. The
+[split-elimination design and invariant](../leads/lia-split-elimination.md)
+explain the proof rule, ownership and unsupported conditional-rounding case.
+
+The second attempt has default caps of 256 witness checks, eight source
+variables and 64 original premises, alongside its own existing 8,192-cut,
+4,096-active-row and 1,024-digit bounds. The projection and split attempts have
+separate work budgets; total generated-cut counters include both attempts.
+Setting `LiaCertificateLimits::split_checks` to zero disables the second attempt.
+The internal 60-second collector deadline still encloses both attempts.
+
+The {liasplitsource}`implementation <src/theory/arithmetic/lia_split_certificate.cpp>` and
+{liasplitsource}`interface <src/theory/arithmetic/lia_split_certificate.hpp>` use the existing
+`LiaCertificateCut` grammar and independent C++ replay. The {liasplitsource}`eliminate_lia_split <src/theory/arithmetic/lia_split_certificate.hpp>` function
+validates the linear weights, removes the temporary premise and clears all
+multiplier denominators before emitting a cut. No new split atoms or arithmetic
+instructions are serialized. Source variables and cut IDs are numeric and owned
+by the reconstructor; main-search terms, tableaux and SAT assignments are not
+borrowed. Counters distinguish split witness/model checks, pivots, refutations,
+learned cuts and successful fallback proofs.
