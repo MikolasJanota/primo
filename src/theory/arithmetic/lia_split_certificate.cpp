@@ -1,6 +1,5 @@
 #include "theory/arithmetic/lia_split_certificate.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <iterator>
@@ -12,6 +11,7 @@
 #include <vector>
 
 #include "sat/lit.hpp"
+#include "theory/arithmetic/lia_certificate.hpp"
 #include "theory/arithmetic/lra_certificate.hpp"
 #include "theory/arithmetic/lra_tableau.hpp"
 #include "util/rational.hpp"
@@ -277,7 +277,7 @@ LiaCertificateResult reconstruct_lia_split_certificate(
       std::map<std::size_t, Rational> model;
       bool integral = true;
       for (const auto& [variable, id] : variables) {
-        const auto value = tableau.assignment(id);
+        const auto& value = tableau.assignment(id);
         if (!value.infinitesimal.is_zero()) throw std::logic_error("strict split model");
         model.emplace(variable, value.rational);
         integral = integral && value.rational.is_integer();

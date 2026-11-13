@@ -1,0 +1,701 @@
+{
+  "logic": "QF_LIA",
+  "scope": "All 99 original full-sweep post-CORE reconstruction failures; excludes previously verified and checker-only failures.",
+  "index_source": "stream_arithmetic_certificate.unresolved_cases(full-arithmetic-certificates-20261108.json, remaining-checker-replay-20261110.json)",
+  "baseline_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+  "cases": [
+    {
+      "index": 0,
+      "file": "cut_lemmas/15-vars/cut_lemma_02_009.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "eb0da1a14f2bb1ae247ae0c4491fd3c83fb51408ba7b8c2b4ea3dbadde859a3d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 4,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_007.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "28bf888c00f25f6353e8396ba614731ffd56fbdb854abc4cf4ec2d483f64b4fe",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 5,
+      "file": "prime-cone/prime_cone_unsat_16.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "e64ac51c01d2abd80cf48b09270d259407f895311d7e8b86f75072a9d92e6e9b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 10,
+      "file": "tightrhombus/tightrhombus-283-245-1.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "0f446ec31d827bc25caae33c7318ec81c5a6517939be7fe232e3f1770f1a149b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 31,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "2cf75e63613c7e8ad34c4d817f37dbb024030797edce8cdaa4f03016fb028457",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 39,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_015.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "ea1bcd6e689479bf996bcd1264caa4795b00e5f36e1645f98a3f32a68a8a6bc5",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 42,
+      "file": "CAV_2009_benchmarks/smt/20-vars/problem__014.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "c118643cdebc8b40cf7f3a10de231eb476ed6b9a88d58a211bbd64007bb5ba91",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 54,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_014.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "34b3ce4de061f967e1c66c1789872029707d6dba23bbb3e7b3dd570a5e2d90df",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 57,
+      "file": "tightrhombus/tightrhombus-273-245-2.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "490d9cc2236cc48dc5c77958e7a7f879849a2b97e2f8ac22374f76dbc8dadf82",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 58,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_010.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "d12de1b8f6547d15760cf0c414deeec2492aa222b0ee7aacad4b400e95944b65",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 59,
+      "file": "prime-cone/prime_cone_unsat_10.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "e80e4090518dd1bdcb86cdc8c6ee95aa1475c4232942baad811e3ffc981fc5de",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 63,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_020.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "39c573adf69607ca74531d63b76ee7b2873c0ef0b55fee2a4798f3b84ed7865d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 69,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_004.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "279e709a4f4249046cb92c273564d048ed50d96ca575110f77bf9ca76d2748e2",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 70,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_005.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "03222dc4fc1124b1cbf3fa5094240380cb339c88a60f19c7659c0ac3788db7a6",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 77,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_017.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7e1f921baa9422c1e2cec6f4e2f4b0acfc9c875b62ec624bed2043f860f1fd91",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 84,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_018.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "2c5bf57e14f654b3ef47505eaeede102038284052c5212647f452f7b254bf784",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 96,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_005.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "06195c12bc59be27657308ce6211a76928fcc3f5b7a5ab5cbc7d43396e9a0208",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 97,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_010.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "f17bf0c0060585f04245bbb13d9a39bb44df8326567f4f9af0a91dbba2a168a0",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 102,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_019.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "88e24753d2e934dcc544068f0883927725f71064a80dc5923770500a3630a9ce",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 103,
+      "file": "prime-cone/prime_cone_unsat_19.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "01ed7baefa058e3bcf232b09c3d369b1cd62b00d512e7bacd681b3f24a778348",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 108,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_016.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "fdb89a15386e8be339d6b93f6cd54e51974b1a979f0bf6e5b090b75ed2dbc73d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 111,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_010.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "5f48a250bcf6bfc3ce26c178451d529a3ffd827f54f1877088b3195e8159d508",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 117,
+      "file": "tightrhombus/tightrhombus-283-245-2.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "71ff36cefa36ede44fa31b88ee6756190cc58e7599656aedb7f4cb85095b2c8a",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 119,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_002.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "3412de9701b6c90a336c87cdfedbaf606c1ed6cbfa66a8d5b8ccadbefc816e7a",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 120,
+      "file": "prime-cone/prime_cone_unsat_14.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "990af8e9a60227b7c6a4e7fc105eb2206d68a1bbe94338686d1b38d42d71d17e",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 121,
+      "file": "dillig/20-14.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "9ec988ca910533759a9609301999e2d592d2c44828aaa9d4e907a3ee23b9bf62",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 125,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_001.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "9735f6b502f21fecd04cdc7e25e527b964fc3e1f3b98ce868a9044d4b9dc7eb1",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 131,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_007.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "267c4c90878277805daef6c79eb175856ef00e614747b4b44298f5f8c1e7ac45",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 136,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_004.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "1bcb3b052ef1f9ebe04cf76147f19dc54fb0678342d72b829a38a936c56959fe",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 137,
+      "file": "CAV_2009_benchmarks/smt/25-vars/problem__022.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "8db329fc0fd180fa077907bad92e0fa4610c930294039e31b838411cbc99519d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 144,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_009.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "fed46428c029a703ba11c87b819cb2c8e53418ce7a93e477c5e38c7f4a95974c",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 149,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_016.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "0fece193f02c743617fddd03309aa855ec8be264c0d79f88b32f84fa95ca2704",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 153,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_011.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "9235ee45f453fe9d747c1b5ef76d1b7284fcc09eaff7b397c9cfeaa0b2be1418",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 154,
+      "file": "dillig/25-22.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "d75a65f784ecea78f8346c2d942868b9bbad6ac71e84a2a346b40d9380413009",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 162,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_014.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "99455a3eb14a0a995f4225d0a4bef6175e779158355e3f33fec9f65efa7ae2e1",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 165,
+      "file": "prime-cone/prime_cone_unsat_6.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "248b653d4a054e7cbf2aab8b5bb662f5aa48c6e754670c126241081bf1a2b32d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 169,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_014.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "293a12c8331118d370a1825c9be6fa26fddd9bc04e1f1ae16497454d68413c55",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 170,
+      "file": "prime-cone/prime_cone_unsat_15.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "556b575e54b410f11ea139261e8fec26c2b600ffe780fcab7ff729c55cd49376",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 179,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_014.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "d2facb65125134340b8614418a655b1125b0b35ba05b2c0cb3318a559bb9940d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 180,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_002.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7a97c50740a3c24b17c7f1d6ec51188e6ac787273d8f5bd0a6d610ce30ebf45a",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 185,
+      "file": "prime-cone/prime_cone_unsat_3.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "a269c19228898a4e396971cc033a2dc722c0e596beb2207a3240f2a2e55b83c2",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 190,
+      "file": "prime-cone/prime_cone_unsat_9.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "8cc78459ed1dd594b0e6ff568f4a03bf26ef007661ac3373c3c8fb0e2f3e694b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 205,
+      "file": "prime-cone/prime_cone_unsat_13.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7074cc006c90ac768b85489154a5a778c22f3c8258161a7da284355353e54ea1",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 206,
+      "file": "prime-cone/prime_cone_unsat_20.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "ffd9003c149a2ba578d50f89d3788b1d13361c142a70dc8bfd3dfc7e6bad7770",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 213,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_013.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "c8c051c26e23352cf838d05c9373072ce1a445506978298e51647cbe53d19293",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 217,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "e5cd52e19004e11437b2891d3ec21aafdd7b2b110fa397df8f908e3982b6493d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 221,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_007.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "2e04f345653c296334e106d29322729d8f582619d67397a9ec94786116c7df90",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 225,
+      "file": "prime-cone/prime_cone_unsat_7.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "cf0c68b37caa1368288be3d186afd9acd5092c98bd59fd0f09eb6165eefb4bf0",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 226,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_005.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "eb3c900d5f695a893edc467ab03279095fe598344e629dc6183bbed23d6320e4",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 227,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_006.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "525f33da8bf5eef98b92beb640d882d62e9696263482ef8d8aa46a66af850b6f",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 235,
+      "file": "prime-cone/prime_cone_unsat_4.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "00827032e7044613156b2f3b05556e908f8bb9903c5f287069f925ec248a560d",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 240,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_006.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "2e14c0cb528ba5433d485706610a62cf78f11cb7b6d82b93d09ca9024b52c399",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 241,
+      "file": "CAV_2009_benchmarks/coef-size/smt/size-60/problem__004.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "1a66e7aaeea04d70a8ef779a55c9963886f2cc8c3e3b978b44ff25569b2f2f08",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 243,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_009.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "a215859febf8097d9f030b2f9ab3802032f088536d1993634549cbd384fe224a",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 245,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_012.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "9a793e90167ecb4a00684105f6670195161f0f6deebc12b52ef009db99e41f44",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 248,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_005.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "ce335aeb05591cdf2ca652a0f9605374356e76bc023ededf505e0c9c43669ead",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 249,
+      "file": "CAV_2009_benchmarks/smt/25-vars/problem__031.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "83529f353681e47e4e256bc93f9b28535d4b3e10822374045350cb82eacc1311",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 252,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_004.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "3fe35ec71b59cbd9c016098335c373b07fe722a8ab7d086892604fd2afb59126",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 255,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_007.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "cb23e1cf269138b3fa4141016c0ffaa638af525c4ebecdcdc0a600e127054e00",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 261,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_016.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "bc0267e34fd4e52d48b518f98d5894f18538b56a876fd8089e6e2b19248e752b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 262,
+      "file": "CAV_2009_benchmarks/coef-size/smt/size-10/problem__003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "1aa5ae278a30a4441eee4ab211180ad8a023834fb710dd9a22865e0284001f12",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 266,
+      "file": "cut_lemmas/15-vars/cut_lemma_03_003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "e6cf9bdef96d7ac4fd36b4255be75c3d3dd2521347657050ce9f4535c667d166",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 269,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_013.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "c026d89421374d1112d72e3a8dace0c42beb6281c72edbf449174bece3842344",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 280,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_008.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "80f1286600c33a6cc772510fde9b1c658ddb142e8be0c8b02411e8c9ad1fe50b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 281,
+      "file": "prime-cone/prime_cone_unsat_17.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "c5b6e0a0f9a0999d7bd6c97c2f060a1f4cdf5719a0c730c14a20afca299a5654",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 285,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_013.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "2438070bde4193314d5846400ffaf093e1bca8f225db9708c2bb5da7a0046b23",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 289,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_004.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "0b2653e9db33688a44263fac9a448c896a79d310a9c85d7ba4f2a2028812001e",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 295,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_001.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "493da16a258df4f4a63210937f7dccae99598f70495fb3cc1f4f6d76082f9c44",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 301,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_002.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "3f486132767db440120fae48141bf68a4e4ff13310b678406869d4e14d5184d1",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 302,
+      "file": "CAV_2009_benchmarks/smt/20-vars/problem_2__023.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "36563cf5b828589a6b81d8f28f8d900a121700d709d04606252aeb5022bd6d69",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 311,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_011.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "8d6fcfd3c4f83cf250bf2af2b2a223996b88383a9ff15c01e31973938ccc8c0c",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 316,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_015.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "89f893a26f3f6fdab47337394fd3c2ba38b7d05ff7d78470f7885a3261dc9e34",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 320,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_005.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7bd3950e0723f4a36d04b26cd4f660758ee1d8fa60c152e86e3bec2ebb933399",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 324,
+      "file": "cut_lemmas/20-vars/cut_lemma_01_002.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "d61fcbdb905528a7ac3a37173ea602555c5fb28dfda826d515cd6885232ece7a",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 330,
+      "file": "CAV_2009_benchmarks/smt/15-vars/problem_2__025.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "863390da4b29e8c5934bc3d7d80c3d7f49f2e2a274f995c4e4168c0e7669c06c",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 336,
+      "file": "prime-cone/prime_cone_unsat_11.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "34fc2e2dd13aacba5838e905bc898e2c9866a0b25edd760931c318fe8d1f3756",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 347,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_009.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7919f12948385e5246f59d0fec98ccfa3567a786f1d6e4f3f967133420ca4983",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 354,
+      "file": "cut_lemmas/20-vars/cut_lemma_02_003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "45b992d78f68e40b5454309cd6b469dfcc6d991d18ea365b8f5e44114ae38a48",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 359,
+      "file": "prime-cone/prime_cone_unsat_5.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "1418754071f2c282e6442eb885a57bc38923ab154aae9d57c47dc1bf5eb5e668",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 360,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_006.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "c62f7e07547e92b52f671ece76653466a67907550f9ca41cac09217bbed9e234",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 365,
+      "file": "dillig/25-31.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "ce48a896186ce8c79621568f49f1f61210e1afa1e20d6cf97ca32b1e000309e6",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 369,
+      "file": "prime-cone/prime_cone_unsat_12.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "455ba6bcc4e21d2930305a16f7647201c050fa74b60a4bf83f7278876d61a8e5",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 374,
+      "file": "CIRC/multiplier/MULTIPLIER_8.msat.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "876632ef6926e94ddc16cab627d244eea77b0b3618d00b85714e7d9f08428df8",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 386,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_011.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "fbd569f15bdf54eac0e51ab01f29f086459c5a9fb37b3aed257afb30606938b5",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 399,
+      "file": "tightrhombus/tightrhombus-273-245-0.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "35b8b99ce47ffd69b7fc624b7addd8091c04b3b9ef01db701e2e34632acc00c4",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 405,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_003.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "d4c6ae70935860542cd3efb87b0129a026ef4e6247960eed7ce4c5448d5a9a82",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 415,
+      "file": "prime-cone/prime_cone_unsat_18.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "3dd9473bcef0d7b3808222cdee3e3faa7317b8603ee4402d01f763584d9e5dcc",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 447,
+      "file": "tightrhombus/tightrhombus-283-245-0.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "9caf30187590164149f9770e50e10559d0256edd8f53ec18a70e46eb14f22a44",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 455,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_008.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "467c6dd4926d5803e90540f9a9f46545433151b1c43c36e0540b99dfce7e4229",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 464,
+      "file": "20220307-SMPT/SharedMemory-PT-000050/RC-13.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "f9b814a5bd0013e7886d7400d31df24b6ec7b3d91401cc192467b13b9e87791b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 467,
+      "file": "20220307-SMPT/SharedMemory-PT-000050/RC-00.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "e679579afedde78f8c6a0b5bece57652ccd60b1a2bdbcbfca78651cabecaf114",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 468,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_001.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "04bb343528d9323814322e6be954d9a959e1529e84fbb8173b91b76f0e156158",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 470,
+      "file": "20220307-SMPT/SharedMemory-PT-000050/RC-03.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "4cf0a55c240f79186ffeccf64eae3703d13c150cc67a7d2dfa395b65030b8e90",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 479,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_012.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "10c850302988d51978740070638159fdc3ead00f494d40b87b55796f09e28998",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 483,
+      "file": "20220307-SMPT/SharedMemory-PT-000050/RC-07.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "552f3dd16b4a92977fb6da866b467425108a860889a6eee6b6939a2374b4578b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 489,
+      "file": "tightrhombus/tightrhombus-273-245-1.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "fe2182879fa99c16ba90e5407b7326e861f7361971a1441ff24210b561a959ed",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 493,
+      "file": "prime-cone/prime_cone_unsat_8.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "5803f7b7846f06c960293672a2dce9606a100f9c19a57fb2c57a86bad3c33112",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 501,
+      "file": "cut_lemmas/20-vars/cut_lemma_03_011.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "7b0312b41566e939a4bf957083a82acd1741f9a179690c603f565ef16969ef5b",
+      "baseline_status": "reconstruction_incomplete"
+    },
+    {
+      "index": 537,
+      "file": "cut_lemmas/15-vars/cut_lemma_01_007.smt2",
+      "logic": "QF_LIA",
+      "input_sha256": "ee885be5fad3f910dba13d7af9af0875bd006487d9e2cfef25d6abb1028384d4",
+      "baseline_status": "reconstruction_incomplete"
+    }
+  ]
+}
