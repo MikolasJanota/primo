@@ -107,7 +107,31 @@
           "native_or_checker_changed": false,
           "per_case_limits_changed": false
         }
-      ]
+      ],
+      "latest_snapshot": {
+        "observed_at_utc": "2026-11-13T13:42:48.171592+00:00",
+        "finished": 324,
+        "verified": 60,
+        "failed": 264,
+        "running": 240,
+        "not_started": 17,
+        "failure_logic_counts": {
+          "QF_LIA": 264,
+          "QF_LRA": 0
+        },
+        "interpretation": "Broken-pipe labels are secondary to producer exit, not separate failures. Allocation diagnostics do not by themselves identify which memory guard fired. All five other Micromath errors occur in proof production, not established rejection of a complete proof.",
+        "failure_group_counts": {
+          "Primo: LIA cut reconstruction limit reached": 89,
+          "Primo: bounded LIA reconstruction found no cut proof": 12,
+          "Primo: arithmetic witness reconstruction interrupted at internal 60-second budget": 2,
+          "Primo: std::bad_alloc": 46,
+          "Primo/CaDiCaL adapter: disconnect_external_propagator invalid API state": 1,
+          "Micromath producer: LRA challenge:0: out of memory": 37,
+          "Micromath producer: allocation failure": 70,
+          "Micromath challenge builder: Definition: term index allocation": 2,
+          "Micromath producer: other proof-generation errors": 5
+        }
+      }
     },
     {
       "date": "2026-11-12",

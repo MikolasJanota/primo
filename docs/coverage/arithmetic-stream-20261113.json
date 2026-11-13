@@ -109,5 +109,85 @@
       "native_or_checker_changed": false,
       "per_case_limits_changed": false
     }
-  ]
+  ],
+  "latest_snapshot": {
+    "observed_at_utc": "2026-11-13T13:42:48.171592+00:00",
+    "finished": 324,
+    "verified": 60,
+    "failed": 264,
+    "running": 240,
+    "not_started": 17,
+    "failure_logic_counts": {
+      "QF_LIA": 264,
+      "QF_LRA": 0
+    },
+    "failure_groups": [
+      {
+        "owner": "Primo",
+        "diagnostic": "LIA cut reconstruction limit reached",
+        "count": 89,
+        "phase": "after main UNSAT and CORE"
+      },
+      {
+        "owner": "Primo",
+        "diagnostic": "bounded LIA reconstruction found no cut proof",
+        "count": 12,
+        "phase": "after main UNSAT and CORE"
+      },
+      {
+        "owner": "Primo",
+        "diagnostic": "arithmetic witness reconstruction interrupted at internal 60-second budget",
+        "count": 2,
+        "phase": "after main UNSAT and CORE"
+      },
+      {
+        "owner": "Primo",
+        "diagnostic": "std::bad_alloc",
+        "count": 46,
+        "phase": "not localized; exception handler discards statistics"
+      },
+      {
+        "owner": "Primo/CaDiCaL adapter",
+        "diagnostic": "disconnect_external_propagator invalid API state",
+        "count": 1,
+        "phase": "not localized"
+      },
+      {
+        "owner": "Micromath producer",
+        "diagnostic": "LRA challenge:0: out of memory",
+        "count": 37,
+        "phase": "loading challenge"
+      },
+      {
+        "owner": "Micromath producer",
+        "diagnostic": "allocation failure",
+        "count": 70,
+        "details": {
+          "free-list allocation": 28,
+          "SAT allocation": 27,
+          "shared theorem allocation": 7,
+          "SMT roots allocation": 6,
+          "node page allocation": 1,
+          "Boolean memo allocation": 1
+        }
+      },
+      {
+        "owner": "Micromath challenge builder",
+        "diagnostic": "Definition: term index allocation",
+        "count": 2
+      },
+      {
+        "owner": "Micromath producer",
+        "diagnostic": "other proof-generation errors",
+        "count": 5,
+        "details": {
+          "LRAT no empty clause or global contradiction proved": 2,
+          "recipe term instance": 1,
+          "signed SAT SUB1": 1,
+          "signed SAT SUB2": 1
+        }
+      }
+    ],
+    "interpretation": "Broken-pipe labels are secondary to producer exit, not separate failures. Allocation diagnostics do not by themselves identify which memory guard fired. All five other Micromath errors occur in proof production, not established rejection of a complete proof."
+  }
 }
