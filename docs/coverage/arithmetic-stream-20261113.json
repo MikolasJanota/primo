@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-13",
+  "status": "running",
+  "finished": false,
+  "workflow_git": "c5ae6eadd8cee0059e2c67974b5a04b8b975af34",
+  "native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+  "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+  "scope": "Only 581 unresolved historical solved-UNSAT cases; all 3268 verified cases excluded. Frozen full-sweep sources reused and SHA256 checked.",
+  "source_to_cnf_verified": false,
+  "selection": {
+    "cases": 581,
+    "QF_LIA": 542,
+    "QF_LRA": 39,
+    "prior_outcomes": {
+      "before_checker": 540,
+      "checker_producer_error": 25,
+      "proof_pipeline_timeout": 16
+    },
+    "identities_sha256": "71e18f0465aff76df21a021705f751b39ef22b1ef134c0bd2a0906383912f708",
+    "ledger_sha256": {
+      "docs/coverage/full-arithmetic-certificates-20261108.json": "ca5e326bd61eb23b03502e00b2ab2cfc299f47f4fb35707f1d0a76eec4c7a5bc",
+      "docs/coverage/remaining-checker-replay-20261110.json": "560c1f90c8deffc0f8c6089c21fa7fe9c2167c5184e85cf51ca30511d2a5065e"
+    }
+  },
+  "limits": {
+    "reference_check": "skipped",
+    "external_stage_seconds": null,
+    "file_bytes": null,
+    "child_address_bytes": 5368709120,
+    "slurm_memory_gib_per_case": 5,
+    "slurm_wall_time": "unlimited, subject to scheduler policy",
+    "native_algorithm_guards": "unchanged; reconstruction can remain incomplete"
+  },
+  "jobs": {
+    "qualification": "385542_158,185,578",
+    "remaining": "385545_0..157,159..184,186..577,579..580"
+  },
+  "qualification": {
+    "158": {
+      "status": "native_incomplete",
+      "seconds": 0.11307397310156375,
+      "diagnostic": "bounded LIA reconstruction found no cut proof; no artifact written"
+    },
+    "185": {
+      "status": "native_incomplete",
+      "seconds": 0.04867952398490161,
+      "diagnostic": "bounded LIA reconstruction found no cut proof; no artifact written"
+    },
+    "578": {
+      "status": "verified",
+      "certificate_bytes": 1698314,
+      "certificate_sha256": "905eee741366c7319a70cc5735af536c3395ac00daa8a1d6843f232862aa4b21",
+      "matches_historical_certificate": true,
+      "seconds": 148.27045601198915,
+      "exit_codes": {
+        "axioms": 0,
+        "native": 0,
+        "challenge": 0,
+        "producer": 0,
+        "kernel": 0
+      },
+      "producer_seconds": 137.50752820190974,
+      "kernel_seconds": 137.52385355404112,
+      "slurm_max_rss_kib": 144660
+    }
+  },
+  "commands": {
+    "preflight": "scripts/slurm_prepare_benchmark_workspace.py --check-only --no-sync --local-dir PINNED_NATIVE_CHECKOUT (authorized route and paths external)",
+    "qualification": "sbatch --array=158,185,578%3 scripts/slurm_stream_arithmetic_certificates.sbatch (required environment external)",
+    "remaining": "sbatch --array=0-157,159-184,186-577,579-580%3 scripts/slurm_stream_arithmetic_certificates.sbatch (required environment external)"
+  },
+  "artifacts": {
+    "qualification": "results/arithmetic-stream-385542/case-INDEX/summary.json",
+    "workflow": "results/arithmetic-stream-workflow-c5ae6ead",
+    "remaining": "results/arithmetic-stream-385545/case-INDEX/summary.json"
+  },
+  "interpretation": "All 581 unresolved cases dispatched exactly once; all 3268 historically verified cases excluded. The previously timed-out 10-clock LRA certificate now kernel-verifies in 148.27 seconds end to end, byte-identical to the historical native export. Two tiny LIA qualification cases remain incomplete in native cut reconstruction. Remaining array active; partial outcomes are not final coverage or a controlled speed comparison.",
+  "allocation": {
+    "qualification_cases": 3,
+    "remaining_cases": 578,
+    "remaining_concurrency": 3,
+    "cpus_per_case": 2,
+    "memory_gib_per_case": 5,
+    "wall_time": "unlimited"
+  },
+  "qualification_counts": {
+    "verified": 1,
+    "native_incomplete": 2
+  },
+  "remaining_snapshot": {
+    "started": 8,
+    "verified": 0,
+    "native_incomplete": 3,
+    "native_error": 2,
+    "running": 3,
+    "not_started": 570
+  }
+}

@@ -1305,8 +1305,9 @@ is an error even if a proof was accepted. An OOM kill of the entire job can leav
 a checkpoint marked running; scheduler accounting must classify that task.
 
 The {arithmeticstreamsource}`SLURM wrapper <scripts/slurm_stream_arithmetic_certificates.sbatch>` takes qualified native and
-checker paths, corpus roots and the frozen workflow through environment
-variables. Its default array is `0-580%4`. Submit only after checking the pinned
+checker paths, saved full-sweep input root and the frozen workflow through
+environment variables. Each input snapshot is checked against the inventory
+hash before starting. The runner also accepts `--corpus` for direct corpus use. The wrapper's default array is `0-580%4`. Submit only after checking the pinned
 executables and qualifying the streaming path on small unresolved inputs.
 Transport tests in the {arithmeticstreamsource}`transport tests <tests/python/test_stream_arithmetic_certificate.py>` cover exact prefix
 replay, quoted/non-ASCII symbols, version adaptation, inventory identity,
