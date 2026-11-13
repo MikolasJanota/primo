@@ -158,6 +158,7 @@ def build_command(
     contrib_targets: list[str],
     reuse_dependencies: bool,
     extra_build_targets: list[str] | None = None,
+    reuse_dependencies_from: str | None = None,
 ) -> str:
     build_targets = " ".join(
         shlex.quote(name) for name in [target, *(extra_build_targets or [])]
@@ -165,6 +166,28 @@ def build_command(
     make_targets = " ".join(
         shlex.quote(contrib_target) for contrib_target in contrib_targets
     )
+    dependency_copy = ""
+    if reuse_dependencies_from is not None:
+        if not reuse_dependencies:
+            raise ValueError("dependency-copy source requires reusable dependencies")
+        source = shlex.quote(reuse_dependencies_from.rstrip("/") + "/contrib/local")
+        dependency_copy = f"""
+if [ ! -e contrib/local ]; then
+  dependency_source={source}
+  test -d "$dependency_source/include"
+  test -d "$dependency_source/lib"
+  mkdir -p contrib
+  dependency_stage="contrib/.reused-native-$$"
+  mkdir "$dependency_stage"
+  cp -a "$dependency_source/include" "$dependency_source/lib" "$dependency_stage/"
+  for stamp in .cli11.stamp .cadical.stamp .gmp.stamp; do
+    if [ -f "$dependency_source/$stamp" ]; then
+      cp -a "$dependency_source/$stamp" "$dependency_stage/"
+    fi
+  done
+  mv "$dependency_stage" contrib/local
+fi
+""".strip()
     if reuse_dependencies:
         extra_targets = [
             target for target in contrib_targets if target != "contrib-required"
@@ -219,6 +242,7 @@ case "$cmake_path" in
   /*) cmake_dir=$(dirname "$cmake_path"); export PATH="$cmake_dir:$PATH" ;;
   */*) cmake_dir=$(dirname "$cmake_path"); export PATH="$PWD/$cmake_dir:$PATH" ;;
 esac
+{dependency_copy}
 {dependency_setup}
 "$cmake_path" -B build-slurm-rel -DCMAKE_BUILD_TYPE=Release \
   -DPRIMO_GIT_REVISION_OVERRIDE={shlex.quote(git)}
@@ -378,11 +402,18 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--reuse-dependencies-from",
+        help="Copy native include/lib files and stamps from another remote workspace if the destination prefix is absent; requires --reuse-dependencies",
+    )
+    parser.add_argument(
         "--allow-active-jobs",
         action="store_true",
         help="Allow sync/rebuild even if active SLURM jobs with Primo job names exist",
     )
     args = parser.parse_args()
+
+    if args.reuse_dependencies_from and not args.reuse_dependencies:
+        parser.error("--reuse-dependencies-from requires --reuse-dependencies")
 
     if args.jobs < 1:
         raise SystemExit("--jobs must be positive")
@@ -417,9 +448,14 @@ def main() -> int:
 
     if not args.check_only:
         if args.login_contrib_target:
-            targets = " ".join(shlex.quote(target) for target in args.login_contrib_target)
-            ssh(args.ssh_config, args.remote,
-                f"set -eu\ncd {shlex.quote(args.remote_dir)}\nmake MAKEFLAGS= {targets}")
+            targets = " ".join(
+                shlex.quote(target) for target in args.login_contrib_target
+            )
+            ssh(
+                args.ssh_config,
+                args.remote,
+                f"set -eu\ncd {shlex.quote(args.remote_dir)}\nmake MAKEFLAGS= {targets}",
+            )
         command = build_command(
             args.remote_dir,
             args.cmake,
@@ -429,6 +465,7 @@ def main() -> int:
             contrib_targets,
             args.reuse_dependencies,
             args.extra_target,
+            args.reuse_dependencies_from,
         )
         if args.cxx_header_manifest:
             command = with_cxx_headers(command, args.cxx_header_manifest)

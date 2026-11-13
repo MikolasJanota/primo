@@ -38,6 +38,41 @@ class SshDiagnosticsTest(unittest.TestCase):
         self.assertIn("build-slurm-rel/primo --version", command)
         self.assertNotIn("build-slurm-rel/primo_parser_corpus --version", command)
 
+    def test_native_dependency_copy_is_quoted_and_preserves_existing_prefix(
+        self,
+    ) -> None:
+        command = MODULE.build_command(
+            "/cluster/work",
+            "cmake",
+            "primo",
+            2,
+            "abc123",
+            ["contrib-required"],
+            True,
+            reuse_dependencies_from="/cluster/cache space",
+        )
+        MODULE.shell_syntax_check(command)
+        self.assertIn("dependency_source='/cluster/cache space/contrib/local'", command)
+        self.assertIn("if [ ! -e contrib/local ]; then", command)
+        self.assertIn(
+            'cp -a "$dependency_source/include" "$dependency_source/lib"', command
+        )
+        self.assertNotIn("ln -s", command)
+        self.assertLess(command.index("cp -a"), command.index("missing_dependency=0"))
+
+    def test_dependency_copy_requires_reuse_mode(self) -> None:
+        with self.assertRaisesRegex(ValueError, "requires reusable"):
+            MODULE.build_command(
+                "/cluster/work",
+                "cmake",
+                "primo",
+                2,
+                "abc123",
+                ["contrib-required"],
+                False,
+                reuse_dependencies_from="/cluster/cache",
+            )
+
     def test_reusable_dependencies_do_not_require_antlr(self) -> None:
         command = MODULE.build_command(
             "/cluster/work", "cmake", "primo", 2, "abc123", ["contrib-required"], True
@@ -106,7 +141,8 @@ class SshDiagnosticsTest(unittest.TestCase):
         self.assertIn("PRIMO_GIT_REVISION_OVERRIDE=abc123", words[-1])
         self.assertNotIn("contrib-opensmt", words[-1])
         login_command = next(
-            call.args[2] for call in ssh.call_args_list
+            call.args[2]
+            for call in ssh.call_args_list
             if "make MAKEFLAGS= contrib-opensmt" in call.args[2]
         )
         MODULE.shell_syntax_check(login_command)
