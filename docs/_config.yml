@@ -39,7 +39,7 @@ sphinx:
         - "https://github.com/primo-solver/primo/blob/ca01855c15da908d1ee0aba65bbd5ba0f9ca52f0/%s"
         - "%s"
       liasplitsource:
-        - "https://github.com/primo-solver/primo/blob/ea4af11b68609dbb8678c1cc376fbbae7548d831/%s"
+        - "https://github.com/primo-solver/primo/blob/71863b719ff081ebb946125feacda8861c6d0e02/%s"
         - "%s"
       arithmeticstreamsource:
         - "https://github.com/primo-solver/primo/blob/c5ae6eadd8cee0059e2c67974b5a04b8b975af34/%s"

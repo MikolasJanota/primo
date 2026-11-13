@@ -98,3 +98,16 @@ produce the same small template. Timeouts remain incomplete results. See the
 qualification record and run ledger for the exact selected attempts, commands,
 resource limits and limitations. These samples make no full-corpus performance
 claim; unresolved historical paper-table mappings remain [evidence work](evidence.md).
+
+
+For an isolated SLURM workspace on compute nodes without package-network
+access, the {liasplitsource}`workspace helper
+<scripts/slurm_prepare_benchmark_workspace.py>` accepts
+`--reuse-dependencies --reuse-dependencies-from REMOTE_WORKSPACE`. When the
+new workspace has no `contrib/local` prefix, it copies the source workspace's
+native headers, libraries and available CLI11/CaDiCaL/GMP stamps into a separate
+installation. It then checks the required native files as usual. An existing
+destination is preserved; missing dependencies still enter normal provisioning.
+The source installation is not modified or linked into the destination. Select
+an already installed CMake explicitly with `--cmake PATH` to avoid its bootstrap
+download. Keep routes and private workspace paths outside tracked commands.
