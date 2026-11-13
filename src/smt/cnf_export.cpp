@@ -341,6 +341,12 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
   std::size_t linear_checks = 0;
   std::size_t linear_pivots = 0;
   std::size_t pruned = 0;
+  std::size_t split_checks = 0;
+  std::size_t split_model_checks = 0;
+  std::size_t split_model_pivots = 0;
+  std::size_t split_refutations = 0;
+  std::size_t split_cuts = 0;
+  std::size_t split_successes = 0;
   std::size_t entries = 0;
   for (std::size_t position = 0; position < retained; ++position) {
     if (poll()) return false;
@@ -394,6 +400,12 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
     linear_checks += proof.linear_checks;
     linear_pivots += proof.linear_pivots;
     pruned += proof.pruned_steps;
+    split_checks += proof.split_checks;
+    split_model_checks += proof.split_model_checks;
+    split_model_pivots += proof.split_model_pivots;
+    split_refutations += proof.split_refutations;
+    split_cuts += proof.split_cuts;
+    split_successes += proof.split_successes;
     statistics.set(":export.reconstruction.lia-generated-cuts", cuts);
     statistics.set(":export.reconstruction.lia-pairs", pairs);
     statistics.set(":export.reconstruction.lia-projections", projections);
@@ -401,6 +413,12 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
     statistics.set(":export.reconstruction.lia-linear-checks", linear_checks);
     statistics.set(":export.reconstruction.lia-linear-pivots", linear_pivots);
     statistics.set(":export.reconstruction.lia-pruned-cuts", pruned);
+    statistics.set(":export.reconstruction.lia-split-checks", split_checks);
+    statistics.set(":export.reconstruction.lia-split-model-checks", split_model_checks);
+    statistics.set(":export.reconstruction.lia-split-model-pivots", split_model_pivots);
+    statistics.set(":export.reconstruction.lia-split-refutations", split_refutations);
+    statistics.set(":export.reconstruction.lia-split-cuts", split_cuts);
+    statistics.set(":export.reconstruction.lia-split-successes", split_successes);
     if (proof.status == LiaCertificateStatus::Interrupted) return false;
     if (proof.status == LiaCertificateStatus::ResourceLimit)
       throw CertificateUnavailable("LIA cut reconstruction limit reached; no artifact written",

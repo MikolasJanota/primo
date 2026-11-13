@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "theory/arithmetic/lia_split_certificate.hpp"
 #include "theory/arithmetic/lra_certificate.hpp"
 #include "util/rational.hpp"
 
@@ -88,9 +89,9 @@ bool check_lia_certificate(std::span<const LiaCertificatePremise> premises,
   }
 }
 
-LiaCertificateResult reconstruct_lia_certificate(std::span<const LiaCertificatePremise> premises,
-                                                 const std::function<bool()>& cancelled,
-                                                 LiaCertificateLimits limits) {
+static LiaCertificateResult reconstruct_projection(std::span<const LiaCertificatePremise> premises,
+                                                   const std::function<bool()>& cancelled,
+                                                   LiaCertificateLimits limits) {
   LiaCertificateResult proof;
   const auto poll = [&] {
     if (cancelled && cancelled()) throw Stopped{LiaCertificateStatus::Interrupted};
@@ -304,6 +305,27 @@ LiaCertificateResult reconstruct_lia_certificate(std::span<const LiaCertificateP
   }
   if (proof.status != LiaCertificateStatus::Verified) proof.cuts.clear();
   return proof;
+}
+
+LiaCertificateResult reconstruct_lia_certificate(std::span<const LiaCertificatePremise> premises,
+                                                 const std::function<bool()>& cancelled,
+                                                 LiaCertificateLimits limits) {
+  auto projection = reconstruct_projection(premises, cancelled, limits);
+  if (projection.status == LiaCertificateStatus::Verified ||
+      projection.status == LiaCertificateStatus::Interrupted || limits.split_checks == 0)
+    return projection;
+  auto split = reconstruct_lia_split_certificate(premises, cancelled, limits);
+  split.generated_steps += projection.generated_steps;
+  split.pruned_steps = split.generated_steps - split.cuts.size();
+  split.pairs += projection.pairs;
+  split.projections += projection.projections;
+  split.exact_projections += projection.exact_projections;
+  split.linear_checks += projection.linear_checks;
+  split.linear_pivots += projection.linear_pivots;
+  if (split.status == LiaCertificateStatus::NotFound &&
+      projection.status == LiaCertificateStatus::ResourceLimit)
+    split.status = LiaCertificateStatus::ResourceLimit;
+  return split;
 }
 
 }  // namespace primo::theory::arithmetic

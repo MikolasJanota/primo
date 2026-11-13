@@ -14,6 +14,7 @@
 
 #include "smt/check_sat.hpp"
 #include "theory/arithmetic/lia_certificate.hpp"
+#include "theory/arithmetic/lia_split_certificate.hpp"
 #include "util/rational.hpp"
 
 namespace {
@@ -73,6 +74,7 @@ void arithmetic() {
          LiaCertificateStatus::ResourceLimit);
   limits = {};
   limits.pairs = 0;
+  limits.split_checks = 0;
   assert(reconstruct_lia_certificate(projection, {}, limits).status ==
          LiaCertificateStatus::ResourceLimit);
   assert(reconstruct_lia_certificate(example, [] { return true; }).status ==
@@ -85,7 +87,69 @@ void arithmetic() {
                                                      {{{0, -11}, {1, -13}}, -27},
                                                      {{{0, 7}, {1, -9}}, 4},
                                                      {{{0, -7}, {1, 9}}, 10}};
-  assert(reconstruct_lia_certificate(nightmare).status == LiaCertificateStatus::NotFound);
+  limits = {};
+  limits.split_checks = 0;
+  assert(reconstruct_lia_certificate(nightmare, {}, limits).status ==
+         LiaCertificateStatus::NotFound);
+  proof = reconstruct_lia_certificate(nightmare);
+  assert(proof.status == LiaCertificateStatus::Verified);
+  assert(proof.split_successes == 1 && proof.split_cuts > 1 && proof.split_refutations > 1);
+  assert(check_lia_certificate(nightmare, proof));
+  for (std::size_t i = 0; i < proof.cuts.size(); ++i)
+    for (const auto& [reference, weight] : proof.cuts[i].antecedents) {
+      static_cast<void>(weight);
+      assert(reference < nightmare.size() + i);  // No temporary split assumption survives.
+    }
+}
+
+void split_elimination() {
+  const std::vector<LiaCertificatePremise> roots{{{{0, 1}, {1, 1}}, 1},
+                                                 {{{0, -1}, {1, -1}}, -1},
+                                                 {{{0, 1}, {1, -1}}, 0},
+                                                 {{{0, -1}, {1, 1}}, 0}};
+  const LiaCertificatePremise low{{{0, 1}}, 0};
+  const LiaCertificatePremise high{{{0, -1}}, -1};
+  const std::vector<Rational> low_weights{0, Rational(1, 2), 0, Rational(1, 2), 1};
+  const std::vector<Rational> high_weights{1, 0, 1, 0, 2};
+  const auto lower = eliminate_lia_split(roots, low, low_weights);
+  const auto upper = eliminate_lia_split(roots, high, high_weights);
+  assert(lower && upper && lower->divisor == Rational(2) && upper->divisor == Rational(2));
+  LiaCertificateResult proof;
+  proof.cuts = {*lower, *upper, {Rational(1), {{4, Rational(1)}, {5, Rational(1)}}}};
+  proof.contradiction = 6;
+  assert(check_lia_certificate(roots, proof));  // Requires floor(-1/2) = -1.
+  auto bad = proof;
+  bad.cuts[0].divisor = Rational(3);
+  assert(!check_lia_certificate(roots, bad));
+  auto weights = low_weights;
+  weights.back() = Rational(0);
+  assert(!eliminate_lia_split(roots, low, weights));
+  weights = low_weights;
+  weights[1] = Rational(-1);
+  assert(!eliminate_lia_split(roots, low, weights));
+  const std::vector<LiaCertificatePremise> contradiction{{{{0, 1}}, 0}, {{{0, -1}}, -1}};
+  const std::vector<Rational> independent{1, 1, 0};
+  const auto direct = eliminate_lia_split(contradiction, low, independent);
+  assert(direct && direct->divisor == Rational(1));
+  proof.cuts = {*direct};
+  proof.contradiction = 2;
+  assert(check_lia_certificate(contradiction, proof));
+  const auto reconstructed = reconstruct_lia_split_certificate(roots);
+  assert(reconstructed.status == LiaCertificateStatus::Verified);
+  assert(reconstructed.split_cuts > 0 && reconstructed.split_checks > 0);
+  assert(check_lia_certificate(roots, reconstructed));
+  const std::vector<LiaCertificatePremise> sat{{{{0, 1}}, 3}, {{{0, -1}}, 2}};
+  assert(reconstruct_lia_split_certificate(sat).status == LiaCertificateStatus::NotFound);
+  assert(reconstruct_lia_split_certificate(roots, [] { return true; }).status ==
+         LiaCertificateStatus::Interrupted);
+  LiaCertificateLimits limits;
+  limits.split_checks = 1;
+  const auto bounded = reconstruct_lia_split_certificate(roots, {}, limits);
+  assert(bounded.status == LiaCertificateStatus::NotFound && bounded.cuts.empty());
+  limits = {};
+  limits.steps = 0;
+  assert(reconstruct_lia_split_certificate(roots, {}, limits).status ==
+         LiaCertificateStatus::ResourceLimit);
 }
 
 void exporter() {
@@ -122,14 +186,16 @@ void exporter() {
     std::ofstream stream(path);
     stream << "preserve";
   }
-  const auto stopped = check_sat_smtlib(incomplete, options);
-  assert(stopped.result == CheckSatResult::Unknown);
-  assert(stopped.statistics.get(":export.main-unsat") == 1);
+  const auto recovered = check_sat_smtlib(incomplete, options);
+  assert(recovered.result == CheckSatResult::Unsat);
+  assert(recovered.statistics.get(":export.main-unsat") == 1);
+  assert(recovered.statistics.get(":export.reconstruction.lia-split-successes") > 0);
+  assert(recovered.statistics.get(":export.reconstruction.lia-split-cuts") > 0);
   {
     std::ifstream stream(path);
     const std::string text{std::istreambuf_iterator<char>(stream),
                            std::istreambuf_iterator<char>()};
-    assert(text == "preserve");
+    assert(text.find("(contradiction ") != std::string::npos);
   }
   std::filesystem::remove(path);
 }
@@ -137,5 +203,6 @@ void exporter() {
 
 int main() {
   arithmetic();
+  split_elimination();
   exporter();
 }

@@ -30,6 +30,9 @@ struct LiaCertificateLimits {
   std::size_t active_rows = 4096;
   std::size_t pairs = 65536;
   std::size_t integer_digits = 1024;
+  std::size_t split_checks = 256;
+  std::size_t split_variables = 8;
+  std::size_t split_rows = 64;
 };
 
 struct LiaCertificateResult {
@@ -43,6 +46,12 @@ struct LiaCertificateResult {
   std::size_t exact_projections = 0;
   std::size_t linear_checks = 0;
   std::size_t linear_pivots = 0;
+  std::size_t split_checks = 0;
+  std::size_t split_model_checks = 0;
+  std::size_t split_model_pivots = 0;
+  std::size_t split_refutations = 0;
+  std::size_t split_cuts = 0;
+  std::size_t split_successes = 0;
 };
 
 // Replay the integer cut rule independently of the producer's projection state.
@@ -51,7 +60,8 @@ bool check_lia_certificate(std::span<const LiaCertificatePremise> premises,
 
 // Pugh, Omega Test (expanded 1992), §§2.1 and 2.3.1: coefficient-GCD
 // tightening and pairwise real-shadow projection. Bounded refutation baseline;
-// no dark shadows, splinters, integer model decision or branch replay.
+// no dark shadows, splinters or integer model decision. On an inconclusive
+// projection attempt, try bounded assumption-free split-cut reconstruction.
 // See docs/leads/lia-conflict-certificates.md for the implemented subset.
 LiaCertificateResult reconstruct_lia_certificate(std::span<const LiaCertificatePremise> premises,
                                                  const std::function<bool()>& cancelled = {},
