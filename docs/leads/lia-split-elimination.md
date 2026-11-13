@@ -163,6 +163,15 @@ integer-cut replay and Boolean UNSAT checking; it has not separately been
 replayed by Micromath. The six real certificates above passed the kernel.
 Source-to-CNF transformation remains trusted in both checks.
 
+A [four-case follow-up](../coverage/lia-split-followup-20261113.json), job
+`389153`, covers reconstruction failures newly classified by the completed
+581-case streaming run and omitted from the original 99-case selection. All
+four again reached main UNSAT and completed CORE reduction, but none exported
+a certificate: two exhausted the selected split directions, one hit a resource
+limit without a split query, and one reached the internal reconstruction
+deadline. Across both selections, six of 103 reconstruction failures now have
+kernel-verified certificates; 97 remain failures in native proof reconstruction.
+
 Whole-tree static analysis covered 145 translation units. The unused-include
 gate passed and the new implementation `.cpp` had no direct clang-tidy
 diagnostics. Its header received the repository-conventional `#pragma once`

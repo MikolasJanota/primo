@@ -6,6 +6,58 @@
       "date": "2026-11-13",
       "status": "complete",
       "finished": true,
+      "scope": "Only four newly classified post-CORE native reconstruction failures omitted from the original 99-case replay. No previously verified input rerun.",
+      "native_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
+      "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "workflow_git": "c5ae6eadd8cee0059e2c67974b5a04b8b975af34",
+      "source_to_cnf_verified": false,
+      "job": "389153",
+      "selection": "benchmarks/certificate-regressions/lia-split-20261113/followup-selection.json",
+      "selection_sha256": "43cd61cc4330c5f06446e4629be8f0b1034eef8a3e4b42cf38affdf9f5014967",
+      "allocation": {
+        "tasks": 4,
+        "concurrency": 4,
+        "cpus_per_task": 2,
+        "memory_gib_per_task": 5
+      },
+      "limits": {
+        "process_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_wall_time": "unlimited",
+        "internal_algorithm_guards": "unchanged from qualified 6e8a7377"
+      },
+      "reference_check": "skipped, following previously authorized streaming replay settings; historical solved-UNSAT inputs",
+      "validation": {
+        "qualified_native": "SLURM 387606, make check/ASan 387732, 1000-case gate 387733; no source/option change",
+        "canonical_check_only_preflight": "passed (6e8a7377; CaDiCaL cadical-3.0.0-7b99c07)",
+        "sbatch_validation": "passed",
+        "private_submission_bash_syntax": "passed"
+      },
+      "command": "sbatch --array=158,161,230,258%4 scripts/slurm_stream_arithmetic_certificates.sbatch (workflow c5ae6ead; qualified 6e8a7377 native and checker 62353d2d; private environment external)",
+      "artifacts": "results/arithmetic-stream-389153/case-INDEX/{summary.json,native.err,producer.err,kernel.out}",
+      "baseline_counts": {
+        "native_incomplete": 4
+      },
+      "candidate_counts": {
+        "native_incomplete": 4
+      },
+      "interpretation": "All four remained native reconstruction failures after main UNSAT and completed CORE reduction. Two small rhombus cases exhaust 24 witness queries without a refutation, the 20-variable input hits a reconstruction resource limit without split work, and the bit-adder reaches the internal reconstruction deadline. Combined with the original 99-case comparison, six of 103 native reconstruction failures are recovered; 97 remain inconclusive. No new checker artifact is produced by these four cases.",
+      "combined_native_reconstruction": {
+        "cases": 103,
+        "verified": 6,
+        "native_incomplete": 97
+      },
+      "id": "2026-11-13-lia-split-followup",
+      "kind": "newly-classified-native-reconstruction-failure-replay",
+      "evidence_status": "complete",
+      "ledger": "docs/coverage/lia-split-followup-20261113.json"
+    },
+    {
+      "date": "2026-11-13",
+      "status": "complete",
+      "finished": true,
       "native_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
       "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
       "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",

@@ -1,0 +1,40 @@
+{
+  "logic": "QF_LIA",
+  "scope": "All four native reconstruction failures from the completed 581-case streaming run that were outside the original 99-case split-reconstruction replay.",
+  "baseline_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+  "candidate_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
+  "cases": [
+    {
+      "index": 158,
+      "logic": "QF_LIA",
+      "file": "tightrhombus/tightrhombus-273-245-3.smt2",
+      "input_sha256": "ada0e5b53451b65103a350aa29aa5945ec860bd6a85b391cf7451cd6dfe5d4f3",
+      "baseline_status": "native_incomplete",
+      "baseline_job": "385542"
+    },
+    {
+      "index": 161,
+      "logic": "QF_LIA",
+      "file": "tightrhombus/tightrhombus-283-245-3.smt2",
+      "input_sha256": "8334f311be0e3220d65613edc6d28d00eeb458cf8f0b21c3220a80d785279f5e",
+      "baseline_status": "native_incomplete",
+      "baseline_job": "385545"
+    },
+    {
+      "index": 230,
+      "logic": "QF_LIA",
+      "file": "CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_8.msat.smt2",
+      "input_sha256": "184cde5e01172d19cad2261b7587fb5211b9b82333513e458e283d7b3215548e",
+      "baseline_status": "native_incomplete",
+      "baseline_job": "385545"
+    },
+    {
+      "index": 258,
+      "logic": "QF_LIA",
+      "file": "cut_lemmas/20-vars/cut_lemma_01_012.smt2",
+      "input_sha256": "1688fc22173a5d5bbe84a3ceb00f94e9487f051cd463c4835d1c97671b0a4d27",
+      "baseline_status": "native_incomplete",
+      "baseline_job": "385545"
+    }
+  ]
+}
