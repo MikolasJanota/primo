@@ -16,7 +16,7 @@ write their native certificate to `/dev/null`. No checker is started.
 An `exported` result requires a successful exit, exactly one `unsat` answer and
 the final-write statistic. It establishes native export completion, not an
 independently verified certificate: the output is discarded. The harness
-retains stdout, stderr, `/usr/bin/time -v`, binary hashes and per-variant
+retains stdout, stderr, Linux `wait4` per-child resource usage, binary hashes and per-variant
 checkpoints so an interrupted pair does not hide the completed baseline.
 It classifies a nonzero exit before accepting any printed answer.
 

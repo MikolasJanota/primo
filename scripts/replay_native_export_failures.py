@@ -27,6 +27,18 @@ def classify(returncode: int, answers: list[str], stats: dict) -> str:
     return "invalid_result"
 
 
+def run_native(command: list[str], output, error):
+    child = subprocess.Popen(command, stdout=output, stderr=error)
+    try:
+        _, status, usage = os.wait4(child.pid, 0)
+    except BaseException:
+        child.kill()
+        child.wait()
+        raise
+    child.returncode = os.waitstatus_to_exitcode(status)
+    return child.returncode, usage
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("selection", "saved", "baseline", "candidate", "out"):
@@ -69,10 +81,6 @@ def main() -> None:
         directory = args.out / label
         directory.mkdir()
         command = [
-            "/usr/bin/time",
-            "-v",
-            "-o",
-            str(directory / "time.txt"),
             "prlimit",
             "--as=5368709120",
             "--cpu=unlimited",
@@ -93,7 +101,13 @@ def main() -> None:
         with (directory / "native.out").open("w") as output, (
             directory / "native.err"
         ).open("w") as error:
-            result = subprocess.run(command, stdout=output, stderr=error, check=False)
+            try:
+                returncode, usage = run_native(command, output, error)
+            except OSError as failure:
+                row.update(finished=True, status="launch_error", diagnostic=str(failure))
+                report.update(finished=True, workflow_failed=True)
+                write_json(args.out / "summary.json", report)
+                raise
         stderr = (directory / "native.err").read_text(errors="replace")
         answers = [
             line
@@ -104,22 +118,26 @@ def main() -> None:
             key: int(value)
             for key, value in re.findall(r"(?m)^(:[\w.-]+) ([0-9]+)$", stderr)
         }
-        peak = re.search(
-            r"Maximum resident set size \(kbytes\): (\d+)",
-            (directory / "time.txt").read_text(),
+        write_json(
+            directory / "resource.json",
+            {
+                "peak_rss_kib": usage.ru_maxrss,
+                "user_seconds": usage.ru_utime,
+                "system_seconds": usage.ru_stime,
+            },
         )
         row.update(
             finished=True,
             seconds=time.monotonic() - started,
-            exit_code=result.returncode,
+            exit_code=returncode,
             answers=answers,
             stats=stats,
             diagnostic=next(
                 (x for x in reversed(stderr.splitlines()) if x and not x.startswith(":")),
                 "",
             ),
-            peak_rss_kib=int(peak[1]) if peak else None,
-            status=classify(result.returncode, answers, stats),
+            peak_rss_kib=usage.ru_maxrss,
+            status=classify(returncode, answers, stats),
         )
         write_json(args.out / "summary.json", report)
         if row["status"] == "wrong_answer":

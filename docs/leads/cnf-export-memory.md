@@ -98,5 +98,5 @@ workflow runs baseline and candidate sequentially per case under the same 5 GiB
 address-space limit and a 5 GiB SLURM allocation, with no external time/file cap.
 It writes certificates to `/dev/null` and starts no checker. A successful native
 export is therefore distinct from a kernel-verified artifact. Binary identities,
-phase statistics, exits and `/usr/bin/time` peak RSS remain in per-variant logs.
+phase statistics, exits and Linux `wait4` per-child peak RSS remain in per-variant logs.
 The harness checks exit status before accepting a printed answer.
