@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pair native-only export failures without starting any checker process."""
+"""Replay native export failures, optionally pairing a frozen baseline."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ def main() -> None:
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--index", required=True, type=int)
     parser.add_argument("--candidate-git", required=True)
+    parser.add_argument("--candidate-only", action="store_true")
     args = parser.parse_args()
     if not os.environ.get("SLURM_JOB_ID"):
         parser.error("native export replay requires SLURM")
@@ -62,13 +63,14 @@ def main() -> None:
         "job": os.environ["SLURM_JOB_ID"],
         "candidate_git": args.candidate_git,
         "baseline_git": selection["baseline_git"],
+        "baseline_replayed": not args.candidate_only,
         "selection_sha256": digest(args.selection),
         "limits": {"child_address_bytes": 5368709120, "time": None},
         "output": "/dev/null; native completion only, no saved certificate or checker",
         "rows": [],
     }
     write_json(args.out / "summary.json", report)
-    for label in ("baseline", "candidate"):
+    for label in (("candidate",) if args.candidate_only else ("baseline", "candidate")):
         binary = getattr(args, label).resolve()
         expected = (
             selection["baseline_git"] if label == "baseline" else args.candidate_git

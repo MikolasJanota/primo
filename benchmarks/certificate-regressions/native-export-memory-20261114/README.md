@@ -23,3 +23,11 @@ It classifies a nonzero exit before accepting any printed answer.
 See [the storage/diagnostics design](../../../docs/leads/cnf-export-memory.md)
 for phase IDs, ownership and limitations. Qualification outcomes will be
 recorded in `docs/run-log.json`; no results are asserted by this selection.
+
+`remaining-selection.json` freezes all 43 other historical native allocation
+failures. Their replay uses `--candidate-only`, retaining the historical
+baseline metadata without running it again. The SLURM wrapper accepts
+`PRIMO_NATIVE_SELECTION` for this manifest and `PRIMO_NATIVE_CANDIDATE_ONLY=1`;
+submission overrides its default four-task array. This replay uses the same
+qualified C++ binary and 5 GiB limits, writes no certificate file and starts no
+checker. Its outcomes are separate from the four paired qualification cases.
