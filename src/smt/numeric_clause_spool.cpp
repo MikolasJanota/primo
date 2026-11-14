@@ -18,7 +18,7 @@ NumericClauseSpool::NumericClauseSpool(bool indexed) : file_(std::tmpfile()), in
 NumericClauseSpool::~NumericClauseSpool() { static_cast<void>(std::fclose(file_)); }
 
 void NumericClauseSpool::append(const sat::Clause& clause) {
-  if (next_ != 0) throw std::logic_error("cannot append after reading numeric lemmas");
+  if (reading_) throw std::logic_error("cannot append after reading numeric lemmas");
   const auto length = static_cast<std::uint64_t>(clause.size());
   if (bytes_ > std::numeric_limits<std::uint64_t>::max() - sizeof(length) ||
       length > (std::numeric_limits<std::uint64_t>::max() - bytes_ - sizeof(length)) /
@@ -34,8 +34,15 @@ void NumericClauseSpool::append(const sat::Clause& clause) {
   ++count_;
 }
 
+void NumericClauseSpool::rewind() {
+  if (::fseeko(file_, 0, SEEK_SET) != 0) spool_error();
+  reading_ = true;
+  next_ = 0;
+}
+
 sat::Clause NumericClauseSpool::read(std::size_t index) {
   if (index >= count_) throw std::out_of_range("numeric lemma index");
+  reading_ = true;
   if (indexed_) {
     using FileOffset = decltype(::ftello(file_));
     const auto offset = offsets_.at(index);

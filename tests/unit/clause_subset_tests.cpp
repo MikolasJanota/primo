@@ -90,6 +90,40 @@ void subset_cases() {
   }
 }
 
+void streamed_cases() {
+  const Cnf hard{{Lit{1}, Lit{2}}};
+  const Cnf candidates{{Lit{-1}}, {Lit{-2}}, {Lit{-1}}, {Lit{3}}, {}};
+  for (const auto mode : {ClauseSubsetMode::Core, ClauseSubsetMode::Mus}) {
+    std::vector<std::size_t> visits;
+    const auto result = primo::sat::select_unsat_subset_streamed(
+        {hard.size(), [&](std::size_t index) { return hard.at(index); }},
+        {candidates.size(),
+         [&](std::size_t index) {
+           visits.push_back(index);
+           return candidates.at(index);
+         }},
+        mode);
+    assert(result.result == SatResult::Unsat);
+    assert(replay(hard, candidates, result.selected) == SatResult::Unsat);
+    assert(visits == std::vector<std::size_t>({0, 1, 2, 3, 4, 0, 1, 2, 3, 4}));
+    const auto baseline = primo::sat::select_unsat_subset(hard, candidates, mode);
+    assert(result.selected == baseline.selected && result.sat_calls == baseline.sat_calls);
+  }
+  // Generate the clause payload on demand; no candidate CNF exists to borrow.
+  std::size_t calls = 0;
+  const auto generated = primo::sat::select_unsat_subset_streamed(
+      {1, [](std::size_t) { return primo::sat::Clause{Lit{-1}}; }},
+      {10000,
+       [&](std::size_t index) {
+         assert(index == calls % 10000);
+         ++calls;
+         return primo::sat::Clause{Lit{1}};
+       }},
+      ClauseSubsetMode::Core);
+  assert(generated.result == SatResult::Unsat && generated.selected.size() == 1);
+  assert(calls == 20000);
+}
+
 void progression_cases() {
   std::vector<std::size_t> indices(1024);
   std::iota(indices.begin(), indices.end(), 0);
@@ -141,5 +175,6 @@ void interruption_and_invalid_input() {
 int main() {
   progression_cases();
   subset_cases();
+  streamed_cases();
   interruption_and_invalid_input();
 }

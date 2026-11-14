@@ -93,7 +93,8 @@ int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& optio
     std::ostringstream buffer;
     buffer << input.rdbuf();
     if (input.bad()) throw std::runtime_error("cannot read export input");
-    const auto outcome = primo::smt::check_sat_smtlib(buffer.str(), options);
+    const auto text = std::move(buffer).str();
+    const auto outcome = primo::smt::check_sat_smtlib(text, options);
     primo::smt::CommandResponse response;
     response.kind = primo::smt::ResponseKind::CheckSat;
     response.outcome = std::make_shared<const primo::smt::CheckSatOutcome>(outcome);

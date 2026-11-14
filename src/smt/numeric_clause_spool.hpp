@@ -18,6 +18,7 @@ class NumericClauseSpool {
   NumericClauseSpool(const NumericClauseSpool&) = delete;
   NumericClauseSpool& operator=(const NumericClauseSpool&) = delete;
   void append(const sat::Clause& clause);
+  void rewind();
   sat::Clause read(std::size_t index);
   std::size_t size() const { return count_; }
   std::uint64_t bytes() const { return bytes_; }
@@ -25,6 +26,7 @@ class NumericClauseSpool {
  private:
   std::FILE* file_;
   bool indexed_;
+  bool reading_ = false;
   std::vector<std::uint64_t> offsets_;
   std::size_t count_ = 0;
   std::size_t next_ = 0;

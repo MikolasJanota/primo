@@ -1,0 +1,54 @@
+{
+  "scope": "Three fastest historical std::bad_alloc cases, one per NEC family, plus the native SAT-adapter API-state crash. Only native export; no checker. Paired baseline/candidate under the same limits; selection is diagnostic, not a speed sample.",
+  "baseline_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+  "cases": [
+    {
+      "index": 2,
+      "case": {
+        "logic": "QF_LIA",
+        "file": "nec-smt/large/getoption_group/prp-44-46.smt2",
+        "input_sha256": "23e6c96e0be17fdf367a4e4c102ab578275e6583f4e9dc6cc3d2f67eacb95cb5"
+      },
+      "seconds": 32.848004992934875,
+      "bytes": 212952,
+      "baseline_diagnostic": "std::bad_alloc",
+      "saved_source": "QF_LIA/shard-0/run/020/input.smt2"
+    },
+    {
+      "index": 506,
+      "case": {
+        "logic": "QF_LIA",
+        "file": "nec-smt/large/checkpass/prp-7-49.smt2",
+        "input_sha256": "0100cc51c8b8a115d2381d521aa5be0a903caf0a6872459bc44869b4fe65ebc4"
+      },
+      "seconds": 37.67442831909284,
+      "bytes": 476190,
+      "baseline_diagnostic": "std::bad_alloc",
+      "saved_source": "QF_LIA/shard-92/run/022/input.smt2"
+    },
+    {
+      "index": 48,
+      "case": {
+        "logic": "QF_LIA",
+        "file": "nec-smt/large/checkpass_pwd/prp-61-49.smt2",
+        "input_sha256": "5b3fbb39920e54e24cdde3deb498f910a5a13ae38c9a7c7f3fa91fccc2950d6d"
+      },
+      "seconds": 36.54889379092492,
+      "bytes": 377238,
+      "baseline_diagnostic": "std::bad_alloc",
+      "saved_source": "QF_LIA/shard-107/run/021/input.smt2"
+    },
+    {
+      "index": 450,
+      "case": {
+        "logic": "QF_LIA",
+        "file": "nec-smt/large/checkpass_pwd/prp-52-45.smt2",
+        "input_sha256": "8fefad83c4d568a987a08249a6cc9616944ea4eb553350e2aad42a6ef0d568d2"
+      },
+      "seconds": 48.2399691400351,
+      "bytes": 309198,
+      "baseline_diagnostic": "cadical: fatal error: invalid API usage of 'void CaDiCaL::Solver::disconnect_external_propagator()' in '../src/solver.cpp': solver in invalid state",
+      "saved_source": "QF_LIA/shard-8/run/021/input.smt2"
+    }
+  ]
+}

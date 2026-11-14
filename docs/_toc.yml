@@ -80,6 +80,7 @@ parts:
       - file: leads/lia-split-elimination
       - file: leads/experimental-sort-erasure
       - file: leads/cnf-export-spooling
+      - file: leads/cnf-export-memory
       - file: leads/theory-lemma-forgetting
       - file: leads/arithmetic-symmetry
       - file: leads/lra-floating-point

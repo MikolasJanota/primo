@@ -1,5 +1,11 @@
 # Spooling the CNF certificate during solving
 
+The [common export memory follow-up](cnf-export-memory.md) replaces the later
+collector's retained numeric CNF vectors with binary clause spools and a
+two-pass SAT source adapter. That implementation is awaiting fresh cluster
+qualification; the pinned original design and results below describe the
+earlier text-spooling milestone.
+
 This original implementation note specifies an output/storage change, not a new
 solving or minimization algorithm. Export must use the normal query preparation
 and solver dispatch, including the existing extended-term lowering. No second

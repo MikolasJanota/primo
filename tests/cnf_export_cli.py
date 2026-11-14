@@ -395,6 +395,22 @@ def regressions(solver: str, directory: Path) -> None:
 
     result = export(solver, PRELUDE + CONGRUENCE, directory / "absent" / "out")
     require(result.returncode != 0, "output open error ignored")
+    result = export(
+        solver,
+        PRELUDE + CONGRUENCE,
+        directory / "missing" / "certificate",
+        "--stats",
+        "--export-cnf-reduction=core",
+    )
+    require(result.returncode != 0, "publication failure ignored")
+    for marker in (
+        ":export.main-unsat 1",
+        ":export.reduction.completed 1",
+        ":export.failed-phase 5",
+        ":export.memory.core.rss-kib ",
+        ":export.memory.failure.peak-rss-kib ",
+    ):
+        require(marker in result.stderr, f"lost export phase evidence: {result.stderr}")
     input_file = directory / "input.smt2"
     input_file.write_text(PRELUDE + CONGRUENCE)
     result = invoke(

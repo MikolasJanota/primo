@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -92,6 +93,18 @@ void numeric_records() {
     const auto first = spool.read(0);
     assert(first.size() == 2 && first[0].value == 4 && first[1].value == -7);
     assert(spool.read(1).empty());
+    spool.rewind();
+    const auto repeated = spool.read(0);
+    assert(repeated.size() == 2 && repeated[0].value == 4 && repeated[1].value == -7);
+    assert(spool.read(1).empty());
+    spool.rewind();
+    bool append_rejected = false;
+    try {
+      spool.append({});
+    } catch (const std::logic_error&) {
+      append_rejected = true;
+    }
+    assert(append_rejected);
   }
 }
 

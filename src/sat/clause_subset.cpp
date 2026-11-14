@@ -18,13 +18,23 @@ namespace primo::sat {
 
 ClauseSubsetResult select_unsat_subset(const Cnf& hard, const Cnf& candidates,
                                        ClauseSubsetMode mode, Terminator* terminator) {
+  return select_unsat_subset_streamed(
+      {hard.size(), [&](std::size_t index) { return hard.at(index); }},
+      {candidates.size(), [&](std::size_t index) { return candidates.at(index); }}, mode,
+      terminator);
+}
+
+ClauseSubsetResult select_unsat_subset_streamed(const ClauseSource& hard,
+                                                const ClauseSource& candidates,
+                                                ClauseSubsetMode mode, Terminator* terminator) {
   if (mode != ClauseSubsetMode::Core && mode != ClauseSubsetMode::Mus) {
     throw std::invalid_argument("invalid clause-subset reduction mode");
   }
   ClauseSubsetResult result;
   int max_variable = 0;
-  const auto scan = [&](const Cnf& cnf) {
-    for (const auto& clause : cnf) {
+  const auto scan = [&](const ClauseSource& source) {
+    for (std::size_t index = 0; index < source.size; ++index) {
+      const auto clause = source.read(index);
       for (const auto literal : clause) {
         if (literal.value == 0 || literal.value == std::numeric_limits<int>::min()) {
           throw std::invalid_argument("invalid literal in clause-subset input");
@@ -36,8 +46,7 @@ ClauseSubsetResult select_unsat_subset(const Cnf& hard, const Cnf& candidates,
   };
   scan(hard);
   scan(candidates);
-  if (candidates.size() >
-      static_cast<std::size_t>(std::numeric_limits<int>::max() - max_variable)) {
+  if (candidates.size > static_cast<std::size_t>(std::numeric_limits<int>::max() - max_variable)) {
     throw std::invalid_argument("too many selector variables for clause-subset input");
   }
   // Original selector-based oracle; initial core refinement follows CAV 2013,
@@ -48,10 +57,11 @@ ClauseSubsetResult select_unsat_subset(const Cnf& hard, const Cnf& candidates,
   for (int variable = 0; variable < max_variable; ++variable) {
     static_cast<void>(backend.new_var());
   }
-  for (const auto& clause : hard) backend.add_clause(clause);
+  for (std::size_t index = 0; index < hard.size; ++index) backend.add_clause(hard.read(index));
   std::vector<Lit> selectors;
-  selectors.reserve(candidates.size());
-  for (const auto& clause : candidates) {
+  selectors.reserve(candidates.size);
+  for (std::size_t index = 0; index < candidates.size; ++index) {
+    const auto clause = candidates.read(index);
     const Lit selector{backend.new_var()};
     selectors.push_back(selector);
     Clause guarded{Lit{-selector.value}};
@@ -65,14 +75,14 @@ ClauseSubsetResult select_unsat_subset(const Cnf& hard, const Cnf& candidates,
     return backend.solve();
   };
   std::vector<std::size_t> all;
-  all.reserve(candidates.size());
-  for (std::size_t index = 0; index < candidates.size(); ++index) all.push_back(index);
+  all.reserve(candidates.size);
+  for (std::size_t index = 0; index < candidates.size; ++index) all.push_back(index);
   result.result = query(all);
   if (result.result != SatResult::Unsat) return result;
   for (const auto index : all) {
     if (backend.failed(selectors[index])) result.selected.push_back(index);
   }
-  result.core_removed = candidates.size() - result.selected.size();
+  result.core_removed = candidates.size - result.selected.size();
   if (mode == ClauseSubsetMode::Core) return result;
 
   SatResult last_result = SatResult::Unsat;

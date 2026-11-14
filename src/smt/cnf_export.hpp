@@ -13,7 +13,6 @@
 #include "core/ids.hpp"
 #include "sat/clause.hpp"
 #include "sat/clause_subset.hpp"
-#include "sat/cnf.hpp"
 #include "smt/check_sat.hpp"
 
 namespace primo::core {
@@ -30,7 +29,7 @@ class NumericClauseSpool;
 enum class ExportCnfTheory { Uf, Lra, Lia };
 
 // Borrows the query term manager and text spool through publication. Copies SAT
-// clauses for reduction; arithmetic spools numeric clauses for selected-only
+// clauses to disk for reduction; arithmetic spools numeric clauses for selected-only
 // witness reconstruction. Retains no clausifier, term-node or stream borrows.
 class CnfConflictCollector {
  public:
@@ -56,8 +55,7 @@ class CnfConflictCollector {
                        const std::function<bool()>& cancelled, util::Statistics& statistics);
   core::TermManager& terms_;
   smtlib::ConflictSpool& document_;
-  sat::Cnf input_clauses_;
-  sat::Cnf theory_clauses_;
+  std::unique_ptr<NumericClauseSpool> input_clauses_;
   ExportCnfReduction reduction_;
   bool erase_sorts_;
   ExportCnfTheory theory_;

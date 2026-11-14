@@ -1,9 +1,13 @@
 #include "smt/cnf_export.hpp"
 
+#include <sys/resource.h>
+
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <exception>
 #include <fstream>
 #include <functional>
@@ -47,6 +51,63 @@
 
 namespace primo::smt {
 namespace {
+
+// Original bounded diagnostics/storage design: docs/leads/cnf-export-memory.md.
+// Sampling uses fixed buffers, including on the allocation-failure path. Failure
+// RSS is sampled after stack unwinding; peak RSS is the observed resident high
+// water mark, not the size of an allocation that the OS refused.
+struct ExportDiagnostics {
+  struct Memory {
+    std::uint64_t rss = 0;
+    std::uint64_t virtual_size = 0;
+    std::uint64_t peak_rss = 0;
+    bool captured = false;
+  };
+  enum Phase : std::size_t { Parse, Solve, Core, Reconstruct, Publish, Complete, Failure };
+  std::array<Memory, 7> samples{};
+  Phase phase = Parse;
+  std::uint64_t failed_phase = 0;
+
+  void sample(Phase at) noexcept {
+    auto& value = samples[at];
+    value.captured = true;
+    rusage usage{};
+    if (::getrusage(RUSAGE_SELF, &usage) == 0)
+      value.peak_rss = static_cast<std::uint64_t>(usage.ru_maxrss);
+    if (auto* file = std::fopen("/proc/self/status", "r")) {
+      std::array<char, 256> line{};
+      while (std::fgets(line.data(), static_cast<int>(line.size()), file) != nullptr) {
+        unsigned long long count = 0;
+        if (std::sscanf(line.data(), "VmRSS: %llu kB", &count) == 1)
+          value.rss = static_cast<std::uint64_t>(count);
+        if (std::sscanf(line.data(), "VmSize: %llu kB", &count) == 1)
+          value.virtual_size = static_cast<std::uint64_t>(count);
+      }
+      static_cast<void>(std::fclose(file));
+    }
+  }
+  void enter(Phase next) noexcept {
+    phase = next;
+    sample(next);
+  }
+  void fail() noexcept {
+    failed_phase = static_cast<std::uint64_t>(phase) + 1;
+    sample(Failure);
+  }
+  void append(util::Statistics& statistics) const {
+    static constexpr std::array<std::string_view, 7> names{
+        "parse", "solve", "core", "reconstruct", "publish", "complete", "failure"};
+    statistics.set(":export.failed-phase", failed_phase);
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+      const auto& value = samples[i];
+      if (!value.captured) continue;
+      const auto prefix = std::string(":export.memory.") + std::string(names[i]);
+      statistics.set(prefix + ".rss-kib", value.rss);
+      statistics.set(prefix + ".virtual-kib", value.virtual_size);
+      statistics.set(prefix + ".peak-rss-kib", value.peak_rss);
+    }
+  }
+};
 
 class CertificateUnavailable final : public std::runtime_error {
  public:
@@ -112,19 +173,20 @@ CnfConflictCollector::CnfConflictCollector(core::TermManager& terms,
       reduction_(reduction),
       erase_sorts_(erase_sorts),
       theory_(theory) {
-  if (theory_ != ExportCnfTheory::Uf)
+  input_clauses_ = std::make_unique<NumericClauseSpool>(false);
+  if (theory_ != ExportCnfTheory::Uf || reduction != ExportCnfReduction::None)
     numeric_ = std::make_unique<NumericClauseSpool>(reduction != ExportCnfReduction::None);
 }
 
 CnfConflictCollector::~CnfConflictCollector() = default;
 
 std::size_t CnfConflictCollector::collected_count() const {
-  return numeric_ ? numeric_->size() : document_.conflict_count();
+  return theory_ != ExportCnfTheory::Uf ? numeric_->size() : document_.conflict_count();
 }
 
 void CnfConflictCollector::record_input_clause(const sat::Clause& clause) {
   if (bound_) throw std::logic_error("clausifier emitted a clause after CNF export was sealed");
-  input_clauses_.push_back(clause);
+  input_clauses_->append(clause);
 }
 
 void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
@@ -144,7 +206,8 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
   std::unordered_map<int, std::string> auxiliaries;
   std::size_t next_name = 0;
   // Discover auxiliary names before callbacks; callbacks cannot reenter the spool.
-  for (const auto& clause : input_clauses_) {
+  for (std::size_t index = 0; index < input_clauses_->size(); ++index) {
+    const auto clause = input_clauses_->read(index);
     for (const auto literal : clause) {
       if (literal.value == 0) throw std::logic_error("zero literal in exported input clause");
       const int variable = literal.value > 0 ? literal.value : -literal.value;
@@ -157,7 +220,9 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
       auxiliaries.emplace(variable, std::move(name));
     }
   }
-  for (const auto& clause : input_clauses_) {
+  input_clauses_->rewind();
+  for (std::size_t index = 0; index < input_clauses_->size(); ++index) {
+    const auto clause = input_clauses_->read(index);
     document_.clause([&](std::ostream& output) {
       for (const auto literal : clause) {
         const int variable = literal.value > 0 ? literal.value : -literal.value;
@@ -176,7 +241,7 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
       }
     });
   }
-  if (reduction_ == ExportCnfReduction::None) input_clauses_ = sat::Cnf{};
+  if (reduction_ == ExportCnfReduction::None) input_clauses_.reset();
   bound_ = true;
   input_format_microseconds_ =
       static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
@@ -196,9 +261,8 @@ void CnfConflictCollector::record_preprocessing_unsat() {
 
 void CnfConflictCollector::record(const sat::Clause& clause) {
   const auto started = std::chrono::steady_clock::now();
-  if (numeric_) {
-    numeric_->append(clause);
-  } else
+  if (numeric_) numeric_->append(clause);
+  if (theory_ == ExportCnfTheory::Uf)
     document_.conflict([&](std::ostream& output) {
       for (const auto literal : clause) {
         const int variable = literal.value > 0 ? literal.value : -literal.value;
@@ -213,7 +277,6 @@ void CnfConflictCollector::record(const sat::Clause& clause) {
         if (negative) output << ')';
       }
     });
-  if (reduction_ != ExportCnfReduction::None) theory_clauses_.push_back(clause);
   conflict_format_microseconds_ +=
       static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                      std::chrono::steady_clock::now() - started)
@@ -465,10 +528,20 @@ sat::ClauseSubsetResult CnfConflictCollector::reduce(sat::Terminator* terminator
   }
   const auto mode = reduction_ == ExportCnfReduction::Core ? sat::ClauseSubsetMode::Core
                                                            : sat::ClauseSubsetMode::Mus;
-  return sat::select_unsat_subset(input_clauses_, theory_clauses_, mode, terminator);
+  const auto source = [](NumericClauseSpool& spool) {
+    return sat::ClauseSource{spool.size(), [&spool](std::size_t index) {
+                               if (index == 0) spool.rewind();
+                               return spool.read(index);
+                             }};
+  };
+  return sat::select_unsat_subset_streamed(source(*input_clauses_), source(*numeric_), mode,
+                                           terminator);
 }
 
 CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options) {
+  CheckSatOutcome outcome;
+  ExportDiagnostics diagnostics;
+  diagnostics.enter(ExportDiagnostics::Parse);
   try {
     if (options.incremental_mode != IncrementalMode::Rebuild ||
         options.qf_uf_portfolio != QfUfPortfolioMode::Off || options.preprocess_only ||
@@ -549,8 +622,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     CnfConflictCollector collector(frontend.terms(), document, options.export_cnf_reduction,
                                    options.experimental_export_erase_sorts, theory);
     const auto solve_started = std::chrono::steady_clock::now();
-    auto outcome =
-        check_sat_frontend_export_once(frontend, std::move(assertions), options, collector);
+    diagnostics.enter(ExportDiagnostics::Solve);
+    outcome = check_sat_frontend_export_once(frontend, std::move(assertions), options, collector);
     if (options.experimental_export_erase_sorts) {
       std::size_t original_sorts = 0;
       for (const auto& sort : frontend.terms().symbols().sorts()) {
@@ -576,6 +649,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     if (outcome.result == CheckSatResult::Unsat &&
         options.export_cnf_reduction != ExportCnfReduction::None) {
       SolveTerminator terminator(options.cancelled, outcome.statistics);
+      diagnostics.enter(ExportDiagnostics::Core);
       const auto reduce_started = std::chrono::steady_clock::now();
       auto reduction = collector.reduce(&terminator);
       outcome.statistics.set(
@@ -609,6 +683,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     outcome.statistics.set(":export.cnf.clauses", document.clause_count());
     outcome.statistics.set(":export.theory.conflicts", retained);
     if (outcome.result == CheckSatResult::Unsat && theory != ExportCnfTheory::Uf) {
+      diagnostics.enter(ExportDiagnostics::Reconstruct);
       const auto started = std::chrono::steady_clock::now();
       bool timed_out = false;
       const auto stopped = [&] {
@@ -619,16 +694,19 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
         const std::optional<std::span<const std::size_t>> selection =
             selected ? std::optional<std::span<const std::size_t>>(*selected) : std::nullopt;
         if (!collector.reconstruct(selection, stopped, outcome.statistics)) {
+          diagnostics.fail();
           outcome.result = CheckSatResult::Unknown;
           outcome.message = "arithmetic witness reconstruction interrupted; no artifact written";
           outcome.reason =
               timed_out ? InconclusiveReason::ResourceLimit : InconclusiveReason::Cancelled;
         }
       } catch (const CertificateUnavailable& error) {
+        diagnostics.fail();
         outcome.result = CheckSatResult::Unknown;
         outcome.reason = error.reason;
         outcome.message = error.what();
       } catch (const std::exception& error) {
+        diagnostics.fail();
         outcome.result = CheckSatResult::Unsupported;
         outcome.reason = InconclusiveReason::Unsupported;
         outcome.message = error.what();
@@ -641,6 +719,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       outcome.statistics.set(":export.spool.conflict-bytes", document.conflict_bytes());
     }
     if (outcome.result == CheckSatResult::Unsat) {
+      diagnostics.enter(ExportDiagnostics::Publish);
       const auto write_started = std::chrono::steady_clock::now();
       document.seal();
       std::ofstream output(options.export_cnf);
@@ -657,9 +736,16 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
                                          std::chrono::steady_clock::now() - write_started)
                                          .count()));
     }
+    diagnostics.enter(ExportDiagnostics::Complete);
+    diagnostics.append(outcome.statistics);
     return outcome;
   } catch (const std::exception& error) {
-    return {CheckSatResult::Unsupported, error.what(), {}, ""};
+    diagnostics.fail();
+    outcome.result = CheckSatResult::Unsupported;
+    outcome.reason = InconclusiveReason::Unsupported;
+    outcome.message = error.what();
+    diagnostics.append(outcome.statistics);
+    return outcome;
   }
 }
 
