@@ -3,6 +3,50 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-14-native-export-memory",
+      "date": "2026-11-14",
+      "kind": "native-export-clause-storage-and-failure-diagnostics",
+      "status": "running",
+      "evidence_status": "running",
+      "scope": "Remove retained numeric export CNF payload vectors; preserve phase/memory diagnostics. Fresh correctness gates plus four paired native failures; no checker-only replay.",
+      "native_git": "11211ba36495345dc22657148cd9807549a37ba9",
+      "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "jobs": {
+        "qualified_build": "392077",
+        "native_and_asan": "392078",
+        "lia_fuzz": "392079_0..3"
+      },
+      "limits": {
+        "paired_child_address_bytes": 5368709120,
+        "paired_slurm_memory_gib": 5,
+        "paired_external_stage_seconds": null,
+        "paired_file_bytes": null,
+        "algorithm_guards": "unchanged"
+      },
+      "selection": "benchmarks/certificate-regressions/native-export-memory-20261114/selection.json",
+      "validation": {
+        "local_debug_build": "passed",
+        "focused_clause_subset_ctest": "passed, 0.02 seconds, individual bounded debugging run",
+        "local_replay_classification_tests": 2,
+        "make_lint": "passed",
+        "make_docs_site": "passed",
+        "doc_links": {
+          "pages": 287,
+          "local": 39966,
+          "git": 1269,
+          "failures": 0
+        },
+        "static_analysis": "in progress; superseded initial scan cancelled after source freeze",
+        "cluster_native_asan_fuzz": "in progress"
+      },
+      "artifacts": {
+        "verification": "results/lia-split-verification-392078",
+        "lia_fuzz": "fuzz-results/lia-split-392079/shard-INDEX",
+        "static": "results/export-memory-static-final"
+      },
+      "interpretation": "Source checkpoint only; no memory recovery or completed qualification claim."
+    },
+    {
       "date": "2026-11-14",
       "status": "complete",
       "kind": "read-only-reclassification-of-completed-logs",

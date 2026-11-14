@@ -35,6 +35,9 @@ sphinx:
   config:
     bibtex_reference_style: label
     extlinks:
+      exportmemorysource:
+        - "https://github.com/primo-solver/primo/blob/11211ba36495345dc22657148cd9807549a37ba9/%s"
+        - "%s"
       remainingcheckersource:
         - "https://github.com/primo-solver/primo/blob/ca01855c15da908d1ee0aba65bbd5ba0f9ca52f0/%s"
         - "%s"
