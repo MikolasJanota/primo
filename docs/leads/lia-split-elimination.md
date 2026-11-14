@@ -172,6 +172,22 @@ limit without a split query, and one reached the internal reconstruction
 deadline. Across both selections, six of 103 reconstruction failures now have
 kernel-verified certificates; 97 remain failures in native proof reconstruction.
 
+The [final failure inventory](../coverage/arithmetic-failure-breakdown-20261114.json)
+separates those 97 from 46 native `std::bad_alloc` errors, one native SAT-adapter
+API-state error, 303 checker-side allocation diagnostics and eight other
+checker proof-production errors. The 46 allocation-error logs do not establish
+whether main UNSAT or CORE extraction completed: the
+{liasplitsource}`collector's broad export exception path <src/smt/cnf_export.cpp>`
+can discard phase statistics. Serialized certificate sections use
+{liasplitsource}`file-backed ConflictSpool sections <src/smtlib/conflict_spool.cpp>`,
+but CORE mode retains clause vectors in the
+{liasplitsource}`collector <src/smt/cnf_export.hpp>` and loads a fresh SAT backend
+through {liasplitsource}`select_unsat_subset <src/sat/clause_subset.cpp>`;
+streaming text therefore does not eliminate all export-related memory.
+Those retained structures are identified overhead, not a demonstrated cause
+of the recorded allocation failures. The 5 GiB child limit applies to virtual
+address space, separately from the 5 GiB SLURM job-memory allocation.
+
 Whole-tree static analysis covered 145 translation units. The unused-include
 gate passed and the new implementation `.cpp` had no direct clang-tidy
 diagnostics. Its header received the repository-conventional `#pragma once`

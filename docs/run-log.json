@@ -3,6 +3,89 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-14",
+      "status": "complete",
+      "kind": "read-only-reclassification-of-completed-logs",
+      "scope": "Remaining 455 failures among the original 581 unresolved historical solved-UNSAT cases, after six split-cut recoveries. No solver or checker reruns in this analysis.",
+      "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "split_native_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
+      "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "original_stream": {
+        "cases": 581,
+        "verified": 120,
+        "failed": 461
+      },
+      "current": {
+        "verified": 126,
+        "failed": 455
+      },
+      "groups": {
+        "native_split_directions_exhausted": 6,
+        "native_resource_limit_without_split_query": 87,
+        "checker_challenge_term_index_allocation": 71,
+        "checker_challenge_loading_out_of_memory": 126,
+        "checker_producer_allocation": 74,
+        "native_bad_alloc": 46,
+        "checker_boolean_selection_allocation": 32,
+        "checker_other_production_error": 8,
+        "native_reconstruction_deadline": 2,
+        "native_split_witness_budget": 2,
+        "native_sat_adapter_api_state": 1
+      },
+      "producer_diagnostics": {
+        "Logic failure: free-list allocation": 29,
+        "Logic failure: SAT allocation": 29,
+        "Logic failure: signed SAT SUB2": 3,
+        "Logic failure: shared theorem allocation": 8,
+        "Logic failure: projection": 1,
+        "LRAT: no empty clause or global contradiction was proved": 2,
+        "Logic failure: node page allocation": 1,
+        "Logic failure: recipe term instance": 1,
+        "Logic failure: SMT roots allocation": 6,
+        "Logic failure: signed SAT SUB1": 1,
+        "Logic failure: Boolean memo allocation": 1
+      },
+      "method": "Read all 461 original failed summaries and at most the last 8192 bytes of each stderr log; reconcile the 103 reconstruction outcomes against both completed split replays. Broken-pipe transport labels are classified by the corresponding producer diagnostic, without double counting.",
+      "artifacts": [
+        "results/arithmetic-stream-385542/case-INDEX",
+        "results/arithmetic-stream-385545/case-INDEX",
+        "results/arithmetic-stream-387962/case-INDEX",
+        "results/arithmetic-stream-389153/case-INDEX"
+      ],
+      "limits": {
+        "child_virtual_address_bytes": 5368709120,
+        "slurm_job_memory_gib": 5,
+        "external_stage_seconds": null,
+        "file_bytes": null
+      },
+      "interpretation": "Remaining: 97 native reconstruction failures, 46 native allocation errors, one native SAT-adapter API-state crash, 303 checker-side allocation diagnostics and eight other checker proof-production errors. No claim that allocation diagnostics identify the exact OS/checker guard, and no established kernel rejection of a complete proof among these producer errors.",
+      "id": "2026-11-14-arithmetic-failure-breakdown",
+      "evidence_status": "complete",
+      "ledger": "docs/coverage/arithmetic-failure-breakdown-20261114.json",
+      "source_ledgers": [
+        "docs/coverage/arithmetic-stream-20261113.json",
+        "docs/coverage/lia-split-elimination-20261113.json",
+        "docs/coverage/lia-split-followup-20261113.json"
+      ],
+      "memory_code_inspection": {
+        "source_git": "6e8a7377a960f6e599333b92f78c4453525029e7",
+        "serialized_certificate": "Text sections are file spools; final publication copies them to the output stream only after UNSAT, reduction and arithmetic reconstruction. No complete certificate string is retained.",
+        "retained_export_data": "CnfConflictCollector retains input_clauses_ and theory_clauses_ for CORE; numeric arithmetic clauses are additionally spooled to disk with offsets. Terms/atom mapping remain live.",
+        "core_backend": "select_unsat_subset builds a fresh CaDiCaL instance from the retained clauses plus selector variables; original clause vectors remain live during this call.",
+        "witness_memory": "Arithmetic reconstruction materializes a selected lemma and its numeric witness/proof search state; it is not a zero-memory operation.",
+        "failure_observability": "All 46 native allocation-failure logs contain only std::bad_alloc. The broad export exception path can return an empty statistics object, so these logs do not establish whether main UNSAT or CORE completed.",
+        "causality": "Clause retention and backend duplication are identified memory overheads, not established causes of these 46 failures. Virtual-address-limit allocation failure is not evidence of reaching 5 GiB RSS or a scheduler OOM kill.",
+        "sources": [
+          "src/main.cpp",
+          "src/smt/cnf_export.cpp",
+          "src/smt/cnf_export.hpp",
+          "src/smt/numeric_clause_spool.cpp",
+          "src/smtlib/conflict_spool.cpp",
+          "src/sat/clause_subset.cpp"
+        ]
+      }
+    },
+    {
       "date": "2026-11-13",
       "status": "complete",
       "finished": true,
