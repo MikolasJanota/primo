@@ -7,6 +7,7 @@
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -87,14 +88,41 @@ void print_startup_banner() {
   std::cerr << "cadical " << primo::sat::cadical_signature() << "\n";
 }
 
+[[noreturn]] void end_failed_export_solve(const char* diagnostic) noexcept {
+  std::fputs(":sat.solve-allocation-failure 1\n", stderr);
+  std::fprintf(stderr, "%.256s\n", diagnostic);
+  static_cast<void>(std::fflush(stderr));
+  std::_Exit(2);
+}
+
+void print_export_phase(std::size_t phase) noexcept {
+  std::fprintf(stderr, ":export.current-phase %zu\n", phase);
+  static_cast<void>(std::fflush(stderr));
+}
+
+class ExportSolveFailureScope {
+ public:
+  ExportSolveFailureScope()
+      : previous_(primo::sat::exchange_solve_allocation_failure_handler(end_failed_export_solve)) {}
+  ~ExportSolveFailureScope() { primo::sat::exchange_solve_allocation_failure_handler(previous_); }
+  ExportSolveFailureScope(const ExportSolveFailureScope&) = delete;
+  ExportSolveFailureScope& operator=(const ExportSolveFailureScope&) = delete;
+
+ private:
+  primo::sat::SolveAllocationFailureHandler previous_;
+};
+
 int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& options,
                    bool print_stats) {
   if (!options.export_cnf.empty()) {
+    const ExportSolveFailureScope failure_scope;
     std::ostringstream buffer;
     buffer << input.rdbuf();
     if (input.bad()) throw std::runtime_error("cannot read export input");
     const auto text = std::move(buffer).str();
-    const auto outcome = primo::smt::check_sat_smtlib(text, options);
+    auto effective_options = options;
+    if (print_stats) effective_options.export_phase_observer = print_export_phase;
+    const auto outcome = primo::smt::check_sat_smtlib(text, std::move(effective_options));
     primo::smt::CommandResponse response;
     response.kind = primo::smt::ResponseKind::CheckSat;
     response.outcome = std::make_shared<const primo::smt::CheckSatOutcome>(outcome);

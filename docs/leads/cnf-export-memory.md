@@ -1,6 +1,6 @@
 # Bounded clause storage for certificate export
 
-Status: implemented and qualified on a four-case native diagnostic sample. The checklist below was
+Status: clause storage qualified; the later SAT failure boundary awaits qualification. The checklist below was
 written before implementation. This is an original
 storage/interface change, not a new CORE or MUS algorithm. The selector oracle
 and progression mechanism in [the reduction note](theory-lemma-reduction.md)
@@ -149,3 +149,77 @@ limits and artifact paths. Preliminary job `392083` never launched Primo
 because compute nodes lack `/usr/bin/time`; the replay switched to standard
 library `wait4` accounting and was rerun. That launch failure is not solver
 evidence. Source-to-CNF correctness remains outside the certificate boundary.
+
+## Full native-error cohort at `11211ba3`
+
+The [remaining-error replay](../coverage/native-export-remaining-20261114.json)
+(job `392100`) ran the other 43 historical native allocation failures with the
+candidate only: 30 completed export and 13 failed. Combined with the four paired
+cases, **34 of 47** historical native errors now complete native export. Output
+was discarded, so these are not independently verified certificate recoveries.
+
+Eight remaining failures report `std::bad_alloc` with phase 2: the main
+preparation/solving/collection call had not returned to the export wrapper.
+Five abort in `disconnect_external_propagator` during cleanup and cannot return
+normal outcome statistics. Two instrumented allocation probes (job `392147`)
+locate representative failures more precisely:
+
+- Original case 3 stops while growing CaDiCaL watch storage during original
+  clause insertion from `BooleanClausifier::encode`.
+- Original case 488 stops while growing CaDiCaL compact-binary storage during
+  SAT preprocessing/gate extraction inside `solve`. This supports interpreting
+  its later API-state error as a secondary cleanup symptom.
+
+These are allocation sites in the native SAT path. They do not measure which
+owners account for the total resident footprint. The two stacks do not establish
+the exact allocation site of every other failure, and instrumented timings are
+not speed measurements. The 97 separate arithmetic-reconstruction failures were
+not rerun by this native allocation campaign.
+
+## SAT allocation failure boundary
+
+Implemented, pending qualification. The checklist was written before this
+failure-policy implementation. The 43-case expansion found
+further allocation failures inside main CaDiCaL, including one while inserting
+clause watches and one while extracting gates in SAT preprocessing. The latter
+can unwind out of `solve` while its API state remains `SOLVING`; later ordinary
+disconnect calls then abort and obscure the original exception.
+
+The basis is the pinned
+[CaDiCaL 3.0.0 public API state contract](https://raw.githubusercontent.com/arminbiere/cadical/7b99c07/src/cadical.hpp),
+especially its states/transitions and `solve` pre/postconditions. Destruction
+requires a valid state, and asynchronous termination is not used as a guessed
+recovery operation after C++ unwinding. No SAT algorithm is changed here.
+
+For the single-query CLI exporter, install a thread-local, nonreturning
+allocation-failure handler around the query. `CadicalBackend::solve` catches
+only `std::bad_alloc`, calls the installed handler while caller-owned views
+are still alive, and does not pretend to return SAT/UNSAT/unknown. The CLI
+handler writes a failure marker and at most 256 message bytes, flushes stderr and uses
+`_Exit(2)` so invalid-state destructors are never called. The OS releases the
+process's memory and anonymous spools. Successful calls restore the previous
+handler; library calls without this policy keep their existing behavior.
+This is process failure handling, not in-process backend recovery. Embedded
+library recovery from an allocation exception inside CaDiCaL remains unsupported
+by this change; no failure handler is installed for other CLI modes.
+
+`sat::SolveAllocationFailureHandler` is a nonthrowing function pointer, not an
+owner of solver data. `exchange_solve_allocation_failure_handler` returns the
+previous thread-local value. The CLI's `ExportSolveFailureScope` owns that saved
+pointer for one export call; `end_failed_export_solve` writes
+`:sat.solve-allocation-failure 1` before the truncated exception message. A
+registered handler returning instead of terminating violates the contract and
+calls `std::terminate`. The allocation path returns no solver result.
+
+An optional nonthrowing numeric phase observer in `CheckSatOptions` lets the
+CLI write `:export.current-phase` on phase entry when `--stats` is active.
+It observes no terms or solver objects. Thus the last phase survives a fatal
+SAT allocation error even though normal outcome statistics cannot be returned.
+The output format and ordinary solver options are unchanged.
+
+Test the fatal hook in a forked unit process with a deterministic throwing
+external model callback: the parent must observe the chosen failure exit,
+not a SAT result or an API-state abort. Repeat native/ASan and fresh generated
+export gates before accepting the policy. Rerun the full 47-error native
+cohort with the updated binary; distinguish successful native export from
+resource-error reporting and independent certificate verification.

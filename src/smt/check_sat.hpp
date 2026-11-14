@@ -498,9 +498,11 @@ struct CheckSatOptions {
   // Quantified UF: file receiving the instantiation tuples and Skolem lemmas as
   // SMT-LIB pools (smt/quantifiers/pool_export.hpp); empty writes nothing.
   std::string quantifier_export_pools;
-  // Single-query QF_UF/v1 or QF_LRA/v2 CNF/conflict artifact; empty disables export.
+  // Single-query QF_UF/v1, QF_LRA/v2 or QF_LIA/v3 artifact; empty disables export.
   std::string export_cnf;
   ExportCnfReduction export_cnf_reduction = ExportCnfReduction::None;
+  // Nonthrowing numeric telemetry; no solver/term borrows escape this callback.
+  void (*export_phase_observer)(std::size_t) noexcept = nullptr;
   // Temporary export-only workaround while external checkers grow sort support.
   bool experimental_export_erase_sorts = false;
   std::size_t qf_uf_portfolio_conflicts = 2000;

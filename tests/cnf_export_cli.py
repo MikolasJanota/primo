@@ -407,6 +407,7 @@ def regressions(solver: str, directory: Path) -> None:
         ":export.main-unsat 1",
         ":export.reduction.completed 1",
         ":export.failed-phase 5",
+        ":export.current-phase 5",
         ":export.memory.core.rss-kib ",
         ":export.memory.failure.peak-rss-kib ",
     ):

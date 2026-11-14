@@ -16,6 +16,13 @@ namespace primo::sat {
 
 std::string_view cadical_signature();
 
+// Process-boundary policy for allocation failure escaping CaDiCaL solve.
+// A handler must not return; no in-process recovery from SOLVING is promised.
+// The previous thread-local handler is returned for scoped restoration.
+using SolveAllocationFailureHandler = void (*)(const char*) noexcept;
+SolveAllocationFailureHandler exchange_solve_allocation_failure_handler(
+    SolveAllocationFailureHandler handler) noexcept;
+
 class CadicalBackend final : public IpasirUpBackend {
  public:
   CadicalBackend();

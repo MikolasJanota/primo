@@ -2,9 +2,14 @@
 #undef NDEBUG
 #endif
 
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include <algorithm>
 #include <cassert>
+#include <cstdlib>
 #include <deque>
+#include <new>
 #include <optional>
 #include <stdexcept>
 #include <vector>
@@ -19,6 +24,38 @@ using primo::sat::Lit;
 using primo::sat::SatResult;
 
 namespace {
+
+class AllocationFailureModel final : public ExternalPropagator {
+ public:
+  void notify_assignment(const std::vector<int>&) override {}
+  void notify_new_decision_level() override {}
+  void notify_backtrack(std::size_t) override {}
+  bool cb_check_found_model(const std::vector<int>&) override { throw std::bad_alloc(); }
+};
+
+void solve_allocation_process_boundary() {
+  CadicalBackend capability_probe;
+  if (!capability_probe.capabilities().external_propagation) return;
+  const auto old = primo::sat::exchange_solve_allocation_failure_handler(nullptr);
+  assert(old == nullptr);
+  const auto child = ::fork();
+  assert(child >= 0);
+  if (child == 0) {
+    primo::sat::exchange_solve_allocation_failure_handler(
+        [](const char* message) noexcept { std::_Exit(message != nullptr ? 73 : 74); });
+    CadicalBackend backend;
+    const int variable = backend.new_var();
+    backend.add_clause({Lit{variable}});
+    AllocationFailureModel model;
+    primo::smt::AssignmentConnection connection(backend, model, {variable});
+    static_cast<void>(backend.solve());
+    std::_Exit(75);  // A SAT result must never escape the throwing callback.
+  }
+  int status = 0;
+  assert(::waitpid(child, &status, 0) == child);
+  assert(WIFEXITED(status) && WEXITSTATUS(status) == 73);
+  assert(primo::sat::exchange_solve_allocation_failure_handler(nullptr) == nullptr);
+}
 
 class AssignmentRecorder final : public ExternalPropagator {
  public:
@@ -370,6 +407,7 @@ void backend_observes_fresh_variable_from_propagation_callback() {
 }  // namespace
 
 int main() {
+  solve_allocation_process_boundary();
   reconnect_replays_roots_and_drops_assumptions();
   reconnect_after_external_reason();
   reconnect_after_cancellation();

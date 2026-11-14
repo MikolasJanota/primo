@@ -67,6 +67,7 @@ struct ExportDiagnostics {
   std::array<Memory, 7> samples{};
   Phase phase = Parse;
   std::uint64_t failed_phase = 0;
+  void (*observer)(std::size_t) noexcept = nullptr;
 
   void sample(Phase at) noexcept {
     auto& value = samples[at];
@@ -89,6 +90,7 @@ struct ExportDiagnostics {
   void enter(Phase next) noexcept {
     phase = next;
     sample(next);
+    if (observer != nullptr) observer(static_cast<std::size_t>(next) + 1);
   }
   void fail() noexcept {
     failed_phase = static_cast<std::uint64_t>(phase) + 1;
@@ -541,6 +543,7 @@ sat::ClauseSubsetResult CnfConflictCollector::reduce(sat::Terminator* terminator
 CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options) {
   CheckSatOutcome outcome;
   ExportDiagnostics diagnostics;
+  diagnostics.observer = options.export_phase_observer;
   diagnostics.enter(ExportDiagnostics::Parse);
   try {
     if (options.incremental_mode != IncrementalMode::Rebuild ||

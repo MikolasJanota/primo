@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <memory>
+#include <new>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -19,6 +21,8 @@ namespace primo::sat {
 
 namespace {
 
+thread_local SolveAllocationFailureHandler solve_allocation_failure_handler = nullptr;
+
 #if PRIMO_HAVE_IPASIR
 std::size_t nonnegative_statistic(CaDiCaL::Solver* solver, const char* name) {
   if (solver == nullptr) {
@@ -30,6 +34,11 @@ std::size_t nonnegative_statistic(CaDiCaL::Solver* solver, const char* name) {
 #endif
 
 }  // namespace
+
+SolveAllocationFailureHandler exchange_solve_allocation_failure_handler(
+    SolveAllocationFailureHandler handler) noexcept {
+  return std::exchange(solve_allocation_failure_handler, handler);
+}
 
 #if PRIMO_HAVE_IPASIR
 class CadicalBackend::ExternalPropagatorAdapter final : public CaDiCaL::ExternalPropagator {
@@ -223,7 +232,19 @@ void CadicalBackend::assume(Lit lit) {
 
 SatResult CadicalBackend::solve() {
 #if PRIMO_HAVE_IPASIR
-  const int result = solver_->solve();
+  int result = 0;
+  try {
+    result = solver_->solve();
+  } catch (const std::bad_alloc& error) {
+    // CaDiCaL's public API requires valid states for teardown. An allocation
+    // exception may leave SOLVING active; the CLI can end its process here.
+    // Original policy/ownership: docs/leads/cnf-export-memory.md.
+    if (solve_allocation_failure_handler != nullptr) {
+      solve_allocation_failure_handler(error.what());
+      std::terminate();  // A returning handler violates the policy contract.
+    }
+    throw;
+  }
   if (result == 10) {
     last_result_ = SatResult::Sat;
   } else if (result == 20) {
