@@ -3,48 +3,237 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
-      "id": "2026-11-14-native-export-memory",
       "date": "2026-11-14",
-      "kind": "native-export-clause-storage-and-failure-diagnostics",
-      "status": "running",
-      "evidence_status": "running",
-      "scope": "Remove retained numeric export CNF payload vectors; preserve phase/memory diagnostics. Fresh correctness gates plus four paired native failures; no checker-only replay.",
+      "status": "complete",
+      "scope": "Native export storage and allocation diagnostics; four historical native failures only, no checker replay. Fresh UF/LRA/LIA correctness gates.",
       "native_git": "11211ba36495345dc22657148cd9807549a37ba9",
       "baseline_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "workflow_git": "9ef88c39ccab9d5ab30659d5a4c0a51ef830ce19",
+      "native_binary_sha256": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
       "jobs": {
-        "qualified_build": "392077",
-        "native_and_asan": "392078",
-        "lia_fuzz": "392079_0..3"
+        "build": "392077",
+        "check_asan": "392078",
+        "lia_fuzz": "392079_0..3",
+        "initial_replay_launch_failure": "392083_0..3",
+        "uf_lra_fuzz": "392084_0..1",
+        "paired_native_replay": "392094_0..3"
       },
+      "selection": "benchmarks/certificate-regressions/native-export-memory-20261114/selection.json",
       "limits": {
-        "paired_child_address_bytes": 5368709120,
+        "paired_process_address_bytes": 5368709120,
         "paired_slurm_memory_gib": 5,
-        "paired_external_stage_seconds": null,
+        "paired_cpus": 2,
+        "paired_concurrency": 4,
+        "paired_external_time_seconds": null,
         "paired_file_bytes": null,
         "algorithm_guards": "unchanged"
       },
-      "selection": "benchmarks/certificate-regressions/native-export-memory-20261114/selection.json",
-      "validation": {
-        "local_debug_build": "passed",
-        "focused_clause_subset_ctest": "passed, 0.02 seconds, individual bounded debugging run",
-        "local_replay_classification_tests": 2,
+      "verification": {
+        "check": "passed",
+        "cpp_tests": 50,
+        "python_tests": 411,
+        "python_skipped": 2,
+        "asan": "passed",
+        "asan_cpp_tests": 50,
+        "focused_local_ctest": "one bounded clause-subset test, passed0.02seconds",
+        "local_harness_tests": 3,
         "make_lint": "passed",
-        "make_docs_site": "passed",
-        "doc_links": {
-          "pages": 287,
-          "local": 39966,
-          "git": 1269,
-          "failures": 0
+        "check_log_sha256": "5cc4299f1ab465bcd8de15ad1bf118c2d75d60616f3ee2d86f9e9d0b80176530",
+        "asan_log_sha256": "946796616c2e8e9401f43ed09b0be371334f1fa56823f9f680b84f2cd5f4f26a"
+      },
+      "fuzz": {
+        "UF": {
+          "seed": 202611140,
+          "requested": 1000,
+          "reduction_modes": "round-robin none/core/mus",
+          "solver_paths": "alternating off/auto preprocessing; four propagation modes; both EUF engines; ite on every seventh case",
+          "sort_erasure": "enabled on odd indices; multi-sort input on every fifth index",
+          "pass": 1000,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "invalid_artifact": 0
         },
-        "static_analysis": "in progress; superseded initial scan cancelled after source freeze",
-        "cluster_native_asan_fuzz": "in progress"
+        "LRA": {
+          "seed": 202611141,
+          "generated_count": 1000,
+          "focused_count": 8,
+          "count": 1008,
+          "completed": 1008,
+          "counts": {
+            "pass": 1008,
+            "sat": 201,
+            "unsat": 807,
+            "wrong_answer": 0,
+            "error": 0,
+            "timeout": 0
+          },
+          "witness_entries": 3223,
+          "modes": [
+            "none",
+            "core",
+            "mus"
+          ]
+        },
+        "LIA": {
+          "generated": 1000,
+          "verified_certificates": 591,
+          "sat_agreements": 409,
+          "shards": [
+            {
+              "finished": true,
+              "git": "11211ba3",
+              "seed": 202611130,
+              "count": 250,
+              "counts": {
+                "verified": 145,
+                "sat_agrees": 105
+              },
+              "binary_sha256": {
+                "solver": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "11211ba3",
+              "seed": 202611131,
+              "count": 250,
+              "counts": {
+                "verified": 148,
+                "sat_agrees": 102
+              },
+              "binary_sha256": {
+                "solver": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "11211ba3",
+              "seed": 202611132,
+              "count": 250,
+              "counts": {
+                "verified": 152,
+                "sat_agrees": 98
+              },
+              "binary_sha256": {
+                "solver": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "11211ba3",
+              "seed": 202611133,
+              "count": 250,
+              "counts": {
+                "verified": 146,
+                "sat_agrees": 104
+              },
+              "binary_sha256": {
+                "solver": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            }
+          ]
+        },
+        "generators": {
+          "UF": "python3 tests/cnf_export_cli.py --solver NATIVE --reference Z3 --fuzz-count 1000 --seed 202611140 --out OUT",
+          "LRA": "python3 tests/lra_export_cli.py --solver NATIVE --reference Z3 --sat-solver CADICAL --count 1000 --seed 202611141 --out OUT",
+          "LIA": "python3 scripts/fuzz_lia_split_certificates.py --solver NATIVE --z3 Z3 --cadical CADICAL --git 11211ba3 --count 250 --seed SEED --timeout 15 --out OUT"
+        },
+        "reference_command": "Z3 -in for UF/LRA; Z3 INPUT for LIA",
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_certificate": 0,
+        "native_reference_timeout_seconds": {
+          "UF": 10,
+          "LRA": 15,
+          "LIA": 15
+        }
+      },
+      "static_review": {
+        "tidy": {
+          "status": "complete-with-findings",
+          "expected_translation_units": 145,
+          "analyzed_translation_units": 145,
+          "missing": [],
+          "changed_inputs": [],
+          "unique_diagnostics": 858,
+          "unused_include_gate": {
+            "status": "passed",
+            "blocking": [],
+            "paired_self_includes": [],
+            "policy": "Retain the implementation's own header; other unused includes fail. Missing direct includes remain advisory."
+          }
+        },
+        "includes": {
+          "status": "complete-with-findings",
+          "expected_translation_units": 145,
+          "analyzed_translation_units": 145,
+          "missing": [],
+          "changed_inputs": [],
+          "unique_diagnostics": 406,
+          "unused_include_gate": {
+            "status": "passed",
+            "blocking": [],
+            "paired_self_includes": [],
+            "policy": "Retain the implementation's own header; other unused includes fail. Missing direct includes remain advisory."
+          }
+        }
+      },
+      "commands": {
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target all --jobs 4 (qualified dependencies/CMake/header manifest; private route external)",
+        "preflight": "scripts/slurm_prepare_benchmark_workspace.py --check-only --no-sync --local-dir PINNED11211ba3 (required tools and private paths external)",
+        "verification": "sbatch scripts/slurm_lia_split_verification.sbatch",
+        "lia_fuzz": "sbatch scripts/slurm_lia_split_fuzz.sbatch",
+        "uf_lra_fuzz": "sbatch scripts/slurm_export_memory_fuzz.sbatch",
+        "native_replay": "sbatch scripts/slurm_native_export_memory.sbatch (workflow9ef88c39; candidate11211ba3; baselinea5123159)"
       },
       "artifacts": {
         "verification": "results/lia-split-verification-392078",
         "lia_fuzz": "fuzz-results/lia-split-392079/shard-INDEX",
-        "static": "results/export-memory-static-final"
+        "uf_lra_fuzz": "fuzz-results/export-memory-392084/shard-INDEX",
+        "native_pairs": "results/native-export-memory-392094/case-INDEX",
+        "preliminary_failed_harness": "results/native-export-memory-392083/case-INDEX",
+        "static": "results/export-memory-static-final and results/export-memory-includes-final"
       },
-      "interpretation": "Source checkpoint only; no memory recovery or completed qualification claim."
+      "limitations": [
+        "Four-case native diagnostic sample; no full native-error sweep yet.",
+        "No saved certificate or kernel replay for nativepairs; no cumulative verified-certificate count increase.",
+        "Earlier baseline failure phase remains unlocalized; the selected API-state crash disappearing is not a general SAT-adapter exception-safety fix.",
+        "PeakRSS is not uniformly lower: baseline failures stop early and virtual-address capacity controls allocation.",
+        "Frontend/query state remains live through publication, and whole-process RSS remains several GiB. Measurements do not attribute that RSS to a particular owner; direct stdout does not by itself eliminate retained structures.",
+        "Static baseline findings remain; no whole-tree diagnostic-clean claim."
+      ],
+      "interpretation": "Accepted removal of redundant numeric clause payload retention, with four historical native errors now completing CORE and native export under the same5GiB limits. No speedup or general memory bound claim. Correctness gates passed3000generated inputs plus8focused LRA cases.",
+      "native_comparison": {
+        "baseline": {
+          "native_error": 4
+        },
+        "candidate": {
+          "exported": 4
+        },
+        "certificate_destination": "/dev/null",
+        "kernel_verified": 0,
+        "reference_rerun": "skipped on historical solved-UNSAT inputs; separate generated correctness gates ran"
+      },
+      "id": "2026-11-14-native-export-memory",
+      "kind": "native-export-clause-storage-and-failure-diagnostics",
+      "evidence_status": "complete",
+      "ledger": "docs/coverage/native-export-memory-20261114.json"
     },
     {
       "date": "2026-11-14",

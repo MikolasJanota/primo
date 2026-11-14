@@ -1,6 +1,6 @@
 # Bounded clause storage for certificate export
 
-Status: implemented; cluster qualification pending. The checklist below was
+Status: implemented and qualified on a four-case native diagnostic sample. The checklist below was
 written before implementation. This is an original
 storage/interface change, not a new CORE or MUS algorithm. The selector oracle
 and progression mechanism in [the reduction note](theory-lemma-reduction.md)
@@ -89,7 +89,7 @@ and streamed results, assert the two-pass order, and generate 10,000 candidate
 clauses without an owning candidate CNF. {exportmemorysource}`Spool tests <tests/unit/lra_certificate_tests.cpp>` repeat reads after rewind
 and reject append even after rewind. The {exportmemorysource}`CLI publication-error regression <tests/cnf_export_cli.py>` checks
 that main UNSAT, completed CORE, failed-phase and memory statistics survive.
-Qualification results will be recorded separately from these implemented tests.
+Qualification results follow below, separately from the implemented test contract.
 
 The [native failure selection](../../benchmarks/certificate-regressions/native-export-memory-20261114/selection.json)
 contains the fastest historical allocation failure from each of three NEC
@@ -100,3 +100,52 @@ It writes certificates to `/dev/null` and starts no checker. A successful native
 export is therefore distinct from a kernel-verified artifact. Binary identities,
 phase statistics, exits and Linux `wait4` per-child peak RSS remain in per-variant logs.
 The harness checks exit status before accepting a printed answer.
+
+## Qualification on 14 November 2026
+
+Native revision `11211ba3` was built in SLURM job `392077`. Job `392078`
+passed `make check` (50 C++ tests; 411 Python tests, two skipped) and all 50
+ASan tests. Fresh export gates passed 1,000 UF cases (job `392084_0`), 1,000
+generated LRA cases plus eight focused cases (`392084_1`), and 1,000 LIA cases
+(`392079_0..3`). There were no wrong answers, crashes, invalid artifacts,
+timeouts or reference disagreements. UF/LRA exercise `none`, `core` and `mus`;
+LIA uses CORE and independently checks its 591 UNSAT certificates, with 409
+SAT agreements. The reference is Z3; arithmetic replay additionally uses the
+independent numeric certificate checker and CaDiCaL.
+
+Paired job `392094` reproduced all four historical native errors in baseline
+`a5123159`; the candidate completed main UNSAT, CORE and native export for all
+four under the same 5 GiB address-space and task-memory limits:
+
+| NEC input suffix | Baseline | Candidate | Candidate peak RSS (GiB) |
+| --- | --- | --- | ---: |
+| `getoption_group/prp-44-46.smt2` | `std::bad_alloc` | exported | 4.46 |
+| `checkpass/prp-7-49.smt2` | `std::bad_alloc` | exported | 3.70 |
+| `checkpass_pwd/prp-61-49.smt2` | `std::bad_alloc` | exported | 4.40 |
+| `checkpass_pwd/prp-52-45.smt2` | SAT-adapter API-state error | exported | 3.91 |
+
+This establishes native export completion for the selected cases. Their output
+was discarded; no saved certificate or Micromath result is claimed. Earlier
+baseline failures still have no reliable phase statistics, and disappearance
+of this API-state error is not a general fix for exception safety in callbacks.
+Peak RSS is not uniformly lower: successful runs do more work before exiting,
+and the address-space limit controls virtual allocations. Successful exports
+took 85–109 seconds; comparison with baselines that failed earlier is not a
+speed comparison. Process RSS is still several GiB at publication while
+frontend/query state remains live; this measurement does not attribute the
+retained memory to a particular owner. Releasing that state before publishing
+is outside this storage change.
+
+Whole-tree clang-tidy and advisory include cleaning covered 145 translation
+units each, with no missing/changed inputs and no unused-include blockers.
+Existing baseline diagnostics remain. The new phase enum size advisory and
+the include-cleaner complaint about POSIX `rusage` are nonblocking: the enum
+has fixed cardinality and the public `<sys/resource.h>` header is included.
+This is not a claim that the complete static baseline is clean.
+
+The [qualification ledger](../coverage/native-export-memory-20261114.json)
+records pairs, phase snapshots, source/binary identities, seeds, commands,
+limits and artifact paths. Preliminary job `392083` never launched Primo
+because compute nodes lack `/usr/bin/time`; the replay switched to standard
+library `wait4` accounting and was rerun. That launch failure is not solver
+evidence. Source-to-CNF correctness remains outside the certificate boundary.
