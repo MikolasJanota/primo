@@ -31,3 +31,10 @@ baseline metadata without running it again. The SLURM wrapper accepts
 submission overrides its default four-task array. This replay uses the same
 qualified C++ binary and 5 GiB limits, writes no certificate file and starts no
 checker. Its outcomes are separate from the four paired qualification cases.
+
+[The allocation stack probe](../../../scripts/slurm_native_export_bad_alloc.sbatch)
+selects original cases 3 and 488 (positions 18 and 19 in the frozen remaining
+selection). It asks GDB to stop at `std::bad_alloc` before exception cleanup,
+then records the stack and process status. The native child retains its 5 GiB
+address-space limit; debugger and child share a 5 GiB SLURM allocation. These
+instrumented runs diagnose allocation sites and are not benchmark timings.
