@@ -1,6 +1,6 @@
 # Bounded clause storage for certificate export
 
-Status: clause storage qualified; the later SAT failure boundary awaits qualification. The checklist below was
+Status: clause storage and single-query CLI failure handling qualified. The checklist below was
 written before implementation. This is an original
 storage/interface change, not a new CORE or MUS algorithm. The selector oracle
 and progression mechanism in [the reduction note](theory-lemma-reduction.md)
@@ -104,7 +104,7 @@ The harness checks exit status before accepting a printed answer.
 ## Qualification on 14 November 2026
 
 Native revision `11211ba3` was built in SLURM job `392077`. Job `392078`
-passed `make check` (50 C++ tests; 411 Python tests, two skipped) and all 50
+passed `make check` (50 CTest checks; 411 Python unit tests, two skipped) and all 50
 ASan tests. Fresh export gates passed 1,000 UF cases (job `392084_0`), 1,000
 generated LRA cases plus eight focused cases (`392084_1`), and 1,000 LIA cases
 (`392079_0..3`). There were no wrong answers, crashes, invalid artifacts,
@@ -178,7 +178,7 @@ not rerun by this native allocation campaign.
 
 ## SAT allocation failure boundary
 
-Implemented, pending qualification. The checklist was written before this
+Implemented and qualified at `0b00c309`. The checklist was written before this
 failure-policy implementation. The 43-case expansion found
 further allocation failures inside main CaDiCaL, including one while inserting
 clause watches and one while extracting gates in SAT preprocessing. The latter
@@ -192,7 +192,7 @@ requires a valid state, and asynchronous termination is not used as a guessed
 recovery operation after C++ unwinding. No SAT algorithm is changed here.
 
 For the single-query CLI exporter, install a thread-local, nonreturning
-allocation-failure handler around the query. `CadicalBackend::solve` catches
+allocation-failure handler around the query. {exportfailuresource}`CadicalBackend::solve <src/sat/cadical_backend.cpp>` catches
 only `std::bad_alloc`, calls the installed handler while caller-owned views
 are still alive, and does not pretend to return SAT/UNSAT/unknown. The CLI
 handler writes a failure marker and at most 256 message bytes, flushes stderr and uses
@@ -203,23 +203,45 @@ This is process failure handling, not in-process backend recovery. Embedded
 library recovery from an allocation exception inside CaDiCaL remains unsupported
 by this change; no failure handler is installed for other CLI modes.
 
-`sat::SolveAllocationFailureHandler` is a nonthrowing function pointer, not an
+{exportfailuresource}`sat::SolveAllocationFailureHandler <src/sat/cadical_backend.hpp>` is a nonthrowing function pointer, not an
 owner of solver data. `exchange_solve_allocation_failure_handler` returns the
-previous thread-local value. The CLI's `ExportSolveFailureScope` owns that saved
+previous thread-local value. The {exportfailuresource}`CLI's ExportSolveFailureScope <src/main.cpp>` owns that saved
 pointer for one export call; `end_failed_export_solve` writes
 `:sat.solve-allocation-failure 1` before the truncated exception message. A
 registered handler returning instead of terminating violates the contract and
 calls `std::terminate`. The allocation path returns no solver result.
 
-An optional nonthrowing numeric phase observer in `CheckSatOptions` lets the
+An optional nonthrowing numeric phase observer in {exportfailuresource}`CheckSatOptions <src/smt/check_sat.hpp>` lets the
 CLI write `:export.current-phase` on phase entry when `--stats` is active.
 It observes no terms or solver objects. Thus the last phase survives a fatal
 SAT allocation error even though normal outcome statistics cannot be returned.
 The output format and ordinary solver options are unchanged.
 
-Test the fatal hook in a forked unit process with a deterministic throwing
+{exportfailuresource}`Test the fatal hook in a forked unit process <tests/unit/sat_backend_tests.cpp>` with a deterministic throwing
 external model callback: the parent must observe the chosen failure exit,
 not a SAT result or an API-state abort. Repeat native/ASan and fresh generated
 export gates before accepting the policy. Rerun the full 47-error native
 cohort with the updated binary; distinguish successful native export from
 resource-error reporting and independent certificate verification.
+The {exportfailuresource}`CLI publication-error regression <tests/cnf_export_cli.py>` also requires a durable phase breadcrumb.
+
+### Failure-boundary qualification
+
+The [failure-boundary ledger](../coverage/native-sat-allocation-boundary-20261114.json)
+records the clean build (`392151`), native/Python and ASan verification (`392152`),
+fresh LIA and UF/LRA export gates (`392153`, `392154`) and all 47 native-error
+replays (`392159`). All 50 CTest checks, 414 Python unit tests (two skipped),
+50 ASan CTest checks, and 3,000 generated cases plus eight focused LRA cases
+passed. Static and advisory include scans covered 145 translation units each
+with no missing/changed inputs and no unused-include blockers; existing baseline
+findings remain.
+
+The same 34 inputs complete native export as at `11211ba3`. The remaining 13
+all exit with status 2 and `std::bad_alloc`; every one retains phase 2, before
+CORE extraction. Exactly the five prior teardown-abort cases now emit
+`:sat.solve-allocation-failure 1`. There are no SAT-adapter API-state aborts
+in this rerun. The eight ordinary allocation exceptions still use the outer
+exception-reporting path. This qualification establishes clean failure reporting
+for the cohort, not an ability to solve those 13 within 5 GiB or recover inside
+the embedded SAT library. Native outputs are discarded, so no real-case kernel
+verification count is increased.

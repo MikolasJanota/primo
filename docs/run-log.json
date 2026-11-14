@@ -5,6 +5,280 @@
     {
       "date": "2026-11-14",
       "status": "complete",
+      "kind": "single-query-cli-allocation-failure-policy",
+      "scope": "Single-query CLI export allocation-failure boundary, durable numeric phase observer, and all 47 original native errors. No checker replay.",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "baseline_storage_git": "11211ba36495345dc22657148cd9807549a37ba9",
+      "native_binary_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "jobs": {
+        "build": "392151",
+        "native_asan": "392152",
+        "lia_fuzz": "392153_0..3",
+        "uf_lra_fuzz": "392154_0..1",
+        "native_replay": "392159_0..46"
+      },
+      "selection": "benchmarks/certificate-regressions/native-export-memory-20261114/all-selection.json",
+      "selection_sha256": "57644f1a352da5edb119e7b062cd8e5bbfcacdb49692d1db7ec1f9f9ba3922fc",
+      "allocation": {
+        "native_tasks": 47,
+        "max_native_concurrency": 47,
+        "native_cpus_per_task": 2,
+        "native_memory_gib_per_task": 5,
+        "verification_cpus": 4,
+        "verification_memory_gib": 12
+      },
+      "limits": {
+        "native_child_address_bytes": 5368709120,
+        "native_external_stage_seconds": null,
+        "native_file_bytes": null,
+        "algorithm_guards": "unchanged"
+      },
+      "verification": {
+        "make_check": "passed",
+        "python_tests": 414,
+        "python_skips": 2,
+        "local_bounded_ctest": "One bounded sat_backend test passed in 0.01 seconds; its forked allocation-failure callback exits with status 73.",
+        "make_lint": "passed",
+        "logs": {
+          "check.log": {
+            "sha256": "846e8a231100146e0ba831dda92ae9ea888e131fb199e665ea0bc86836cd4d6b",
+            "python_totals": [
+              "414"
+            ],
+            "python_skips": [
+              "2"
+            ],
+            "ctest_totals": [
+              "50"
+            ]
+          },
+          "asan-test.log": {
+            "sha256": "54d0886df3b744e85d3890d1768808b8e1a7c9d850b37d3f5c08f2d7c4653ea0",
+            "python_totals": [],
+            "python_skips": [],
+            "ctest_totals": [
+              "50"
+            ]
+          }
+        },
+        "ctest_checks": 50,
+        "asan_ctest_checks": 50,
+        "local_ctest_command": "ctest --test-dir build-split-debug -R '^primo_sat_backend_tests$' --output-on-failure --timeout 120"
+      },
+      "fuzz": {
+        "UF": {
+          "seed": 202611140,
+          "requested": 1000,
+          "reduction_modes": "round-robin none/core/mus",
+          "solver_paths": "alternating off/auto preprocessing; four propagation modes; both EUF engines; ite on every seventh case",
+          "sort_erasure": "enabled on odd indices; multi-sort input on every fifth index",
+          "pass": 1000,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "invalid_artifact": 0
+        },
+        "LRA": {
+          "seed": 202611141,
+          "generated_count": 1000,
+          "focused_count": 8,
+          "count": 1008,
+          "completed": 1008,
+          "counts": {
+            "pass": 1008,
+            "sat": 201,
+            "unsat": 807,
+            "wrong_answer": 0,
+            "error": 0,
+            "timeout": 0
+          },
+          "witness_entries": 3223,
+          "modes": [
+            "none",
+            "core",
+            "mus"
+          ]
+        },
+        "LIA": {
+          "generated": 1000,
+          "shards": [
+            {
+              "finished": true,
+              "git": "0b00c309",
+              "seed": 202611130,
+              "count": 250,
+              "counts": {
+                "verified": 145,
+                "sat_agrees": 105
+              },
+              "binary_sha256": {
+                "solver": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "0b00c309",
+              "seed": 202611131,
+              "count": 250,
+              "counts": {
+                "verified": 148,
+                "sat_agrees": 102
+              },
+              "binary_sha256": {
+                "solver": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "0b00c309",
+              "seed": 202611132,
+              "count": 250,
+              "counts": {
+                "verified": 152,
+                "sat_agrees": 98
+              },
+              "binary_sha256": {
+                "solver": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            },
+            {
+              "finished": true,
+              "git": "0b00c309",
+              "seed": 202611133,
+              "count": 250,
+              "counts": {
+                "verified": 146,
+                "sat_agrees": 104
+              },
+              "binary_sha256": {
+                "solver": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+                "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+              }
+            }
+          ],
+          "verified_certificates": 591,
+          "sat_agreements": 409
+        },
+        "binary_sha256": {
+          "uf": {
+            "primo": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+          },
+          "lra": {
+            "primo": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+          }
+        },
+        "generator_commands": {
+          "UF": "python3 tests/cnf_export_cli.py --solver NATIVE --reference Z3 --fuzz-count 1000 --seed 202611140 --out OUT",
+          "LRA": "python3 tests/lra_export_cli.py --solver NATIVE --reference Z3 --sat-solver CADICAL --count 1000 --seed 202611141 --out OUT",
+          "LIA": "python3 scripts/fuzz_lia_split_certificates.py --solver NATIVE --z3 Z3 --cadical CADICAL --git 0b00c309 --count 250 --seed SEED --timeout 15 --out OUT"
+        },
+        "reference_commands": {
+          "UF_LRA": "Z3 -in",
+          "LIA": "Z3 INPUT"
+        },
+        "native_reference_timeout_seconds": {
+          "UF": 10,
+          "LRA": 15,
+          "LIA": 15
+        },
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_certificate": 0
+      },
+      "static_review": {
+        "tidy": {
+          "status": "complete-with-findings",
+          "expected_translation_units": 145,
+          "analyzed_translation_units": 145,
+          "missing": [],
+          "changed_inputs": [],
+          "unique_diagnostics": 857,
+          "unused_include_gate": {
+            "status": "passed",
+            "blocking": [],
+            "paired_self_includes": [],
+            "policy": "Retain the implementation's own header; other unused includes fail. Missing direct includes remain advisory."
+          }
+        },
+        "includes": {
+          "status": "complete-with-findings",
+          "expected_translation_units": 145,
+          "analyzed_translation_units": 145,
+          "missing": [],
+          "changed_inputs": [],
+          "unique_diagnostics": 405,
+          "unused_include_gate": {
+            "status": "passed",
+            "blocking": [],
+            "paired_self_includes": [],
+            "policy": "Retain the implementation's own header; other unused includes fail. Missing direct includes remain advisory."
+          }
+        }
+      },
+      "commands": {
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target all --jobs 4 (pinned worktree and external route/tool/header environment)",
+        "preflight": "scripts/slurm_prepare_benchmark_workspace.py --check-only --no-sync --local-dir PINNED0b00c309 (private route/tool paths external)",
+        "verification": "sbatch scripts/slurm_lia_split_verification.sbatch",
+        "lia_fuzz": "sbatch scripts/slurm_lia_split_fuzz.sbatch",
+        "uf_lra_fuzz": "sbatch scripts/slurm_export_memory_fuzz.sbatch",
+        "native_replay": "PRIMO_NATIVE_CANDIDATE_ONLY=1 PRIMO_NATIVE_SELECTION=ALL_SELECTION sbatch --array=0-46%47 scripts/slurm_native_export_memory.sbatch"
+      },
+      "artifacts": {
+        "verification": "results/lia-split-verification-392152",
+        "lia_fuzz": "fuzz-results/lia-split-392153/shard-INDEX",
+        "uf_lra_fuzz": "fuzz-results/export-memory-392154/shard-INDEX",
+        "native_replay": "results/native-export-memory-392159/case-INDEX",
+        "static": "results/export-failure-static-final and results/export-failure-includes-final"
+      },
+      "limitations": [
+        "No in-process recovery for exceptions escaping CaDiCaL solve; only CLI export installs the process-exit policy.",
+        "Policy catches std::bad_alloc; other exception classes, OS kills and native signals are not intercepted.",
+        "34 native exports completed with discarded output; no cumulative kernel-verified count increase.",
+        "13 failures remain in main preparation/solving/collection under 5 GiB; this error-reporting change does not make them fit.",
+        "97 earlier arithmetic reconstruction failures are separate and were not rerun here.",
+        "Existing static-analysis baseline findings remain."
+      ],
+      "interpretation": "Accepted CLI failure-boundary change: all 47 historical native errors replayed; 34 native exports complete and 13 allocation failures exit with status 2 and retain phase 2. Five misleading SAT teardown aborts are eliminated in this cohort. Successful input identities match storage revision 11211ba3. No speedup or real-case kernel-verification claim.",
+      "native_replay": {
+        "counts": {
+          "exported": 34,
+          "native_error": 13
+        },
+        "success_status_changes_from_11211ba3": 0,
+        "api_state_aborts_before": 5,
+        "api_state_aborts_after": 0,
+        "failures_with_normal_exit2": 13,
+        "fatal_policy_uses": 5,
+        "ordinary_outer_exception_reports": 8,
+        "failure_phase": 2,
+        "output": "/dev/null; no saved or kernel-verified certificates",
+        "reference": "historical solved-UNSAT, not rerun; separate fresh generated reference/certificate gates"
+      },
+      "id": "2026-11-14-cli-sat-allocation-failure-boundary",
+      "evidence_status": "complete",
+      "ledger": "docs/coverage/native-sat-allocation-boundary-20261114.json"
+    },
+    {
+      "date": "2026-11-14",
+      "status": "complete",
       "scope": "All43 remaining original native allocation failures, excludingthefourpairedcases; no baseline or checker replay.",
       "native_git": "11211ba36495345dc22657148cd9807549a37ba9",
       "native_binary_sha256": "b104f94cd728c33e6c327d02a89d74985510d2aebea644608b2fa81050782a9a",
