@@ -5,6 +5,59 @@
     {
       "date": "2026-11-15",
       "status": "complete",
+      "evidence_status": "historical",
+      "kind": "arithmetic-certificate-family-applications",
+      "scope": "Cumulative certificate completion for the 3849 historically solved UNSAT QF_LRA/QF_LIA instances in the full inventory, not solver coverage over all SMT-LIB. Single-query supported-fragment selection; no SAT cases.",
+      "fresh_solver_or_checker_runs": 0,
+      "provenance": {
+        "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+        "recorded_stream_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+        "latest_native_error_replay_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+        "latest_native_error_replay_jobs": "392159_0..46",
+        "original_stream_jobs": [
+          "385542",
+          "385545"
+        ],
+        "uniform_current_build_sweep": false
+      },
+      "summary": {
+        "total": 3849,
+        "verified": 3394,
+        "native_reconstruction": 97,
+        "native_pre_core_allocation": 13,
+        "native_exported_awaiting_checker": 34,
+        "checker_allocation_recorded": 303,
+        "checker_other_recorded": 8,
+        "verified_fraction": 0.8817874772668226
+      },
+      "by_logic": {
+        "QF_LIA": {
+          "total": 3244,
+          "verified": 2789,
+          "native_reconstruction": 97,
+          "native_pre_core_allocation": 13,
+          "native_exported_awaiting_checker": 34,
+          "checker_allocation_recorded": 303,
+          "checker_other_recorded": 8,
+          "verified_fraction": 0.8597410604192355
+        },
+        "QF_LRA": {
+          "total": 605,
+          "verified": 605,
+          "native_reconstruction": 0,
+          "native_pre_core_allocation": 0,
+          "native_exported_awaiting_checker": 0,
+          "checker_allocation_recorded": 0,
+          "checker_other_recorded": 0,
+          "verified_fraction": 1.0
+        }
+      },
+      "evidence": "docs/coverage/arithmetic-family-applications-20261115.json",
+      "interpretation": "NEC is the application-derived bottleneck: all311 recorded checker failures plus13 remaining native allocations and34 exports awaiting checking. Of97 native reconstruction gaps,91 are synthetic arithmetic,4SMPT SharedMemory and2CIRC. Full LRA cohort605/605 verified; application-origin does not imply production deployment."
+    },
+    {
+      "date": "2026-11-15",
+      "status": "complete",
       "kind": "historical-checker-allocation-metadata-inspection",
       "scope": "All 303 recorded checker allocation diagnostics from original 581 streamed cases; 72 verified NEC controls from the same jobs.",
       "fresh_solver_or_checker_replays": 0,

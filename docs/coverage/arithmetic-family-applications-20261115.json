@@ -1,0 +1,1550 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-15",
+  "status": "complete",
+  "evidence_status": "historical",
+  "kind": "arithmetic-certificate-family-applications",
+  "scope": "Cumulative certificate completion for the 3849 historically solved UNSAT QF_LRA/QF_LIA instances in the full inventory, not solver coverage over all SMT-LIB. Single-query supported-fragment selection; no SAT cases.",
+  "fresh_solver_or_checker_runs": 0,
+  "source_to_cnf_verified": false,
+  "source_ledgers": {
+    "docs/coverage/full-arithmetic-certificates-20261108.json": "ca5e326bd61eb23b03502e00b2ab2cfc299f47f4fb35707f1d0a76eec4c7a5bc",
+    "docs/coverage/arithmetic-failure-breakdown-20261114.json": "3d357ff338e0c6ec558cee2b754379ef10bcb6fcfdc50df84e060289e4bd5ca7",
+    "docs/coverage/native-sat-allocation-boundary-20261114.json": "5ede1fa3707287fdb71af3695a1c681111359a7364468fd6a6bc00667e8e5f2f"
+  },
+  "provenance": {
+    "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+    "recorded_stream_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+    "latest_native_error_replay_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+    "latest_native_error_replay_jobs": "392159_0..46",
+    "original_stream_jobs": [
+      "385542",
+      "385545"
+    ],
+    "uniform_current_build_sweep": false
+  },
+  "method": [
+    "Join full-inventory identities by logic, relative file and input SHA-256 against the complete 455-case unresolved ledger. Identities outside that ledger inherit cumulative verification evidence, including six split-elimination recoveries.",
+    "Overlay only the 47 original native errors using the qualified 0b00c309 replay: 34 exports complete but have no kernel replay, 13 retain clean pre-CORE allocation failures.",
+    "Group selected cases by logic/family, NEC size/function prefix, SMPT model prefix before -PT-, and Bofill real/random subdirectory. Every status partition sums to its denominator.",
+    "Research representative metadata on explore.smt-lib.org plus the primary SMPT report and MCC model descriptions. Classification is about origins, not a claim that all application models are production workloads.",
+    "Treat dillig as synthetic based on Cutting to the Chase section 6 despite the representative metadata industrial tag. Keep Bofill random variants and SMPT academic examples visible rather than merging all with industrial workloads."
+  ],
+  "summary": {
+    "total": 3849,
+    "verified": 3394,
+    "native_reconstruction": 97,
+    "native_pre_core_allocation": 13,
+    "native_exported_awaiting_checker": 34,
+    "checker_allocation_recorded": 303,
+    "checker_other_recorded": 8,
+    "verified_fraction": 0.8817874772668226
+  },
+  "by_logic": {
+    "QF_LIA": {
+      "total": 3244,
+      "verified": 2789,
+      "native_reconstruction": 97,
+      "native_pre_core_allocation": 13,
+      "native_exported_awaiting_checker": 34,
+      "checker_allocation_recorded": 303,
+      "checker_other_recorded": 8,
+      "verified_fraction": 0.8597410604192355
+    },
+    "QF_LRA": {
+      "total": 605,
+      "verified": 605,
+      "native_reconstruction": 0,
+      "native_pre_core_allocation": 0,
+      "native_exported_awaiting_checker": 0,
+      "checker_allocation_recorded": 0,
+      "checker_other_recorded": 0,
+      "verified_fraction": 1.0
+    }
+  },
+  "synthetic_arithmetic": {
+    "total": 393,
+    "verified": 302,
+    "native_reconstruction": 91,
+    "native_pre_core_allocation": 0,
+    "native_exported_awaiting_checker": 0,
+    "checker_allocation_recorded": 0,
+    "checker_other_recorded": 0,
+    "verified_fraction": 0.7684478371501272
+  },
+  "families": [
+    {
+      "logic": "QF_LIA",
+      "family": "20180326-Bromberger",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Slack-variable transformations of random/crafted arithmetic instances",
+      "counts": {
+        "total": 94,
+        "verified": 94,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "20180326-Bromberger/more_slacked/CAV_2009_benchmarks/smt/25-vars/v25_problem_2__029.smt2.slack.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/320314.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "2019-cmodelsdiff",
+      "origin_group": "application_tool",
+      "application": "Answer-set solving: wire routing",
+      "counts": {
+        "total": 7,
+        "verified": 7,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "2019-cmodelsdiff/wireRouting/fig9.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/319038.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "2019-ezsmt",
+      "origin_group": "application_tool",
+      "application": "Constraint answer-set solving: scheduling in LIA; robotics/blending in LRA",
+      "counts": {
+        "total": 14,
+        "verified": 14,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "2019-ezsmt/incrementalScheduling/305-incremental_scheduling-50100-0.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/317313.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "20210219-Dartagnan",
+      "origin_group": "application_tool",
+      "application": "Software reach-safety verification cases",
+      "counts": {
+        "total": 84,
+        "verified": 84,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "20210219-Dartagnan/ReachSafety-Loops/count_up_down-1-O0.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/308019.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "20220307-SMPT",
+      "origin_group": "mixed_models",
+      "application": "Petri-net reachability; application models and academic examples",
+      "counts": {
+        "total": 1554,
+        "verified": 1550,
+        "native_reconstruction": 4,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.9974259974259975
+      },
+      "provenance": {
+        "representative": "20220307-SMPT/SmallOperatingSystem-PT-MT0016DC0008/RC-15.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/313962.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "20231117-c_inference",
+      "origin_group": "generated_reasoning",
+      "application": "Random cyclic conditional-inference instances",
+      "counts": {
+        "total": 6,
+        "verified": 6,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "20231117-c_inference/40_40_15_9_unsat.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/310959.html",
+        "representative_smtlib_category": "random",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "Averest",
+      "origin_group": "application_tool",
+      "application": "Verification of parallel prefix sums",
+      "counts": {
+        "total": 10,
+        "verified": 10,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "Averest/parallel_prefix_sum/ParallelPrefixSum_safe_bgmc005.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/307889.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "CAV_2009_benchmarks",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Random linear integer feasibility systems",
+      "counts": {
+        "total": 85,
+        "verified": 78,
+        "native_reconstruction": 7,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.9176470588235294
+      },
+      "provenance": {
+        "representative": "CAV_2009_benchmarks/smt/10-vars/problem__031.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/317761.html",
+        "representative_smtlib_category": "random",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "CIRC",
+      "origin_group": "application_tool",
+      "application": "Circuit verification, including multipliers",
+      "counts": {
+        "total": 14,
+        "verified": 12,
+        "native_reconstruction": 2,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.8571428571428571
+      },
+      "provenance": {
+        "representative": "CIRC/multiplier/MULTIPLIER_6.msat.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/319234.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "bofill-scheduling",
+      "origin_group": "mixed_real_random",
+      "application": "Wastewater treatment scheduling; real and random variants",
+      "counts": {
+        "total": 245,
+        "verified": 245,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "bofill-scheduling/SMT_real_LIA/ex2080_2400_100.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/318745.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "calypto",
+      "origin_group": "application_tool",
+      "application": "Sequential equivalence checking",
+      "counts": {
+        "total": 13,
+        "verified": 13,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "calypto/problem-002267.cvc.1.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/311347.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "check",
+      "origin_group": "solver_checks",
+      "application": "Solver incompleteness/regression checks",
+      "counts": {
+        "total": 3,
+        "verified": 3,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "check/int_incompleteness1.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/320856.html",
+        "representative_smtlib_category": "check",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "convert",
+      "origin_group": "application_tool",
+      "application": "Integer encodings of bit-vector queries for jpg2gif conversion",
+      "counts": {
+        "total": 39,
+        "verified": 39,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "convert/convert-jpg2gif-query-1577.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/319385.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "cut_lemmas",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Crafted arithmetic cutting-lemma tests",
+      "counts": {
+        "total": 67,
+        "verified": 6,
+        "native_reconstruction": 61,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.08955223880597014
+      },
+      "provenance": {
+        "representative": "cut_lemmas/15-vars/cut_lemma_02_009.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/307815.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "dillig",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Random unbounded integer systems; see literature correction to metadata label",
+      "counts": {
+        "total": 3,
+        "verified": 0,
+        "native_reconstruction": 3,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.0
+      },
+      "provenance": {
+        "representative": "dillig/20-14.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/319782.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "fft",
+      "origin_group": "algorithm_design",
+      "application": "Search for low-operation-count FFT implementations",
+      "counts": {
+        "total": 2,
+        "verified": 2,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "fft/Sz32_455.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/320023.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "mathsat",
+      "origin_group": "application_tool",
+      "application": "FISCHER fairness queries (all selected filenames)",
+      "counts": {
+        "total": 100,
+        "verified": 100,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "mathsat/FISCHER1-4-fair.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/308055.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "nec-smt",
+      "origin_group": "application_tool",
+      "application": "NEC software-verification conditions; login, configuration, process and list functions",
+      "counts": {
+        "total": 736,
+        "verified": 378,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 13,
+        "native_exported_awaiting_checker": 34,
+        "checker_allocation_recorded": 303,
+        "checker_other_recorded": 8,
+        "verified_fraction": 0.5135869565217391
+      },
+      "provenance": {
+        "representative": "nec-smt/large/handler_sigchld/prp-18-46.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/310527.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "pb2010",
+      "origin_group": "mixed_competition",
+      "application": "Pseudo-Boolean competition collection; per-instance application origin not resolved",
+      "counts": {
+        "total": 22,
+        "verified": 22,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "pb2010/normalized-j6027_4-unsat.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/318310.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "pidgeons",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Pigeonhole encodings",
+      "counts": {
+        "total": 19,
+        "verified": 19,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "pidgeons/pigeon-hole-9.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/317666.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "prime-cone",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Crafted integer cones around prime-coordinate points",
+      "counts": {
+        "total": 18,
+        "verified": 4,
+        "native_reconstruction": 14,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.2222222222222222
+      },
+      "provenance": {
+        "representative": "prime-cone/prime_cone_unsat_16.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/317647.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "rings",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Generated modular-arithmetic equivalence tests",
+      "counts": {
+        "total": 26,
+        "verified": 26,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "rings/ring_2exp8_3vars_2ite_unsat.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/317490.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "rings_preprocessed",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Preprocessed modular-arithmetic equivalence tests",
+      "counts": {
+        "total": 73,
+        "verified": 73,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "rings_preprocessed/ring_2exp8_8vars_0ite_unsat.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/311189.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "tightrhombus",
+      "origin_group": "synthetic_arithmetic",
+      "application": "Crafted integer-infeasible rhombi testing cut selection",
+      "counts": {
+        "total": 8,
+        "verified": 2,
+        "native_reconstruction": 6,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.25
+      },
+      "provenance": {
+        "representative": "tightrhombus/tightrhombus-283-245-1.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/319155.html",
+        "representative_smtlib_category": "crafted",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LIA",
+      "family": "wisa",
+      "origin_group": "application_tool",
+      "application": "Wisconsin Safety Analyzer software verification",
+      "counts": {
+        "total": 2,
+        "verified": 2,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "wisa/wisa2.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/320015.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "2017-Heizmann-UltimateInvariantSynthesis",
+      "origin_group": "application_tool",
+      "application": "Program invariant synthesis",
+      "counts": {
+        "total": 18,
+        "verified": 18,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "2017-Heizmann-UltimateInvariantSynthesis/_overflow1.i_3_8_2.bpl_7.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41850.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "2019-ezsmt",
+      "origin_group": "application_tool",
+      "application": "Constraint answer-set solving: scheduling in LIA; robotics/blending in LRA",
+      "counts": {
+        "total": 21,
+        "verified": 21,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "2019-ezsmt/blending/10.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41172.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "LassoRanker",
+      "origin_group": "application_tool",
+      "application": "Program termination: ranking-function synthesis",
+      "counts": {
+        "total": 92,
+        "verified": 92,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "LassoRanker/Ultimate/NonTerminationDifficult.bpl_Iteration1_Lasso_7-phaseTemplate.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41348.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "TM",
+      "origin_group": "application_tool",
+      "application": "Temporal metric planning",
+      "counts": {
+        "total": 1,
+        "verified": 1,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "TM/p5-driverlogNumeric_s9.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42670.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "check",
+      "origin_group": "solver_checks",
+      "application": "Solver incompleteness/regression checks",
+      "counts": {
+        "total": 1,
+        "verified": 1,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "check/bignum_lra2.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42773.html",
+        "representative_smtlib_category": "check",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "clock_synchro",
+      "origin_group": "application_tool",
+      "application": "Clock-synchronization verification",
+      "counts": {
+        "total": 34,
+        "verified": 34,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "clock_synchro/clocksynchro_10clocks.main_invar.base.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41784.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "keymaera",
+      "origin_group": "application_tool",
+      "application": "KeYmaera verification conditions",
+      "counts": {
+        "total": 21,
+        "verified": 21,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "keymaera/division_dijkstra-node701.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42022.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "latendresse",
+      "origin_group": "application_tool",
+      "application": "Biochemical flux-balance analysis",
+      "counts": {
+        "total": 1,
+        "verified": 1,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "latendresse/shewanella-compact2.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42718.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "meti-tarski",
+      "origin_group": "application_tool",
+      "application": "Proof obligations from real-valued mathematical theorem proving",
+      "counts": {
+        "total": 150,
+        "verified": 150,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "meti-tarski/atan/problem/2/weak2/atan-problem-2-weak2-chunk-0032.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42067.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "miplib",
+      "origin_group": "application_tool",
+      "application": "Linear relaxations of mixed-integer optimization instances",
+      "counts": {
+        "total": 9,
+        "verified": 9,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "miplib/vpm2-10.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42748.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "sal",
+      "origin_group": "application_tool",
+      "application": "SAL model-checking verification conditions",
+      "counts": {
+        "total": 96,
+        "verified": 96,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "sal/pursuit/pursuit-safety-3.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42569.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "sc",
+      "origin_group": "application_tool",
+      "application": "Synchronizer-circuit verification with metastability",
+      "counts": {
+        "total": 36,
+        "verified": 36,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "sc/sc-14.base.cvc.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41204.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "spider_benchmarks",
+      "origin_group": "application_tool",
+      "application": "Reintegration-protocol verification",
+      "counts": {
+        "total": 42,
+        "verified": 42,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "spider_benchmarks/bad_echos_ascend.base.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/42712.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "tta_startup",
+      "origin_group": "application_tool",
+      "application": "Time-triggered architecture startup verification",
+      "counts": {
+        "total": 46,
+        "verified": 46,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "tta_startup/simple_startup_4nodes.abstract.base.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41083.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    },
+    {
+      "logic": "QF_LRA",
+      "family": "uart",
+      "origin_group": "application_tool",
+      "application": "8N1 serial-decoder verification",
+      "counts": {
+        "total": 37,
+        "verified": 37,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "provenance": {
+        "representative": "uart/uart-6.base.cvc.smt2",
+        "url": "https://explore.smt-lib.org/benchmark/41888.html",
+        "representative_smtlib_category": "industrial",
+        "scope": "Representative metadata plus selected path names; not an audit of every instance category."
+      }
+    }
+  ],
+  "nec_subfamilies": [
+    {
+      "group": "large/bftpd_login",
+      "counts": {
+        "total": 49,
+        "verified": 41,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 8,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.8367346938775511
+      }
+    },
+    {
+      "group": "large/checkpass",
+      "counts": {
+        "total": 102,
+        "verified": 42,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 3,
+        "native_exported_awaiting_checker": 16,
+        "checker_allocation_recorded": 41,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.4117647058823529
+      }
+    },
+    {
+      "group": "large/checkpass_pwd",
+      "counts": {
+        "total": 80,
+        "verified": 0,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 1,
+        "native_exported_awaiting_checker": 9,
+        "checker_allocation_recorded": 70,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.0
+      }
+    },
+    {
+      "group": "large/getoption",
+      "counts": {
+        "total": 7,
+        "verified": 7,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "large/getoption_directories",
+      "counts": {
+        "total": 34,
+        "verified": 0,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 26,
+        "checker_other_recorded": 8,
+        "verified_fraction": 0.0
+      }
+    },
+    {
+      "group": "large/getoption_group",
+      "counts": {
+        "total": 38,
+        "verified": 20,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 9,
+        "native_exported_awaiting_checker": 9,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.5263157894736842
+      }
+    },
+    {
+      "group": "large/getoption_user",
+      "counts": {
+        "total": 5,
+        "verified": 5,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "large/handler_sigchld",
+      "counts": {
+        "total": 115,
+        "verified": 115,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "large/int_from_list",
+      "counts": {
+        "total": 124,
+        "verified": 0,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 124,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.0
+      }
+    },
+    {
+      "group": "large/mygetpwnam",
+      "counts": {
+        "total": 1,
+        "verified": 1,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "med/checkpass_pwd",
+      "counts": {
+        "total": 44,
+        "verified": 33,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 11,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.75
+      }
+    },
+    {
+      "group": "med/config_read_line",
+      "counts": {
+        "total": 20,
+        "verified": 20,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "med/int_from_list",
+      "counts": {
+        "total": 100,
+        "verified": 77,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 23,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.77
+      }
+    },
+    {
+      "group": "small/checkpass_pwd",
+      "counts": {
+        "total": 2,
+        "verified": 2,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    },
+    {
+      "group": "small/int_from_list",
+      "counts": {
+        "total": 15,
+        "verified": 15,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      }
+    }
+  ],
+  "smpt_models": [
+    {
+      "model": "2PhLockVParam",
+      "application": "Origin unresolved; locking suggested by name",
+      "counts": {
+        "total": 9,
+        "verified": 9,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Model origin unresolved; industrial deployment not established.",
+      "provenance_url": null
+    },
+    {
+      "model": "BART",
+      "application": "Train speed control",
+      "counts": {
+        "total": 83,
+        "verified": 83,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/BART-form.pdf"
+    },
+    {
+      "model": "CircularTrains",
+      "application": "Railway model",
+      "counts": {
+        "total": 71,
+        "verified": 71,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/CircularTrains-form.pdf"
+    },
+    {
+      "model": "DatabaseWithMutex",
+      "application": "Distributed database",
+      "counts": {
+        "total": 2,
+        "verified": 2,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/DatabaseWithMutex-form.pdf"
+    },
+    {
+      "model": "Diffusion2D",
+      "application": "Spatial diffusion",
+      "counts": {
+        "total": 39,
+        "verified": 39,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/Diffusion2D-form.pdf"
+    },
+    {
+      "model": "ERK",
+      "application": "Biochemical signaling",
+      "counts": {
+        "total": 56,
+        "verified": 56,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/ERK-form.pdf"
+    },
+    {
+      "model": "Eratosthenes",
+      "application": "Prime sieve example",
+      "counts": {
+        "total": 99,
+        "verified": 99,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/Eratosthenes-form.pdf"
+    },
+    {
+      "model": "FMS",
+      "application": "Manufacturing",
+      "counts": {
+        "total": 81,
+        "verified": 81,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/FMS-form.pdf"
+    },
+    {
+      "model": "HouseConstruction",
+      "application": "Construction workflow",
+      "counts": {
+        "total": 58,
+        "verified": 58,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/HouseConstruction-form.pdf"
+    },
+    {
+      "model": "HypertorusGrid",
+      "application": "Grid architecture",
+      "counts": {
+        "total": 20,
+        "verified": 20,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/HypertorusGrid-form.pdf"
+    },
+    {
+      "model": "IOTPpurchase",
+      "application": "Purchase transaction protocol",
+      "counts": {
+        "total": 21,
+        "verified": 21,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/IOTPpurchase-form.pdf"
+    },
+    {
+      "model": "Kanban",
+      "application": "Manufacturing",
+      "counts": {
+        "total": 88,
+        "verified": 88,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/Kanban-form.pdf"
+    },
+    {
+      "model": "MAPK",
+      "application": "Biochemical signaling",
+      "counts": {
+        "total": 66,
+        "verified": 66,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/MAPK-form.pdf"
+    },
+    {
+      "model": "NeighborGrid",
+      "application": "Cellular automata",
+      "counts": {
+        "total": 46,
+        "verified": 46,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/NeighborGrid-form.pdf"
+    },
+    {
+      "model": "Referendum",
+      "application": "Voting protocol",
+      "counts": {
+        "total": 154,
+        "verified": 154,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/Referendum-form.pdf"
+    },
+    {
+      "model": "RobotManipulation",
+      "application": "Concurrent robot control",
+      "counts": {
+        "total": 110,
+        "verified": 110,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/RobotManipulation-form.pdf"
+    },
+    {
+      "model": "RwMutex",
+      "application": "Reader/writer synchronization",
+      "counts": {
+        "total": 160,
+        "verified": 160,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/RwMutex-form.pdf"
+    },
+    {
+      "model": "SharedMemory",
+      "application": "Shared-memory architecture",
+      "counts": {
+        "total": 63,
+        "verified": 59,
+        "native_reconstruction": 4,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 0.9365079365079365
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/SharedMemory-form.pdf"
+    },
+    {
+      "model": "SmallOperatingSystem",
+      "application": "OS task scheduling",
+      "counts": {
+        "total": 247,
+        "verified": 247,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/SmallOperatingSystem-form.pdf"
+    },
+    {
+      "model": "Sudoku",
+      "application": "Puzzle encoding",
+      "counts": {
+        "total": 13,
+        "verified": 13,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/Sudoku-form.pdf"
+    },
+    {
+      "model": "SwimmingPool",
+      "application": "Resource-allocation protocol",
+      "counts": {
+        "total": 68,
+        "verified": 68,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "origin_scope": "Academic/parameterized application model; industrial deployment not established.",
+      "provenance_url": "https://mcc.lip6.fr/2022/pdf/SwimmingPool-form.pdf"
+    }
+  ],
+  "bofill_subfamilies": [
+    {
+      "group": "SMT_real_LIA",
+      "counts": {
+        "total": 150,
+        "verified": 150,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "category": "industrial",
+      "provenance_url": "https://explore.smt-lib.org/benchmark/318745.html"
+    },
+    {
+      "group": "SMT_random_LIA",
+      "counts": {
+        "total": 95,
+        "verified": 95,
+        "native_reconstruction": 0,
+        "native_pre_core_allocation": 0,
+        "native_exported_awaiting_checker": 0,
+        "checker_allocation_recorded": 0,
+        "checker_other_recorded": 0,
+        "verified_fraction": 1.0
+      },
+      "category": "random",
+      "provenance_url": "https://explore.smt-lib.org/benchmark/318806.html"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://nicolasamat.github.io/media/Report_SMT-LIB.pdf",
+      "use": "SMPT reachability-query provenance"
+    },
+    {
+      "url": "https://mcc.lip6.fr/2022/models.php",
+      "use": "Model descriptions; academic versus industrial distinction"
+    },
+    {
+      "url": "https://dddejan.github.io/papers/jovanovic-jar2013.pdf",
+      "section": "6, Experimental Evaluation",
+      "use": "dillig random origin; prime cones/pigeonhole and PB competition descriptions"
+    },
+    {
+      "url": "https://cs.nyu.edu/media/publications/king_tim.pdf",
+      "use": "convert family bit-vector integer encodings"
+    }
+  ],
+  "limitations": [
+    "Cumulative certificates span historical native/checker revisions and resource profiles; do not interpret percentages as a controlled runtime comparison or current-build solver solve rate.",
+    "Only already-solved UNSAT cases enter the denominator. No conclusion about unsolved or SAT instances, source-to-CNF correctness, or full-corpus completeness.",
+    "Application-generated includes academic examples and parameterized abstractions. SMT-LIB industrial labels are not sufficient to establish production provenance.",
+    "Only representative SMT-LIB metadata were fetched per logic/family (plus separate Bofill random and Bromberger cut variants). Application details based on path names are identified in the prose; no all-instance category audit.",
+    "PB2010 per-instance applications and SMPT 2PhLockVParam origin remain unresolved."
+  ]
+}
