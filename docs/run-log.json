@@ -3,6 +3,72 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-15",
+      "status": "complete",
+      "kind": "historical-checker-allocation-metadata-inspection",
+      "scope": "All 303 recorded checker allocation diagnostics from original 581 streamed cases; 72 verified NEC controls from the same jobs.",
+      "fresh_solver_or_checker_replays": 0,
+      "native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "workflow_git": "c5ae6eadd8cee0059e2c67974b5a04b8b975af34",
+      "jobs": {
+        "qualification": "385542_158,185,578",
+        "remaining": "385545_0..157,159..184,186..577,579..580"
+      },
+      "limits": {
+        "child_virtual_address_bytes": 5368709120,
+        "slurm_job_memory_gib": 5,
+        "external_stage_seconds": null,
+        "file_bytes": null
+      },
+      "evidence": "docs/coverage/checker-allocation-inspection-20261115.json",
+      "summary": {
+        "cases": 303,
+        "retained_lemma_stats_present": 298,
+        "zero_retained_lemmas": 45,
+        "retained_lemmas": {
+          "min": 0,
+          "median": 5.0,
+          "max": 462
+        },
+        "source_bytes": {
+          "min": 93559,
+          "median": 204905,
+          "max": 431495
+        },
+        "cnf_bytes": {
+          "min": 228822377,
+          "median": 822198595,
+          "max": 1403818750
+        },
+        "cnf_clauses": {
+          "min": 2677932,
+          "median": 9661603,
+          "max": 16476136
+        },
+        "cnf_to_source_byte_ratio": {
+          "min": 660.2362766545187,
+          "median": 4090.408119708125,
+          "max": 5144.9524357403925
+        },
+        "binary_clause_fraction": {
+          "min": 0.9057818258977142,
+          "median": 0.9751342187686465,
+          "max": 0.9827263442659933
+        },
+        "native_exit_codes": {
+          "0": 298,
+          "-9": 5
+        }
+      },
+      "interpretation": "All allocation cases are NEC; 45 have zero retained theory lemmas, and the remaining known retained count is small relative to millions of mostly binary input clauses. Investigate the Boolean CNF size before attributing these failures to coefficient proof cost. Historical metadata analysis only; no coverage counts change.",
+      "verified_control_proved_source_clause_fraction": {
+        "min": 0.012946748353631356,
+        "median": 0.029974137984315988,
+        "max": 0.04664293451477089
+      }
+    },
+    {
       "date": "2026-11-14",
       "status": "complete",
       "kind": "single-query-cli-allocation-failure-policy",

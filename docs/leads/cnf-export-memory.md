@@ -245,3 +245,68 @@ exception-reporting path. This qualification establishes clean failure reporting
 for the cohort, not an ability to solve those 13 within 5 GiB or recover inside
 the embedded SAT library. Native outputs are discarded, so no real-case kernel
 verification count is increased.
+
+## Recorded checker allocation failures: metadata inspection
+
+The [15 November inspection](../coverage/checker-allocation-inspection-20261115.json)
+examines all 303 recorded checker allocation diagnostics from the original
+streaming jobs `385542` and `385545`, with 72 verified NEC cases from those jobs
+as controls. These are historical native `a5123159` / checker `62353d2d`
+results, not replays of the current native build. The inspection reads saved
+summaries, native statistics, diagnostic logs and file sizes; it executes no
+solver or checker and changes no verification counts.
+
+| Recorded allocation diagnostic | Cases | Smallest saved CNF | Smallest saved challenge |
+| --- | ---: | ---: | ---: |
+| Challenge builder: term index | 71 | 907 MB | absent |
+| Producer: challenge loading | 126 | 458 MB | 567 MB |
+| Producer: Boolean selection | 32 | 680 MB | 841 MB |
+| Producer: other proof structures | 74 | 229 MB | 321 MB |
+
+Sizes are decimal MB, rounded to the nearest MB. The two minima in a row
+need not belong to the same instance. The last row comprises free-list (29),
+SAT (29), shared-theorem (8), SMT-root (6), node-page (1) and Boolean-memo (1)
+allocation diagnostics. All 232 launched producers use the
+[raw proof pipeline](../evidence/checker-replay-20261110.md): executed proof
+steps stream to the kernel, and these allocation failures still occur in that
+mode.
+
+All 303 cases are NEC benchmarks. Their source files are 94–431 KB, but their
+exported CNF statements contain 2.68–16.48 million clauses and occupy
+229–1,404 MB. The median expansion in file bytes is about 4,090 times. Among
+the 298 cases with native statistics, the median binary-clause fraction is
+97.5%. These measurements make the size of our Boolean encoding a useful
+investigation target; they do not yet establish unnecessary duplication or
+identify a faulty transformation.
+
+CORE reduction has completed in the 298 cases with statistics. Their median
+retained theory-lemma count is five; 45 retain none. For example,
+`nec-smt/large/checkpass/prp-37-46.smt2` retains zero lemmas but exports
+8,113,615 clauses, a 680 MB statement and an 841 MB challenge before the producer
+reports Boolean-selection allocation failure. Arithmetic coefficient proofs
+from retained theory lemmas cannot explain those 45 failures. Arithmetic source
+terms, Boolean conversion and SAT proof work still remain.
+
+There is also no universal failure threshold based only on file size. The
+smallest failing statement, `large/getoption_directories/prp-7-46.smt2`
+under `nec-smt/`, is 229 MB with a 336 MB challenge and 27 retained lemmas;
+the producer reports free-list allocation failure. Conversely,
+`nec-smt/med/checkpass_pwd/prp-28-31.smt2` verifies with a 304 MB statement,
+a 382 MB challenge and 11 retained lemmas. Instance-dependent live structures
+and proof work can matter as well as input size.
+
+For all 72 verified NEC controls, the producer reports proving only
+1.29–4.66% of source clauses for the chosen LRAT proof (median 3.00%). In the
+last example, it reports 58,714 of 3,653,969 source clauses. The full challenge
+is nevertheless supplied to the producer and kernel. This motivates studying
+source-clause reduction in addition to theory-lemma reduction; it does not
+predict the memory savings or establish a smallest necessary clause set.
+
+The {arithmeticstreamsource}`streaming adapter <scripts/stream_arithmetic_certificate.py>`
+sets 5 GiB address space per child, with no external stage timeout or file-size
+cap; the {arithmeticstreamsource}`SLURM wrapper <scripts/slurm_stream_arithmetic_certificates.sbatch>`
+requests 5 GiB for the whole task. Allocation messages
+do not prove scheduler OOM or identify the failed allocation size. Native exits
+zero in 298 cases; five have exit `-9`, which may reflect workflow cleanup.
+Concurrent stages and wait timestamps do not establish memory overlap at the
+failure instant. No peak-memory or checker-internal attribution is claimed.
