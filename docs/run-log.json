@@ -3,6 +3,124 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-24",
+      "status": "complete_with_checker_regression",
+      "kind": "focused-checker-update-paired",
+      "scope": "13 selected saved cases: ten complete proof pairs and three partial probe pairs; no native solving and no full-corpus or default qualification.",
+      "old_checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+      "new_checker_git": "058886d06dbd6da31e86b3c47cf03cc198599af6",
+      "workflow_git": "ee6d133075478903366fa112f177f1f455a82a76",
+      "measured_runner_sha256": "f9c5f4812b102a303ef20de9ba74a7188f9738f5f7bea255a625c238f0daf5ac",
+      "jobs": {
+        "build": "465089",
+        "qualification": "465092_16..17",
+        "sample": "465094_0..15,18..25",
+        "workflow_tests": "465118",
+        "uart_isolated_confirmation": "465119_23",
+        "uart_packaged_replay": "465120_0..1",
+        "uart_exact_rational_check": "465122"
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_gib": 5,
+        "cpus_per_task": 2,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "sample_initial_concurrency": 8,
+        "sample_final_concurrency": 24
+      },
+      "selection": "benchmarks/checker-regressions/checker-update-20261124/selection.json",
+      "selection_sha256": "eb421c60e063f2be26ec4d23e0f5e8201c53b2725a883b54042b5ee767d79b87",
+      "summary": {
+        "passing_controls_old": 6,
+        "passing_controls_new": 5,
+        "recorded_nec_proof_failures_recovered": 0,
+        "recorded_nec_proof_failure_cases": 4,
+        "partial_probe_failures_recovered": 0,
+        "partial_probe_cases": 3,
+        "new_regressions": [
+          "uart/uart-28.base.cvc.smt2"
+        ]
+      },
+      "counts": {
+        "old": {
+          "verified": 6,
+          "proof_error": 4,
+          "challenge_error": 1,
+          "load_probe_error": 2
+        },
+        "new": {
+          "verified": 5,
+          "proof_error": 5,
+          "challenge_error": 1,
+          "load_probe_error": 2
+        }
+      },
+      "proof_counts": {
+        "old": {
+          "verified": 6,
+          "proof_error": 4
+        },
+        "new": {
+          "verified": 5,
+          "proof_error": 5
+        }
+      },
+      "verification": {
+        "make_lint": "passed",
+        "workflow_tests": {
+          "passed": 2,
+          "job": "465118"
+        },
+        "all_pairs_identical_statement_hashes": true,
+        "all_pairs_identical_certificate_hashes": true,
+        "complete_kernel_stdout_checked": true,
+        "max_kernel_stdout_bytes": 17,
+        "shell_and_slurm_validation": "passed",
+        "uart_exact_rational_check": {
+          "status": "passed",
+          "job": "465122",
+          "conflicts": 5671,
+          "entries": 45602,
+          "variables": 6373,
+          "scope": "Exact-rational validation of all saved arithmetic witnesses; no separate propositional SAT invocation."
+        },
+        "packaged_uart_replay": {
+          "job": "465120_0..1",
+          "archive_sha256": "06db3c26f7233e7615a8aad4ab09ff40bad4a72af55bcf3c4684ca462ee3361b",
+          "old_replay_exit": 0,
+          "new_replay_exit": 1,
+          "old_kernel": "challenge proven",
+          "new_producer_diagnostic": "Logic failure: rearrangement preserves sum output",
+          "expected_outcomes_reproduced": true
+        }
+      },
+      "evidence": "docs/coverage/checker-update-20261124.json",
+      "interpretation": "Mixed update: fewer emitted steps and faster CIRC/clock controls, no NEC allocation recovery in the selected cases, and reproducible new UART producer logic failure. Preserve old checker baseline; no default promotion or coverage increment.",
+      "artifacts": {
+        "metadata_archive": {
+          "path": "benchmarks/checker-regressions/checker-update-20261124/results-metadata.tar.gz",
+          "bytes": 114159,
+          "sha256": "cad2f0ccaf7e802dee9f8093fa14d7a5564ab71ff8ca533e38ca4c7e87deecfa"
+        },
+        "uart_feedback_archive": {
+          "path": "benchmarks/checker-regressions/checker-update-20261124/uart-regression.tar.gz",
+          "bytes": 338294,
+          "sha256": "06db3c26f7233e7615a8aad4ab09ff40bad4a72af55bcf3c4684ca462ee3361b"
+        },
+        "uart_feedback_manifest": "benchmarks/checker-regressions/checker-update-20261124/uart-regression-manifest.json"
+      },
+      "lifecycle": {
+        "all_jobs_terminal": true,
+        "scheduler_oom": false,
+        "setup_only_failed_jobs": [
+          "465090_16",
+          "465090_17"
+        ],
+        "accounting": "benchmarks/checker-regressions/checker-update-20261124/accounting.tsv"
+      }
+    },
+    {
       "date": "2026-11-15",
       "status": "complete",
       "evidence_status": "historical",

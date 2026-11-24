@@ -35,6 +35,9 @@ sphinx:
   config:
     bibtex_reference_style: label
     extlinks:
+      checkerupdatesource:
+        - "https://github.com/primo-solver/primo/blob/ee6d133075478903366fa112f177f1f455a82a76/%s"
+        - "%s"
       exportfailuresource:
         - "https://github.com/primo-solver/primo/blob/0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b/%s"
         - "%s"
@@ -76,9 +79,6 @@ sphinx:
         - "%s"
       arithmeticlargersource:
         - "https://github.com/primo-solver/primo/blob/c0650e7e1136c418b3eaf1b56fb1a2c2619049e7/%s"
-        - "%s"
-      checkerupdatesource:
-        - "https://github.com/primo-solver/primo/blob/078de28636d6eedcdd6d3570a424d5562e5194e6/%s"
         - "%s"
       lracapturepackagesource:
         - "https://github.com/primo-solver/primo/blob/0d99582fefde2a8d674e9659db5be6f4dbc56ac1/%s"

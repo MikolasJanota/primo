@@ -1,0 +1,27 @@
+{
+  "archive": "uart-regression.tar.gz",
+  "bytes": 338294,
+  "sha256": "06db3c26f7233e7615a8aad4ab09ff40bad4a72af55bcf3c4684ca462ee3361b",
+  "payload": {
+    "README.md": {
+      "bytes": 1961,
+      "sha256": "7142c34a6b1cda59115ec147be39f63e506f3707a1c618d4596b1b1f76465012"
+    },
+    "replay.sh": {
+      "bytes": 1288,
+      "sha256": "9e51dada18db2a58c19006acad406890d95c384b75db6aa4510c852b3d8942f0"
+    },
+    "case.json": {
+      "bytes": 2273,
+      "sha256": "d14ae08dc9db1437df6d8e4af0fb3ab7b07cca4ce3ec51edcb9bd49ac9eca72f"
+    },
+    "native.sexp": {
+      "bytes": 2311047,
+      "sha256": "be6db1cf12bfe78d990a7a73a7728277a57805a78f02176d158f625af7d7ceed"
+    },
+    "exported-cnf.smt2": {
+      "bytes": 968960,
+      "sha256": "f006dbae0ccd77d84466428210b59b2833058d1e8e86447fe704d672c304a4b6"
+    }
+  }
+}
