@@ -1,0 +1,259 @@
+{
+  "date": "2026-11-24",
+  "purpose": "Paired old/new checker regression sample prioritizing real application cases, no native solving.",
+  "old_checker_git": "62353d2da3035fdc544c374156bd616b44fb8640",
+  "new_checker_git": "058886d06dbd6da31e86b3c47cf03cc198599af6",
+  "selection_policy": "Four smallest/available saved complete NEC allocation representatives (free-list, SAT, shared theorem, node page), one verified NEC control, the smallest term-index/loading/Boolean-selection statement probes from recorded allocation groups, and five application-derived medium positive controls. Not a random sample or full sweep.",
+  "probe_warning": "Challenge-only/load probes do not verify a proof; loading probes deliberately supply an empty native-certificate stream.",
+  "statement_hash_policy": "Primary statement hashes are frozen where available. Streamed statement sizes are frozen; both paired jobs hash the same saved file and collection must check their hash equality.",
+  "cases": [
+    {
+      "name": "nec-265",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-46.smt2",
+      "input_sha256": "5826a6a74ce3c73a9720a8a1e5490d65c523a9ca47565dffb40ade74ce2a725f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: free-list allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-265/exported-cnf.smt2",
+        "bytes": 228822377,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 265,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-38/run/021/native.sexp",
+        "bytes": 200648979,
+        "sha256": "4fe241735bff635ea269e666baf8cd1d923adcf8a0b7390be54b73d4a9812a37"
+      }
+    },
+    {
+      "name": "nec-234",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-50.smt2",
+      "input_sha256": "406a93b95c8f7ca2f1c56fac95f5b745bf8bfb19b4d1c83d8337d37f81b4449a",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: SAT allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-234/exported-cnf.smt2",
+        "bytes": 266495790,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 234,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-29/run/022/native.sexp",
+        "bytes": 234049787,
+        "sha256": "80858fa1305282d90dcdbe4b3692645c065d4197279756dccb5c5e067e37a076"
+      }
+    },
+    {
+      "name": "nec-314",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-47.smt2",
+      "input_sha256": "4cd453e826b321e0f7574c5e0c5959c1222295a5638a9fb24e68949202e44c4e",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: shared theorem allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-314/exported-cnf.smt2",
+        "bytes": 238240135,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 314,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-48/run/021/native.sexp",
+        "bytes": 208981292,
+        "sha256": "49bbfb258c8603dd97e7c9f27d1b018b2894b46ed218e364d0761b58e3f40de7"
+      }
+    },
+    {
+      "name": "nec-224",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-50.smt2",
+      "input_sha256": "7041f68796ebcf089bb8f8d39b36a6e45abd22ce80e43d6f53d67e3a43c6553f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: node page allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-224/exported-cnf.smt2",
+        "bytes": 266494979,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 224,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-27/run/022/native.sexp",
+        "bytes": 233947942,
+        "sha256": "e572ba4c3dd292e1bab55c6d90643877382686bcd8249559bb745162ae77a5ae"
+      }
+    },
+    {
+      "name": "nec-361",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/checkpass_pwd/prp-28-31.smt2",
+      "input_sha256": "0b9becd08892ec2884f4fc485f0af6e0b71afcb62cbd45bdaf5dfdd6ea54261c",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_diagnostic": null,
+      "statement": {
+        "path": "arithmetic-stream-385545/case-361/exported-cnf.smt2",
+        "bytes": 303694627,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 361,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-6/run/017/native.sexp",
+        "bytes": 263813744,
+        "sha256": "62e0ea2122584837544fa09c65c0ffc18b7772dc23fa8e3a78d683956de45ea1"
+      }
+    },
+    {
+      "name": "nec-166",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass_pwd/prp-38-37.smt2",
+      "input_sha256": "2b41d3811792088a30b29ed2cb5f90b20aebea7fe10d84e6b84f62d2144968e8",
+      "mode": "challenge_only",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Definition: term index allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-166/exported-cnf.smt2",
+        "bytes": 907177027,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 166
+    },
+    {
+      "name": "nec-423",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/checkpass_pwd/prp-32-33.smt2",
+      "input_sha256": "cd295702505571dba67bbeeb4187ce64fd02d540ccdb4b1be41d6025eb4883f0",
+      "mode": "producer_load_probe",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "LRA challenge:0: out of memory",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-423/exported-cnf.smt2",
+        "bytes": 458015751,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 423
+    },
+    {
+      "name": "nec-345",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-37-46.smt2",
+      "input_sha256": "f7bbc77c6ecb3cfe4f8bd32b64adf8cf125bffa4288119035c6ca25f2298e77b",
+      "mode": "producer_load_probe",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "LRA challenge:0: Boolean selection allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-345/exported-cnf.smt2",
+        "bytes": 680126904,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 345
+    },
+    {
+      "name": "control-0",
+      "logic": "QF_LIA",
+      "file": "mathsat/FISCHER11-14-fair.smt2",
+      "input_sha256": "84b8f850f53d6f297062169fbf22727916f5ead501ad89da02175710bd1ac9c7",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 45.39516802097205,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/exported-cnf.smt2",
+        "bytes": 1043696,
+        "sha256": "00dc0236b9556eb7faf7744bd70ebbba0a3bc11b014c113559dc186a7cde6e6b"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/native.sexp",
+        "bytes": 1410562,
+        "sha256": "d0fb5a081c94714d5fc6d7ba1080ba225c980a322f1639fdf66f40db58a4567e"
+      }
+    },
+    {
+      "name": "control-1",
+      "logic": "QF_LIA",
+      "file": "wisa/wisa5.smt2",
+      "input_sha256": "736ba50c3d5e70578083a16c1a1ab3932997fbef479dfe9bc235a31bc00f9db7",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 27.76506193098612,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-88/run/013/exported-cnf.smt2",
+        "bytes": 270318,
+        "sha256": "4e73d5b0bdd4fb27fca6dbba88ac3197a41735991a6471c21b04d4c2e1630e50"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-88/run/013/native.sexp",
+        "bytes": 18892343,
+        "sha256": "ad7f03ee2967a98ece64b3c6d37c3e87c3f68b3fd8237aab3f7852e66022e970"
+      }
+    },
+    {
+      "name": "control-3",
+      "logic": "QF_LIA",
+      "file": "CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_6.msat.smt2",
+      "input_sha256": "d548b2e6fc03f72cb351609ae7bf39365d87e292869fb03f350b50c45f4eb46d",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 98.22627814701991,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/exported-cnf.smt2",
+        "bytes": 31372,
+        "sha256": "51374b7e90869b8ec0f86fb9663e66bc143b6eeef0dce771f25be23a6ade0065"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/native.sexp",
+        "bytes": 14115363,
+        "sha256": "233dc44d1396d55b56d5558d4a309dc4a6306d8848a0927c6d31703efbb823ef"
+      }
+    },
+    {
+      "name": "control-5",
+      "logic": "QF_LRA",
+      "file": "uart/uart-28.base.cvc.smt2",
+      "input_sha256": "b47389ebe1586682841f8c818d201b1d44ace5aa3ef4f447d280be45a0f2580a",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 28.2658977190149,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/exported-cnf.smt2",
+        "bytes": 968960,
+        "sha256": "f006dbae0ccd77d84466428210b59b2833058d1e8e86447fe704d672c304a4b6"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/native.sexp",
+        "bytes": 2311047,
+        "sha256": "be6db1cf12bfe78d990a7a73a7728277a57805a78f02176d158f625af7d7ceed"
+      }
+    },
+    {
+      "name": "control-8",
+      "logic": "QF_LRA",
+      "file": "clock_synchro/clocksynchro_7clocks.main_invar.induct.smt2",
+      "input_sha256": "b66bda92b20a70cff5b9c2c15d4cc5922a6511cb8e826cdf34fbef19c81924fa",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 68.47411632398143,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/exported-cnf.smt2",
+        "bytes": 243200,
+        "sha256": "3d6b5a7320005494488be7e486f8b12612542e447688bca831ca64b1a90f25b2"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/native.sexp",
+        "bytes": 1024372,
+        "sha256": "ab7b76542a499ec950b1847cdd2c456a9532a3ad1b00e67b54a8ca8b6a727075"
+      }
+    }
+  ]
+}
