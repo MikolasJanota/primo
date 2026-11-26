@@ -4,6 +4,105 @@
   "entries": [
     {
       "date": "2026-11-26",
+      "status": "running",
+      "scope": "All 3,849 historically solved UNSAT QF_LRA/QF_LIA cases; patched Micromath candidate, saved pairs when available and otherwise qualified native streams.",
+      "workflow_git": "8702b159910ca8d01c86ff707b2a193333cf1454",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "saved_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "upstream_checker_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+      "jobs": {
+        "qualification": 473645,
+        "sweep_array": 473646,
+        "checker_build": 473578,
+        "patched_gate": 473579,
+        "checker_tests": 473584
+      },
+      "allocation": {
+        "workers": 64,
+        "max_concurrent": 64,
+        "cpus_per_worker": 2,
+        "slurm_memory_gib": 5,
+        "sharding": "deterministic greedy historical time estimates; each worker serial; durable per-case results"
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_wall_time": "unlimited subject to scheduler policy",
+        "native_reconstruction_guards": "unchanged",
+        "reference_solver_rerun": false
+      },
+      "initial_snapshot": {
+        "started_cases": 104,
+        "completed_cases": 41,
+        "counts": {
+          "verified": 39,
+          "native_error": 2
+        },
+        "workers_terminal": false
+      },
+      "qualification": {
+        "focused_tests": 4,
+        "result": "passed",
+        "input_inventory": "All 3,849 input paths available; saved sizes match; every case assigned exactly once",
+        "artifact": "checker-full-qualification-473645/FINISHED"
+      },
+      "commands": {
+        "plan": "python3 scripts/prepare_checker_full_sweep.py --inventory docs/coverage/full-arithmetic-certificates-20261108.json --shards 64 --out benchmarks/checker-regressions/checker-full-20261126",
+        "qualification": "sbatch scripts/slurm_qualify_checker_full_sweep.sbatch (private environment supplied externally)",
+        "sweep": "sbatch scripts/slurm_checker_full_sweep.sbatch (private environment supplied externally)"
+      },
+      "source_to_cnf_verified": false,
+      "kind": "patched-checker-full-arithmetic-sweep",
+      "evidence": "docs/coverage/checker-full-20261126.json",
+      "artifacts": {
+        "results": "<qualified-workspace>/results/checker-full-473646/case-INDEX/summary.json",
+        "completion": "<qualified-workspace>/results/checker-full-473646/worker-SHARD.completed.tsv",
+        "metadata": {
+          "path": "benchmarks/checker-regressions/checker-full-20261126/launch-metadata.tar.gz",
+          "bytes": 64508,
+          "sha256": "a39fff9d20692350810b3eabf40e3d98cfe98c9b09e89d27c490071104f2ba66"
+        }
+      },
+      "selection": {
+        "cases": 3849,
+        "QF_LRA": 605,
+        "QF_LIA": 3244,
+        "modes": {
+          "proof": 3309,
+          "stream": 540
+        },
+        "source_inventory_sha256": "ca5e326bd61eb23b03502e00b2ab2cfc299f47f4fb35707f1d0a76eec4c7a5bc",
+        "files": {
+          "benchmarks/checker-regressions/checker-full-20261126/fallback.json": "35416f3eb88b96363e6b82940f4ed9e9dd76bb96fdc57827ce9f0083adefe259",
+          "benchmarks/checker-regressions/checker-full-20261126/empty-replay.json": "fb2989323b717f2e869a06272d8ee4b35b4e516d6a555f4ce3d19f9ee3606ff0",
+          "benchmarks/checker-regressions/checker-full-20261126/selection.json": "22ac8eb64996842830203a9aff3e0da58788c360c541b492fce572a13aeef711",
+          "benchmarks/checker-regressions/checker-full-20261126/plan.json": "d8f1e6d51c2c125b5e7a603c56d4e3293e36344163fe881f0b35837188eccea2"
+        }
+      },
+      "interpretation": "Submitted and intentionally active; initial snapshot is not full-sweep acceptance. No native implementation changes.",
+      "verification": {
+        "make_lint": "passed",
+        "shell_slurm_syntax": "passed",
+        "preflight": "passed immediately before submission",
+        "documentation_review": {
+          "verdict": "ready; no required findings",
+          "reviewer": "review_checker_full_launch_docs",
+          "baseline": "8702b159910ca8d01c86ff707b2a193333cf1454",
+          "launch_page_sha256": "99ef6af53854ffdef6848a72d2d024b360b753b5c334edb0171bebf439e37034",
+          "scope": "launch section, ledger, first run-log entry, source role, manifests and archive",
+          "unchecked": "live cluster beyond archived receipts; final results, full solver correctness; rendering checked separately by writer"
+        },
+        "docs_site": "passed (includes make docs)",
+        "documentation_links": "passed",
+        "rendered_launch_section": "inspected",
+        "native_asan_and_fuzz": "not applicable: no native implementation changes",
+        "clang_tidy": "not run: no owned C++ changes"
+      }
+    },
+    {
+      "date": "2026-11-26",
       "kind": "checker-regression-diagnosis-and-candidate-fix",
       "summary": "Micromath UART shuffle aliases equal child applications with distinct outputs; checked parent transport repairs saved-input replay. All four gate cases and checker LRA/LIA tests pass. Candidate only; no full sweep or native source changes.",
       "native_source_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",

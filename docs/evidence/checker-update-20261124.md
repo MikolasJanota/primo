@@ -297,3 +297,55 @@ The {download}`combined author handoff <../../benchmarks/checker-regressions/che
 contains the patch, saved UART input and replay script, validation receipts,
 checksums and a proposed PR description. It is 356 KB compressed. The local
 candidate branch is `fix/uart-shuffle-alias`; no fork or PR has been published.
+
+## Patched full sweep: launched 26 November
+
+The user authorized the full arithmetic evaluation with the isolated patched
+checker `35d18f0`, without waiting for upstream integration. Array 473646 runs
+64 workers with two CPUs and 5 GiB each. This is a candidate evaluation;
+upstream `4363cf2` and the previously qualified baseline remain separate.
+The run is **in progress**, not a completed full-corpus verification result.
+
+The {download}`complete selection <../../benchmarks/checker-regressions/checker-full-20261126/selection.json>`
+covers all 3,849 historically solved UNSAT cases: 605 QF_LRA and 3,244 QF_LIA.
+The {checkerfullsource}`selection builder <scripts/prepare_checker_full_sweep.py>`
+consumes the original inventory and partitions it by availability of recorded
+certificate and exported-CNF sizes/hashes. It preserves each logical file and
+input hash. There are 3,309 saved-pair replays (577 LRA, 2,732 LIA) and 540
+fallback exports (28 LRA, 512 LIA). A deterministic greedy assignment balances
+historical time estimates across the
+{download}`64-worker plan <../../benchmarks/checker-regressions/checker-full-20261126/plan.json>`;
+it is scheduling machinery, not a new solver algorithm.
+
+The {checkerfullsource}`full-sweep wrapper <scripts/slurm_checker_full_sweep.sbatch>`
+checks the native executable hash, pinned CaDiCaL, checker revision, clean
+tracked sources and six build hashes. Each worker runs its cases serially,
+writing a separate durable result and a completion receipt per case. Saved
+pairs use `replay_checker_update.py`, which checks both input hashes and sizes
+before building the challenge and streaming the raw proof to the kernel.
+Fallbacks use `stream_arithmetic_certificate.py` and qualified native `0b00c309`:
+the original input snapshot is hashed, then exported with CORE minimization.
+Only the CNF prefix is temporarily spooled; the certificate and proof streams
+are not retained in RAM or written as whole files. Generated statements and
+checker challenges remain case artifacts. Neither path invokes Yices or adds
+external stage deadlines or file-size caps. Native reconstruction guards remain
+unchanged. Failed or incomplete exports must remain distinct from checker
+failures; only complete kernel acceptance counts as verified.
+
+The {checkerfullsource}`qualification wrapper <scripts/slurm_qualify_checker_full_sweep.sbatch>`
+passes four focused workflow tests on SLURM job 473645 and checks all selected
+saved files exist, saved-pair sizes agree, and every case appears exactly once
+in the plan. The checked-in
+{checkerfullsource}`partition tests <tests/python/test_checker_full_sweep.py>`
+exercise missing-input fallback coverage and duplicate-identity rejection.
+The previously passed four-case patched-checker gate and `check-lra check-lia`
+remain the proof qualification before submission. No SAT-model stage applies:
+this selected cohort contains only historical UNSAT cases. No native solver
+implementation or format changes are part of the launch.
+
+The [full-sweep ledger](../coverage/checker-full-20261126.json) records the
+qualified revisions, binary hashes, manifests, qualification receipt, resource
+policy and run location. The first snapshot is provisional. Saved-pair results
+can be compared on identical certificates; fallback results also depend on a
+fresh native export and cannot alone establish checker regressions. No
+upstream promotion or completed-sweep success count is claimed while jobs run.

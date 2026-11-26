@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-26",
+  "status": "running",
+  "finished": false,
+  "snapshot_utc": "2026-11-26T16:57:22.549301+00:00",
+  "scope": "All 3,849 historically solved UNSAT QF_LRA/QF_LIA cases; patched Micromath candidate, saved pairs when available and otherwise qualified native streams.",
+  "workflow_git": "8702b159910ca8d01c86ff707b2a193333cf1454",
+  "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+  "saved_native_git": "a512315901c56ba95c555935a0bd3a7f092c9c00",
+  "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+  "upstream_checker_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "candidate_upstream_integrated": false,
+  "jobs": {
+    "qualification": 473645,
+    "sweep_array": 473646,
+    "checker_build": 473578,
+    "patched_gate": 473579,
+    "checker_tests": 473584
+  },
+  "selection": {
+    "cases": 3849,
+    "QF_LRA": 605,
+    "QF_LIA": 3244,
+    "modes": {
+      "proof": 3309,
+      "stream": 540
+    },
+    "source_inventory_sha256": "ca5e326bd61eb23b03502e00b2ab2cfc299f47f4fb35707f1d0a76eec4c7a5bc",
+    "files": {
+      "benchmarks/checker-regressions/checker-full-20261126/fallback.json": "35416f3eb88b96363e6b82940f4ed9e9dd76bb96fdc57827ce9f0083adefe259",
+      "benchmarks/checker-regressions/checker-full-20261126/empty-replay.json": "fb2989323b717f2e869a06272d8ee4b35b4e516d6a555f4ce3d19f9ee3606ff0",
+      "benchmarks/checker-regressions/checker-full-20261126/selection.json": "22ac8eb64996842830203a9aff3e0da58788c360c541b492fce572a13aeef711",
+      "benchmarks/checker-regressions/checker-full-20261126/plan.json": "d8f1e6d51c2c125b5e7a603c56d4e3293e36344163fe881f0b35837188eccea2"
+    }
+  },
+  "allocation": {
+    "workers": 64,
+    "max_concurrent": 64,
+    "cpus_per_worker": 2,
+    "slurm_memory_gib": 5,
+    "sharding": "deterministic greedy historical time estimates; each worker serial; durable per-case results"
+  },
+  "limits": {
+    "child_address_bytes": 5368709120,
+    "external_stage_seconds": null,
+    "file_bytes": null,
+    "slurm_wall_time": "unlimited subject to scheduler policy",
+    "native_reconstruction_guards": "unchanged",
+    "reference_solver_rerun": false
+  },
+  "binary_sha256": {
+    "build-axioms": "ac4d4f0dfb9f2461aeaca6f5d2e042cc31352b9482eb1537fc234a256ef4a62e",
+    "smt/build-lra-challenge": "39df3309d8277126fb2dde21ac957fe82a0991e1a4d78471657491964dd084fd",
+    "smt/build-lia-challenge": "bbf658b7e06ad1e7eb8c35c8d58b2bfbcb2fbfa7acbf88a5d44cf53bedd91fe9",
+    "smt/prove-lra": "7952c6fa9286155eb3c845e96ceef5a29c26d2ab7874f27f3e535e3e040dab86",
+    "smt/prove-lia": "719c930e30e99e4b231a8565a2af586829baf8c91b80c5594c4171a2d74a67be",
+    "check-solution": "2759aa5e9a8cbfec29a98b7b0165874e7b4068f68350a0c2f2e959556f14d626"
+  },
+  "native_binary_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+  "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+  "qualification": {
+    "focused_tests": 4,
+    "result": "passed",
+    "input_inventory": "All 3,849 input paths available; saved sizes match; every case assigned exactly once",
+    "artifact": "checker-full-qualification-473645/FINISHED"
+  },
+  "initial_snapshot": {
+    "started_cases": 104,
+    "completed_cases": 41,
+    "counts": {
+      "verified": 39,
+      "native_error": 2
+    },
+    "workers_terminal": false
+  },
+  "source_to_cnf_verified": false,
+  "sat_model_validation": "Not applicable: historical solved-UNSAT cohort only",
+  "commands": {
+    "plan": "python3 scripts/prepare_checker_full_sweep.py --inventory docs/coverage/full-arithmetic-certificates-20261108.json --shards 64 --out benchmarks/checker-regressions/checker-full-20261126",
+    "qualification": "sbatch scripts/slurm_qualify_checker_full_sweep.sbatch (private environment supplied externally)",
+    "sweep": "sbatch scripts/slurm_checker_full_sweep.sbatch (private environment supplied externally)"
+  },
+  "artifacts": {
+    "results": "<qualified-workspace>/results/checker-full-473646/case-INDEX/summary.json",
+    "completion": "<qualified-workspace>/results/checker-full-473646/worker-SHARD.completed.tsv",
+    "metadata": {
+      "path": "benchmarks/checker-regressions/checker-full-20261126/launch-metadata.tar.gz",
+      "bytes": 64508,
+      "sha256": "a39fff9d20692350810b3eabf40e3d98cfe98c9b09e89d27c490071104f2ba66"
+    }
+  },
+  "limitations": [
+    "Run in progress; no final counts or upstream promotion claimed.",
+    "3309 saved-pair inputs use original hashes; 540 fallback streams also depend on native export.",
+    "No new native solver implementation changes or SAT models."
+  ],
+  "verification": {
+    "make_lint": "passed",
+    "shell_slurm_syntax": "passed",
+    "preflight": "passed immediately before submission",
+    "documentation_review": {
+      "verdict": "ready; no required findings",
+      "reviewer": "review_checker_full_launch_docs",
+      "baseline": "8702b159910ca8d01c86ff707b2a193333cf1454",
+      "launch_page_sha256": "99ef6af53854ffdef6848a72d2d024b360b753b5c334edb0171bebf439e37034",
+      "scope": "launch section, ledger, first run-log entry, source role, manifests and archive",
+      "unchecked": "live cluster beyond archived receipts; final results, full solver correctness; rendering checked separately by writer"
+    },
+    "docs_site": "passed (includes make docs)",
+    "documentation_links": "passed",
+    "rendered_launch_section": "inspected",
+    "native_asan_and_fuzz": "not applicable: no native implementation changes",
+    "clang_tidy": "not run: no owned C++ changes"
+  }
+}
