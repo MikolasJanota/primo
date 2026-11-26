@@ -1,0 +1,16 @@
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index 1a7c44c..2b315f5 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -381,0 +382,11 @@ static Theorem rearrange(LinearNormalizer *n,unsigned kind,const Symbol *args,
++  /* Equal application heads can have distinct output aliases. The recipe's
++   * first-match lookup selects the left output for both heads, so transport
++   * the parent to that spelling before instantiating the shuffle. */
++  if (left && right) {
++    ThmBody a=*get_thm(left),b=*get_thm(right);
++    if (a.out!=b.out && a.f==b.f && a.x==b.x && a.y==b.y) {
++      Theorem ae=proof_equation(left),be=proof_equation(right);
++      Theorem alias=chain(be,proof_symm(ae));
++      parent=rewrite(parent,proof_refl(a.out),alias);
++    }
++  }
