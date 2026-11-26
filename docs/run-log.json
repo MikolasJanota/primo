@@ -3,6 +3,88 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-26",
+      "status": "gate_failed_full_sweep_held",
+      "kind": "checker-pre-sweep-regression-gate",
+      "checker_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+      "scope": "UART regression plus FISCHER,CIRC,clock controls before the conditional full 3,849-case solved-UNSAT certificate sweep.",
+      "selection": "benchmarks/checker-regressions/checker-gate-20261126/selection.json",
+      "selection_sha256": "3a7065429b537eed0de985a9f86a26a0df86f44b18e312e43491cbc6277248ee",
+      "jobs": {
+        "initial_build": "473565",
+        "clean_build": "473568",
+        "gate": "473569_0..3"
+      },
+      "build_retry": "Initial build completed with make clock-skew warning; superseded by a clean rebuild with empty build and clean stderr. Only the second build is used.",
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_gib": 5,
+        "cpus_per_task": 2,
+        "external_stage_seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "full_evaluation_launched": false,
+      "acceptance": "All four complete proof replays must verify before launching the full sweep.",
+      "evidence": "docs/coverage/checker-gate-20261126.json",
+      "workflow_git": "90e8b8db670bd77b71d8fecbfb47cf33e44b7395",
+      "runner_git": "ee6d133075478903366fa112f177f1f455a82a76",
+      "gate_passed": false,
+      "full_evaluation_scope": 3849,
+      "counts": {
+        "verified": 3,
+        "proof_error": 1
+      },
+      "source_ledgers": {
+        "docs/coverage/checker-update-20261124.json": "dec22e3b377e48ca990a55e335d1f18e10e59090226f438c8bfc1ddfdf02d9a2"
+      },
+      "verification": {
+        "shell_and_slurm_validation": "passed",
+        "make_lint": "passed",
+        "all_four_input_identities_match": true,
+        "all_sources_unchanged_from_recorded_inputs": true,
+        "all_jobs_terminal": true,
+        "scheduler_oom": false
+      },
+      "summary": "Latest checker still fails the UART regression; FISCHER, CIRC and clock synchronization pass. Full 3849-case evaluation is held at the agreed gate.",
+      "existing_uart_feedback": {
+        "archive": {
+          "path": "benchmarks/checker-regressions/checker-update-20261124/uart-regression.tar.gz",
+          "bytes": 338294,
+          "sha256": "06db3c26f7233e7615a8aad4ab09ff40bad4a72af55bcf3c4684ca462ee3361b"
+        },
+        "manifest": "benchmarks/checker-regressions/checker-update-20261124/uart-regression-manifest.json",
+        "input_hashes_identical": true,
+        "note": "Existing handoff contains unchanged inputs; this receipt records the additional 4363cf2 failure. The bundled replay script itself was previously qualified on 62353d2/058886d."
+      },
+      "limitations": [
+        "A four-case readiness gate, not a full evaluation. No full sweep or native solving was launched.",
+        "The clean rebuild supersedes the initial make clock-skew warning. Only binaries from 473568 are used.",
+        "No new correctness claim for the original-SMT-to-CNF transformation or checker implementation diagnosis."
+      ],
+      "artifacts": {
+        "metadata_archive": {
+          "path": "benchmarks/checker-regressions/checker-gate-20261126/results-metadata.tar.gz",
+          "bytes": 8711,
+          "sha256": "54096f0524d1db2c900be767b241ec99f57ad183f495a038ef9806ca3e9e45ed"
+        },
+        "accounting": "benchmarks/checker-regressions/checker-gate-20261126/accounting.tsv"
+      },
+      "build_workflow": {
+        "script": "scripts/slurm_build_micromath_update.sbatch",
+        "git": "90e8b8db670bd77b71d8fecbfb47cf33e44b7395",
+        "sha256": "57ee10cdcf3366a72c2cc001b6dd6ac2b65ce5dd261237ea9b426e8979da3fcd",
+        "archive_member": "workflow/slurm_build_micromath_update.sbatch",
+        "operation": "make clean before make -j4; FINISHED only after successful build/hashes"
+      },
+      "gate_submission": {
+        "build_report_job": "473568",
+        "requires_finished_report": true,
+        "archive_member": "gate-submission.sh",
+        "sha256_sanitized": "a2fa313889e61f1161e81e50d32b64b680139e0e81a2d0349025fb0b11e2a136"
+      }
+    },
+    {
       "date": "2026-11-24",
       "status": "complete_with_checker_regression",
       "kind": "focused-checker-update-paired",

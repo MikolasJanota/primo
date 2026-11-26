@@ -170,3 +170,37 @@ do not estimate a full-family recovery rate. Freshly rebuilt challenge bytes
 may differ between checker revisions. The original exported-CNF statement and
 certificate must remain identical across each pair. Kernel verification does
 not check Primo's original-SMT-to-CNF transformation.
+
+## 26 November: gate before the full evaluation
+
+Upstream advanced to `4363cf2a8501bbaab3e2e48f303b7bc019b245f9`. Before the
+requested full 3,849-case evaluation, a
+{download}`four-case gate <../../benchmarks/checker-regressions/checker-gate-20261126/selection.json>`
+replays the UART regression and three passing controls. All four must verify
+before the sweep is launched. The
+{checkergatesource}`gate wrapper <scripts/slurm_checker_regression_gate.sbatch>`
+uses the same qualified replay runner, saved certificates, raw producer/kernel
+pipe and 5 GiB limits; it performs no native solving.
+
+The first build completes with a make clock-skew warning. The
+{checkergatesource}`build job <scripts/slurm_build_micromath_update.sbatch>`
+runs `make clean` before compilation. A second build has empty build stderr,
+including no clock-skew warning; only that second build is used for the gate. The
+[gate ledger](../coverage/checker-gate-20261126.json) and
+{download}`metadata archive <../../benchmarks/checker-regressions/checker-gate-20261126/results-metadata.tar.gz>`
+record both builds, all four input fingerprints, diagnostics and terminal job
+accounting.
+
+| Gate case | Latest checker result |
+| --- | --- |
+| `uart/uart-28.base.cvc.smt2` | Producer logic failure: `rearrangement preserves sum output`; producer/kernel exits 1/1 |
+| FISCHER fairness | Verified; exits 0/0 |
+| CIRC simple bit adder | Verified; exits 0/0 |
+| Clock synchronization | Verified; exits 0/0 |
+
+The UART statement and native-certificate hashes match the existing author
+bundle and the earlier isolated failure. The regression therefore persists on
+`4363cf2`; no checker-internal diagnosis is attempted. The gate fails, so the
+full evaluation is **held and was not launched**. This is a four-case readiness
+result, not new full-corpus coverage. The existing replay bundle remains the
+input handoff; the gate ledger supplies the new revision's failure receipt.
