@@ -518,5 +518,13 @@
     "diagnostic_base_inference": "The retained measured diagnostic diff names base blob 1a7c44c. The isolated candidate parent is upstream 4363cf2; that parent file matches the diagnostic base blob. No historical clean-status receipt was captured by the original probe wrapper.",
     "diagnostic_patch_form": "Original measured insertion-only diff converted to zero-context form; exact added lines retained.",
     "candidate_patch_form": "Zero-context diff; candidate commit is unpublished."
+  },
+  "combined_handoff": {
+    "path": "benchmarks/checker-regressions/checker-uart-alias-20261126/mirek-handoff.tar.gz",
+    "bytes": 356032,
+    "sha256": "65e23e7bb96fe3e3dfc5383077f9e67076301e815db62f4c2b151bb48e023757",
+    "contents": "candidate patch, saved UART statement/certificate and replay script, validation receipts, PR description, checksums",
+    "branch": "fix/uart-shuffle-alias",
+    "publication_status": "prepared; fork/PR not created because no authenticated Forgejo account is available"
   }
 }

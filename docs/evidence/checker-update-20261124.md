@@ -292,3 +292,8 @@ revision and clean tracked-source status were collected after the runs. These re
 support this specific repair proposal. They do not qualify a full replacement
 checker, launch the full sweep or repair the historical NEC allocation failures.
 No Primo source or certificate format changes in this experiment.
+
+The {download}`combined author handoff <../../benchmarks/checker-regressions/checker-uart-alias-20261126/mirek-handoff.tar.gz>`
+contains the patch, saved UART input and replay script, validation receipts,
+checksums and a proposed PR description. It is 356 KB compressed. The local
+candidate branch is `fix/uart-shuffle-alias`; no fork or PR has been published.
