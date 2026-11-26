@@ -4,6 +4,77 @@
   "entries": [
     {
       "date": "2026-11-26",
+      "status": "diagnosed",
+      "scope": "Four logic-labelled uM failures from the initial full-sweep snapshot; no claim about later failures.",
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "jobs": {
+        "diagnostic_build": 473740,
+        "empty_input_probes": 473741,
+        "capture_and_validation": 473745,
+        "validated_duplicate_envelope_probes": 473750,
+        "ongoing_full_sweep": 473646
+      },
+      "counts": {
+        "diagnosed_allocation_failures": 4,
+        "validated_integer_conflicts": 416,
+        "kernel_verified_replays": 0,
+        "validated_premise_entries": 3647
+      },
+      "limits": {
+        "slurm_memory_gib": 5,
+        "child_address_bytes": 5368709120,
+        "external_seconds": null,
+        "file_bytes": null
+      },
+      "method": [
+        "Link a reallocarray observer returning the original result and restoring errno; do not edit uM kernel, axioms, or tracked checker source.",
+        "Regenerate the four native streams, check the mapped full byte hash against the failing original run, retain each full original gzipped.",
+        "Remove only the duplicated CNF body in a separate diagnostic envelope; keep signature and integer witnesses unchanged and validate every witness independently. uM explicitly trusts the saved challenge and ignores the duplicate CNF body.",
+        "Replay the compact duplicate envelope with the unchanged saved challenge; discard proof stdout. All four original failure messages repeat immediately after ENOMEM at _set_thm kernel.c:33.",
+        "Empty-file probes stop at parser rejection and provide no allocation diagnosis; none of these producer-only probes counts as a kernel-verified proof."
+      ],
+      "conclusion": "The four observed labels are storage failures reported as logic failures, not evidence of failed substitution premises or invalid arithmetic witnesses. Kernel API false conflates allocation and logical failure; resource reporting should distinguish them.",
+      "interpretation_boundary": "No complete proof is newly verified. This does not establish absence of other uM bugs, or explain every later full-sweep failure. The source-to-CNF boundary remains unchecked.",
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-logic-allocation-20261126/results-metadata.tar.gz",
+          "bytes": 17832,
+          "sha256": "d39e3fd1e062aa770d62828bd6a1bb6d09cdf7e8a4d6f11aa6e3c7c997e04622"
+        },
+        "large_replays": "<qualified-workspace>/results/um-logic-capture-473745/case-INDEX/{native.sexp.gz,compact-v3.sexp,um-certificate.sexp}",
+        "saved_challenges": "<qualified-workspace>/results/checker-full-473646/case-INDEX/challenge.umd"
+      },
+      "observer_source_git": "a5bc34ae2a21d15bcd8d2905d180cc3f0955f62c",
+      "kind": "uM-logic-label-allocation-diagnosis",
+      "evidence": "docs/coverage/um-logic-allocation-20261126.json",
+      "verification": {
+        "make_lint": "passed",
+        "shell_slurm_syntax": "passed",
+        "diagnostic_build_warnings": 0,
+        "all_four_byte_hashes_match": true,
+        "all_four_independent_integer_checks_pass": true,
+        "all_four_errno12_callers_match_kernel_storage": true,
+        "documentation_review": {
+          "verdict": "ready; no required findings",
+          "reviewer": "review_um_logic_allocation_docs",
+          "baseline": "a5bc34ae2a21d15bcd8d2905d180cc3f0955f62c",
+          "section_body_sha256": "40c3afa4c8b9d47cf9fd790d53d0d8841c09f3e41d2b5b8975b7fb446c9d3c34",
+          "dispositions": {
+            "UMA-1": "resolved: entries are named premises, not coefficients",
+            "UMA-S1": "resolved: attempted storage growth distinguished from successful growth"
+          },
+          "scope": "new evidence section/ledger/run-log correction/source role/feedback/archive/source",
+          "unchecked": "large remote stream hashes not independently recomputed by reviewer; solver reruns and ongoing sweep excluded; writer checked rendering/links"
+        },
+        "native_fuzz_asan_clang_tidy": "not run: native solver unchanged; observer is external diagnostic instrumentation",
+        "make_docs_site": "passed (includes make docs)",
+        "local_and_git_links": "passed",
+        "rendered_diagnosis": "inspected"
+      }
+    },
+    {
+      "date": "2026-11-26",
       "status": "running",
       "scope": "All 3,849 historically solved UNSAT QF_LRA/QF_LIA cases; patched Micromath candidate, saved pairs when available and otherwise qualified native streams.",
       "workflow_git": "8702b159910ca8d01c86ff707b2a193333cf1454",
@@ -146,7 +217,13 @@
           "path": "benchmarks/checker-regressions/checker-full-20261126/progress-20261126T174955Z.tar.gz",
           "bytes": 76477,
           "sha256": "4a380aff9282c2b821bc24f9e1d7a0aedd58d050fa37377d1c5938bfbe786c7c"
-        }
+        },
+        "reviewed_failure_classes": {
+          "uM allocation failure": 174,
+          "native reconstruction incomplete": 19,
+          "native allocation failure": 13
+        },
+        "classification_followup": "docs/coverage/um-logic-allocation-20261126.json"
       }
     },
     {

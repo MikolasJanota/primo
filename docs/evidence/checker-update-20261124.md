@@ -349,3 +349,77 @@ policy and run location. The first snapshot is provisional. Saved-pair results
 can be compared on identical certificates; fallback results also depend on a
 fresh native export and cannot alone establish checker regressions. No
 upstream promotion or completed-sweep success count is claimed while jobs run.
+
+## Four logic labels reclassified as allocation failures
+
+The four `projection` and `signed SAT SUB1/SUB2` failures in the first full-sweep
+progress snapshot are theorem-storage allocation failures. They do not supply
+evidence of four additional proof-construction bugs. This diagnosis covers
+these four cases only; the full sweep remains active.
+
+| NEC `large/getoption_directories` case | Repeated producer message | Observed allocation result |
+| --- | --- | --- |
+| `prp-6-48` | `signed SAT SUB2` | `ENOMEM`, kernel theorem-array growth |
+| `prp-12-48` | `projection` | `ENOMEM`, kernel theorem-array growth |
+| `prp-13-48` | `projection` | `ENOMEM`, kernel theorem-array growth |
+| `prp-7-48` | `signed SAT SUB1` | `ENOMEM`, kernel theorem-array growth |
+
+The {umdiagnosticsource}`allocation observer <scripts/um_allocation_probe.c>`
+wraps `reallocarray` at link time, delegates the call unchanged, logs failures,
+and restores `errno`. It records the requested element count and size,
+`get_thm_limit()`, `RLIMIT_AS`, a caller address and `/proc/self/status`.
+It changes no uM kernel, axiom or tracked checker source. A separate checkout
+at `35d18f0` prevents interference with the ongoing sweep. The
+{umdiagnosticsource}`diagnostic build wrapper <scripts/slurm_build_um_allocation_probe.sbatch>`
+builds that executable in SLURM job 473740.
+
+Before replay, the
+{umdiagnosticsource}`capture adapter <scripts/capture_um_logic_inputs.py>`
+regenerates the four complete native streams with qualified Primo `0b00c309`.
+All four mapped certificate hashes match their original failing runs exactly;
+only the established version-3 to version-2 envelope mapping enters that hash.
+The complete originals are retained gzipped. A separate diagnostic copy omits
+only the duplicated CNF body. The
+[pinned uM certificate parser](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/smt/lra-encoding.c#L60)
+ignores that duplicate, and the saved original challenge remains unchanged.
+The signature and integer witnesses are retained. This copy is a uM input
+adapter, not a standalone native certificate of the omitted CNF.
+The independent integer checker validates all 416 conflict witnesses and
+3,647 named premises. This is witness validation, not a new propositional
+SAT check or a complete kernel verification.
+
+The {umdiagnosticsource}`producer probes <scripts/slurm_probe_um_logic.sbatch>`
+replay those copies against the saved challenges on SLURM array 473750.
+Each original message repeats immediately after a failed `reallocarray` with
+`errno=12` (`ENOMEM`). Caller addresses resolve to
+[`_set_thm`, `kernel.c:33`](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/kernel.c#L28).
+The theorem array attempts to grow from about 16.15 million slots to 24.23 million,
+32 bytes per slot: roughly 493 MiB to 739 MiB. The requested additional
+246 MiB exceeds the remaining address space in every case. Recorded virtual
+sizes are 4.81–4.91 GiB against the unchanged 5 GiB limit; resident sizes are
+reported separately in the receipts. These measurements do not sum concurrent
+process memory or report a successful allocation.
+
+The
+[projection and substitution rules](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/kernel.c#L71)
+propagate theorem-storage failure as `false`. For substitution, reaching that
+allocation also means the kernel's premise-shape conditions passed. The
+[`theory_require` helper](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/prover/core/theory.c#L113)
+then prints `Logic failure` for the failed Boolean result. The proposed author
+fix is to distinguish resource failure from an inapplicable inference in this
+error path, preserving both rejection conditions. Reducing theorem-storage
+memory is separate work; this diagnostic instrumentation does not fix the
+5 GiB exhaustion or alter validation.
+
+Empty-file probes in array 473741 stop at parser rejection and are excluded
+from the allocation diagnosis. The real capture/validation array is 473745.
+All producer-only probes discard proof stdout and add **zero verified proofs**.
+The [diagnosis ledger](../coverage/um-logic-allocation-20261126.json) and
+{download}`sanitized receipts <../../benchmarks/checker-regressions/um-logic-allocation-20261126/results-metadata.tar.gz>`
+retain original messages, exact-input fingerprints, integer-check counts,
+allocator traces, caller locations, measured workflow source and terminal
+scheduler accounting. The original 736-completed snapshot therefore has a
+reviewed classification of 530 verified, 174 uM allocation failures and 32
+native failures/incomplete exports. Its raw historical message labels remain
+available; this is a classification correction, not additional coverage or a
+completed full-sweep result.

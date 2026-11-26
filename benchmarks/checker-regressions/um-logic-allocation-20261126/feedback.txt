@@ -1,0 +1,26 @@
+The four apparent uM logic failures are ENOMEM in theorem storage.
+
+On patched checker 35d18f0 (upstream 4363cf2 plus the UART alias fix), all four
+NEC getoption_directories cases reproduce their original messages:
+prp-6-48: signed SAT SUB2; prp-12-48 and prp-13-48: projection;
+prp-7-48: signed SAT SUB1.
+
+A linker reallocarray observer confirms errno 12 at kernel.c:33, attempting to grow the
+kernel array from 16.15 million 32-byte slots to 24.23 million (493 MiB to 739 MiB).
+Virtual size is 4.81–4.91 GiB under the 5 GiB address-space limit; the extra 246 MiB
+cannot fit. Kernel sources and proof rules are unchanged. For SUB1/SUB2,
+reaching this allocation means the kernel premise conditions passed.
+
+The four complete regenerated certificate byte hashes match the failing
+runs (after the existing version mapping). An independent integer checker
+validates 416 conflicts / 3,647 named premises. The producer-only diagnostic replays do not
+count as complete verified proofs; proof stdout is discarded.
+
+Suggested fix: propagate/report storage exhaustion distinctly from a failed
+logical inference. The current Boolean rule result is labelled "Logic failure"
+by theory_require even when the actual failure is theorem-array allocation.
+The memory exhaustion itself needs a separate storage-budget improvement.
+
+results-metadata.tar.gz contains the diagnostic/build/capture receipts and
+measured instrumentation source. Complete original inputs are retained in
+the evaluation workspace; they are not included in this metadata archive.

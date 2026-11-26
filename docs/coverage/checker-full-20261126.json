@@ -158,6 +158,12 @@
       "path": "benchmarks/checker-regressions/checker-full-20261126/progress-20261126T174955Z.tar.gz",
       "bytes": 76477,
       "sha256": "4a380aff9282c2b821bc24f9e1d7a0aedd58d050fa37377d1c5938bfbe786c7c"
-    }
+    },
+    "reviewed_failure_classes": {
+      "uM allocation failure": 174,
+      "native reconstruction incomplete": 19,
+      "native allocation failure": 13
+    },
+    "classification_followup": "docs/coverage/um-logic-allocation-20261126.json"
   }
 }
