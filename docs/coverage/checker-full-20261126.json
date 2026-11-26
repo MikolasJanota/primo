@@ -111,5 +111,53 @@
     "rendered_launch_section": "inspected",
     "native_asan_and_fuzz": "not applicable: no native implementation changes",
     "clang_tidy": "not run: no owned C++ changes"
+  },
+  "latest_snapshot": {
+    "snapshot_utc": "2026-11-26T17:49:55.996539+00:00",
+    "started": 793,
+    "completed": 736,
+    "counts": {
+      "verified": 530,
+      "process_error": 30,
+      "workflow_error": 144,
+      "native_incomplete": 19,
+      "native_error": 13
+    },
+    "by_logic": {
+      "QF_LIA": {
+        "verified": 399,
+        "process_error": 30,
+        "workflow_error": 144,
+        "native_incomplete": 19,
+        "native_error": 13
+      },
+      "QF_LRA": {
+        "verified": 131
+      }
+    },
+    "running_stages": {
+      "cnf_prefix": 45,
+      "certificate_transport": 4,
+      "challenge": 7,
+      "running_producer": 1
+    },
+    "finished_workers": 7,
+    "native_sat_disagreements": [],
+    "total_cases": 3849,
+    "running_workers": 57,
+    "failure_classes": {
+      "uM logic: signed SAT SUB2": 1,
+      "uM allocation diagnostic": 170,
+      "uM logic: projection": 2,
+      "native reconstruction incomplete": 19,
+      "native allocation failure": 13,
+      "uM logic: signed SAT SUB1": 1
+    },
+    "all_native_allocation_failures_match_prior_13": true,
+    "artifact": {
+      "path": "benchmarks/checker-regressions/checker-full-20261126/progress-20261126T174955Z.tar.gz",
+      "bytes": 76477,
+      "sha256": "4a380aff9282c2b821bc24f9e1d7a0aedd58d050fa37377d1c5938bfbe786c7c"
+    }
   }
 }
