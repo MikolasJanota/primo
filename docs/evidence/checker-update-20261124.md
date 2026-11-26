@@ -128,8 +128,8 @@ An independent {checkerupdatesource}`exact-rational validation <scripts/check_lr
 passes all 5,671 arithmetic witnesses
 (45,602 coefficient entries) in that same native certificate. The check does
 not invoke a second propositional SAT solve; the old kernel replay already
-verifies the complete exported-CNF refutation. No checker implementation
-diagnosis is attempted.
+verifies the complete exported-CNF refutation. The 24 November sample does not diagnose the implementation; the 26 November
+follow-up below does.
 
 The {download}`author replay bundle <../../benchmarks/checker-regressions/checker-update-20261124/uart-regression.tar.gz>`
 is 338 KB compressed. It contains the saved exported-CNF statement, the complete
@@ -204,3 +204,91 @@ bundle and the earlier isolated failure. The regression therefore persists on
 full evaluation is **held and was not launched**. This is a four-case readiness
 result, not new full-corpus coverage. The existing replay bundle remains the
 input handoff; the gate ledger supplies the new revision's failure receipt.
+
+## 26 November: locate and repair the UART regression
+
+The newly failing UART case stops in Micromath's
+[`rearrange` in `smt/linear-normalize.c`](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/smt/linear-normalize.c#L370), during the four-argument `SHUFFLE` operation. This is arithmetic
+proof construction after Primo has already reported UNSAT and exported the
+saved certificate. The producer aborts; the downstream kernel then rejects the
+incomplete stream. It is not a new kernel rejection of a completed proof.
+
+Instrumentation on upstream `4363cf2` records these application theorems,
+written as `output = operator(left, right)`:
+
+```text
+parent: 1610517 = add(1608541, 1555107)
+left:   1608541 = add(1457966, 1498)
+right:  1555107 = add(1457966, 1498)
+result: 1610550 = add(1610548, 1610549)
+```
+
+The two children have distinct output symbols but identical application heads.
+[`proof_recipe_apply_facts` and its fact lookup](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/prover/core/recipes.c)
+match supplied facts by
+exact operator and arguments, taking the first match. The [recipe header](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/prover/core/recipes.h#L134)
+explicitly specifies that this is not congruence closure. Substituting the shuffle therefore
+uses the left output for both occurrences of the common child application.
+The original parent fact still contains the right output, so it no longer
+matches the instantiated input sum. A new output is constructed and the
+`rearrangement preserves sum output` invariant fails. The old checker verifies
+these same saved inputs; the newer normalization exposes this alias case.
+The first introducing upstream commit has not been bisected.
+
+The proposed repair is local to `rearrange`. When both child facts have the
+same operator and arguments but different outputs, first prove `right = left`
+by composing their application equations. Rewrite the parent's right argument
+using that equality. Its output remains unchanged, while its arguments now
+match the recipe's first-match spelling. Then invoke the existing recipe and
+retain the invariant check. This uses ordinary checked equality/transitivity
+and [application rewriting](https://git.olsak.net/mirek/Micromath/src/commit/4363cf2a8501bbaab3e2e48f303b7bc019b245f9/prover/logic/bool.c#L375);
+`rewrite` in the normalizer checks the application and retains its output.
+The patch changes no kernel code, axiom or challenge.
+It copies theorem bodies before proof-building calls can grow storage.
+
+The {download}`11-line candidate patch <../../benchmarks/checker-regressions/checker-uart-alias-20261126/parent-alias.patch>`
+applies to upstream `4363cf2a8501bbaab3e2e48f303b7bc019b245f9` with
+`git apply --unidiff-zero parent-alias.patch`. An isolated external checkout
+records it as `35d18f040b58fab5a2f42be9efe7b9224b895e8d`; that commit is local
+to the cluster and has not been published upstream. The existing UART replay
+bundle remains the reproducer. After applying and rebuilding the patch,
+run its `replay.sh /path/to/Micromath /path/to/cadical /fresh/output` inside
+SLURM.
+
+| Candidate replay | Complete kernel result | Replay wall time |
+| --- | --- | ---: |
+| UART | Verified; producer/kernel exits 0/0 | 20.6 s |
+| FISCHER fairness | Verified; exits 0/0 | 43.5 s |
+| CIRC simple | Verified; exits 0/0 | 39.1 s |
+| Clock synchronization | Verified; exits 0/0 | 26.9 s |
+
+The candidate UART proof emits 39,573,613 kernel steps. All four checks use the
+saved statement/certificate hashes, `--raw`, direct producer-to-kernel pipes,
+5 GiB child address-space limits and 5 GiB SLURM tasks, with no external stage
+or file-size caps. Replay times include axiom and challenge construction. They describe these
+runs, not a controlled speedup claim.
+The clean candidate build is job 473578; replay array 473579 covers the four
+cases. Job 473584 runs Micromath's `make -j4 check-lra check-lia` successfully,
+including normalization stress, saved theories and invalid-witness rejection.
+The {checkeraliasfixsource}`arithmetic test wrapper <scripts/slurm_check_micromath_arithmetic.sbatch>`
+puts the pinned CaDiCaL on `PATH`. An earlier test job skipped the end-to-end
+checks because CaDiCaL was absent from `PATH`; it is not qualification evidence.
+Two stalled debugger jobs were cancelled and one stopped on an unsupported GDB
+command; the diagnosis comes from explicit instrumentation in job 473576.
+A separate producer-only probe succeeds but is not used as kernel acceptance.
+The {checkeraliasfixsource}`diagnostic wrapper <scripts/slurm_diagnose_checker_rearrangement.sbatch>`
+records the instrumented diff and discards proof stdout. The archived measured
+wrapper predates added environment checks and header-selection cleanup in the
+committed wrapper; no timing or correctness claim depends on those edits.
+
+The [candidate ledger](../coverage/checker-uart-alias-20261126.json) and
+{download}`sanitized receipts <../../benchmarks/checker-regressions/checker-uart-alias-20261126/results-metadata.tar.gz>`
+retain the theorem trace, measured diagnostic insertions (as a zero-context
+patch), build/source/binary fingerprints, complete gate receipts, checker test
+output and terminal scheduler accounting. A labelled provenance receipt links
+the diagnostic diff’s base-file blob to upstream `4363cf2`; the original probe
+wrapper did not capture a historical clean-status receipt. The candidate’s
+revision and clean tracked-source status were collected after the runs. These results
+support this specific repair proposal. They do not qualify a full replacement
+checker, launch the full sweep or repair the historical NEC allocation failures.
+No Primo source or certificate format changes in this experiment.

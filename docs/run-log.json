@@ -4,6 +4,76 @@
   "entries": [
     {
       "date": "2026-11-26",
+      "kind": "checker-regression-diagnosis-and-candidate-fix",
+      "summary": "Micromath UART shuffle aliases equal child applications with distinct outputs; checked parent transport repairs saved-input replay. All four gate cases and checker LRA/LIA tests pass. Candidate only; no full sweep or native source changes.",
+      "native_source_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "workflow_git": "50dc9c85bfcaf91b7dbdc5c7d8a07db06f814d85",
+      "upstream_checker_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+      "candidate_checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "jobs": {
+        "diagnostic": 473576,
+        "producer_probe": 473577,
+        "candidate_clean_build": 473578,
+        "gate_array": 473579,
+        "arithmetic_tests": 473584,
+        "incomplete_tests_without_cadical": 473583,
+        "gdb_abandoned": [
+          473573,
+          473574,
+          473575
+        ]
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_memory_mib": "5120"
+      },
+      "commands": [
+        "make -j4 check-lra check-lia (SLURM; pinned CaDiCaL on PATH)",
+        "scripts/replay_checker_update.py --profile new (four saved-input gate cases; SLURM)"
+      ],
+      "counts": {
+        "verified": 4,
+        "proof_error": 0
+      },
+      "evidence": "docs/coverage/checker-uart-alias-20261126.json",
+      "patch": {
+        "path": "benchmarks/checker-regressions/checker-uart-alias-20261126/parent-alias.patch",
+        "sha256": "603f420f60c5c2adf9e0a98e74ac554e70528aca67d61174bda217677a18c0fb",
+        "application": "git apply --unidiff-zero parent-alias.patch"
+      },
+      "metadata": {
+        "path": "benchmarks/checker-regressions/checker-uart-alias-20261126/results-metadata.tar.gz",
+        "bytes": 15289,
+        "sha256": "2d921154e2b4607624ffb9a3ae14dcd0f8eb2e5e793cbf5f30bf5b96738f8ec7"
+      },
+      "native_solver_rerun": false,
+      "full_sweep_launched": false,
+      "native_fuzz_and_asan": "not applicable: no Primo behavior/C++ changes",
+      "clang_tidy": "not run: no owned C++ changes",
+      "documentation_review": {
+        "verdict": "ready; no required findings remain",
+        "reviewer": "review_uart_alias_fix_docs",
+        "baseline": "50dc9c85bfcaf91b7dbdc5c7d8a07db06f814d85",
+        "review_unit_sha256": "dcab2f58e1b91c4aa51d8298f7e6ed349be1b90aa646af7cc7172e486f56203c",
+        "dispositions": {
+          "UAR-01": "resolved: pinned external source links",
+          "UAR-02": "resolved: diagnostic insertions and labelled provenance retained",
+          "UAR-03": "resolved: replay elapsed interval includes setup"
+        },
+        "unchecked": "wider manual, full sweep qualification; rendering and links checked separately by writer"
+      },
+      "verification": {
+        "make_lint": "passed",
+        "make_docs_site": "passed (includes make docs)",
+        "documentation_links": "passed",
+        "rendered_followup": "inspected",
+        "patch_apply_check": "passed against pinned upstream"
+      }
+    },
+    {
+      "date": "2026-11-26",
       "status": "gate_failed_full_sweep_held",
       "kind": "checker-pre-sweep-regression-gate",
       "checker_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
