@@ -1,0 +1,902 @@
+From 18eea53e5b30c0d0c8b26d57231cabb84a29483e Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 12:44:37 +0100
+Subject: [PATCH 2/6] Candidate: split LRAT clause headers from optional proof
+ payload
+
+---
+ sat/Memory-layout.md       | 42 ++++++++++++++++++
+ sat/filter-input.c         | 69 ++++++++++++++---------------
+ sat/filter-replay.c        | 72 +++++++++++++++---------------
+ sat/lrat-internal.h        | 30 ++++++++-----
+ sat/lrat-signed.c          | 89 +++++++++++++++++++++-----------------
+ sat/lrat.c                 | 82 +++++++++++++++++++++++------------
+ tests/sat/test-lrat-plan.c | 12 +++--
+ 7 files changed, 243 insertions(+), 153 deletions(-)
+ create mode 100644 sat/Memory-layout.md
+
+diff --git a/sat/Memory-layout.md b/sat/Memory-layout.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d02058bb78b856a2b4558f9ffdcf457cca18839
+--- /dev/null
++++ b/sat/Memory-layout.md
+@@ -0,0 +1,42 @@
++# LRAT clause storage experiment
++
++Design basis: the existing `lrat-plan.c` dependency/goal scans and the measured
++27 November 2026 allocation profile of uM 35d18f0, NEC getoption_directories
++prp-6-48. This is a representation change, not a new LRAT algorithm.
++
++## Invariants and ownership
++
++The session owns every `Clause` header until `sat_lrat_end`. The ID hash table
++and linked list borrow stable addresses. Headers retain ID, activity, hint
++position, needed/goal/use information and the current literal list. Planning
++must not allocate signed/filter proof payloads, including for rejected or
++unused rows. The dependency scan still validates deletion, increasing IDs and
++all references before insertion; replay still independently checks RUP.
++
++A nullable, separately allocated `ClauseProof` owns the signed nodes, retained
++theorem handles, filter certificate, deferred recipe and pins. Construction
++allocates it before signed import or a needed learned row. Never read a payload
++through an absent pointer. Deletion frees an unpinned payload after releasing
++its theorem/filter ownership; pinned deleted dependencies survive until their
++last recipe releases them. Pure activity/ID validation needs no payload.
++Teardown first removes recipe pins, then releases payloads and headers.
++
++The allocation shape stays O(number of trace IDs) for headers, plus O(number
++of simultaneously proof-bearing clauses) for payloads. Hint rereading and goal
++planning are unchanged. Header lookup remains expected O(1). No new kernel
++rule, assumption, or source-statement transformation is introduced.
++
++## Implementation checklist
++
++- Keep `Clause` addresses stable and preserve all parser/replay rejection paths.
++- Allocate payload explicitly at signed construction and needed filter replay.
++- Guard cleanup and validation predicates for header-only records.
++- Preserve deferred dependency pins and all independent replay checks.
++- Exercise seekable/nonseekable plans, skipped rows, deletions, repeated
++  sessions, filters, signed replay, and invalid forward/deleted/self references.
++- Run existing SAT/filter/LRA/LIA tests and fresh randomized kernel replays.
++- Compare the same saved failing challenge/certificate at 5GiB address space;
++  measure both output-piped proof acceptance and producer memory. A profile
++  without independent kernel acceptance does not count as a verified proof.
++
++Theorem-slot compaction is a separate follow-up; kernel and axioms are untouched.
+diff --git a/sat/filter-input.c b/sat/filter-input.c
+index 258e6e0a88b442a91b13e42f4683e056fc7593c6..4696947430a45d2ef9d8bb8f21ac0b0b0099eeeb 100644
+--- a/sat/filter-input.c
++++ b/sat/filter-input.c
+@@ -229,16 +229,16 @@ bool filter_global_rup(Reader *r, Clause *c, Numbers hints) {
+     }
+     if (satisfied)
+       continue;
+-    if (!multiple && u->deferred.n) {
++    if (!multiple && u->proof->deferred.n) {
+       if (depth == frame_capacity)
+         frames = finput_grow(frames, &frame_capacity, sizeof(*frames));
+       if (recipe_count == recipe_capacity)
+         recipes = finput_grow(recipes, &recipe_capacity, sizeof(*recipes));
+       recipes[recipe_count++] = (GlobalStep){u, out};
+-      frames[depth++] = (GlobalFrame){u, u->deferred, 0, out};
++      frames[depth++] = (GlobalFrame){u, u->proof->deferred, 0, out};
+       continue;
+     }
+-    if (multiple || !u->nodes || (!u->absorption && !u->truth)) {
++    if (multiple || !u->proof->nodes || (!u->proof->absorption && !u->proof->truth)) {
+       possible = false;
+       continue;
+     }
+@@ -299,9 +299,9 @@ bool filter_global_rup(Reader *r, Clause *c, Numbers hints) {
+     theory_release(lrat_state.cnf_false);
+     lrat_state.cnf_false = theory_retain(result);
+   } else {
+-    if (!c->nodes)
++    if (!c->proof->nodes)
+       lrat_signed_build(c, c->literals, 0);
+-    c->absorption = theory_retain(result);
++    c->proof->absorption = theory_retain(result);
+     size_t k = lrat_literal_key(target);
+     if (!lrat_state.global[k ^ 1]) {
+       lrat_state.global[k ^ 1] = theory_retain(result);
+@@ -328,7 +328,7 @@ bool filter_global_rup(Reader *r, Clause *c, Numbers hints) {
+  * then carry that mask through the original signed source tree. Each internal
+  * node uses a fixed local join; no expanded De Morgan equality tree is built. */
+ static Theorem finput_false(Clause *c, size_t at, Theorem mask) {
+-  Node *n = c->nodes + at;
++  Node *n = c->proof->nodes + at;
+   if (n->left == SIZE_MAX) {
+     int64_t lit = n->index == SIZE_MAX ? 0 : c->literals.v[n->index];
+     if (!lit)
+@@ -346,10 +346,10 @@ static Theorem finput_false(Clause *c, size_t at, Theorem mask) {
+     return result;
+   }
+   Theorem left = finput_false(c, n->left, mask), right = finput_false(c, n->right, mask);
+-  Theorem def =
+-      filter_substitute1(n->definition, proof_app(c->nodes[n->left].symbol, boolean.P0, boolean.P1),
+-                         proof_app(c->nodes[n->right].symbol, boolean.P0, boolean.P1),
+-                         proof_app(n->symbol, boolean.P0, boolean.P1));
++  Theorem def = filter_substitute1(
++      n->definition, proof_app(c->proof->nodes[n->left].symbol, boolean.P0, boolean.P1),
++      proof_app(c->proof->nodes[n->right].symbol, boolean.P0, boolean.P1),
++      proof_app(n->symbol, boolean.P0, boolean.P1));
+   return signed_join(n->signs, def, left, right, NULL);
+ }
+ 
+@@ -362,7 +362,7 @@ typedef struct {
+  * its parent's absorption in two substitutions; the signed node is joined
+  * locally. There is no separate expanded complement of the source tree. */
+ static InputPacked finput_pack(Clause *c, size_t at) {
+-  Node n = c->nodes[at];
++  Node n = c->proof->nodes[at];
+   InputPacked out = {0};
+   out.lifted = proof_app(n.symbol, boolean.P0, boolean.P1);
+   out.unary = filter_substitute2(out.lifted, boolean.p0_unary, boolean.p1_unary, out.lifted);
+@@ -416,9 +416,9 @@ static bool finput_distinct(Clause *c) {
+ }
+ 
+ static void finput_packed(Clause *c) {
+-  InputPacked source = finput_pack(c, c->root);
++  InputPacked source = finput_pack(c, c->proof->root);
+   struct FilterClause *fc = alloc(1, sizeof(*fc));
+-  c->filtered = fc;
++  c->proof->filtered = fc;
+   Theorem denied, mask;
+   if (lrat_state.options.embedded && !source.tree->constants && finput_distinct(c)) {
+     fc->tree = filter_hold(source.tree);
+@@ -438,8 +438,8 @@ static void finput_packed(Clause *c) {
+                               proof_app(Y, X, source.tree->s), fc->tree->definition);
+   }
+   Theorem premise;
+-  if (c->truth) {
+-    Theorem truth = filter_substitute1(c->truth, proof_app(X, boolean.P0, boolean.P1),
++  if (c->proof->truth) {
++    Theorem truth = filter_substitute1(c->proof->truth, proof_app(X, boolean.P0, boolean.P1),
+                                        proof_app(Y, boolean.P0, boolean.P1),
+                                        proof_app(boolean.True, boolean.P0, boolean.P1));
+     truth =
+@@ -447,9 +447,10 @@ static void finput_packed(Clause *c) {
+     premise = signed_truth(fc->tree->s, truth);
+   } else {
+     Theorem cp = proof_app(lrat_state.cnf, boolean.P0, boolean.P1);
+-    premise = signed_weaken(filter_substitute1(c->absorption, cp, source.lifted, cp), mask);
++    premise = signed_weaken(filter_substitute1(c->proof->absorption, cp, source.lifted, cp), mask);
+   }
+-  fc->zero = theory_retain(lrat_signed_contradiction(premise, denied, c->nodes[c->root].negative));
++  fc->zero = theory_retain(
++      lrat_signed_contradiction(premise, denied, c->proof->nodes[c->proof->root].negative));
+   filter_index(fc);
+   filter_drop(source.tree);
+ }
+@@ -489,7 +490,7 @@ static void finput_prepare(Clause *c) {
+   Clause shortened = *c;
+   shortened.literals = residual;
+   shortened.goal_bits = goals;
+-  c->filtered = filter_candidate(&shortened);
++  c->proof->filtered = filter_candidate(&shortened);
+   free(residual.v);
+   free(goals);
+   size_t saved_round = lrat_state.round_id, undo = filter_state.undo_size;
+@@ -497,12 +498,12 @@ static void finput_prepare(Clause *c) {
+   Theorem saved_projection = filter_state.projection, saved_base = filter_state.base;
+   ++filter_state.context_depth;
+   ++lrat_state.round_id;
+-  Filter *root = c->filtered->tree;
++  Filter *root = c->proof->filtered->tree;
+   filter_state.mask = root->s;
+   filter_state.projection = proof_app(X, X, filter_state.mask);
+   filter_state.base = 0;
+-  if (c->filtered->small) {
+-    filter_state.base = filter_small_assumptions(c->filtered->small);
++  if (c->proof->filtered->small) {
++    filter_state.base = filter_small_assumptions(c->proof->filtered->small);
+   } else if (root->left) {
+     filter_assumptions(root->left, filter_split(root, 0));
+     filter_assumptions(root->right, filter_split(root, 1));
+@@ -515,19 +516,19 @@ static void finput_prepare(Clause *c) {
+                   proof_equation(proof_instantiate(boolean.commutative, filter_state.mask,
+                                                    filter_state.cnf->p))),
+       boolean.And, filter_state.cnf->p, filter_state.mask);
+-  Theorem denied = finput_false(c, c->root, mask), premise;
++  Theorem denied = finput_false(c, c->proof->root, mask), premise;
+   Theorem cp = proof_app(lrat_state.cnf, boolean.P0, boolean.P1),
+-          sp = proof_app(c->symbol, boolean.P0, boolean.P1);
+-  if (c->truth) {
+-    Theorem truth = filter_substitute1(c->truth, proof_app(X, boolean.P0, boolean.P1),
++          sp = proof_app(c->proof->symbol, boolean.P0, boolean.P1);
++  if (c->proof->truth) {
++    Theorem truth = filter_substitute1(c->proof->truth, proof_app(X, boolean.P0, boolean.P1),
+                                        proof_app(Y, boolean.P0, boolean.P1),
+                                        proof_app(boolean.True, boolean.P0, boolean.P1));
+     truth = filter_substitute2(sp, proof_refl(boolean.P0), proof_refl(boolean.P1), truth);
+     premise = signed_truth(filter_state.mask, truth);
+   } else
+-    premise = signed_weaken(filter_substitute1(c->absorption, cp, sp, cp), mask);
+-  c->filtered->zero =
+-      theory_retain(lrat_signed_contradiction(premise, denied, c->nodes[c->root].negative));
++    premise = signed_weaken(filter_substitute1(c->proof->absorption, cp, sp, cp), mask);
++  c->proof->filtered->zero = theory_retain(
++      lrat_signed_contradiction(premise, denied, c->proof->nodes[c->proof->root].negative));
+   filter_context_restore(undo);
+   --filter_state.context_depth;
+   lrat_state.round_id = saved_round;
+@@ -567,13 +568,13 @@ Theorem filter_input_use(Clause *c, int64_t output) {
+           proof_trans(proof_equation(false_cnf), filter_boolean_law(FL_FALSE_LEFT, Y, Y, Y));
+       return filter_close_zero(filter_state.cnf, proof_symm(false_cnf));
+     }
+-    if (!c->input_law || c->input_output != remaining) {
+-      theory_release(c->input_law);
+-      c->input_law = theory_retain(flift_global(remaining, result));
+-      c->input_output = remaining;
++    if (!c->proof->input_law || c->proof->input_output != remaining) {
++      theory_release(c->proof->input_law);
++      c->proof->input_law = theory_retain(flift_global(remaining, result));
++      c->proof->input_output = remaining;
+     }
+-    Theorem fact = filter_substitute1(c->input_law, filter_state.projection, filter_state.base,
+-                                      filter_state.base);
++    Theorem fact = filter_substitute1(c->proof->input_law, filter_state.projection,
++                                      filter_state.base, filter_state.base);
+     if (output) {
+       theory_require(output == remaining, "global residual output");
+       return fact;
+diff --git a/sat/filter-replay.c b/sat/filter-replay.c
+index d3017234b53f0d0c57cd0c9ce96d444cabf908bd..6464bec6bfad87392208cc70db3c877cfb15dcf4 100644
+--- a/sat/filter-replay.c
++++ b/sat/filter-replay.c
+@@ -132,7 +132,7 @@ static void fregister(Clause *c) {
+   for (size_t i = 0; i < c->literals.n; ++i)
+     empty &= c->literals.v[i] == 0;
+   if (empty) {
+-    Filter *tree = c->filtered->tree;
++    Filter *tree = c->proof->filtered->tree;
+     Theorem e = filter_form_equation(tree, false);
+     if (tree != filter_state.cnf) {
+       theory_require(tree->left == filter_state.cnf, "empty clause CNF factor");
+@@ -144,7 +144,7 @@ static void fregister(Clause *c) {
+     }
+     e = proof_trans(e, filter_form_equation(filter_state.cnf, true));
+     theory_release(filter_state.contradiction);
+-    filter_state.contradiction = theory_retain(proof_trans(c->filtered->zero, e));
++    filter_state.contradiction = theory_retain(proof_trans(c->proof->filtered->zero, e));
+     return;
+   }
+   if (c->literals.n != 1 || lrat_constant_literal(c->literals.v[0]))
+@@ -155,8 +155,8 @@ static void fregister(Clause *c) {
+   if (!filter_state.globals[k] && !lrat_state.global[k ^ 1]) {
+     filter_state.global_ids[k] = c->id;
+     filter_state.globals[k] = alloc(1, sizeof(**filter_state.globals));
+-    filter_state.globals[k]->tree = filter_hold(c->filtered->tree);
+-    filter_state.globals[k]->zero = theory_retain(c->filtered->zero);
++    filter_state.globals[k]->tree = filter_hold(c->proof->filtered->tree);
++    filter_state.globals[k]->zero = theory_retain(c->proof->filtered->zero);
+   }
+   if (lrat_state.global[k] && (lrat_state.global[k ^ 1] || filter_state.globals[k])) {
+     Theorem p = filter_global_signed(k & ~(size_t)1), n = filter_global_signed(k | 1);
+@@ -284,7 +284,7 @@ static Theorem fprogram_close(FilterProgram *p, Theorem zero) {
+ }
+ 
+ static void fseal_clause(Clause *c) {
+-  struct FilterClause *f = c->filtered;
++  struct FilterClause *f = c->proof->filtered;
+   /* Preserve inputs, unit/global certificates and the conservative fallback.
+    * Only learned clauses with exact output planning are sealed. */
+   if (!lrat_state.options.lifetimes || !lrat_state.goals_planned ||
+@@ -320,11 +320,11 @@ static void fseal_clause(Clause *c) {
+ void filter_retire_clause(Clause *c, uint64_t round) {
+   /* Keep input/source data and all logical clause records. Units have implicit
+    * uses outside explicit hints, so retain their certificates conservatively. */
+-  if (c->pins || c->id <= lrat_state.initial_count || c->literals.n < 2 ||
+-      c->last_proof_use > round || !c->filtered)
++  if (!c->proof || c->proof->pins || c->id <= lrat_state.initial_count || c->literals.n < 2 ||
++      c->last_proof_use > round || !c->proof->filtered)
+     return;
+-  filter_clause_free(c->filtered);
+-  c->filtered = NULL;
++  filter_clause_free(c->proof->filtered);
++  c->proof->filtered = NULL;
+   ++filter_retired_clauses;
+ }
+ 
+@@ -424,7 +424,7 @@ static LazyFrame *flazy_enter(LazyFrame *parent, Clause *c, int64_t output) {
+   LazyFrame *frame = alloc(1, sizeof(*frame));
+   *frame = (LazyFrame){.parent = parent,
+                        .clause = c,
+-                       .hints = c->deferred,
++                       .hints = c->proof->deferred,
+                        .undo = filter_state.undo_size,
+                        .round = lrat_state.round_id,
+                        .mask = filter_state.mask,
+@@ -526,13 +526,13 @@ static Theorem flazy_exit(LazyFrame *frame) {
+ }
+ 
+ void filter_lazy_discard(Clause *c) {
+-  Numbers hints = c->deferred;
+-  c->deferred = (Numbers){0};
++  Numbers hints = c->proof->deferred;
++  c->proof->deferred = (Numbers){0};
+   lazy_hint_count -= hints.n;
+   for (size_t i = 0; i < hints.n; ++i) {
+     Clause *used = lrat_clause_find(hints.v[i]);
+-    theory_require(used && used->pins, "deferred dependency pin");
+-    --used->pins;
++    theory_require(used && used->proof->pins, "deferred dependency pin");
++    --used->proof->pins;
+     if (!used->active)
+       lrat_clause_release(used);
+     /* A later hint in the same outer row may still need this dependency. */
+@@ -563,11 +563,11 @@ bool filter_lazy_defer(Reader *r, Clause *c, Numbers *hints) {
+     Clause *used = lrat_clause_find(hints->v[i]);
+     if (!used || !used->active || used == c)
+       fail(r, "unknown, deleted, or self-referencing hint");
+-    ++used->pins;
++    ++used->proof->pins;
+   }
+-  c->deferred = *hints;
++  c->proof->deferred = *hints;
+   *hints = (Numbers){0};
+-  lazy_hint_count += c->deferred.n;
++  lazy_hint_count += c->proof->deferred.n;
+   if (lazy_hint_count > lazy_peak_hints)
+     lazy_peak_hints = lazy_hint_count;
+   ++lazy_deferred;
+@@ -632,7 +632,7 @@ static Theorem flazy_trace(Reader *r, Clause *c, Numbers hints, Theorem contradi
+     }
+     if (multiple)
+       fail(r, "hint is neither unit nor conflicting");
+-    if (!used->filtered && used->nodes) {
++    if (!used->proof->filtered && used->proof->nodes) {
+       Theorem direct = filter_input_use(used, unit);
+       if (direct) {
+         if (unit) {
+@@ -645,20 +645,22 @@ static Theorem flazy_trace(Reader *r, Clause *c, Numbers hints, Theorem contradi
+         continue;
+       }
+     }
+-    if (used->deferred.n) {
++    if (used->proof->deferred.n) {
+       frame = flazy_enter(frame, used, unit);
+       continue;
+     }
+-    theory_require(used->filtered && (used->filtered->zero || used->filtered->sealed),
++    theory_require(used->proof->filtered &&
++                       (used->proof->filtered->zero || used->proof->filtered->sealed),
+                    "filter input certificate");
+     if (!unit) {
+-      theory_require(used->filtered->zero, "prepared filter conflict exists");
+-      frame->contradiction = used->filtered->sealed
+-                                 ? fprogram_close(used->filtered->program, used->filtered->zero)
+-                                 : filter_close_zero(used->filtered->tree, used->filtered->zero);
++      theory_require(used->proof->filtered->zero, "prepared filter conflict exists");
++      frame->contradiction =
++          used->proof->filtered->sealed
++              ? fprogram_close(used->proof->filtered->program, used->proof->filtered->zero)
++              : filter_close_zero(used->proof->filtered->tree, used->proof->filtered->zero);
+       ++lrat_state.conflict_count;
+     } else {
+-      Orientation *o = filter_orientation(used->filtered, unit);
++      Orientation *o = filter_orientation(used->proof->filtered, unit);
+       unsigned scope = proof_export_profile_scope(7);
+       uint64_t start = record_proof_input_steps(), materialized = filter_materialization_steps;
+       Theorem v = o->program ? fprogram_evaluate(o->program) : filter_evaluate(o->tree);
+@@ -710,19 +712,19 @@ void filter_rup(Reader *r, Clause *c, Numbers hints) {
+   uint64_t tree_begin = record_proof_input_steps();
+   if (!filter_state.cnf)
+     filter_state.cnf = filter_lift(lrat_state.cnf);
+-  c->filtered = filter_candidate(c);
++  c->proof->filtered = filter_candidate(c);
+   uint64_t tree_steps = record_proof_input_steps() - tree_begin;
+-  filter_state.mask = c->filtered->tree->s;
++  filter_state.mask = c->proof->filtered->tree->s;
+   filter_state.projection = proof_app(X, X, filter_state.mask);
+   filter_state.base = 0;
+   uint64_t as = record_proof_input_steps();
+   uint64_t split_calls = filter_state.split_calls, split_bool = filter_state.split_boolean,
+            split_finish = filter_state.split_finish;
+   BooleanProverStats bs = boolean_prover_stats();
+-  Filter *root_tree = c->filtered->tree;
++  Filter *root_tree = c->proof->filtered->tree;
+   uint64_t root_steps = 0;
+-  if (c->filtered->small) {
+-    filter_state.base = filter_small_assumptions(c->filtered->small);
++  if (c->proof->filtered->small) {
++    filter_state.base = filter_small_assumptions(c->proof->filtered->small);
+   } else if (root_tree->left) {
+     /* The root's split laws already have exactly the current-mask shape.
+      * Re-instantiating them through root idempotence produces the same facts. */
+@@ -773,7 +775,7 @@ void filter_rup(Reader *r, Clause *c, Numbers hints) {
+   contradiction = flazy_trace(r, c, hints, contradiction);
+   if (!contradiction)
+     fail(r, "RUP hints do not establish a contradiction");
+-  c->filtered->zero = theory_retain(contradiction);
++  c->proof->filtered->zero = theory_retain(contradiction);
+   fregister(c);
+   if (!c->literals.n) {
+     theory_release(filter_state.contradiction);
+@@ -826,10 +828,10 @@ bool filter_has_contradiction(void) {
+ 
+ void filter_release_clause(Clause *c) {
+   filter_lazy_discard(c);
+-  filter_clause_free(c->filtered);
+-  c->filtered = NULL;
+-  theory_release(c->input_law);
+-  c->input_law = 0;
++  filter_clause_free(c->proof->filtered);
++  c->proof->filtered = NULL;
++  theory_release(c->proof->input_law);
++  c->proof->input_law = 0;
+ }
+ 
+ void filter_end(void) {
+diff --git a/sat/lrat-internal.h b/sat/lrat-internal.h
+index 27f0d02233d5bcd55de189dfa5324ccbf227cbf6..27616c13a70bc15640fb8e9e81277cc001af9a6d 100644
+--- a/sat/lrat-internal.h
++++ b/sat/lrat-internal.h
+@@ -17,30 +17,34 @@ typedef struct {
+   SignedPacking cache;
+ } Node;
+ 
+-typedef struct Clause {
++/* Optional proof data. Header-only records participate in complete LRAT
++ * validation/planning without allocating this payload; see Memory-layout.md. */
++typedef struct {
+   struct FilterClause *filtered;
+-  uint64_t id;
+   Symbol symbol;
+   Theorem absorption, truth, conversion;
+-  Numbers literals;
+   Node *nodes;
+   size_t used, root;
+-  /* Dependency pass: hints stay in the input file, not in a retained DAG. */
++  Numbers deferred; /* Validated recipe, retained only until its sole use. */
++  size_t pins;
++  Theorem input_law;
++  int64_t input_output;
++} ClauseProof;
++
++typedef struct Clause {
++  uint64_t id;
++  Numbers literals;
+   off_t hint_position;
+   size_t hint_line;
+-  bool needed;
+-  /* One bit per literal position; literals are reread for the proof replay. */
+   uint64_t *goal_bits;
+   size_t goal_words;
+   uint64_t last_proof_use, first_proof_use, proof_uses;
+-  Numbers deferred; /* Validated RUP recipe, retained only until its sole use. */
+-  size_t pins;
+-  Theorem input_law;
+-  int64_t input_output;
+-  bool small_counted; /* Eligible preparation counted by the goal plan. */
++  ClauseProof *proof;
++  struct Clause *next;
++  bool needed;
++  bool small_counted;
+   bool conflict_needed;
+   bool active;
+-  struct Clause *next;
+ } Clause;
+ 
+ typedef struct {
+@@ -56,6 +60,7 @@ typedef struct {
+   /* Stable clause records, logical activity, and proof-free plan results.
+    * Only lrat.c mutates the clause index itself. */
+   size_t table_used;
++  size_t proof_payloads, peak_proof_payloads;
+   Clause *all_clauses;
+   bool declared_inputs;
+   bool plan_attempted;
+@@ -124,6 +129,7 @@ static inline Symbol lrat_atom(int64_t lit) {
+ void lrat_clause_insert(Clause *c);
+ Clause *lrat_clause_find(uint64_t id);
+ void lrat_clause_release(Clause *c);
++void lrat_clause_prepare(Clause *c);
+ Clause *lrat_active_clause(Reader *r, int64_t id, bool deletion);
+ 
+ /* lrat-plan.c */
+diff --git a/sat/lrat-signed.c b/sat/lrat-signed.c
+index 0020b31d809acb57d0fde4c09e5a086a5a85ea37..0691ca2fd7bde59ee022f194818525e740842e3e 100644
+--- a/sat/lrat-signed.c
++++ b/sat/lrat-signed.c
+@@ -6,14 +6,14 @@ static Theorem *lifted;
+ 
+ static size_t node(Clause *c, Symbol symbol, Theorem d, size_t left, size_t right, size_t index,
+                    bool negative, unsigned signs) {
+-  size_t i = c->used++;
+-  c->nodes[i] = (Node){.symbol = symbol,
+-                       .definition = d ? theory_retain(d) : 0,
+-                       .left = left,
+-                       .right = right,
+-                       .index = index,
+-                       .negative = negative,
+-                       .signs = signs};
++  size_t i = c->proof->used++;
++  c->proof->nodes[i] = (Node){.symbol = symbol,
++                              .definition = d ? theory_retain(d) : 0,
++                              .left = left,
++                              .right = right,
++                              .index = index,
++                              .negative = negative,
++                              .signs = signs};
+   return i;
+ }
+ 
+@@ -44,7 +44,7 @@ static size_t import_tree(Clause *c, Symbol loaded, bool root, size_t *position,
+   theory_require(d && h.f == boolean.Or, "snapshot clause tree matches its literals");
+   size_t a = import_tree(c, h.x, false, position, NULL);
+   size_t b = import_tree(c, h.y, false, position, NULL);
+-  Node na = c->nodes[a], nb = c->nodes[b];
++  Node na = c->proof->nodes[a], nb = c->proof->nodes[b];
+   unsigned signs = na.negative + 2 * nb.negative;
+   if (conversion)
+     *conversion = 0;
+@@ -61,7 +61,7 @@ static size_t build_tree(Clause *c, size_t first, size_t count) {
+   }
+   size_t left = count / 2 + count % 2;
+   size_t a = build_tree(c, first, left), b = build_tree(c, first + left, count - left);
+-  Node na = c->nodes[a], nb = c->nodes[b];
++  Node na = c->proof->nodes[a], nb = c->proof->nodes[b];
+   unsigned signs = na.negative + 2 * nb.negative;
+   Theorem d = proof_app(signed_operator(signs), na.symbol, nb.symbol);
+   Symbol result = get_thm(d)->out;
+@@ -69,16 +69,17 @@ static size_t build_tree(Clause *c, size_t first, size_t count) {
+ }
+ 
+ void lrat_signed_build(Clause *c, Numbers list, Symbol loaded) {
++  lrat_clause_prepare(c);
+   c->literals = list;
+   theory_require(list.n <= (SIZE_MAX - 3) / 2, "clause tree capacity");
+-  c->nodes = alloc(2 * list.n + 3, sizeof(*c->nodes));
++  c->proof->nodes = alloc(2 * list.n + 3, sizeof(*c->proof->nodes));
+   if (loaded) {
+     size_t position = 0;
+-    c->root = import_tree(c, loaded, true, &position, &c->conversion);
++    c->proof->root = import_tree(c, loaded, true, &position, &c->proof->conversion);
+     theory_require(position == list.n, "snapshot clause has too few literals");
+   } else
+-    c->root = build_tree(c, 0, list.n);
+-  c->symbol = c->nodes[c->root].symbol;
++    c->proof->root = build_tree(c, 0, list.n);
++  c->proof->symbol = c->proof->nodes[c->proof->root].symbol;
+ }
+ 
+ Clause *lrat_signed_new(uint64_t id, Numbers list, Symbol loaded) {
+@@ -112,7 +113,7 @@ static Theorem known_fact(int64_t lit) {
+ }
+ 
+ static void assumptions(Clause *c, size_t i, Theorem fact) {
+-  Node *n = c->nodes + i;
++  Node *n = c->proof->nodes + i;
+   if (n->left == SIZE_MAX) {
+     if (n->index != SIZE_MAX) {
+       int64_t lit = c->literals.v[n->index];
+@@ -134,7 +135,7 @@ static void assumptions(Clause *c, size_t i, Theorem fact) {
+ 
+ static Theorem collapse(Clause *c, size_t i, Symbol mask) {
+   ScratchMark mark = theory_scratch_mark();
+-  Node *n = c->nodes + i;
++  Node *n = c->proof->nodes + i;
+   Theorem result;
+   if (n->left == SIZE_MAX) {
+     if (n->index == SIZE_MAX || c->literals.v[n->index] == 0)
+@@ -156,7 +157,7 @@ static Theorem collapse(Clause *c, size_t i, Symbol mask) {
+ 
+ static Theorem descend_unit(Clause *c, size_t i, size_t target, Theorem premise) {
+   ScratchMark mark = theory_scratch_mark();
+-  Node *n = c->nodes + i;
++  Node *n = c->proof->nodes + i;
+   if (i == target)
+     return theory_scratch_return(mark, premise);
+   bool right = target > n->left;
+@@ -173,9 +174,9 @@ Theorem lrat_signed_contradiction(Theorem truth, Theorem falsity, bool negative)
+ }
+ 
+ static Theorem clause_premise(Clause *c) {
+-  if (c->truth)
+-    return signed_truth(lrat_state.environment, c->truth);
+-  return signed_weaken(c->absorption, lrat_state.environment_app);
++  if (c->proof->truth)
++    return signed_truth(lrat_state.environment, c->proof->truth);
++  return signed_weaken(c->proof->absorption, lrat_state.environment_app);
+ }
+ 
+ /* Units and all intermediate selected branches stay in their signed
+@@ -189,13 +190,14 @@ Theorem lrat_signed_propagate(Clause *c, int64_t unit) {
+       known_fact(c->literals.v[i]);
+   }
+   ScratchMark mark = theory_scratch_mark();
+-  Theorem premise = (unit && occurrences == 1 && c->nodes[c->root].left != SIZE_MAX && c->truth)
+-                        ? c->truth
++  Theorem premise = (unit && occurrences == 1 && c->proof->nodes[c->proof->root].left != SIZE_MAX &&
++                     c->proof->truth)
++                        ? c->proof->truth
+                         : clause_premise(c);
+   theory_require(++hint_id != 0, "hint generation overflow");
+   if (!unit || occurrences == 1) {
+-    for (size_t i = 0; i < c->used; ++i) {
+-      Node n = c->nodes[i];
++    for (size_t i = 0; i < c->proof->used; ++i) {
++      Node n = c->proof->nodes[i];
+       if (n.index == SIZE_MAX)
+         continue;
+       int64_t lit = c->literals.v[n.index];
+@@ -210,10 +212,11 @@ Theorem lrat_signed_propagate(Clause *c, int64_t unit) {
+     Theorem result;
+     if (unit) {
+       theory_require(target != SIZE_MAX, "unit descent target");
+-      result = descend_unit(c, c->root, target, premise);
++      result = descend_unit(c, c->proof->root, target, premise);
+     } else
+-      result = lrat_signed_contradiction(premise, collapse(c, c->root, lrat_state.environment),
+-                                         c->nodes[c->root].negative);
++      result =
++          lrat_signed_contradiction(premise, collapse(c, c->proof->root, lrat_state.environment),
++                                    c->proof->nodes[c->proof->root].negative);
+     return theory_scratch_return(mark, result);
+   }
+   /* Repeated unknown occurrences can straddle both branches. Falsify the
+@@ -231,8 +234,10 @@ Theorem lrat_signed_propagate(Clause *c, int64_t unit) {
+     lifted[k] = lit == unit ? signed_block(mask) : signed_weaken(known_fact(lit), mask);
+     lift_epoch[k] = hint_id;
+   }
+-  Theorem false_clause = collapse(c, c->root, extended), true_clause = signed_weaken(premise, mask);
+-  Theorem zero = lrat_signed_contradiction(true_clause, false_clause, c->nodes[c->root].negative);
++  Theorem false_clause = collapse(c, c->proof->root, extended),
++          true_clause = signed_weaken(premise, mask);
++  Theorem zero = lrat_signed_contradiction(true_clause, false_clause,
++                                           c->proof->nodes[c->proof->root].negative);
+   zero = sat_false_unfold(zero, mask);
+   return theory_scratch_return(mark, signed_finish(lrat_state.environment, atom, unit < 0, zero));
+ }
+@@ -308,19 +313,21 @@ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
+   theory_require(++lrat_state.round_id != 0, "RUP generation overflow");
+   bool singleton = c->literals.n == 1, empty = c->literals.n == 0;
+   bool direct = singleton && !lrat_state.cnf_false && direct_binary_unit(c, hints);
+-  Theorem env_app = (empty || direct) ? 0
+-                                      : proof_app(signed_filter(!c->nodes[c->root].negative),
+-                                                  lrat_state.cnf, c->symbol);
++  Theorem env_app = (empty || direct)
++                        ? 0
++                        : proof_app(signed_filter(!c->proof->nodes[c->proof->root].negative),
++                                    lrat_state.cnf, c->proof->symbol);
+   lrat_state.environment_app = env_app;
+   lrat_state.environment = (empty || direct) ? lrat_state.cnf : get_thm(env_app)->out;
+   Theorem contradiction = 0, direct_result = 0;
+   if (lrat_state.cnf_false && empty)
+     contradiction = lrat_state.cnf_false;
+   else if (lrat_state.cnf_false) {
+-    direct_result = signed_exfalso(lrat_state.cnf_false, c->symbol, c->nodes[c->root].negative);
++    direct_result = signed_exfalso(lrat_state.cnf_false, c->proof->symbol,
++                                   c->proof->nodes[c->proof->root].negative);
+   } else if (!direct) {
+     if (!empty)
+-      assumptions(c, c->root, signed_block(env_app));
++      assumptions(c, c->proof->root, signed_block(env_app));
+     for (size_t i = 0; i < c->literals.n && !contradiction; ++i)
+       if (known(-c->literals.v[i]))
+         contradiction = opposites(c->literals.v[i]);
+@@ -354,7 +361,7 @@ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
+     if (multiple)
+       fail(r, "hint is neither unit nor conflicting");
+     Theorem result = lrat_signed_propagate(used, unit);
+-    if (used->truth)
++    if (used->proof->truth)
+       ++lrat_state.global_hint_count;
+     if (!unit) {
+       ++lrat_state.conflict_count;
+@@ -386,7 +393,8 @@ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
+     learned = direct_result;
+   else {
+     Theorem zero = sat_false_unfold(contradiction, env_app);
+-    learned = signed_finish(lrat_state.cnf, c->symbol, c->nodes[c->root].negative, zero);
++    learned = signed_finish(lrat_state.cnf, c->proof->symbol,
++                            c->proof->nodes[c->proof->root].negative, zero);
+   }
+   if (singleton) {
+     size_t k = lrat_literal_key(-c->literals.v[0]);
+@@ -396,10 +404,11 @@ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
+     theory_scratch_reset(mark);
+     return;
+   }
+-  c->absorption = theory_retain(learned);
+-  ThmBody h = *get_thm(c->absorption);
+-  theory_require(h.out == lrat_state.cnf && h.f == signed_filter(c->nodes[c->root].negative) &&
+-                     h.x == lrat_state.cnf && h.y == c->symbol,
++  c->proof->absorption = theory_retain(learned);
++  ThmBody h = *get_thm(c->proof->absorption);
++  theory_require(h.out == lrat_state.cnf &&
++                     h.f == signed_filter(c->proof->nodes[c->proof->root].negative) &&
++                     h.x == lrat_state.cnf && h.y == c->proof->symbol,
+                  "learned signed clause absorption");
+   lrat_signed_learn(c);
+   theory_scratch_reset(mark);
+diff --git a/sat/lrat.c b/sat/lrat.c
+index 6138cc415041885c4a657fb4f7468c918b6b8c7e..f727719bda7bf14e3887dcbc7840d13d282777ac 100644
+--- a/sat/lrat.c
++++ b/sat/lrat.c
+@@ -102,7 +102,7 @@ void sat_lrat_add(uint64_t id, const int64_t *lits, size_t count, Symbol symbol,
+   Clause *c;
+   if (lrat_state.declared_inputs) {
+     c = lrat_clause_find(id);
+-    theory_require(c && !c->nodes && c->literals.n == count &&
++    theory_require(c && (!c->proof || !c->proof->nodes) && c->literals.n == count &&
+                        (!count || !memcmp(c->literals.v, lits, count * sizeof(*lits))),
+                    "proof matches declared clause");
+     free(c->literals.v);
+@@ -113,47 +113,63 @@ void sat_lrat_add(uint64_t id, const int64_t *lits, size_t count, Symbol symbol,
+   if (truth) {
+     theory_require(h.out == boolean.True && h.f == symbol && h.x == X && h.y == Y,
+                    "global clause theorem");
+-    Theorem converted = c->conversion ? proof_trans(premise, c->conversion) : premise;
+-    if (c->nodes[c->root].negative) {
++    Theorem converted = c->proof->conversion ? proof_trans(premise, c->proof->conversion) : premise;
++    if (c->proof->nodes[c->proof->root].negative) {
+       Theorem absorption = signed_truth(lrat_state.cnf, converted);
+-      Theorem negation = sat_not(c->symbol);
+-      c->absorption = theory_retain(signed_negative_unit(absorption, negation));
++      Theorem negation = sat_not(c->proof->symbol);
++      c->proof->absorption = theory_retain(signed_negative_unit(absorption, negation));
+     } else
+-      c->truth = theory_retain(converted);
++      c->proof->truth = theory_retain(converted);
+   } else {
+     theory_require(h.out == lrat_state.cnf && h.f == boolean.And && h.x == lrat_state.cnf &&
+                        h.y == symbol,
+                    "initial clause absorption");
+     Theorem converted =
+-        c->conversion ? proof_rewrite_arguments(premise, proof_refl(lrat_state.cnf), c->conversion)
+-                      : premise;
+-    if (c->nodes[c->root].negative)
+-      converted = signed_negative_unit(converted, sat_not(c->symbol));
+-    c->absorption = theory_retain(converted);
++        c->proof->conversion
++            ? proof_rewrite_arguments(premise, proof_refl(lrat_state.cnf), c->proof->conversion)
++            : premise;
++    if (c->proof->nodes[c->proof->root].negative)
++      converted = signed_negative_unit(converted, sat_not(c->proof->symbol));
++    c->proof->absorption = theory_retain(converted);
+   }
+-  c->conversion = 0;
++  c->proof->conversion = 0;
+   lrat_signed_learn(c);
+   if (lrat_state.options.filters)
+     filter_note_input(c);
+   theory_scratch_reset(mark);
+ }
+ 
++void lrat_clause_prepare(Clause *c) {
++  if (!c->proof) {
++    c->proof = alloc(1, sizeof(*c->proof));
++    if (++lrat_state.proof_payloads > lrat_state.peak_proof_payloads)
++      lrat_state.peak_proof_payloads = lrat_state.proof_payloads;
++  }
++}
++
+ void lrat_clause_release(Clause *c) {
+-  if (c->pins)
++  if (!c->proof) {
++    free(c->literals.v);
++    c->literals = (Numbers){0};
++    return;
++  }
++  if (c->proof->pins)
+     return;
+   filter_release_clause(c);
+-  theory_release(c->absorption);
+-  c->absorption = 0;
+-  theory_release(c->truth);
+-  c->truth = 0;
+-  for (size_t i = 0; c->nodes && i < c->used; ++i) {
+-    signed_packing_release(&c->nodes[i].cache);
+-    theory_release(c->nodes[i].definition);
++  theory_release(c->proof->absorption);
++  c->proof->absorption = 0;
++  theory_release(c->proof->truth);
++  c->proof->truth = 0;
++  for (size_t i = 0; c->proof->nodes && i < c->proof->used; ++i) {
++    signed_packing_release(&c->proof->nodes[i].cache);
++    theory_release(c->proof->nodes[i].definition);
+   }
+   free(c->literals.v);
+   c->literals = (Numbers){0};
+-  free(c->nodes);
+-  c->nodes = NULL;
++  free(c->proof->nodes);
++  free(c->proof);
++  c->proof = NULL;
++  --lrat_state.proof_payloads;
+ }
+ 
+ Clause *lrat_active_clause(Reader *r, int64_t id, bool deletion) {
+@@ -170,7 +186,8 @@ Theorem sat_lrat_replay(FILE *file, const char *path) {
+   theory_require(file == lrat_state.planned_file, "replay planned LRAT input");
+   if (lrat_state.declared_inputs)
+     for (uint64_t id = 1; id <= lrat_state.initial_count; ++id)
+-      theory_require(!sat_lrat_needed(id) || lrat_clause_find(id)->nodes,
++      theory_require(!sat_lrat_needed(id) ||
++                         (lrat_clause_find(id)->proof && lrat_clause_find(id)->proof->nodes),
+                      "needed input clause has a proof");
+   uint64_t setup_end = record_proof_input_steps(), last_id = lrat_state.initial_count;
+   bool planned = lrat_state.dependencies_planned;
+@@ -203,14 +220,16 @@ Theorem sat_lrat_replay(FILE *file, const char *path) {
+         ++lrat_state.unused_additions;
+         continue;
+       }
+-      if (lrat_state.options.filters)
++      if (lrat_state.options.filters) {
++        lrat_clause_prepare(c);
+         c->literals = step.literals;
+-      else
++      } else
+         lrat_signed_build(c, step.literals, 0);
+     } else if (lrat_state.options.filters) {
+       c = alloc(1, sizeof(*c));
+       c->id = step.id;
+       c->active = true;
++      lrat_clause_prepare(c);
+       c->literals = step.literals;
+       lrat_clause_insert(c);
+     } else
+@@ -250,11 +269,17 @@ SatLratStats sat_lrat_stats(void) {
+ }
+ 
+ void sat_lrat_end(void) {
++  if (lrat_state.options.profile)
++    fprintf(stderr, "LRAT storage: %zu headers of %zu bytes; peak %zu payloads of %zu bytes\n",
++            lrat_state.table_used, sizeof(Clause), lrat_state.peak_proof_payloads,
++            sizeof(ClauseProof));
+   /* Teardown releases all records together, without walking recipe edges. */
+   for (Clause *c = lrat_state.all_clauses; c; c = c->next) {
+-    free(c->deferred.v);
+-    c->deferred = (Numbers){0};
+-    c->pins = 0;
++    if (c->proof) {
++      free(c->proof->deferred.v);
++      c->proof->deferred = (Numbers){0};
++      c->proof->pins = 0;
++    }
+   }
+   while (lrat_state.all_clauses) {
+     Clause *c = lrat_state.all_clauses;
+@@ -263,6 +288,7 @@ void sat_lrat_end(void) {
+     free(c->goal_bits);
+     free(c);
+   }
++  theory_require(!lrat_state.proof_payloads, "all LRAT payloads released");
+   for (size_t i = 0; i < 2 * lrat_state.nvars; ++i)
+     theory_release(lrat_state.global[i]);
+   theory_roots_end(variable_roots);
+diff --git a/tests/sat/test-lrat-plan.c b/tests/sat/test-lrat-plan.c
+index 33ff1554ffe90c14c16b24417a83a0aadf9f7755..6dbaa5ceb4619ee719d7d1fd94ae7fedfeb982cc 100644
+--- a/tests/sat/test-lrat-plan.c
++++ b/tests/sat/test-lrat-plan.c
+@@ -1,10 +1,10 @@
+ #define _POSIX_C_SOURCE 200809L
+-#include "sat/lrat.h"
++#include "prover/core/cache.h"
++#include "prover/core/recipes.h"
++#include "prover/core/record.h"
+ #include "prover/core/setup.h"
+ #include "prover/logic/meet.h"
+-#include "prover/core/record.h"
+-#include "prover/core/recipes.h"
+-#include "prover/core/cache.h"
++#include "sat/lrat-internal.h"
+ #include <assert.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -31,6 +31,10 @@ static void check(const char *text,bool seekable) {
+   inputs();FILE *f=trace(text,seekable);
+   assert(sat_lrat_plan(f,"planning test")==seekable);
+   for (uint64_t i=1;i<=6;++i) assert(sat_lrat_needed(i)==(!seekable || i!=5));
++  /* Planning and activity validation retain headers, never proof payloads. */
++  for (Clause *c = lrat_state.all_clauses; c; c = c->next)
++    assert(!c->proof);
++  assert(!lrat_state.proof_payloads && !lrat_state.peak_proof_payloads);
+   sat_lrat_end();assert(!fclose(f));
+ }
+ static void reject(const char *text,bool missing_proofs) {
+-- 
+2.53.0
+

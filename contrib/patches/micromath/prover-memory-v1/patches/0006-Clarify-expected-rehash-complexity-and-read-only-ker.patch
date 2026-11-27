@@ -1,0 +1,45 @@
+From 3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 27 Nov 2026 17:05:45 +0100
+Subject: [PATCH 6/6] Clarify expected rehash complexity and read-only kernel
+ queries
+
+---
+ prover/core/Sharing.md | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/prover/core/Sharing.md b/prover/core/Sharing.md
+index bf6d3e4947db646847639ca46ea889140334193d..69e242f84cf728df096e445c46daad9c8f506451 100644
+--- a/prover/core/Sharing.md
++++ b/prover/core/Sharing.md
+@@ -18,13 +18,15 @@ table, not a new theorem-sharing algorithm or a paper implementation.
+   `proof_share_end` releases each indexed theorem once before freeing the index;
+   explicit keep/retain preserves the theorem through that release.
+ - Lookups copy their query by value and compare it immediately with
+-  `get_thm(handle)`. Neither lookup nor rehash makes a kernel call. Never retain
++  `get_thm(handle)`. Lookup and rehash emit no proof steps or theorem-creating
++  kernel-rule calls. Never retain
+   a `get_thm` pointer across kernel/theory allocation: theorem storage may move.
+ - Rehash preserves the existing hash, probing order, half-full growth threshold,
+   and handles. Read each old key by value from its still-owned kernel theorem,
+   insert into the new zeroed array, then free the old array.
+-- Expected lookup/insertion remains O(1), growth O(capacity), teardown
+-  O(capacity); collision-heavy lookup is O(capacity). The table is still
++- Expected lookup/insertion remains O(1) and growth is expected O(capacity);
++  teardown is O(capacity). Collision-heavy lookup is O(capacity), and
++  collision-heavy rehash can be quadratic in capacity. The table is still
+   unbounded unless a bounded sharing scope is used.
+ - A cell falls from 40 to 8 bytes on the measured 64-bit platform. Growth still
+   holds old and double-sized new arrays simultaneously. The read-only
+@@ -34,7 +36,7 @@ table, not a new theorem-sharing algorithm or a paper implementation.
+ 
+ ## Proof obligations and verification
+ 
+-Preserve exact equality, admission, kernel call sequence and immutable handle
++Preserve exact equality, admission, kernel-rule sequence and immutable handle
+ identity. Keep kernel, axioms and independent checking untouched. Exercise many
+ distinct statements across repeated rehashes, duplicate admission, absent keys,
+ kernel theorem-storage growth, scratch resets, full/zero bounded scopes, retained
+-- 
+2.53.0
+

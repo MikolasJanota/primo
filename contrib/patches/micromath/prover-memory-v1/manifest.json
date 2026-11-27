@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "queue": "prover-memory-v1",
+  "upstream_base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "candidate_tip": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+  "measured_code_tip": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+  "branch": "primo/shared-theorem-handles",
+  "status": "prepared handoff; not sent or integrated upstream by this workflow",
+  "upstream_status": "Pinned historical base; latest server head/integration has not been checked for this packaging operation.",
+  "code_identity": "Candidate tip adds only design-note corrections to measured code tip; no C/header/test/build differences.",
+  "commits": [
+    {
+      "index": 1,
+      "commit": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "subject": "Preserve parent output when shuffle children alias the same sum",
+      "patch": "patches/0001-Preserve-parent-output-when-shuffle-children-alias-t.patch",
+      "evidence": "docs/coverage/checker-uart-alias-20261126.json"
+    },
+    {
+      "index": 2,
+      "commit": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+      "subject": "Candidate: split LRAT clause headers from optional proof payload",
+      "patch": "patches/0002-Candidate-split-LRAT-clause-headers-from-optional-pr.patch",
+      "evidence": "docs/coverage/um-memory-compaction-20261127.json"
+    },
+    {
+      "index": 3,
+      "commit": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "subject": "Candidate: store free-list links only on occupied metadata pages",
+      "patch": "patches/0003-Candidate-store-free-list-links-only-on-occupied-met.patch",
+      "evidence": "docs/coverage/um-memory-compaction-20261127.json"
+    },
+    {
+      "index": 4,
+      "commit": "03cac15475870041772e942d03bca21d19626653",
+      "subject": "Exercise absolute free-link boundaries and force metadata growth",
+      "patch": "patches/0004-Exercise-absolute-free-link-boundaries-and-force-met.patch",
+      "evidence": "docs/coverage/um-review-fixes-20261127.json"
+    },
+    {
+      "index": 5,
+      "commit": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+      "subject": "Store only immutable theorem handles in scoped sharing index",
+      "patch": "patches/0005-Store-only-immutable-theorem-handles-in-scoped-shari.patch",
+      "evidence": "docs/coverage/um-sharing-handles-20261127.json"
+    },
+    {
+      "index": 6,
+      "commit": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+      "subject": "Clarify expected rehash complexity and read-only kernel queries",
+      "patch": "patches/0006-Clarify-expected-rehash-complexity-and-read-only-ker.patch",
+      "evidence": "docs/coverage/um-sharing-handles-20261127.json"
+    }
+  ],
+  "recovery": {
+    "archive": "recovery.git.tar.gz",
+    "root": "micromath.git",
+    "history_boundary": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+    "contents": "Complete Git objects and source trees for the pinned base plus all six commits; shallow boundary deliberately omits older upstream ancestry. No external alternates or /tmp dependency.",
+    "verified": "Archive extracted offline; git fsck --full and independent clone succeeded; recovered tip matches exactly."
+  },
+  "bundle": {
+    "path": "micromath.bundle",
+    "requires_upstream_base": true,
+    "ref": "refs/heads/primo/shared-theorem-handles",
+    "verified": "git bundle verify succeeds in the recovered repository containing the base."
+  },
+  "artifacts": [
+    {
+      "path": "micromath.bundle",
+      "bytes": 14208,
+      "sha256": "94d20df50820fc625eca9408fa4dce60657ba915babb64357ba539525245faed"
+    },
+    {
+      "path": "patches/0001-Preserve-parent-output-when-shuffle-children-alias-t.patch",
+      "bytes": 1470,
+      "sha256": "1eb10a9eea556f95fb309560920d30e2595977957f94c7a25e263bf0cafc168c"
+    },
+    {
+      "path": "patches/0002-Candidate-split-LRAT-clause-headers-from-optional-pr.patch",
+      "bytes": 41584,
+      "sha256": "c31c11e44e46123afe4f506ecc4dc1271d50c9c78e679801e261454258eab629"
+    },
+    {
+      "path": "patches/0003-Candidate-store-free-list-links-only-on-occupied-met.patch",
+      "bytes": 13752,
+      "sha256": "bfc8f52025c18b71f43447706398afb15d08d89481185471d9e0fbd41d48217c"
+    },
+    {
+      "path": "patches/0004-Exercise-absolute-free-link-boundaries-and-force-met.patch",
+      "bytes": 4625,
+      "sha256": "f9487683d639d40f611322c5ebcdae25f05c7d708b8bd4316beb31dd9bbdc7aa"
+    },
+    {
+      "path": "patches/0005-Store-only-immutable-theorem-handles-in-scoped-shari.patch",
+      "bytes": 12404,
+      "sha256": "cf21cb68c28f48293c1d98b7e25dda48427f7d1c00878c7d63cda1c1fc1dec16"
+    },
+    {
+      "path": "patches/0006-Clarify-expected-rehash-complexity-and-read-only-ker.patch",
+      "bytes": 2479,
+      "sha256": "fb24fd9bd25aee13c44c037c527d971e1b59fada761b03e9cb14f4604a958366"
+    },
+    {
+      "path": "recovery.git.tar.gz",
+      "bytes": 3700412,
+      "sha256": "f7c872937133f91a598231acb1cfd28cba9dc47299d73d683b709246796bcd22"
+    },
+    {
+      "path": "series",
+      "bytes": 432,
+      "sha256": "de3dc761da7d524abe0d7a2456e69e87a5dfca4a370bcdb7f3ca271cc65bf325"
+    }
+  ]
+}

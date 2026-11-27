@@ -1,0 +1,6 @@
+patches/0001-Preserve-parent-output-when-shuffle-children-alias-t.patch
+patches/0002-Candidate-split-LRAT-clause-headers-from-optional-pr.patch
+patches/0003-Candidate-store-free-list-links-only-on-occupied-met.patch
+patches/0004-Exercise-absolute-free-link-boundaries-and-force-met.patch
+patches/0005-Store-only-immutable-theorem-handles-in-scoped-shari.patch
+patches/0006-Clarify-expected-rehash-complexity-and-read-only-ker.patch

@@ -1,0 +1,95 @@
+From 03cac15475870041772e942d03bca21d19626653 Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Fri, 27 Nov 2026 14:39:41 +0100
+Subject: [PATCH 4/6] Exercise absolute free-link boundaries and force metadata
+ growth
+
+---
+ prover/core/theory.c |  1 +
+ prover/core/theory.h |  2 ++
+ sat/Memory-layout.md |  6 ++++++
+ tests/test-theory.c  | 19 +++++++++++++------
+ 4 files changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/prover/core/theory.c b/prover/core/theory.c
+index 59ddc039d26c16ec468145bf289b9b60d4cc9b8b..2f0286cc49fecf23e30c1c0932344b1f23e66411 100644
+--- a/prover/core/theory.c
++++ b/prover/core/theory.c
+@@ -286,6 +286,7 @@ bool theory_is_reserved(Theorem t) {
+ }
+ 
+ size_t theory_reserved_count(void) { return reserved_count; }
++size_t theory_slot_capacity(void) { return slot_capacity; }
+ ScratchMark theory_scratch_mark(void) { return scratch_depth; }
+ size_t theory_scratch_peak(void) { return scratch_peak; }
+ 
+diff --git a/prover/core/theory.h b/prover/core/theory.h
+index 62067d2e7b503511f5f8ae569edf301f0afc6dfb..c6f32755d3c64d04a1ccf9654e46bf64da18d4c0 100644
+--- a/prover/core/theory.h
++++ b/prover/core/theory.h
+@@ -46,6 +46,8 @@ void theory_budget_unfold(Symbol operation);
+  * in its size, with amortized table growth. No address ordering is promised. */
+ Theorem theory_reserve(size_t count);
+ size_t theory_reserved_count(void);
++/* Read-only allocator capacity for boundary-aware diagnostics and tests. */
++size_t theory_slot_capacity(void);
+ bool theory_is_reserved(Theorem theorem);
+ /* Scratch uses any unreserved slots that are not currently live temporaries.
+  * Resetting a mark releases temporaries created since that mark, without
+diff --git a/sat/Memory-layout.md b/sat/Memory-layout.md
+index 36e10f7c71c2d9626470f7a3efd664c877a458d6..3f24ab5ff9f17bdcdddd3c09c986be8f81a41563 100644
+--- a/sat/Memory-layout.md
++++ b/sat/Memory-layout.md
+@@ -60,3 +60,9 @@ Worst-case fragmented runs can still occupy all pages, so the claimed saving
+ must be measured on actual replay, not inferred as universal. Check cross-page
+ coalescing, metadata-index growth with live heads, nested returns, and the
+ existing independent allocator model. Kernel and axioms remain untouched.
++
++The regression computes boundaries from absolute theorem IDs, rather than
++assuming the returned block is page-aligned. The read-only
++`theory_slot_capacity()` query lets it request the full old capacity with
++reserved facts still live and assert that the metadata capacity increases.
++It exposes no mutable allocator storage and adds no proof operation.
+diff --git a/tests/test-theory.c b/tests/test-theory.c
+index ef760b134058cabbefb6bcb25bb98839fca437dd..f7007e330b6dddc6d0a0f23ae7380f385fb8349c 100644
+--- a/tests/test-theory.c
++++ b/tests/test-theory.c
+@@ -52,22 +52,29 @@ static void allocator_stress(Symbol a) {
+ static void free_link_page_boundaries(Symbol a, Symbol b) {
+   ScratchMark mark = theory_scratch_mark();
+   Theorem first = theory_scratch_reserve(512);
+-  const size_t offsets[] = {127, 128, 255, 256};
++  Theorem boundary = first + (128 - first % 128);
++  const Theorem kept[] = {boundary - 1, boundary, boundary + 127, boundary + 128};
++  theory_require(kept[0] / 128 != kept[1] / 128 && kept[2] / 128 != kept[3] / 128,
++                 "reservations straddle absolute link-page boundaries");
+   for (size_t i = 0; i < 4; ++i) {
+-    Theorem t = first + offsets[i];
++    Theorem t = kept[i];
+     theory_require(rule_refl(a, t), "page-boundary reservation body");
+     theory_keep(t);
+   }
+   theory_scratch_reset(mark);
+-  Theorem block = theory_scratch_reserve(2048);
+-  for (size_t i = 0; i < 2048; ++i) {
++  size_t capacity = theory_slot_capacity();
++  /* A request as large as the old capacity cannot fit while reserved slots
++   * remain. It forces metadata/index growth regardless of the prelude. */
++  Theorem block = theory_scratch_reserve(capacity);
++  theory_require(theory_slot_capacity() > capacity, "metadata grew with live free-run heads");
++  for (size_t i = 0; i < capacity; ++i) {
+     for (size_t j = 0; j < 4; ++j)
+-      theory_require(block + i != first + offsets[j], "page-boundary slot protected");
++      theory_require(block + i != kept[j], "page-boundary slot protected");
+     theory_require(rule_refl(b, block + i), "page-boundary scratch body");
+   }
+   theory_scratch_reset(mark);
+   for (size_t i = 0; i < 4; ++i)
+-    theory_require(get_thm(first + offsets[i])->out == a, "page-boundary body preserved");
++    theory_require(get_thm(kept[i])->out == a, "page-boundary body preserved");
+ }
+ 
+ static void returned_ownership(Symbol a,Symbol b) {
+-- 
+2.53.0
+

@@ -1,0 +1,35 @@
+From 35d18f040b58fab5a2f42be9efe7b9224b895e8d Mon Sep 17 00:00:00 2001
+From: Codex <codex@local.invalid>
+Date: Thu, 26 Nov 2026 11:03:02 +0100
+Subject: [PATCH 1/6] Preserve parent output when shuffle children alias the
+ same sum
+
+---
+ smt/linear-normalize.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index 1a7c44ce922195d8dbe25211dc660503bbf85939..2b315f5a4fd26ff662e002bd3d35a4c32067cd30 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -379,6 +379,17 @@ static Theorem rearrange(LinearNormalizer *n,unsigned kind,const Symbol *args,
+   };
+   ProofRecipe recipe=kind==SHUFFLE ? (ProofRecipe){.name=n->arithmetic.shuffle_key,.arity=4,.derive_many=raw_shuffle} : recipes[kind];
+   recipe.parameter=n->add;active=n;
++  /* Equal application heads can have distinct output aliases. The recipe's
++   * first-match lookup selects the left output for both heads, so transport
++   * the parent to that spelling before instantiating the shuffle. */
++  if (left && right) {
++    ThmBody a=*get_thm(left),b=*get_thm(right);
++    if (a.out!=b.out && a.f==b.f && a.x==b.x && a.y==b.y) {
++      Theorem ae=proof_equation(left),be=proof_equation(right);
++      Theorem alias=chain(be,proof_symm(ae));
++      parent=rewrite(parent,proof_refl(a.out),alias);
++    }
++  }
+   Theorem facts[3]={parent};size_t count=1;
+   if (left) facts[count++]=left;
+   if (right) facts[count++]=right;
+-- 
+2.53.0
+

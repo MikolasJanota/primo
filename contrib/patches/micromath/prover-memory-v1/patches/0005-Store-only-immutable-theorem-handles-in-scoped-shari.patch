@@ -1,0 +1,244 @@
+From 05cda8633283fc2fd82a47807817a5e2979d60c2 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 27 Nov 2026 16:59:16 +0100
+Subject: [PATCH 5/6] Store only immutable theorem handles in scoped sharing
+ index
+
+---
+ prover/core/Sharing.md   | 48 ++++++++++++++++++++++++++++++
+ prover/core/cache.c      | 33 ++++++++++++++-------
+ prover/core/cache.h      |  6 ++++
+ tests/test-proof-cache.c | 64 ++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 140 insertions(+), 11 deletions(-)
+ create mode 100644 prover/core/Sharing.md
+
+diff --git a/prover/core/Sharing.md b/prover/core/Sharing.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf6d3e4947db646847639ca46ea889140334193d
+--- /dev/null
++++ b/prover/core/Sharing.md
+@@ -0,0 +1,48 @@
++# Handle-only shared theorem index
++
++Design basis: the existing scope contract in `cache.h`, the adoption/release
++states in `theory.c`, and the 27 November 2026 NEC shared-table allocation
++failure. This is an ordinary representation change to the existing open-addressed
++table, not a new theorem-sharing algorithm or a paper implementation.
++
++## Representation and lifetime checklist
++
++- `cache.c` owns a zero-initialized array of `Theorem` handles. Zero is an empty
++  bucket. The old duplicate `ThmBody` is removed; exact keys remain the four
++  fields of the kernel theorem, not just a hash or symbol metadata.
++- `proof_share_save` accepts only scratch results, adopts them with
++  `theory_cache_adopt`, and admits no duplicate statement. All indexed theorems
++  are read-only until scope end, including after `theory_keep`/`theory_retain`.
++  These operations change ownership, not the theorem body. No eviction occurs.
++- Scratch resets and borrower releases cannot reclaim a cache-owned theorem.
++  `proof_share_end` releases each indexed theorem once before freeing the index;
++  explicit keep/retain preserves the theorem through that release.
++- Lookups copy their query by value and compare it immediately with
++  `get_thm(handle)`. Neither lookup nor rehash makes a kernel call. Never retain
++  a `get_thm` pointer across kernel/theory allocation: theorem storage may move.
++- Rehash preserves the existing hash, probing order, half-full growth threshold,
++  and handles. Read each old key by value from its still-owned kernel theorem,
++  insert into the new zeroed array, then free the old array.
++- Expected lookup/insertion remains O(1), growth O(capacity), teardown
++  O(capacity); collision-heavy lookup is O(capacity). The table is still
++  unbounded unless a bounded sharing scope is used.
++- A cell falls from 40 to 8 bytes on the measured 64-bit platform. Growth still
++  holds old and double-sized new arrays simultaneously. The read-only
++  `proof_share_stats` reports current entries/capacity/table bytes and peak
++  simultaneous table bytes; it excludes theorems, instances and allocator
++  overhead. Do not interpret this as a whole-process memory total.
++
++## Proof obligations and verification
++
++Preserve exact equality, admission, kernel call sequence and immutable handle
++identity. Keep kernel, axioms and independent checking untouched. Exercise many
++distinct statements across repeated rehashes, duplicate admission, absent keys,
++kernel theorem-storage growth, scratch resets, full/zero bounded scopes, retained
++and kept results, and a fresh sharing scope after teardown. Use only real kernel
++rules to construct regression facts; replay their raw proof independently.
++
++Run the cache regression under release and ASan/UBSan, the SAT/filter/LRA/LIA
++suites, and fresh randomized producer/kernel checks. Replay the saved remaining
++NEC failure at 5 GiB per-process address space and interleave the four saved
++application controls with the prior combined candidate. A smaller table is not
++evidence of recovered proof acceptance or faster runtime without those runs.
+diff --git a/prover/core/cache.c b/prover/core/cache.c
+index 743e6cedacdf17ba10c6450bc17a060804bc2726..7f5ec8926f1335599bd64f119608ef02fc85b6ba 100644
+--- a/prover/core/cache.c
++++ b/prover/core/cache.c
+@@ -143,9 +143,10 @@ void proof_cache_put(ProofCacheKey key, Theorem result, uint64_t started) {
+   ++stats.stores;
+ }
+ 
+-typedef struct { ThmBody body; Theorem theorem; } Shared;
+-static Shared *shared;
+-static size_t shared_capacity,shared_count,shared_limit;
++/* The sharing scope owns immutable kernel theorems: exact keys can be read
++ * from their handles instead of copied into every cell. See Sharing.md. */
++static Theorem *shared;
++static size_t shared_capacity,shared_count,shared_limit,shared_peak_bytes;
+ static bool sharing;
+ typedef struct { ProofInstanceKey key; uint64_t epoch; Theorem theorem; } SharedInstance;
+ static SharedInstance *instances;
+@@ -196,7 +197,7 @@ static size_t shared_bucket(ThmBody h,size_t capacity) {
+ }
+ static size_t shared_find(ThmBody h) {
+   size_t i=shared_bucket(h,shared_capacity);
+-  while (shared[i].theorem && memcmp(&shared[i].body,&h,sizeof(h)))
++  while (shared[i] && memcmp(get_thm(shared[i]),&h,sizeof(h)))
+     i=(i+1)&(shared_capacity-1);
+   return i;
+ }
+@@ -208,8 +209,12 @@ void proof_share_begin_bounded(size_t limit) {
+   sharing=true; shared_limit=limit;
+ }
+ bool proof_share_active(void) { return sharing; }
++ProofShareStats proof_share_stats(void) {
++  return (ProofShareStats){shared_count,shared_capacity,
++                          shared_capacity*sizeof(*shared),shared_peak_bytes};
++}
+ Theorem proof_share_get(ThmBody h) {
+-  return sharing && shared_count ? shared[shared_find(h)].theorem : 0;
++  return sharing && shared_count ? shared[shared_find(h)] : 0;
+ }
+ void proof_share_save(Theorem result) {
+   if (!sharing || shared_count>=shared_limit || theory_is_reserved(result)) return;
+@@ -219,20 +224,26 @@ void proof_share_save(Theorem result) {
+   if (shared_count>=shared_capacity/2) {
+     size_t next=shared_capacity ? shared_capacity*2 : 64;
+     theory_require(next>shared_capacity && next<=SIZE_MAX/sizeof(*shared),"shared theorem capacity");
+-    Shared *old=shared; size_t old_capacity=shared_capacity;
++    Theorem *old=shared; size_t old_capacity=shared_capacity;
++    size_t bytes=next*sizeof(*shared),old_bytes=old_capacity*sizeof(*shared);
++    theory_require(old_bytes<=SIZE_MAX-bytes,"shared theorem peak bytes");
+     shared=calloc(next,sizeof(*shared));
+     theory_require(shared!=NULL,"shared theorem allocation");
++    shared_peak_bytes=old_bytes+bytes;
+     shared_capacity=next;
+-    for (size_t i=0;i<old_capacity;++i) if (old[i].theorem)
+-      shared[shared_find(old[i].body)]=old[i];
++    for (size_t i=0;i<old_capacity;++i) if (old[i]) {
++      ThmBody key=*get_thm(old[i]);
++      shared[shared_find(key)]=old[i];
++    }
+     free(old);
+   }
+-  shared[shared_find(h)]=(Shared){h,result}; ++shared_count;
++  shared[shared_find(h)]=result; ++shared_count;
+ }
+ void proof_share_end(void) {
+   theory_require(sharing,"theorem sharing scope end");
+-  for (size_t i=0;i<shared_capacity;++i) if (shared[i].theorem)
+-    theory_cache_release(shared[i].theorem);
++  for (size_t i=0;i<shared_capacity;++i) if (shared[i])
++    theory_cache_release(shared[i]);
+   free(shared); shared=NULL; shared_capacity=shared_count=shared_limit=0; sharing=false;
++  shared_peak_bytes=0;
+   free(instances);instances=NULL;instance_capacity=instance_count=0;
+ }
+diff --git a/prover/core/cache.h b/prover/core/cache.h
+index 3ce7b301e34912b54f55fde79b9aa47caba4c2ac..13ed6f204f613e09858a470170c1d6e8bae9d7b4 100644
+--- a/prover/core/cache.h
++++ b/prover/core/cache.h
+@@ -42,6 +42,12 @@ void proof_share_begin(void);
+ void proof_share_begin_bounded(size_t limit);
+ void proof_share_end(void);
+ bool proof_share_active(void);
++/* Read-only index accounting for the current scope; zero after end. Peak
++ * includes old+new arrays during rehash, not theorem/instance/allocator memory.
++ * Cells contain only handles; exact bodies are read from immutable owned
++ * kernel theorems without retaining pointers across allocating calls. */
++typedef struct { size_t entries,capacity,table_bytes,peak_table_bytes; } ProofShareStats;
++ProofShareStats proof_share_stats(void);
+ Theorem proof_share_get(ThmBody equation);
+ void proof_share_save(Theorem result);
+ /* Skip an entire repeated instantiation. Key the source by its statement,
+diff --git a/tests/test-proof-cache.c b/tests/test-proof-cache.c
+index df8463972a4a3e9ec721432fa297e754dd5b33f0..18bdb6a21db1a4c4805bc48e94de9f5c947baab1 100644
+--- a/tests/test-proof-cache.c
++++ b/tests/test-proof-cache.c
+@@ -143,6 +143,69 @@ static void shared_derivation(Symbol a,Symbol b,const Symbol *heads,size_t count
+   theory_scratch_reset(mark);
+ }
+ 
++static void shared_handle_growth(Symbol a) {
++  enum { count=1024 };
++  Symbol symbols[count];
++  Theorem handles[count];
++  size_t reserved=theory_reserved_count();
++  proof_share_begin();
++  for (size_t i=0;i<count;++i) {
++    ScratchMark mark=theory_scratch_mark();
++    symbols[i]=theory_opaque("sharing growth");
++    Theorem result=theory_scratch_reserve(1);
++    theory_require(rule_refl(symbols[i],result),"sharing growth identity");
++    proof_share_save(result); handles[i]=result;
++    theory_scratch_reset(mark);
++  }
++  ProofShareStats stats=proof_share_stats();
++  theory_require(stats.entries==count && stats.capacity>=2*count &&
++    stats.table_bytes==stats.capacity*sizeof(Theorem) &&
++    stats.peak_table_bytes==stats.table_bytes+stats.table_bytes/2,
++    "sharing index stores only handles across repeated growth");
++
++  /* Force kernel theorem storage past its old capacity while keys remain
++   * indexed. Queries must reacquire bodies, never borrow old arena pointers. */
++  Theorem old_limit=get_thm_limit();
++  ScratchMark mark=theory_scratch_mark();
++  Theorem block=theory_scratch_reserve((size_t)old_limit+1);
++  theory_require(rule_refl(a,block+old_limit) && get_thm_limit()>old_limit,
++                 "sharing regression crosses kernel capacity");
++  theory_scratch_reset(mark);
++  uint64_t before=record_proof_input_steps();
++  for (size_t i=0;i<count;++i) {
++    ThmBody key={symbols[i],symbols[i],X,Y};
++    theory_require(proof_share_get(key)==handles[i],"sharing growth preserves exact handle");
++    same_body(handles[i],key);
++  }
++  theory_require(record_proof_input_steps()==before,"sharing lookup emits no kernel steps");
++  mark=theory_scratch_mark();
++  Theorem duplicate=theory_scratch_reserve(1);
++  theory_require(rule_refl(symbols[0],duplicate),"sharing duplicate identity");
++  proof_share_save(duplicate);
++  theory_require(!theory_is_reserved(duplicate) && proof_share_stats().entries==count,
++                 "duplicate admission keeps caller scratch and original handle");
++  theory_scratch_reset(mark);
++  theory_require(!proof_share_get((ThmBody){symbols[0],symbols[0],Y,X}),
++                 "sharing compares the full statement");
++  Theorem kept=theory_keep(handles[0]),retained=theory_retain(handles[count-1]);
++  theory_retain(handles[1]);theory_release(handles[1]);
++  theory_require(proof_share_get((ThmBody){symbols[1],symbols[1],X,Y})==handles[1],
++                 "borrower release preserves cache ownership");
++  printf("Sharing index: %zu entries, %zu capacity, %zu bytes, %zu peak table bytes.\n",
++         stats.entries,stats.capacity,stats.table_bytes,stats.peak_table_bytes);
++  proof_share_end();
++  same_body(kept,(ThmBody){symbols[0],symbols[0],X,Y});
++  same_body(retained,(ThmBody){symbols[count-1],symbols[count-1],X,Y});
++  theory_require(theory_reserved_count()==reserved+2 && !proof_share_stats().table_bytes &&
++                 !proof_share_stats().peak_table_bytes,"sharing teardown releases index and owners");
++  theory_release(retained);theory_retain(kept);theory_release(kept);
++  proof_share_begin();
++  theory_require(!proof_share_get((ThmBody){symbols[0],symbols[0],X,Y}),
++                 "new sharing scope has no stale handle");
++  proof_share_end();
++  theory_require(theory_reserved_count()==reserved,"sharing growth cleanup");
++}
++
+ static void identity_cache(Symbol a,Symbol b,Symbol f) {
+   size_t reserved=theory_reserved_count();
+   proof_cache_begin(2); proof_cache_identities(2);
+@@ -348,6 +411,7 @@ int main(void) {
+ 
+   local_substitution(f,a,b);
+   shared_derivation(a,b,heads,sizeof(heads)/sizeof(*heads));
++  shared_handle_growth(a);
+   bounded_sharing(a,b,f);
+   shared_cache_hits(a,b);
+   shared_instances(a,b);
+-- 
+2.53.0
+
