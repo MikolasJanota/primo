@@ -3,6 +3,124 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-27",
+      "status": "diagnosed; no memory optimization implemented",
+      "scope": "One saved QF_LIA producer allocation failure; standard tool diagnostics, not new proof verification or a corpus result.",
+      "workflow_git": "5fd668cb",
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "jobs": {
+        "massif_qualification": 473934,
+        "profile_array": 473935,
+        "heaptrack_task": "473935_0 (raw JobID 473936)",
+        "massif_task": "473935_1 (raw JobID 473935)",
+        "gdb_failure_snapshot": 473939,
+        "final_peak_analysis": 473940
+      },
+      "resources": {
+        "slurm_cpus_per_task": 2,
+        "requested_slurm_memory_gib": 5,
+        "producer_address_bytes": 5368709120,
+        "external_seconds": null,
+        "file_bytes": null,
+        "accounting_caveat": "Instrumented batch MaxRSS includes profiler/helper overhead and exceeds requested 5G (heaptrack 5593456 KiB; Massif 6180604 KiB). This is not evidence of a strict 5GiB aggregate cgroup ceiling or of native RSS; inherited per-process RLIMIT_AS remains 5GiB."
+      },
+      "heaptrack_global_peak": {
+        "bytes": 4863684100,
+        "groups_bytes": {
+          "LRAT addition records": 959736960,
+          "Declared input records": 667535904,
+          "Kernel theorem array": 516839712,
+          "Slot bookkeeping": 687865856,
+          "Theory node pages": 463900672,
+          "Definition index": 268435456,
+          "Encoding clauses and literal buffers": 273252188,
+          "Signed clause nodes": 174332320,
+          "LRAT ID hash table": 134217728,
+          "Other": 717567304
+        },
+        "grouping": "Sum disjoint rows of heaptrack_print --flamegraph-cost-type=peak; group by terminal allocator/owning operation. No sum of independent per-function maxima.",
+        "clause_record_bytes": 224,
+        "planned_addition_records": 4284540,
+        "declared_boolean_records": 2980028,
+        "declared_theory_records": 43,
+        "allocation_calls": 72632010,
+        "temporary_allocations": 22298669,
+        "leak_label": "Live allocations at failed producer termination; not established leaks."
+      },
+      "gdb_snapshot": {
+        "theorem_limit": 16151241,
+        "theorem_body_bytes": 32,
+        "theory_node_bytes": 32,
+        "slot_capacity": 16777216,
+        "slot_extent": 16151242,
+        "reserved_count": 16151212,
+        "scratch_live": 29,
+        "scratch_peak": 1199,
+        "node_definitions": 14437885,
+        "symbol_count": 14466211,
+        "definition_capacity": 33554432,
+        "free_run_bytes": 24,
+        "slot_bookkeeping_bytes": 687865856,
+        "retained_witnesses": 43,
+        "where": "theory_require after failed signed SAT SUB2 in LRAT filter replay"
+      },
+      "massif_observation": {
+        "initial_import_snapshot": 3,
+        "initial_import_time_ms": 8622,
+        "initial_import_pages_bytes": 1500995584,
+        "designated_peak_snapshot": 28,
+        "largest_recorded_snapshot": 96,
+        "largest_recorded_pages_bytes": 5246877696,
+        "peak_display_gib": 4.887,
+        "caveat": "Separate instrumented process. Valgrind emits a brk segment overflow warning; page totals include mapped memory, and cannot be subtracted from heaptrack totals to estimate fragmentation."
+      },
+      "setup_and_recovery": [
+        "473933 cancelled: automatic debuginfod lookup stalled qualification; rerun with lookup disabled passed.",
+        "473935_0 collected a complete heaptrack recording, then analysis exited 127 due to a missing Boost dependency on the compute node; corrected private dependency installation, no recollection.",
+        "473937 invalid GDB argument setup failed before replay; excluded from measurements.",
+        "473938 cancelled full-timeline export; final peak-only analysis 473940 succeeded on the same interpreted trace."
+      ],
+      "measured_workflow_differences": [
+        "Measured profile enabled MICROMATH_SLOT_STATS=1, producing large per-clause stderr logs; committed runner removes the flag. Original variants are archived.",
+        "Committed profile integrates the successful peak-only analysis, then compresses stderr after child completion; measured initial script attempted the superseded full timeline conversion.",
+        "Committed qualification script additionally requires both recorded exit codes zero; archived successful qualification receipts satisfy that check."
+      ],
+      "acceptance": {
+        "kernel_verified_replays": 0,
+        "native_reruns": 0,
+        "checker_source_modified": false,
+        "performance_gain_claimed": false,
+        "boundary": "Producer stdout discarded; no new proof kernel acceptance, no source-to-CNF validation, no conclusion about all allocation failures."
+      },
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-memory-profile-20261127/results-metadata.tar.gz",
+          "bytes": 694650,
+          "sha256": "1dd974aec293babe988b2472d893694a517eca2085cee35954c79b837be18d36"
+        },
+        "raw_heaptrack": "<qualified-workspace>/results/um-memory-profile-473935/heaptrack/heaptrack.raw.zst",
+        "interpreted_heaptrack": "<qualified-workspace>/results/um-memory-profile-473935/heaptrack/interpreted.gz",
+        "raw_profile_bytes": 249980453,
+        "interpreted_profile_bytes": 9809616
+      },
+      "evidence_status": "current diagnostic evidence for the pinned producer only",
+      "case": {
+        "index": 3190,
+        "logic": "QF_LIA",
+        "file": "nec-smt/large/getoption_directories/prp-6-48.smt2",
+        "challenge_bytes": 365647718,
+        "certificate_bytes": 11359675,
+        "native_certificate_bytes": 217297508,
+        "native_cnf_clauses": 2891826,
+        "retained_core_theory_lemmas": 43,
+        "input_adapter": "Saved original challenge plus duplicate-CNF-omitted witness envelope from allocation capture 473745; unchanged signature and integer witnesses; not a standalone native CNF certificate."
+      },
+      "commands": "Exact sanitized invocations and executable hashes in docs/coverage/um-memory-profile-20261127.json summaries and the archived measured workflows.",
+      "evidence_page": "docs/evidence/um-memory-profile-20261127.md",
+      "ledger": "docs/coverage/um-memory-profile-20261127.json"
+    },
+    {
       "date": "2026-11-26",
       "status": "diagnosed",
       "scope": "Four logic-labelled uM failures from the initial full-sweep snapshot; no claim about later failures.",

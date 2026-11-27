@@ -423,3 +423,7 @@ reviewed classification of 530 verified, 174 uM allocation failures and 32
 native failures/incomplete exports. Its raw historical message labels remain
 available; this is a classification correction, not additional coverage or a
 completed full-sweep result.
+
+The subsequent [standard memory profiles](um-memory-profile-20261127.md)
+attribute the retained heap of one of these cases and identify compact LRAT
+records as the first proposed memory target. They add no verified proofs.

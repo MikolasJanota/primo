@@ -1,0 +1,260 @@
+{
+  "date": "2026-11-27",
+  "status": "diagnosed; no memory optimization implemented",
+  "scope": "One saved QF_LIA producer allocation failure; standard tool diagnostics, not new proof verification or a corpus result.",
+  "workflow_git": "5fd668cb",
+  "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+  "checker_upstream_git": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+  "case": {
+    "index": 3190,
+    "logic": "QF_LIA",
+    "file": "nec-smt/large/getoption_directories/prp-6-48.smt2",
+    "challenge_bytes": 365647718,
+    "certificate_bytes": 11359675,
+    "native_certificate_bytes": 217297508,
+    "native_cnf_clauses": 2891826,
+    "retained_core_theory_lemmas": 43,
+    "input_adapter": "Saved original challenge plus duplicate-CNF-omitted witness envelope from allocation capture 473745; unchanged signature and integer witnesses; not a standalone native CNF certificate."
+  },
+  "tools": {
+    "heaptrack": "1.4.0 (EPEL9 1.4.0-3.el9, privately extracted signed RPM)",
+    "massif": "Valgrind 3.22.0, pages-as-heap=yes",
+    "tool_package_checksums": "e69483f9bf344ac9756fcd86373383121c72cf68cdfbbddc379a7839142046c5  <qualified-workspace>/contrib/um-memory-profilers-downloads/boost-regex-1.75.0-14.el9.x86_64.rpm\n025cccc2bd75365705405008739e99cc4528ec3d95e8928cd0c3b226e0aedf7e  <qualified-workspace>/contrib/um-memory-profilers-downloads/boost-program-options-1.75.0-14.el9.x86_64.rpm\nd1f86065a88916a898e82bc1c2c06d175c28cc4e148f23cc28ffc4109a731dbc  <qualified-workspace>/contrib/um-memory-profilers-downloads/boost-filesystem-1.75.0-14.el9.x86_64.rpm\n85dd968ca86bb9bb9ec003af644453f60dd7745d144ddb8e3c135ad5695fccec  <qualified-workspace>/contrib/um-memory-profilers-downloads/boost-system-1.75.0-14.el9.x86_64.rpm\n0441763227a77c3d9a0457d32a96891fb797e9f7db360449d8536c6a035ffc8c  <qualified-workspace>/contrib/um-memory-profilers-downloads/heaptrack-1.4.0-3.el9.x86_64.rpm\n932740fed8aa3fe4162ead13eceb859b020f3a9b2ba5e90e5fa3a1908d347c81  <qualified-workspace>/contrib/um-memory-profilers-downloads/boost-iostreams-1.75.0-14.el9.x86_64.rpm\n",
+    "online_symbol_lookup": "DEBUGINFOD_URLS empty"
+  },
+  "jobs": {
+    "massif_qualification": 473934,
+    "profile_array": 473935,
+    "heaptrack_task": "473935_0 (raw JobID 473936)",
+    "massif_task": "473935_1 (raw JobID 473935)",
+    "gdb_failure_snapshot": 473939,
+    "final_peak_analysis": 473940
+  },
+  "summaries": {
+    "heaptrack": {
+      "mode": "heaptrack",
+      "job_id": "473936",
+      "host": "<compute-node>",
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "binary_sha256": {
+        "build-axioms": "ac4d4f0dfb9f2461aeaca6f5d2e042cc31352b9482eb1537fc234a256ef4a62e",
+        "smt/build-lra-challenge": "39df3309d8277126fb2dde21ac957fe82a0991e1a4d78471657491964dd084fd",
+        "smt/build-lia-challenge": "bbf658b7e06ad1e7eb8c35c8d58b2bfbcb2fbfa7acbf88a5d44cf53bedd91fe9",
+        "smt/prove-lra": "7952c6fa9286155eb3c845e96ceef5a29c26d2ab7874f27f3e535e3e040dab86",
+        "smt/prove-lia": "719c930e30e99e4b231a8565a2af586829baf8c91b80c5594c4171a2d74a67be",
+        "check-solution": "2759aa5e9a8cbfec29a98b7b0165874e7b4068f68350a0c2f2e959556f14d626"
+      },
+      "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+      "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+      "command": [
+        "prlimit",
+        "--as=5368709120",
+        "--fsize=unlimited",
+        "--cpu=unlimited",
+        "--",
+        "<qualified-workspace>/contrib/um-memory-profilers/usr/bin/heaptrack",
+        "--raw",
+        "--output",
+        "<qualified-workspace>/results/um-memory-profile-473935/heaptrack/heaptrack",
+        "<qualified-checker>/smt/prove-lia",
+        "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+        "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+        "-",
+        "--raw",
+        "--cadical",
+        "<qualified-cadical>"
+      ],
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "proof_acceptance": "producer-only profile; no kernel verification",
+      "exit_code": 1,
+      "seconds": 101.36711902497336,
+      "peak_rss_kib": 4678504,
+      "user_seconds": 102.495847,
+      "system_seconds": 12.398518,
+      "finished": true
+    },
+    "massif-pages": {
+      "mode": "massif-pages",
+      "job_id": "473935",
+      "host": "<compute-node>",
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "binary_sha256": {
+        "build-axioms": "ac4d4f0dfb9f2461aeaca6f5d2e042cc31352b9482eb1537fc234a256ef4a62e",
+        "smt/build-lra-challenge": "39df3309d8277126fb2dde21ac957fe82a0991e1a4d78471657491964dd084fd",
+        "smt/build-lia-challenge": "bbf658b7e06ad1e7eb8c35c8d58b2bfbcb2fbfa7acbf88a5d44cf53bedd91fe9",
+        "smt/prove-lra": "7952c6fa9286155eb3c845e96ceef5a29c26d2ab7874f27f3e535e3e040dab86",
+        "smt/prove-lia": "719c930e30e99e4b231a8565a2af586829baf8c91b80c5594c4171a2d74a67be",
+        "check-solution": "2759aa5e9a8cbfec29a98b7b0165874e7b4068f68350a0c2f2e959556f14d626"
+      },
+      "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+      "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+      "command": [
+        "prlimit",
+        "--as=5368709120",
+        "--fsize=unlimited",
+        "--cpu=unlimited",
+        "--",
+        "valgrind",
+        "--tool=massif",
+        "--pages-as-heap=yes",
+        "--time-unit=ms",
+        "--depth=24",
+        "--threshold=0.1",
+        "--max-snapshots=100",
+        "--detailed-freq=1",
+        "--massif-out-file=<qualified-workspace>/results/um-memory-profile-473935/massif-pages/massif.out",
+        "--log-file=<qualified-workspace>/results/um-memory-profile-473935/massif-pages/valgrind.log",
+        "<qualified-checker>/smt/prove-lia",
+        "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+        "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+        "-",
+        "--raw",
+        "--cadical",
+        "<qualified-cadical>"
+      ],
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "proof_acceptance": "producer-only profile; no kernel verification",
+      "exit_code": 1,
+      "seconds": 212.14613087987527,
+      "peak_rss_kib": 4771716,
+      "user_seconds": 195.444987,
+      "system_seconds": 15.367167,
+      "finished": true
+    }
+  },
+  "resources": {
+    "slurm_cpus_per_task": 2,
+    "requested_slurm_memory_gib": 5,
+    "producer_address_bytes": 5368709120,
+    "external_seconds": null,
+    "file_bytes": null,
+    "accounting_caveat": "Instrumented batch MaxRSS includes profiler/helper overhead and exceeds requested 5G (heaptrack 5593456 KiB; Massif 6180604 KiB). This is not evidence of a strict 5GiB aggregate cgroup ceiling or of native RSS; inherited per-process RLIMIT_AS remains 5GiB."
+  },
+  "heaptrack_global_peak": {
+    "bytes": 4863684100,
+    "groups_bytes": {
+      "LRAT addition records": 959736960,
+      "Declared input records": 667535904,
+      "Kernel theorem array": 516839712,
+      "Slot bookkeeping": 687865856,
+      "Theory node pages": 463900672,
+      "Definition index": 268435456,
+      "Encoding clauses and literal buffers": 273252188,
+      "Signed clause nodes": 174332320,
+      "LRAT ID hash table": 134217728,
+      "Other": 717567304
+    },
+    "grouping": "Sum disjoint rows of heaptrack_print --flamegraph-cost-type=peak; group by terminal allocator/owning operation. No sum of independent per-function maxima.",
+    "clause_record_bytes": 224,
+    "planned_addition_records": 4284540,
+    "declared_boolean_records": 2980028,
+    "declared_theory_records": 43,
+    "allocation_calls": 72632010,
+    "temporary_allocations": 22298669,
+    "leak_label": "Live allocations at failed producer termination; not established leaks."
+  },
+  "gdb_snapshot": {
+    "theorem_limit": 16151241,
+    "theorem_body_bytes": 32,
+    "theory_node_bytes": 32,
+    "slot_capacity": 16777216,
+    "slot_extent": 16151242,
+    "reserved_count": 16151212,
+    "scratch_live": 29,
+    "scratch_peak": 1199,
+    "node_definitions": 14437885,
+    "symbol_count": 14466211,
+    "definition_capacity": 33554432,
+    "free_run_bytes": 24,
+    "slot_bookkeeping_bytes": 687865856,
+    "retained_witnesses": 43,
+    "where": "theory_require after failed signed SAT SUB2 in LRAT filter replay"
+  },
+  "massif_observation": {
+    "initial_import_snapshot": 3,
+    "initial_import_time_ms": 8622,
+    "initial_import_pages_bytes": 1500995584,
+    "designated_peak_snapshot": 28,
+    "largest_recorded_snapshot": 96,
+    "largest_recorded_pages_bytes": 5246877696,
+    "peak_display_gib": 4.887,
+    "caveat": "Separate instrumented process. Valgrind emits a brk segment overflow warning; page totals include mapped memory, and cannot be subtracted from heaptrack totals to estimate fragmentation."
+  },
+  "proposals": [
+    {
+      "priority": 1,
+      "target": "Separate compact LRAT planning/ID records from optional signed/filter proof payload.",
+      "measured_target_bytes": 1627272864,
+      "status": "proposal only",
+      "obligations": "Preserve stable clause lookup, active/deleted/forward-reference checks, needed roots, goal/use plans and replay lifetimes. Allocate full proof payload only for needed records. Do not truncate the existing struct."
+    },
+    {
+      "priority": 2,
+      "target": "Reduce dense per-slot FreeRun metadata (384MiB alone).",
+      "status": "proposal only",
+      "obligations": "Preserve free-run boundary coalescing and scratch frame ownership; length is also used for live scratch frames."
+    },
+    {
+      "priority": 3,
+      "target": "Evaluate definition/index and signed-clause retention after the above changes.",
+      "status": "proposal only",
+      "obligations": "Do not drop referenced definitions; almost all current theorem capacity is live."
+    }
+  ],
+  "setup_and_recovery": [
+    "473933 cancelled: automatic debuginfod lookup stalled qualification; rerun with lookup disabled passed.",
+    "473935_0 collected a complete heaptrack recording, then analysis exited 127 due to a missing Boost dependency on the compute node; corrected private dependency installation, no recollection.",
+    "473937 invalid GDB argument setup failed before replay; excluded from measurements.",
+    "473938 cancelled full-timeline export; final peak-only analysis 473940 succeeded on the same interpreted trace."
+  ],
+  "measured_workflow_differences": [
+    "Measured profile enabled MICROMATH_SLOT_STATS=1, producing large per-clause stderr logs; committed runner removes the flag. Original variants are archived.",
+    "Committed profile integrates the successful peak-only analysis, then compresses stderr after child completion; measured initial script attempted the superseded full timeline conversion.",
+    "Committed qualification script additionally requires both recorded exit codes zero; archived successful qualification receipts satisfy that check."
+  ],
+  "acceptance": {
+    "kernel_verified_replays": 0,
+    "native_reruns": 0,
+    "checker_source_modified": false,
+    "performance_gain_claimed": false,
+    "boundary": "Producer stdout discarded; no new proof kernel acceptance, no source-to-CNF validation, no conclusion about all allocation failures."
+  },
+  "artifacts": {
+    "metadata": {
+      "path": "benchmarks/checker-regressions/um-memory-profile-20261127/results-metadata.tar.gz",
+      "bytes": 694650,
+      "sha256": "1dd974aec293babe988b2472d893694a517eca2085cee35954c79b837be18d36"
+    },
+    "raw_heaptrack": "<qualified-workspace>/results/um-memory-profile-473935/heaptrack/heaptrack.raw.zst",
+    "interpreted_heaptrack": "<qualified-workspace>/results/um-memory-profile-473935/heaptrack/interpreted.gz",
+    "raw_profile_bytes": 249980453,
+    "interpreted_profile_bytes": 9809616
+  },
+  "verification": {
+    "make_lint": "passed",
+    "shell_slurm_syntax": "passed",
+    "native_tests_fuzz_asan_clang_tidy": "not run: native C++ and checker source unchanged; diagnostic workflow only",
+    "make_docs_site": "passed (includes make docs)",
+    "local_and_git_links": "passed",
+    "rendered_report": "inspected in headless Chrome; table, text and source links visible",
+    "documentation_review": {
+      "reviewer": "review_um_memory_profile_docs",
+      "verdict": "ready; no required findings",
+      "baseline": "5fd668cb3471d66f4832620c2b1a3d931810eab2",
+      "review_unit_sha256": "910897f4fb181b593f02d9389b63b2c2959c16bac55206ff22f58deded4115be",
+      "evidence_page_sha256": "7897da51c6d4fc999f6d3c11e78c12d025642c71068822021a315d64fccce53a",
+      "scope": "Evidence page, appended prior-diagnosis paragraph, coverage ledger, first run-log entry, source role/TOC, feedback and metadata archive; checked against pinned scripts and primary uM source.",
+      "dispositions": "Massif designated peak snapshot28 distinguished from largest recorded snapshot96 in ledger, run-log, prose and feedback; no remaining required findings.",
+      "unchecked": "No new cluster replay or proof verification by reviewer; unrelated user documentation excluded. Writer performed visual browser inspection."
+    }
+  }
+}

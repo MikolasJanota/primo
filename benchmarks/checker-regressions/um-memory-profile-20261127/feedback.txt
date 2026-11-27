@@ -1,0 +1,64 @@
+uM memory attribution, 27 November 2026
+
+Representative: QF_LIA/nec-smt/large/getoption_directories/prp-6-48.smt2,
+inventory row 3190. Already CORE-minimized to 43 theory lemmas.
+
+Qualified producer: 35d18f040b58fab5a2f42be9efe7b9224b895e8d
+(UART patch on upstream 4363cf2a8501bbaab3e2e48f303b7bc019b245f9).
+prove-lia SHA256:
+719c930e30e99e4b231a8565a2af586829baf8c91b80c5594c4171a2d74a67be
+No checker/kernel source changes for profiling.
+
+Standard heaptrack 1.4.0 global peak: 4,863,684,100 requested heap bytes.
+Simultaneous categories (MiB):
+  915.3 LRAT dependency-plan addition records
+  636.6 declared input Clause records
+  656.0 theorem-slot side arrays
+  492.9 kernel theorem array
+  442.4 TheoryNode pages
+  256.0 definition hash index
+  260.6 encoding clauses and literal buffers
+  166.3 signed clause nodes
+  128.0 LRAT ID index
+  684.3 other
+
+Clause is 224 bytes. Planning retains 4,284,540 addition records; input
+declaration retains 2,980,028 source/gate records and 43 conflict records.
+Those records alone occupy 1,627,272,864 bytes (~1.52 GiB).
+--raw does not skip LRAT dependency planning. Hints are reread from disk,
+but full Clause records remain. Output piping cannot release them.
+
+First suggestion: compact stable planning/ID records with optional proof
+payload, rather than full Clause for every declared/planned ID. Preserve
+activity/deletion checks, earlier-reference checks, roots, goal/use planning
+and replay lifetime. Do not allocate a truncated existing Clause struct.
+An illustrative 64-byte saving per record would be ~443MiB; unimplemented,
+not a measured improvement.
+
+Second suggestion: dense FreeRun costs 24 bytes per theorem slot =384MiB.
+The other side arrays add 272MiB, for 656MiB total. A sparse/split layout
+may help; length also holds live scratch-frame ownership, so this needs care.
+
+GDB at signed SAT SUB2: kernel capacity 16,151,241 bodies (32 bytes each);
+16,151,212 reserved +29 live scratch. Most kernel capacity is live.
+There are 14,437,885 node definitions; definition index capacity 33,554,432.
+This is not principally unused capacity in the kernel array.
+
+Massif pages-as-heap corroborates substantial initialization costs: snapshot3
+already 1,500,995,584 mapped bytes during state import. Its separate process
+has a largest recorded total of 5,246,877,696 bytes (~4.887GiB); a brk warning
+and instrumentation overhead limit exact
+comparison. Do not subtract Massif pages from heaptrack heap as fragmentation.
+
+Profiles use inherited 5GiB address space, requested --mem=5G/two CPUs,
+no external deadline/file cap. Instrumented batch MaxRSS includes helpers and
+exceeds requested task memory (5,593,456/6,180,604 KiB), so this does not prove
+a strict aggregate 5GiB ceiling or native RSS. Zero new kernel-verified proofs;
+producer stdout discarded. No corpus-wide conclusion or fix claim.
+
+SLURM profile array473935; final heaptrack analysis473940; GDB473939.
+results-metadata.tar.gz contains full global-peak call stacks, peak report,
+Massif snapshots, GDB counters, exact sanitized commands/hashes, setup/error
+receipts and measured workflow variants. The corresponding ledger is
+docs/coverage/um-memory-profile-20261127.json and the explanation is
+docs/evidence/um-memory-profile-20261127.md. Large raw traces remain on SLURM.
