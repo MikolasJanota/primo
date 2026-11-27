@@ -30,9 +30,12 @@ prlimit --as=5368709120 --cpu=unlimited --fsize=unlimited -- \
   make -j4 CPPFLAGS="-I. -Isat -I$PRIMO_WORKDIR/contrib/local/include" \
   LDFLAGS="-L$PRIMO_WORKDIR/contrib/local/lib" \
   check-sat check-sat-filters check-lra check-lia build/tests/test-theory \
+  build/tests/test-proof-cache \
   > "$out/tests.out" 2> "$out/tests.err"
 prlimit --as=5368709120 --cpu=unlimited --fsize=unlimited -- \
   ./build/tests/test-theory > "$out/theory.out" 2> "$out/theory.err"
+prlimit --as=5368709120 --cpu=unlimited --fsize=unlimited -- \
+  ./build/tests/test-proof-cache > "$out/cache.out" 2> "$out/cache.err"
 python3 "$UM_PROFILE_WORKFLOW/scripts/qualify_um_tests.py" check-log --log "$out/tests.out"
 sha256sum --check "$CHECKER_UPDATE_BUILD_REPORT/binaries.sha256" > "$out/binary-check.txt"
 printf '%s\n' "$SLURM_JOB_ID" > "$out/FINISHED"

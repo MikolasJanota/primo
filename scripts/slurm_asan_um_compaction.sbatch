@@ -27,8 +27,9 @@ export LD_LIBRARY_PATH="$UM_SANITIZER_LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH
 make -j4 CFLAGS="-O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie" \
   CPPFLAGS="-I. -Isat -I$PRIMO_WORKDIR/contrib/local/include" \
   LDFLAGS="-L$PRIMO_WORKDIR/contrib/local/lib -L$UM_SANITIZER_LIBDIR -fsanitize=address,undefined -no-pie" \
-  build/tests/test-theory build/tests/sat/test-lrat-plan \
+  build/tests/test-theory build/tests/sat/test-lrat-plan build/tests/test-proof-cache \
   > "$out/build.out" 2> "$out/build.err"
 ./build/tests/test-theory > "$out/theory.out" 2> "$out/theory.err"
 ./build/tests/sat/test-lrat-plan > "$out/lrat.out" 2> "$out/lrat.err"
+./build/tests/test-proof-cache > "$out/cache.out" 2> "$out/cache.err"
 printf '%s\n' "$SLURM_JOB_ID" > "$out/FINISHED"

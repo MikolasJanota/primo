@@ -12,12 +12,14 @@ import tarfile
 from pathlib import Path
 
 
-def summarize(archive: Path) -> dict:
+def summarize(archive: Path, variants=("baseline", "clause", "both")) -> dict:
+    if len(variants) < 2 or variants[0] != "baseline" or len(set(variants)) != len(variants):
+        raise ValueError("distinct variants must start with baseline")
     rows = {}
     with tarfile.open(archive) as stream:
         for member in stream:
             match = re.search(
-                r"/case-(\d+)/repeat-(\d+)-(baseline|clause|both)/summary.json$", member.name
+                r"/case-(\d+)/repeat-(\d+)-([a-z]+)/summary.json$", member.name
             )
             if not match:
                 continue
@@ -29,13 +31,13 @@ def summarize(archive: Path) -> dict:
                 raise ValueError("incomplete or unverified replay: " + member.name)
             rows[key] = data
     expected = {(case, repeat, variant) for case in range(4) for repeat in range(3)
-                for variant in ("baseline", "clause", "both")}
+                for variant in variants}
     if set(rows) != expected:
-        raise ValueError("expected all 36 completed replay receipts")
+        raise ValueError(f"expected all {len(expected)} completed replay receipts")
     result = {"verified_replays": len(rows), "cases": [], "checker_revisions": {}}
     for case in range(4):
-        variants, identities, steps = {}, set(), set()
-        for variant in ("baseline", "clause", "both"):
+        medians, identities, steps = {}, set(), set()
+        for variant in variants:
             trials = [rows[case, repeat, variant] for repeat in range(3)]
             revisions = {row["checker_git"] for row in trials}
             if len(revisions) != 1:
@@ -52,7 +54,7 @@ def summarize(archive: Path) -> dict:
                     raise ValueError("missing proof-step counters")
                 steps.add(tuple(map(int, proof.groups())))
             stages = [row["stages"]["producer"] for row in trials]
-            variants[variant] = {
+            medians[variant] = {
                 "producer_seconds": statistics.median(stage["seconds"] for stage in stages),
                 "producer_cpu_seconds": statistics.median(
                     stage["user_seconds"] + stage["system_seconds"] for stage in stages
@@ -62,18 +64,20 @@ def summarize(archive: Path) -> dict:
             }
         if len(identities) != 1 or len(steps) != 1:
             raise ValueError("input identity or proof work differs within a case")
-        baseline = variants["baseline"]["producer_seconds"]
-        clause = variants["clause"]["producer_seconds"]
-        both = variants["both"]["producer_seconds"]
-        result["cases"].append({
+        baseline = medians["baseline"]["producer_seconds"]
+        record = {
             "index": case, "file": rows[case, 0, "baseline"]["case"]["file"],
             "logic": rows[case, 0, "baseline"]["case"]["logic"],
-            "proof_steps": list(steps.pop()), "medians": variants,
-            "clause_vs_baseline_percent": 100 * (clause / baseline - 1),
-            "both_vs_baseline_percent": 100 * (both / baseline - 1),
-            "both_vs_clause_percent": 100 * (both / clause - 1),
-        })
-    for variant in ("clause", "both"):
+            "proof_steps": list(steps.pop()), "medians": medians,
+        }
+        for variant in variants[1:]:
+            record[variant + "_vs_baseline_percent"] = 100 * (
+                medians[variant]["producer_seconds"] / baseline - 1)
+        if "both" in medians and "clause" in medians:
+            record["both_vs_clause_percent"] = 100 * (
+                medians["both"]["producer_seconds"] / medians["clause"]["producer_seconds"] - 1)
+        result["cases"].append(record)
+    for variant in variants[1:]:
         ratios = [case["medians"][variant]["producer_seconds"] /
                   case["medians"]["baseline"]["producer_seconds"] for case in result["cases"]]
         result[variant + "_geomean_ratio"] = math.exp(sum(map(math.log, ratios)) / len(ratios))
@@ -84,8 +88,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metadata-tar", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--variants", nargs="+", default=["baseline", "clause", "both"])
     args = parser.parse_args()
-    args.out.write_text(json.dumps(summarize(args.metadata_tar), indent=2) + "\n")
+    args.out.write_text(json.dumps(summarize(args.metadata_tar, args.variants), indent=2) + "\n")
 
 
 if __name__ == "__main__":
