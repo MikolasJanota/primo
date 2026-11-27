@@ -164,3 +164,8 @@ the UART normalization patch does not change these allocation sites.
 The two representation changes are proposals derived from this profile.
 Neither is an implementation of a new proof algorithm, and neither has yet
 been tested for memory improvement or proof preservation.
+
+The subsequent [compaction experiment](um-memory-compaction-20261127.md)
+implements these two representation changes in an isolated uM candidate and
+records the measured saving and independent replay result. The profile above
+remains the historical pre-change measurement.

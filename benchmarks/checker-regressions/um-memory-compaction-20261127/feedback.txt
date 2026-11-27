@@ -1,0 +1,71 @@
+uM memory compaction candidate, 27 November 2026
+
+Two commits on qualified UART-fixed base 35d18f0:
+  18eea53e5b30c0d0c8b26d57231cabb84a29483e split Clause proof payload
+  2c9e59b6688466e1399509a5997a5a26195db59c sparse theorem free-list links
+Apply the compressed mailbox in a separate uM checkout:
+  gzip -dc um-memory-compaction.mbox.gz | git am
+No kernel, implementation or axiom files changed. Original design/ownership
+checklist and targeted regressions are included in the series.
+
+Clause changes:
+  Stable session-owned headers shrink 224 -> 112 bytes. Optional 112-byte
+  ClauseProof payload holds signed/filter/theorem/recipe/pin data. Dependency
+  planning allocates no payload. ID/activity/deletion/forward/self checks stay
+  intact. Deleted pinned clauses survive until their recipes release them.
+
+Slot metadata:
+  Dense length/scratch-frame ownership shrinks 24 -> 8 bytes per slot.
+  Free-list links use lazy 128-slot pages, detached after their last head is
+  removed. At most one empty spare avoids allocation churn. Full-width indices,
+  bins, fit choice and scratch-return/coalescing semantics stay unchanged.
+  Fragmented workloads can still populate every page; no universal saving claim.
+
+Same-checkpoint comparison on saved NEC getoption_directories/prp-6-48:
+                        VmSize KiB    VmRSS KiB
+  baseline                4956444       4392412
+  Clause split            4223336       3659884
+  split + sparse links    3962232       3634980
+Identical clause count 7264611, kernel capacity 16151241, reserved 12516158,
+scratch 5. Combined virtual saving 970.9 MiB; resident saving 739.7 MiB.
+This is entry to sat_lrat_replay, not a comparison of whole-run peaks.
+
+Real replays at unchanged 5 GiB address limit PER PROCESS, raw proof piped into
+independent kernel; no external stage/file caps, no native rerun:
+  prp-6-48: baseline allocation failure; split-only later allocation failure;
+            combined VERIFIED, 96,446,457 proof steps, ~103.9s.
+  prp-12-48 and prp-13-48: combined VERIFIED.
+  prp-7-48: still allocation failure, now 'shared theorem allocation'.
+Thus 3/4 selected NEC failures recover. Incomplete producer streams are never
+counted as verified. Source-to-CNF correctness is outside this checker boundary.
+Four passing application controls remain verified: UART, clock synchronization,
+FISCHER fairness, CIRC bit-adder (two LRA/two LIA).
+
+Both candidates pass existing SAT/filter/LRA/LIA suites and allocator model
+in jobs 474005/474006. Initial targets 473984/473987 silently skipped arithmetic
+end-to-end scripts because CaDiCaL was outside their discovery path. A symlink
+to the qualified solver enables those scripts and optional SAT pigeonhole
+controls in the successful reruns; the original partial receipts are retained.
+Combined ASan/UBSan allocator/planner tests pass (leak checks disabled for
+process-lifetime globals; sanitizer shadow has no 5 GiB virtual-address cap).
+Fresh seed 20261127: 1000 small generated UNSAT CNFs, CaDiCaL reference plus BOTH
+backends, 2000 independent kernel checks, zero failures. This is a focused
+storage/replay gate, not arithmetic fuzz coverage or a new full sweep.
+
+SLURM: builds 473981/473983; full suites 474005/474006; ASan 473993; fuzz 473991;
+checkpoint array 473995; controls 473998; representative 473989; other NEC
+474002/474003/474004. Sanitizer runtime provisioning recovered initial link
+failure 473988. All successful proof counts require producer+kernel exit 0 and
+the exact challenge-proven marker, not merely successful scheduler completion.
+
+Requested task memory is 5 GiB, but aggregate scheduler accounting exceeds it
+(5920480 KiB for successful representative). These results establish each
+child's 5 GiB virtual-address ceiling, not a strict aggregate 5 GiB pipeline cap.
+Successful producer peak RSS 4811744 KiB cannot be compared as a reduction against
+the baseline that aborted earlier. No performance-default promotion claimed.
+
+results-metadata.tar.gz has sanitized receipts, exact input/binary fingerprints,
+measured workflow variants, full checkpoint output, test/fuzz logs and terminal
+accounting. Explanation and ledger:
+  docs/evidence/um-memory-compaction-20261127.md
+  docs/coverage/um-memory-compaction-20261127.json

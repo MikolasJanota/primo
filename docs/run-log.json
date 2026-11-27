@@ -4,6 +4,148 @@
   "entries": [
     {
       "date": "2026-11-27",
+      "status": "selected candidate verified; one selected allocation failure remains",
+      "scope": "Isolated uM storage representation changes on four prior NEC allocation failures and four passing application controls; no new full sweep.",
+      "workflow_git": "5b529afd06e01435ea179800d685682dd27a8cd6",
+      "baseline_checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "clause_checker_git": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+      "combined_checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "jobs": {
+        "builds": [
+          473981,
+          473983
+        ],
+        "initial_partial_suites": [
+          473984,
+          473987
+        ],
+        "existing_suites": [
+          474005,
+          474006
+        ],
+        "sanitizer_initial_missing_runtime": 473988,
+        "sanitizers_passed": 473993,
+        "fuzz": 473991,
+        "same_checkpoint_array": 473995,
+        "application_controls_array": 473998,
+        "baseline_row3190": 473985,
+        "clause_only_row3190": 473986,
+        "combined_row3190": 473989,
+        "combined_other_NEC_rows": {
+          "96": 474002,
+          "3165": 474003,
+          "121": 474004
+        }
+      },
+      "limits": {
+        "release_child_address_bytes": 5368709120,
+        "requested_slurm_memory_gib": 5,
+        "external_seconds": null,
+        "file_bytes": null,
+        "sanitizers": "Separate ASan/UBSan build; no 5GiB address ceiling because of shadow mapping; requested task memory remains 5GiB; detect_leaks=0 for process-lifetime storage.",
+        "aggregate_caveat": "Scheduler MaxRSS exceeds requested --mem=5G (5920480 KiB on successful representative). This does not establish a strict 5GiB aggregate pipeline ceiling."
+      },
+      "counts": {
+        "selected_original_NEC_failures": 4,
+        "NEC_verified": 3,
+        "NEC_remaining_allocation_failures": 1,
+        "application_controls_verified": 4,
+        "kernel_verified_saved_replays": 7,
+        "generated_UNSAT_cases": 1000,
+        "generated_kernel_verified_proofs": 2000,
+        "source_to_cnf_checks": 0,
+        "native_solver_reruns": 0
+      },
+      "checkpoint": {
+        "where": "sat_lrat_replay entry after input preparation, before replay",
+        "variants": [
+          {
+            "sizeof(Clause)": 224,
+            "lrat_state.table_used": 7264611,
+            "'kernel.c'::thm_limit": 16151241,
+            "'prover/core/theory.c'::slot_capacity": 16777216,
+            "'prover/core/theory.c'::reserved_count": 12516158,
+            "'prover/core/theory.c'::scratch_live": 5,
+            "sizeof(FreeRun)": 24,
+            "VmPeak": 4956444,
+            "VmSize": 4956444,
+            "VmRSS": 4392412
+          },
+          {
+            "sizeof(Clause)": 112,
+            "sizeof(ClauseProof)": 112,
+            "lrat_state.table_used": 7264611,
+            "lrat_state.proof_payloads": 330617,
+            "lrat_state.peak_proof_payloads": 330617,
+            "'kernel.c'::thm_limit": 16151241,
+            "'prover/core/theory.c'::slot_capacity": 16777216,
+            "'prover/core/theory.c'::reserved_count": 12516158,
+            "'prover/core/theory.c'::scratch_live": 5,
+            "sizeof(FreeRun)": 24,
+            "VmPeak": 4223336,
+            "VmSize": 4223336,
+            "VmRSS": 3659884
+          },
+          {
+            "sizeof(Clause)": 112,
+            "sizeof(ClauseProof)": 112,
+            "lrat_state.table_used": 7264611,
+            "lrat_state.proof_payloads": 330617,
+            "lrat_state.peak_proof_payloads": 330617,
+            "'kernel.c'::thm_limit": 16151241,
+            "'prover/core/theory.c'::slot_capacity": 16777216,
+            "'prover/core/theory.c'::reserved_count": 12516158,
+            "'prover/core/theory.c'::scratch_live": 5,
+            "sizeof(FreeLinkPage)": 2056,
+            "'prover/core/theory.c'::free_link_page_live": 3,
+            "'prover/core/theory.c'::free_link_page_peak": 277,
+            "'prover/core/theory.c'::free_link_page_capacity": 131072,
+            "VmPeak": 3962232,
+            "VmSize": 3962232,
+            "VmRSS": 3634980
+          }
+        ],
+        "virtual_saved_kib": 994212,
+        "resident_saved_kib": 757432,
+        "interpretation": "Same clause count, kernel capacity, reserved/scratch counts; producer /proc snapshot under GDB. Not full-run peaks or debugger/task RSS."
+      },
+      "mechanisms": {
+        "Clause_header_bytes_before": 224,
+        "Clause_header_bytes_after": 112,
+        "ClauseProof_payload_bytes": 112,
+        "payloads_at_checkpoint": 330617,
+        "representative_peak_live_payloads": 731215,
+        "dense_FreeRun_bytes_before": 24,
+        "dense_aux_bytes_after": 8,
+        "sparse_link_page_slots": 128,
+        "sparse_link_page_bytes": 2056,
+        "max_empty_spare_pages": 1,
+        "limitations": "Headers remain linear in all clause IDs. Fragmented slot ranges may populate every link page. No capacity narrowing, Boolean encoding minimization, proof-sharing cache change or new proof rule."
+      },
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/results-metadata.tar.gz",
+          "bytes": 74774,
+          "sha256": "1acde213828e4960d3397f46315f4738fbe89866be8e221b3cc124d04970f37e"
+        },
+        "patch": {
+          "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/um-memory-compaction.mbox.gz",
+          "sha256": "e956766c8800e1654cfb3633cbad7d1264c65dba79212c7754d6a68e501deadf"
+        },
+        "remote_results": "<qualified-workspace>/results/{um-saved-pair-JOB,um-compaction-tests-JOB,um-compaction-asan-JOB,um-storage-checkpoint-473995,checker-gate-473998,um-storage-fuzz-473991}"
+      },
+      "evidence_status": "current selected candidate evidence",
+      "ledger": "docs/coverage/um-memory-compaction-20261127.json",
+      "commands": "Exact commands, input/executable hashes and measured source in the linked ledger and metadata archive.",
+      "setup_recovery": {
+        "initial_suite_skips": "473984/473987 skipped LRA/LIA end-to-end scripts when CaDiCaL was undiscoverable. Provisioned qualified executable via expected-path symlink; full reruns474005/474006 pass with no arithmetic skips and optional SAT pigeonhole cases enabled.",
+        "sanitizer_runtime_source": "https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/",
+        "packages": "Privately extracted signature-checked libasan/libubsan 11.5.0-17.el9_9; GCC11 ABI runtimes; no system installation.",
+        "checksums": "45ce31a18f04dddb01c01d1c4caadde8ac6f0554bb80f81baae5d37cf5a1f8c1  libasan-11.5.0-17.el9_9.x86_64.rpm\n0fc0ee8f9b092952f6f3b2425c20b5f4dd6983806204603b66003adcd4114ec9  libubsan-11.5.0-17.el9_9.x86_64.rpm\n"
+      }
+    },
+    {
+      "date": "2026-11-27",
       "status": "diagnosed; no memory optimization implemented",
       "scope": "One saved QF_LIA producer allocation failure; standard tool diagnostics, not new proof verification or a corpus result.",
       "workflow_git": "5fd668cb",

@@ -119,6 +119,7 @@ parts:
       - file: evidence/arithmetic-families-20261115
       - file: evidence/checker-update-20261124
       - file: evidence/um-memory-profile-20261127
+      - file: evidence/um-memory-compaction-20261127
       - file: evidence/checker-replay-20261110
       - file: evidence/arithmetic-coefficients-20261111
       - file: evidence/checker-medium-20261111
