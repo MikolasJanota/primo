@@ -35,6 +35,9 @@ sphinx:
   config:
     bibtex_reference_style: label
     extlinks:
+      umreviewsource:
+        - "https://github.com/primo-solver/primo/blob/753160b35832cadb9a6057f12e960bf9517f73a7/%s"
+        - "%s"
       umcompactsource:
         - "https://github.com/primo-solver/primo/blob/5b529afd06e01435ea179800d685682dd27a8cd6/%s"
         - "%s"

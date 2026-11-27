@@ -190,3 +190,57 @@ runtime-package checksums. Final wrapper cleanup only adds explicit
 `subprocess.run(check=False)` and exception reporting; measured source variants
 remain archived. Author integration and a new full-corpus evaluation are
 outside this selected candidate result.
+
+## Code-review fixes: qualification and deterministic boundaries
+
+The follow-up review identified three validation gaps. The corrected workflows
+are pinned in Primo commit `753160b3`; they preserve the historical measurements
+above and make future gates enforce the evidence they claim.
+
+The {umreviewsource}`suite qualification helper <scripts/qualify_um_tests.py>`
+checks the clean candidate and build receipt, verifies the qualified CaDiCaL
+hash, and provisions the expected test-discovery symlink when absent. An
+existing wrong or dangling target is rejected. After the suite, skipped-test
+messages or either missing LRA/LIA success marker cause failure. The
+{umreviewsource}`batch wrapper <scripts/slurm_test_um_compaction.sbatch>` writes
+`FINISHED` only after these checks, the allocator test, and a final binary-hash
+check pass. Thus the earlier partial-suite outcome cannot silently recur.
+
+The {umreviewsource}`build qualifier <scripts/replay_checker_update.py>` now
+requires the first line of `revision.txt` to equal the requested clean Git
+revision. It rejects duplicate or unexpected executable inventories and changed
+files. Historical six-executable arithmetic receipts remain supported; new
+builds qualify eight executables, including `sat/build-challenge` and
+`sat/prove-lrat`. The
+{umreviewsource}`fuzz runner <scripts/fuzz_um_clause_storage.py>` requires
+`--checker-git` and `--build-report`, verifies those SAT executables as well as
+the axioms builder and independent checker, and records the executable hashes
+and its own script hash. Source HEAD alone no longer qualifies a fuzz run.
+
+The {download}`boundary regression follow-up <../../benchmarks/checker-regressions/um-memory-compaction-20261127/um-review-boundary.mbox.gz>`
+applies on the two-patch candidate `2c9e59b` and yields uM
+`03cac15475870041772e942d03bca21d19626653`. The test computes actual 128-slot
+boundaries from absolute theorem IDs and asserts that the reserved adjacent
+pairs straddle them. A read-only `theory_slot_capacity()` query lets it request
+the entire old capacity while reservations remain live, forcing and asserting
+metadata growth. The query exposes no mutable storage and performs no proof
+operation. The follow-up includes an updated design note; it changes no kernel,
+axiom, clause representation or allocator algorithm.
+
+SLURM job **474028** passes ten targeted Python regressions, including rejection
+of stale receipts, replaced SAT executables, wrong solver discovery, skipped
+tests and missing success markers. The complete SAT/filter/LRA/LIA suites and
+the forced-growth allocator regression pass **474029**, with no skipped tests;
+ASan/UBSan pass **474032**. The freshly qualified fuzz gate **474030** passes
+1,000 generated cases and 2,000 independent kernel checks at seed 20261127.
+The release build receipt is **474027** and includes all eight executable
+hashes. These are validation results, not a new memory or speed comparison.
+The saved row-3190 NEC replay also independently verifies in **474031**, with
+both producer and kernel exits zero, under the release 5 GiB address limit.
+
+The [review-fix ledger](../coverage/um-review-fixes-20261127.json) and
+{download}`review-fix receipts <../../benchmarks/checker-regressions/um-memory-compaction-20261127/review-fix-results-metadata.tar.gz>`
+retain measured workflow source, qualification JSON, regression output, build
+hashes and scheduler accounting. The source-to-CNF and aggregate-memory limits
+described above still apply. This follow-up does not address the remaining
+shared-theorem allocation failure or establish new full-corpus coverage.

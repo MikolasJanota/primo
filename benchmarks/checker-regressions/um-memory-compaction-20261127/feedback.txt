@@ -69,3 +69,18 @@ measured workflow variants, full checkpoint output, test/fuzz logs and terminal
 accounting. Explanation and ledger:
   docs/evidence/um-memory-compaction-20261127.md
   docs/coverage/um-memory-compaction-20261127.json
+
+Code-review follow-up:
+  Apply um-review-boundary.mbox.gz after the original two-patch mailbox to get
+  candidate 03cac15475870041772e942d03bca21d19626653. The regression now uses
+  absolute 128-slot boundaries and forces metadata growth using a read-only
+  capacity query. No storage algorithm or proof rule changes.
+  Primo workflow 753160b3 binds build-receipt revision to source HEAD, verifies
+  SAT frontend hashes for fuzzing and rejects skipped/incomplete arithmetic
+  suites. Qualified CaDiCaL discovery is provisioned before the gate.
+  Fresh jobs: eight-executable build 474027; ten Python regressions 474028;
+  complete suites 474029; 1000-case/2000-proof fuzz 474030; verified NEC 3190
+  replay 474031; ASan/UBSan 474032. These fixes do not solve the remaining
+  shared-theorem allocation failure or extend full-corpus coverage.
+  Follow-up receipts: review-fix-results-metadata.tar.gz;
+  ledger: docs/coverage/um-review-fixes-20261127.json.

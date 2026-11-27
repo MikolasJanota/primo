@@ -1,0 +1,194 @@
+{
+  "date": "2026-11-27",
+  "status": "all three review findings fixed and verified",
+  "scope": "Qualification, reproducible gate completion and deterministic allocator-boundary regression; no storage-algorithm or proof-rule change.",
+  "workflow_git": "753160b35832cadb9a6057f12e960bf9517f73a7",
+  "checker_base_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+  "checker_git": "03cac15475870041772e942d03bca21d19626653",
+  "jobs": {
+    "build": 474027,
+    "python_regressions": 474028,
+    "full_uM_suites": 474029,
+    "fuzz": 474030,
+    "saved_NEC_replay": 474031,
+    "asan_ubsan": 474032
+  },
+  "fixed_findings": {
+    "P1_suite_skips": "Provision/verify qualified solver discovery; reject skip messages and missing LRA/LIA success markers; check executable hashes after suites before FINISHED.",
+    "P2_build_provenance": "Require receipt revision equal clean source HEAD; reject duplicate/unknown binary inventories; fuzz requires and records actual SAT frontend, axioms builder and checker hashes from an eight-executable build.",
+    "P2_boundaries": "Align reserved adjacent theorem IDs to absolute128-slot boundaries; request full old capacity and assert growth through read-only theory_slot_capacity()."
+  },
+  "compatibility": "Existing six-executable arithmetic receipts still qualify arithmetic replay when revision/files match; they cannot qualify the SAT fuzz gate. No native Primo C++ changes.",
+  "qualification": {
+    "checker_git": "03cac15475870041772e942d03bca21d19626653",
+    "binary_sha256": {
+      "build-axioms": "d2dc3211a6e7194c6ba707483e5ee0643888fc2f0f0a9d968df0020658b1fe89",
+      "smt/build-lra-challenge": "c7067e94731e293c2ea10bec83a9422ea764e40f3db23472656b7d0bf96f8e8a",
+      "smt/build-lia-challenge": "43ff132090cf246baf9616c1ac92a3f967bc760232d55801d4287ca41b5671e9",
+      "smt/prove-lra": "696ff8f55e15a74fb76042242ee924399ec443812c1fba586ad36d815d794d26",
+      "smt/prove-lia": "b4100e68c68feeeebce28254a255a66680227cecbf20ee8e779bd18c9c5e772c",
+      "check-solution": "a6a953135c4c0d57fbbe838e1ca762904d0edbdd88203ecc54c153b635349288",
+      "sat/build-challenge": "7430b934b5945427f4670a07910d900b4aa0fe316eff066ea467655b883c42f7",
+      "sat/prove-lrat": "a4c1f3c1605f92d85ce8733c11636e24d0d8a6f3b9d8ff33a6c0cbdc1344b0d5"
+    },
+    "test_solver": "<reviewed-checker>/sat/cadical/build/cadical",
+    "test_solver_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107"
+  },
+  "fuzz": {
+    "job_id": "474030",
+    "checker_git": "03cac15475870041772e942d03bca21d19626653",
+    "binary_sha256": {
+      "build-axioms": "d2dc3211a6e7194c6ba707483e5ee0643888fc2f0f0a9d968df0020658b1fe89",
+      "smt/build-lra-challenge": "c7067e94731e293c2ea10bec83a9422ea764e40f3db23472656b7d0bf96f8e8a",
+      "smt/build-lia-challenge": "43ff132090cf246baf9616c1ac92a3f967bc760232d55801d4287ca41b5671e9",
+      "smt/prove-lra": "696ff8f55e15a74fb76042242ee924399ec443812c1fba586ad36d815d794d26",
+      "smt/prove-lia": "b4100e68c68feeeebce28254a255a66680227cecbf20ee8e779bd18c9c5e772c",
+      "check-solution": "a6a953135c4c0d57fbbe838e1ca762904d0edbdd88203ecc54c153b635349288",
+      "sat/build-challenge": "7430b934b5945427f4670a07910d900b4aa0fe316eff066ea467655b883c42f7",
+      "sat/prove-lrat": "a4c1f3c1605f92d85ce8733c11636e24d0d8a6f3b9d8ff33a6c0cbdc1344b0d5"
+    },
+    "workflow_sha256": "ff6eb5b6b1464dbaec824ccad498fe6905ce7d6be611031fd721d793a1c0bfad",
+    "seed": 20261127,
+    "count": 1000,
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "kernel_verified_proofs": 2000,
+    "failures": 0,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    },
+    "finished": true
+  },
+  "saved_replay": {
+    "checker_git": "03cac15475870041772e942d03bca21d19626653",
+    "binary_sha256": {
+      "build-axioms": "d2dc3211a6e7194c6ba707483e5ee0643888fc2f0f0a9d968df0020658b1fe89",
+      "smt/build-lra-challenge": "c7067e94731e293c2ea10bec83a9422ea764e40f3db23472656b7d0bf96f8e8a",
+      "smt/build-lia-challenge": "43ff132090cf246baf9616c1ac92a3f967bc760232d55801d4287ca41b5671e9",
+      "smt/prove-lra": "696ff8f55e15a74fb76042242ee924399ec443812c1fba586ad36d815d794d26",
+      "smt/prove-lia": "b4100e68c68feeeebce28254a255a66680227cecbf20ee8e779bd18c9c5e772c",
+      "check-solution": "a6a953135c4c0d57fbbe838e1ca762904d0edbdd88203ecc54c153b635349288",
+      "sat/build-challenge": "7430b934b5945427f4670a07910d900b4aa0fe316eff066ea467655b883c42f7",
+      "sat/prove-lrat": "a4c1f3c1605f92d85ce8733c11636e24d0d8a6f3b9d8ff33a6c0cbdc1344b0d5"
+    },
+    "job_id": "474031",
+    "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+    "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null,
+      "file_bytes": null
+    },
+    "native_solver_rerun": false,
+    "source_to_cnf_verified": false,
+    "stages": {
+      "kernel": {
+        "command": [
+          "prlimit",
+          "--as=5368709120",
+          "--fsize=unlimited",
+          "--cpu=unlimited",
+          "--",
+          "<reviewed-checker>/check-solution",
+          "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+          "-"
+        ],
+        "exit_code": 0,
+        "seconds": 104.44796528993174,
+        "peak_rss_kib": 757840,
+        "user_seconds": 22.415102,
+        "system_seconds": 1.51796
+      },
+      "producer": {
+        "command": [
+          "prlimit",
+          "--as=5368709120",
+          "--fsize=unlimited",
+          "--cpu=unlimited",
+          "--",
+          "<reviewed-checker>/smt/prove-lia",
+          "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+          "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+          "-",
+          "--raw",
+          "--cadical",
+          "<qualified-cadical>"
+        ],
+        "exit_code": 0,
+        "seconds": 104.43050145893358,
+        "peak_rss_kib": 4816316,
+        "user_seconds": 97.749809,
+        "system_seconds": 5.869732
+      }
+    },
+    "pipeline_exit_codes": [
+      0,
+      0
+    ],
+    "status": "verified",
+    "producer_diagnostic": "Filter goal plan complete: 5.961241 CPU seconds; peak learned literals 959995; output bits 374788; bitvector bytes 2943792\nLRAT inputs proved: 322851/2891826 source clauses, 7735/88202 gate clauses, 31/43 theory conflicts\nLibrary preparation: 362649 kernel steps\nSource conversion: 13206150 kernel steps (encoding terms 146396, witness terms 1, arithmetic bridges 0, SAT input clauses 13059753)\nLIA checking: 78098 kernel steps (31 conflicts, 31 cuts)\nLIA normalization cache: 15 hits, 25 proofs, 0 evictions, 25/64 entries\nLIA chains: 225 -> 126 bounds, 17 paths, 99 links, 18 bulk joins; 3326 conversion / 26494 joining steps\nSAT checking: 82799560 kernel steps (709654 RUP clause additions, 1265270 unit hints, 590857 contradiction hints)\nProof: 96446457 exported / 96446457 generated steps\nLRAT storage: 7264611 headers of 112 bytes; peak 731215 payloads of 112 bytes\nFilter input conversions 285950; removed literals 280324; direct uses 5; direct global RUP 19995; conversion steps 48751894; literal filters 347866; global filter facts 59281; global recipes 98792\nFilter lazy deferred 547843; unit 280962; conflict 266871; schemas 4674848; lifting 1447911; enter 6504130; exit 2867141; peak hints 618613; peak depth 19\nFilter lifetimes sealed 64791; retired 45143; peak execution nodes 113817\nFilter small policy auto: generic 1200; light 3601; heavy 0; planned binary 3599; ternary 1200\nFilter applications 939295: 2100478 kernel steps; orientation preparation 3086983; assumptions 635249\nFilter replay tree 8470070; assumptions 635249; orientations 2631750; propagation 2100478; other 66774016\nFilter certificate cache hits 15644; misses 576740; capacity 4096\n",
+    "kernel_result": "challenge proven\n",
+    "seconds": 104.46089389314875,
+    "finished": true
+  },
+  "counts": {
+    "targeted_python_regressions": 10,
+    "generated_cases": 1000,
+    "generated_kernel_verified_proofs": 2000,
+    "fuzz_failures": 0,
+    "saved_kernel_verified_replays": 1,
+    "native_solver_reruns": 0,
+    "source_to_cnf_checks": 0
+  },
+  "limits": {
+    "release_address_bytes": 5368709120,
+    "requested_slurm_memory_gib": 5,
+    "external_seconds": null,
+    "file_bytes": null,
+    "sanitizers": "Separate build with ASan/UBSan and detect_leaks=0; no virtual-address cap for shadow mapping; task requests5GiB.",
+    "aggregate_caveat": "Requested task memory is not established as a strict aggregate pipeline ceiling; preserve scheduler accounting separately."
+  },
+  "interpretation_boundary": "No new performance comparison or full-corpus coverage. Historical three-of-four NEC recovery and remaining shared-theorem allocation failure refer to the earlier candidate; only row3190 is freshly replayed here.",
+  "verification": {
+    "make_lint": "passed",
+    "slurm_shell_syntax": "passed",
+    "targeted_unit_tests": "passed on SLURM",
+    "full_uM_SAT_filter_LRA_LIA": "passed without skips",
+    "ASan_UBSan": "passed",
+    "new_native_cpp_tests_fuzz_tidy": "not applicable: native C++ unchanged; uM test/query changes qualified with own suites, sanitizers, fresh randomized replay and saved challenge",
+    "make_docs_site": "passed (includes make docs)",
+    "local_and_git_links": "passed;291 pages,41219 local links,1314 Git links,0 failures",
+    "rendered_appendix": "inspected in headless Chrome",
+    "documentation_review": {
+      "reviewer": "review_um_qualification_fixes_docs",
+      "verdict": "ready; no required findings or suggestions",
+      "baseline": "753160b35832cadb9a6057f12e960bf9517f73a7",
+      "accepted_unit_sha256": "ec8a31e72010649ace2f04e15a7e5ebeb506fba1141f95a9ba7e57268eb31c6c",
+      "evidence_page_sha256": "b84ecf6aba919dede39ce8672554d01e2ef8e2d36c951d55b1fe220c63f1a255",
+      "scope": "New evidence section, source role, review ledger, first run-log entry, feedback appendix, metadata archive and follow-up mailbox; all three finding dispositions confirmed against source/receipts.",
+      "unchecked": "No experiments by reviewer; rendering/build/links checked by writer. Upstream integration, unrelated user documentation and broader coverage excluded."
+    }
+  },
+  "artifacts": {
+    "metadata": {
+      "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/review-fix-results-metadata.tar.gz",
+      "bytes": 38074,
+      "sha256": "f599f1cafaa4498441af3edf270745c106a6458fd32493a859449d18dfaf5cf8"
+    },
+    "followup_patch": {
+      "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/um-review-boundary.mbox.gz",
+      "bytes": 1747,
+      "sha256": "f057ef69ee52524980442696e4a83c092d8f30c57882aafab636e825b1487829"
+    }
+  },
+  "workflow_note": "Measured workflow archived. Final test-module cleanup only reformats the import list; regression bodies and executed qualification logic are unchanged."
+}

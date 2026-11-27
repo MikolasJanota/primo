@@ -4,6 +4,61 @@
   "entries": [
     {
       "date": "2026-11-27",
+      "status": "all three review findings fixed and verified",
+      "scope": "Qualification, reproducible gate completion and deterministic allocator-boundary regression; no storage-algorithm or proof-rule change.",
+      "workflow_git": "753160b35832cadb9a6057f12e960bf9517f73a7",
+      "checker_git": "03cac15475870041772e942d03bca21d19626653",
+      "checker_base_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "jobs": {
+        "build": 474027,
+        "python_regressions": 474028,
+        "full_uM_suites": 474029,
+        "fuzz": 474030,
+        "saved_NEC_replay": 474031,
+        "asan_ubsan": 474032
+      },
+      "fixed_findings": {
+        "P1_suite_skips": "Provision/verify qualified solver discovery; reject skip messages and missing LRA/LIA success markers; check executable hashes after suites before FINISHED.",
+        "P2_build_provenance": "Require receipt revision equal clean source HEAD; reject duplicate/unknown binary inventories; fuzz requires and records actual SAT frontend, axioms builder and checker hashes from an eight-executable build.",
+        "P2_boundaries": "Align reserved adjacent theorem IDs to absolute128-slot boundaries; request full old capacity and assert growth through read-only theory_slot_capacity()."
+      },
+      "compatibility": "Existing six-executable arithmetic receipts still qualify arithmetic replay when revision/files match; they cannot qualify the SAT fuzz gate. No native Primo C++ changes.",
+      "counts": {
+        "targeted_python_regressions": 10,
+        "generated_cases": 1000,
+        "generated_kernel_verified_proofs": 2000,
+        "fuzz_failures": 0,
+        "saved_kernel_verified_replays": 1,
+        "native_solver_reruns": 0,
+        "source_to_cnf_checks": 0
+      },
+      "limits": {
+        "release_address_bytes": 5368709120,
+        "requested_slurm_memory_gib": 5,
+        "external_seconds": null,
+        "file_bytes": null,
+        "sanitizers": "Separate build with ASan/UBSan and detect_leaks=0; no virtual-address cap for shadow mapping; task requests5GiB.",
+        "aggregate_caveat": "Requested task memory is not established as a strict aggregate pipeline ceiling; preserve scheduler accounting separately."
+      },
+      "interpretation_boundary": "No new performance comparison or full-corpus coverage. Historical three-of-four NEC recovery and remaining shared-theorem allocation failure refer to the earlier candidate; only row3190 is freshly replayed here.",
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/review-fix-results-metadata.tar.gz",
+          "bytes": 38074,
+          "sha256": "f599f1cafaa4498441af3edf270745c106a6458fd32493a859449d18dfaf5cf8"
+        },
+        "followup_patch": {
+          "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/um-review-boundary.mbox.gz",
+          "bytes": 1747,
+          "sha256": "f057ef69ee52524980442696e4a83c092d8f30c57882aafab636e825b1487829"
+        }
+      },
+      "evidence_status": "current selected validation evidence",
+      "ledger": "docs/coverage/um-review-fixes-20261127.json",
+      "commands": "Exact sanitized commands, eight executable hashes and measured source in the ledger and metadata archive."
+    },
+    {
+      "date": "2026-11-27",
       "status": "selected candidate verified; one selected allocation failure remains",
       "scope": "Isolated uM storage representation changes on four prior NEC allocation failures and four passing application controls; no new full sweep.",
       "workflow_git": "5b529afd06e01435ea179800d685682dd27a8cd6",
