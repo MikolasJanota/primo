@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-27",
+  "purpose": "Interleaved three-variant efficiency review on four already verified saved application cases; three repetitions per variant, no native reruns.",
+  "cases": [
+    {
+      "name": "control-5",
+      "logic": "QF_LRA",
+      "file": "uart/uart-28.base.cvc.smt2",
+      "input_sha256": "b47389ebe1586682841f8c818d201b1d44ace5aa3ef4f447d280be45a0f2580a",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 28.2658977190149,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/exported-cnf.smt2",
+        "bytes": 968960,
+        "sha256": "f006dbae0ccd77d84466428210b59b2833058d1e8e86447fe704d672c304a4b6"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/native.sexp",
+        "bytes": 2311047,
+        "sha256": "be6db1cf12bfe78d990a7a73a7728277a57805a78f02176d158f625af7d7ceed"
+      }
+    },
+    {
+      "name": "control-0",
+      "logic": "QF_LIA",
+      "file": "mathsat/FISCHER11-14-fair.smt2",
+      "input_sha256": "84b8f850f53d6f297062169fbf22727916f5ead501ad89da02175710bd1ac9c7",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 45.39516802097205,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/exported-cnf.smt2",
+        "bytes": 1043696,
+        "sha256": "00dc0236b9556eb7faf7744bd70ebbba0a3bc11b014c113559dc186a7cde6e6b"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/native.sexp",
+        "bytes": 1410562,
+        "sha256": "d0fb5a081c94714d5fc6d7ba1080ba225c980a322f1639fdf66f40db58a4567e"
+      }
+    },
+    {
+      "name": "control-3",
+      "logic": "QF_LIA",
+      "file": "CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_6.msat.smt2",
+      "input_sha256": "d548b2e6fc03f72cb351609ae7bf39365d87e292869fb03f350b50c45f4eb46d",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 98.22627814701991,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/exported-cnf.smt2",
+        "bytes": 31372,
+        "sha256": "51374b7e90869b8ec0f86fb9663e66bc143b6eeef0dce771f25be23a6ade0065"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/native.sexp",
+        "bytes": 14115363,
+        "sha256": "233dc44d1396d55b56d5558d4a309dc4a6306d8848a0927c6d31703efbb823ef"
+      }
+    },
+    {
+      "name": "control-8",
+      "logic": "QF_LRA",
+      "file": "clock_synchro/clocksynchro_7clocks.main_invar.induct.smt2",
+      "input_sha256": "b66bda92b20a70cff5b9c2c15d4cc5922a6511cb8e826cdf34fbef19c81924fa",
+      "mode": "proof",
+      "previous_status": "verified",
+      "previous_proof_seconds": 68.47411632398143,
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/exported-cnf.smt2",
+        "bytes": 243200,
+        "sha256": "3d6b5a7320005494488be7e486f8b12612542e447688bca831ca64b1a90f25b2"
+      },
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/native.sexp",
+        "bytes": 1024372,
+        "sha256": "ab7b76542a499ec950b1847cdd2c456a9532a3ad1b00e67b54a8ca8b6a727075"
+      }
+    }
+  ]
+}
