@@ -4,6 +4,74 @@
   "entries": [
     {
       "date": "2026-11-27",
+      "status": "efficiency review complete; memory benefit confirmed, throughput tradeoff measured",
+      "scope": "Three original storage variants, four saved application controls, three interleaved repetitions per variant; no native solving or checker source modification.",
+      "workflow_git": "7a9339021f7c038d0d4c7fcca663b1d60391d541",
+      "benchmark_script_git": "1bec9d09e66324b763f446e89812d4efa80b9b58",
+      "job_array": 474033,
+      "counts": {
+        "distinct_cases": 4,
+        "verified_replays": 36,
+        "unverified": 0,
+        "timeouts": 0,
+        "errors": 0,
+        "native_solver_reruns": 0,
+        "SAT_model_checks": 0,
+        "source_to_cnf_checks": 0
+      },
+      "limits": {
+        "slurm_cpus_per_task": 2,
+        "requested_slurm_memory_gib": 5,
+        "release_child_address_bytes": 5368709120,
+        "external_seconds": null,
+        "file_bytes": null
+      },
+      "machine": {
+        "same_replay_host_count": 1,
+        "host": "<compute-node>",
+        "qualified_build_CPU": "Intel Xeon E5-2690 v4 @2.60GHz, x86-64",
+        "CPU_source": "benchmarks/checker-regressions/um-memory-compaction-20261127/results-metadata.tar.gz:micromath-update-build-473983/cpu.txt"
+      },
+      "method": "One SLURM allocation per case, rotating baseline/clause/both order over three repetitions. Median producer wall/CPU/peakRSS per case/variant; geometric mean of four per-case wall median ratios. Validate exact input/reference identities and equal proof-step counters before analysis.",
+      "decision": "Clause split meets the targeted memory objective with near-neutral selected-control runtime. Sparse links are a documented memory/CPU tradeoff; no general speedup or faster-default claim. Keep original candidate status for author review; no uM C source changes in this task.",
+      "historical_memory_evidence": {
+        "ledger": "docs/coverage/um-memory-compaction-20261127.json",
+        "checkpoint_array": 473995,
+        "clause_virtual_saved_mib": 715.92578125,
+        "clause_resident_saved_mib": 715.359375,
+        "sparse_additional_virtual_saved_mib": 254.984375,
+        "sparse_additional_resident_saved_mib": 24.3203125,
+        "combined_virtual_saved_mib": 970.91015625,
+        "combined_resident_saved_mib": 739.6796875,
+        "boundary": "Existing matched NEC checkpoint, not new whole-run memory peaks. Historical3/4 NEC recovery is separate from this four-control review."
+      },
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-efficiency-review-20261127/results-metadata.tar.gz",
+          "bytes": 52641,
+          "sha256": "3e3fe1fa286356fb4bd721c2b5eb443a3661bdb78e6bffdeafa7fa228a4c813d"
+        },
+        "remote_results": "<qualified-workspace>/results/um-efficiency-review-474033/case-INDEX/repeat-REPEAT-VARIANT"
+      },
+      "limitations": [
+        "Four application-derived controls and three repetitions do not establish full-corpus performance or confidence intervals.",
+        "Timing variants are35d18f04/18eea53e/2c9e59b6; later03cac154 query/test-only follow-up is not part of the matrix.",
+        "No fixed external deadline, hence no PAR2 claim; source-to-CNF correctness remains outside the checker boundary."
+      ],
+      "checker_revisions": {
+        "baseline": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+        "clause": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+        "both": "2c9e59b6688466e1399509a5997a5a26195db59c"
+      },
+      "producer_ratios": {
+        "clause_geomean": 1.00290490970818,
+        "combined_geomean": 1.0568122513825218
+      },
+      "evidence_status": "current selected efficiency-review evidence",
+      "ledger": "docs/coverage/um-efficiency-review-20261127.json"
+    },
+    {
+      "date": "2026-11-27",
       "status": "all three review findings fixed and verified",
       "scope": "Qualification, reproducible gate completion and deterministic allocator-boundary regression; no storage-algorithm or proof-rule change.",
       "workflow_git": "753160b35832cadb9a6057f12e960bf9517f73a7",

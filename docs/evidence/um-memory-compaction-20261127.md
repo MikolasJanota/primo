@@ -244,3 +244,9 @@ retain measured workflow source, qualification JSON, regression output, build
 hashes and scheduler accounting. The source-to-CNF and aggregate-memory limits
 described above still apply. This follow-up does not address the remaining
 shared-theorem allocation failure or establish new full-corpus coverage.
+
+The subsequent [efficiency review](um-efficiency-review-20261127.md) measures
+the throughput tradeoff separately: the clause split is nearly neutral on four
+controls, while the combined variant takes 4.2–9.3% more producer time than
+baseline in an interleaved comparison. It preserves the memory-bound
+verification results above.
