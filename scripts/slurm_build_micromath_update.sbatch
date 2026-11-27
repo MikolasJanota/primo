@@ -30,13 +30,15 @@ sha256sum "$PRIMO_CXX_HEADER_MANIFEST" "$PRIMO_WORKDIR/contrib/local/include/gmp
   "$PRIMO_WORKDIR/contrib/local/lib/libgmp.a" > "$out/dependencies.sha256"
 gcc --version > "$out/compiler.txt"
 lscpu > "$out/cpu.txt"
-printf '%s\n' 'make -j4 with qualified-workspace GMP CPPFLAGS/LDFLAGS; targets: build-axioms smt/build-lra-challenge smt/build-lia-challenge smt/prove-lra smt/prove-lia check-solution' > "$out/command.txt"
+printf '%s\n' 'make -j4 with qualified-workspace GMP CPPFLAGS/LDFLAGS; targets: build-axioms smt/build-lra-challenge smt/build-lia-challenge smt/prove-lra smt/prove-lia check-solution sat/build-challenge sat/prove-lrat' > "$out/command.txt"
 make clean > "$out/clean.out" 2> "$out/clean.err"
 make -j4 CPPFLAGS="-I. -Isat -I$PRIMO_WORKDIR/contrib/local/include" \
   LDFLAGS="-L$PRIMO_WORKDIR/contrib/local/lib" \
   build-axioms smt/build-lra-challenge smt/build-lia-challenge \
-  smt/prove-lra smt/prove-lia check-solution > "$out/build.out" 2> "$out/build.err"
+  smt/prove-lra smt/prove-lia check-solution sat/build-challenge sat/prove-lrat \
+  > "$out/build.out" 2> "$out/build.err"
 sha256sum build-axioms smt/build-lra-challenge smt/build-lia-challenge \
-  smt/prove-lra smt/prove-lia check-solution > "$out/binaries.sha256"
+  smt/prove-lra smt/prove-lia check-solution sat/build-challenge sat/prove-lrat \
+  > "$out/binaries.sha256"
 sha256sum smt/LRA.md smt/LIA.md Makefile > "$out/interface-docs.sha256"
 printf '%s\n' "$SLURM_JOB_ID" > "$out/FINISHED"

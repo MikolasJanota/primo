@@ -10,13 +10,18 @@ set -euo pipefail
 : "${MICROMATH_UPDATE_DIR:?isolated checker candidate}"
 : "${MICROMATH_UPDATE_GIT:?pinned candidate revision}"
 : "${CHECKER_UPDATE_BUILD_REPORT:?qualified candidate build}"
+: "${UM_PROFILE_WORKFLOW:?frozen qualification helpers}"
+: "${PRIMO_SAT_SOLVER:?qualified CaDiCaL executable}"
 out="$PRIMO_WORKDIR/results/um-compaction-tests-$SLURM_JOB_ID"
 mkdir "$out"
 cd "$MICROMATH_UPDATE_DIR"
 test "$(git rev-parse HEAD)" = "$MICROMATH_UPDATE_GIT"
 test -z "$(git status --porcelain --untracked-files=no)"
 test -f "$CHECKER_UPDATE_BUILD_REPORT/FINISHED"
-sha256sum --check "$CHECKER_UPDATE_BUILD_REPORT/binaries.sha256" > "$out/binary-check.txt"
+python3 "$UM_PROFILE_WORKFLOW/scripts/qualify_um_tests.py" prepare \
+  --checker "$MICROMATH_UPDATE_DIR" --checker-git "$MICROMATH_UPDATE_GIT" \
+  --build-report "$CHECKER_UPDATE_BUILD_REPORT" --cadical "$PRIMO_SAT_SOLVER" \
+  --output "$out/qualification.json"
 export C_INCLUDE_PATH
 C_INCLUDE_PATH=$(cat "$CHECKER_UPDATE_BUILD_REPORT/c-headers.txt")
 export DEBUGINFOD_URLS=
@@ -28,4 +33,6 @@ prlimit --as=5368709120 --cpu=unlimited --fsize=unlimited -- \
   > "$out/tests.out" 2> "$out/tests.err"
 prlimit --as=5368709120 --cpu=unlimited --fsize=unlimited -- \
   ./build/tests/test-theory > "$out/theory.out" 2> "$out/theory.err"
+python3 "$UM_PROFILE_WORKFLOW/scripts/qualify_um_tests.py" check-log --log "$out/tests.out"
+sha256sum --check "$CHECKER_UPDATE_BUILD_REPORT/binaries.sha256" > "$out/binary-check.txt"
 printf '%s\n' "$SLURM_JOB_ID" > "$out/FINISHED"

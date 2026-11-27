@@ -13,27 +13,34 @@ from pathlib import Path
 
 from micromath_stress import digest
 from replay_checker_handoff import CADICAL_SHA256
+from replay_checker_update import FUZZ_BINARIES, build_hashes
 from stream_arithmetic_certificate import limited
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("checker", "cadical", "out"):
+    for name in ("checker", "build-report", "cadical", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--checker-git", required=True)
     parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=20261127)
     args = parser.parse_args()
     if not os.environ.get("SLURM_JOB_ID") or args.count < 1:
         parser.error("requires SLURM and a positive count")
+    for name in ("checker", "build_report", "cadical", "out"):
+        setattr(args, name, getattr(args, name).resolve())
+    hashes = build_hashes(
+        args.checker, args.build_report, args.checker_git, required=FUZZ_BINARIES
+    )
     if digest(args.cadical) != CADICAL_SHA256:
         raise ValueError("unqualified reference SAT executable")
     args.out.mkdir(parents=True, exist_ok=False)
     rng = random.Random(args.seed)
     report = {
         "job_id": os.environ["SLURM_JOB_ID"],
-        "checker_git": subprocess.check_output(
-            ["git", "-C", args.checker, "rev-parse", "HEAD"], text=True
-        ).strip(),
+        "checker_git": args.checker_git,
+        "binary_sha256": hashes,
+        "workflow_sha256": digest(Path(__file__)),
         "seed": args.seed, "count": args.count,
         "reference_sha256": CADICAL_SHA256,
         "pass": 0, "kernel_verified_proofs": 0, "failures": 0,

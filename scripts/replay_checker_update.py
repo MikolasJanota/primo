@@ -34,7 +34,18 @@ def saved_file(root: Path, record: dict) -> Path:
     return path
 
 
-def build_hashes(checker: Path, report: Path, revision: str) -> dict:
+ARITHMETIC_BINARIES = frozenset(
+    ("build-axioms", "smt/build-lra-challenge", "smt/build-lia-challenge",
+     "smt/prove-lra", "smt/prove-lia", "check-solution")
+)
+SAT_BINARIES = frozenset(("sat/build-challenge", "sat/prove-lrat"))
+FUZZ_BINARIES = SAT_BINARIES | {"build-axioms", "check-solution"}
+
+
+def build_hashes(
+    checker: Path, report: Path, revision: str, *, required=ARITHMETIC_BINARIES
+) -> dict:
+    checker, report = checker.resolve(), report.resolve()
     if (
         subprocess.check_output(
             ["git", "-C", checker, "rev-parse", "HEAD"], text=True
@@ -50,15 +61,23 @@ def build_hashes(checker: Path, report: Path, revision: str) -> dict:
         or not (report / "FINISHED").is_file()
     ):
         raise ValueError("checker build is dirty or unfinished")
+    receipt_revision = (report / "revision.txt").read_text().splitlines()
+    if not receipt_revision or receipt_revision[0] != revision:
+        raise ValueError("build receipt revision differs from checker revision")
     hashes = {}
     for line in (report / "binaries.sha256").read_text().splitlines():
         checksum, filename = line.split(maxsplit=1)
-        path = (checker / filename.strip()).resolve()
+        filename = filename.strip()
+        if filename in hashes:
+            raise ValueError("duplicate checker binary in build receipt")
+        path = (checker / filename).resolve()
         if not path.is_relative_to(checker) or digest(path) != checksum:
             raise ValueError("checker binary differs from qualified build")
-        hashes[filename.strip()] = checksum
-    if len(hashes) != 6:
-        raise ValueError("expected six qualified checker binaries")
+        hashes[filename] = checksum
+    if set(hashes) not in (ARITHMETIC_BINARIES, ARITHMETIC_BINARIES | SAT_BINARIES):
+        raise ValueError("unexpected checker binary inventory")
+    if not set(required).issubset(hashes):
+        raise ValueError("build receipt does not qualify the required checker binaries")
     return hashes
 
 
