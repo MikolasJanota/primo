@@ -136,3 +136,9 @@ correctness gates are recorded in the
 Source-to-CNF correctness remains outside the checker boundary. The allocation
 and shared-table proposals above are source-grounded follow-ups, not new
 implemented algorithms or measured improvements.
+
+The subsequent [handle-only sharing index experiment](um-sharing-handles-20261127.md)
+implements and tests the second finding's duplicate-body removal. It recovers
+the remaining targeted NEC failure and measures its own runtime comparison
+against the prior combined candidate. The sparse-slot finding above remains
+historical evidence for that separate change.

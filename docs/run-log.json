@@ -4,6 +4,141 @@
   "entries": [
     {
       "date": "2026-11-27",
+      "status": "accepted targeted memory fix; all four NEC cases and 24 controls verified",
+      "workflow_git": "cf36add00708a23d57fc5bb5339610f7459fce42",
+      "checker_base_git": "03cac15475870041772e942d03bca21d19626653",
+      "checker_measured_git": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+      "checker_documentation_child_git": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+      "documentation_child_scope": "Sharing.md only; all C, headers, tests and build files identical to measured05cda86. Replays/build/fuzz receipts identify05cda86, not the documentation child.",
+      "scope": "Remove duplicate result bodies from uM shared theorem index. Preserve exact keys and scope ownership; no Primo native solver/kernel/axiom/statement/witness changes.",
+      "jobs": {
+        "build": 474042,
+        "python_regressions": 474043,
+        "uM_suites": 474044,
+        "asan_ubsan": 474045,
+        "fuzz": 474046,
+        "remaining_NEC": 474047,
+        "controls_array": 474048,
+        "previous_NEC": [
+          474050,
+          474051,
+          474052
+        ]
+      },
+      "limits": {
+        "release_child_address_bytes": 5368709120,
+        "external_seconds": null,
+        "file_bytes": null,
+        "requested_release_slurm_memory_gib": 5,
+        "requested_build_memory_gib": 8,
+        "sanitizer": "No5GiB address cap because ASan shadow mappings require more virtual space;5GiB task request.",
+        "strict_aggregate_pipeline_cap": false,
+        "observed_max_NEC_slurm_batch_MaxRSS_kib": 6385640,
+        "boundary": "5GiB per child address limit, not aggregate pipeline cap. Batch accounting and per-process peaks measure different quantities."
+      },
+      "machine": {
+        "host": "<compute-node>",
+        "same_control_replay_host_count": 1,
+        "build_CPU": "Intel Xeon E5-2690 v4 @2.60GHz, x86-64",
+        "CPU_source": "micromath-update-build-474042/cpu.txt in metadata archive"
+      },
+      "method": "One allocation per control, two variants, three alternating repetitions; median producer wall/CPU/RSS. Identical input/native-statement/SAT identities and proof counters required by analyzer. Four NEC pairs use saved matching challenges and envelopes. No native solving.",
+      "decision": "Keep as checker-author candidate:80% smaller index cells, last targeted NEC allocation failure recovered, four selected-control geometric-mean runtime ratio effectively1.000. Do not infer full-corpus coverage or speedup.",
+      "artifacts": {
+        "um-sharing-handles.mbox": {
+          "path": "benchmarks/checker-regressions/um-sharing-handles-20261127/um-sharing-handles.mbox",
+          "bytes": 14554,
+          "sha256": "20080a7b85cc68dcd3cbd32866f829029c5cfcc2e2d7bbbc5daf70988be8997e"
+        },
+        "um-sharing-handles.mbox.gz": {
+          "path": "benchmarks/checker-regressions/um-sharing-handles-20261127/um-sharing-handles.mbox.gz",
+          "bytes": 4608,
+          "sha256": "180cf718f5ec6e2468cce763f939f9952caa42a9df1db5038611c525a9eba369"
+        },
+        "results-metadata.tar.gz": {
+          "path": "benchmarks/checker-regressions/um-sharing-handles-20261127/results-metadata.tar.gz",
+          "bytes": 62810,
+          "sha256": "ab2ddb23474c8a515671629e6e50b16c517f7fb45ec3cd78c596f3dec1fa0b41"
+        }
+      },
+      "limitations": [
+        "Four controls/three trials are not a full-corpus performance study or confidence interval.",
+        "No source-to-CNF/model validation or new native solver sweep.",
+        "Comparison uses prior combined storage candidate as baseline, not original checker. Earlier sparse-slot slowdown is not claimed fixed.",
+        "Old and new tables coexist during rehash. Instance keys, retained kernel theorems and other proof memory remain.",
+        "Failed baseline peak and completed candidate peak are not matched memory checkpoints; no whole-process peak saving claimed."
+      ],
+      "ledger": "docs/coverage/um-sharing-handles-20261127.json",
+      "counts": {
+        "NEC_verified": 4,
+        "control_verified": 24,
+        "fuzz_pass": 1000,
+        "fuzz_kernel_verified": 2000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "timeout": 0,
+        "native_solver_reruns": 0
+      },
+      "producer_ratio": 0.9999674477380246,
+      "evidence_status": "current targeted checker evidence",
+      "fuzz": {
+        "job_id": "474046",
+        "checker_git": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+        "binary_sha256": {
+          "build-axioms": "62216fc6e0a214f779d10c0e5f23bbf034d84a909ebca5da114d4e113c4ad1c5",
+          "smt/build-lra-challenge": "69f29c8c9c3bd2b04b6f6320f54dadfd86c646e60802c5e391d0aefba158e180",
+          "smt/build-lia-challenge": "bfa82b6da15e749145e02e9e42bd997812482263429dc6c1a77bbdb18a3a06a8",
+          "smt/prove-lra": "1c32507c8d565ecee6d8c78f2f679ab1b8457f10002193f27c2ce4986ba0651a",
+          "smt/prove-lia": "d6b61bb5e185c9ddec340659d6f1e733584c18ea238199446d56814fc1cc76f6",
+          "check-solution": "8b609d3616158c5d7d1e7cbd941a5ba58612b82a6ad824235697c19cfcb5b4ad",
+          "sat/build-challenge": "d52941556cbc58a6a22aae9fc72fe9673eb8fef9c5b00e4639a6d60ef63f5e8c",
+          "sat/prove-lrat": "8a72def97a8ec6fec4508b0dceac5388c19214533ed423281509d8f86ab244bf"
+        },
+        "workflow_sha256": "ff6eb5b6b1464dbaec824ccad498fe6905ce7d6be611031fd721d793a1c0bfad",
+        "seed": 20261127,
+        "count": 1000,
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "kernel_verified_proofs": 2000,
+        "failures": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        },
+        "finished": true,
+        "command": [
+          "python3",
+          "<frozen-workflow>/scripts/fuzz_um_clause_storage.py",
+          "--checker",
+          "<handle-checker>",
+          "--cadical",
+          "<qualified-cadical>",
+          "--checker-git",
+          "05cda8633283fc2fd82a47807817a5e2979d60c2",
+          "--build-report",
+          "<qualified-workspace>/results/micromath-update-build-474042",
+          "--count",
+          "1000",
+          "--seed",
+          "20261127",
+          "--out",
+          "<qualified-workspace>/results/um-storage-fuzz-474046"
+        ],
+        "failure_artifact_directory": "<qualified-workspace>/results/um-storage-fuzz-474046/case-INDEX",
+        "artifact_boundary": "Zero failing cases. Per-case generated input/proof files are retained on failure and removed on success; sanitized metadata, qualified hashes and summary are retained in results-metadata.tar.gz.",
+        "scope": "Generated propositional CNF with SAT/filter producer-to-kernel checks, not arithmetic formula generation. Arithmetic coverage is supplied separately by the LRA/LIA suites and saved real replays."
+      }
+    },
+    {
+      "date": "2026-11-27",
       "status": "efficiency review complete; memory benefit confirmed, throughput tradeoff measured",
       "scope": "Three original storage variants, four saved application controls, three interleaved repetitions per variant; no native solving or checker source modification.",
       "workflow_git": "7a9339021f7c038d0d4c7fcca663b1d60391d541",
