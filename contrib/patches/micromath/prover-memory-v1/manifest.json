@@ -67,6 +67,16 @@
   },
   "artifacts": [
     {
+      "path": "README.md",
+      "bytes": 2741,
+      "sha256": "49388a5aa04e64005f4115768bc4d9f9721ae2fa2f4c43392305b959c2676dc2"
+    },
+    {
+      "path": "cover-letter.md",
+      "bytes": 1969,
+      "sha256": "916bed6c44cdacd297b211f411a59879977aa56194cd42e9e516526250982389"
+    },
+    {
       "path": "micromath.bundle",
       "bytes": 14208,
       "sha256": "94d20df50820fc625eca9408fa4dce60657ba915babb64357ba539525245faed"
@@ -102,6 +112,11 @@
       "sha256": "fb24fd9bd25aee13c44c037c527d971e1b59fada761b03e9cb14f4604a958366"
     },
     {
+      "path": "recovery-verification.json",
+      "bytes": 934,
+      "sha256": "80adfa35ce0b95c305376ef7d9462b2e775e3a06436113959e0807220e81dee2"
+    },
+    {
       "path": "recovery.git.tar.gz",
       "bytes": 3700412,
       "sha256": "f7c872937133f91a598231acb1cfd28cba9dc47299d73d683b709246796bcd22"
@@ -111,5 +126,17 @@
       "bytes": 432,
       "sha256": "de3dc761da7d524abe0d7a2456e69e87a5dfca4a370bcdb7f3ca271cc65bf325"
     }
-  ]
+  ],
+  "backup": {
+    "repository": "https://github.com/MikolasJanota/primo",
+    "branch": "docs/qf-uf-conflict-format",
+    "payload_pushed_commit": "1c13f893fad30342de92d4ddbeb76e4ae64082eb",
+    "scope": "The Git bundle, recovery archive, six patch files, series and initial manifest were successfully pushed; later procedure text does not change the source payload."
+  },
+  "verification": {
+    "offline_restore": "passed: extract archive, git fsck --full, independent clone, exact candidate commit",
+    "patch_application": "passed: all six patches apply from pinned base and reproduce exact final Git tree",
+    "bundle": "verified in repository containing pinned base",
+    "new_solver_runs": "none; Git recovery/packaging only, no source behavior changes"
+  }
 }

@@ -44,6 +44,11 @@ make contrib-ddsmt
 
 ## Tool roles
 
+For proposed uM checker changes, use the versioned
+[author handoff queues](patches/micromath/README.md). They preserve exact source
+history, ordered patches, verification references and offline recovery without
+requiring access to Mirek's server.
+
 - CLI11 is downloaded as the single header used by the solver executable.
 - Z3 is installed through `pip install z3-solver` into the active Python environment and a `contrib/local/bin/z3` wrapper is created when possible.
 - cvc5 is downloaded from GitHub releases into `contrib/local/bin/cvc5`.

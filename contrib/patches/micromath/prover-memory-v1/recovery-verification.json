@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "upstream_base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "candidate_tip": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+  "offline_clone_tip": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+  "applied_series_tip": "9f7f44a14897aa33e75e72f178874fbb7f530b3c",
+  "trees": {
+    "candidate": "c05ea59e79f5cfd93ed6a576d3edcbc51ab3068a",
+    "offline_clone": "c05ea59e79f5cfd93ed6a576d3edcbc51ab3068a",
+    "applied_series": "c05ea59e79f5cfd93ed6a576d3edcbc51ab3068a"
+  },
+  "fsck_full_exit_code": 0,
+  "bundle_verify_exit_code": 0,
+  "method": "Extract committed bare recovery archive, git fsck --full, independent clone; separately apply all six numbered patches at pinned base; compare resulting Git tree IDs. No solver execution.",
+  "archive_sha256": "f7c872937133f91a598231acb1cfd28cba9dc47299d73d683b709246796bcd22",
+  "bundle_sha256": "94d20df50820fc625eca9408fa4dce60657ba915babb64357ba539525245faed"
+}

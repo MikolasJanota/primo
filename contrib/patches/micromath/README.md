@@ -1,0 +1,45 @@
+# uM changes for Mirek
+
+Primo is maintained on the owner's GitHub fork. uM is maintained separately on
+Mirek's server. These versioned patch queues preserve our proposed uM changes
+and provide a handoff that does not require a pull request or access to that
+server.
+
+The current queue is [prover-memory-v1](prover-memory-v1/README.md). Its
+[manifest](prover-memory-v1/manifest.json) records the upstream base, exact
+candidate and measured revisions, dependency order, evidence and checksums.
+The older dated patches under `benchmarks/checker-regressions` remain historical
+experiment records; this directory is the consolidated author handoff.
+
+Keep active uM work in `contrib/src/micromath-primo-memory`. That ignored
+checkout is convenient working storage. The committed queue and the pushed
+Primo branch are its backup. No required change should exist only in `/tmp`
+or only in an ignored checkout.
+
+For a new code revision or base, prepare a new queue version rather than
+replacing an older measured payload:
+
+1. Commit uM changes on a named local branch. Record the upstream base and
+   distinguish the measured revision from any later documentation-only commit.
+2. Export all pending commits in dependency order with `git format-patch` and
+   record their names in `series`. Export the named branch with `git bundle
+   create`, declaring the upstream base as an exclusion if using a small
+   incremental bundle. Record that prerequisite in the manifest.
+3. Preserve a standalone Git recovery archive containing the base source and
+   pending commits. A shallow boundary at the pinned base is sufficient;
+   preserve that boundary file and all reachable objects. Avoid filesystem
+   alternates or links to an ephemeral checkout.
+4. Extract the recovery archive into a fresh location, run `git fsck --full`,
+   clone it, and compare the recovered commit and tree with the recorded tip.
+   Verify the bundle in that recovered repository. Apply the numbered patches
+   separately from the base and compare the resulting tree; `git am` may assign
+   different commit IDs because of committer timestamps.
+5. Record checksums, evidence references, tested limits and the actual handoff
+   state. Commit and push the queue on the Primo working branch. Check the
+   pushed branch before reporting a remote backup.
+
+Before refreshing a queue against a newer upstream base, inspect what Mirek
+has integrated and preserve the old evidence. Rebasing changes commit identities;
+do not relabel old benchmark receipts as measurements of the new commits.
+Sending a package and upstream acceptance are separate events: preparing or
+pushing a queue to Primo does not mean Mirek received or merged it.

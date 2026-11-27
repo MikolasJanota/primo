@@ -19,6 +19,24 @@ If remote execution is unavailable, preserve the work and report that blocker.
 Before finishing or changing execution location, inspect the process tree and
 terminate every experiment process started locally, including descendants.
 
+## Repository backups and external checker changes
+
+Push verified Primo milestones to the owner's fork on `origin` (currently
+`git@github.com:MikolasJanota/primo.git`), on the working branch. Check the
+remote before pushing; use ordinary fast-forward pushes. A local commit is not
+a remote backup. Report authentication or push failures explicitly.
+
+uM belongs to Mirek and is a separate repository. Keep its working checkout
+under `contrib/src/micromath-primo-memory`, not only under `/tmp`. Preserve
+downstream changes in a versioned queue under `contrib/patches/micromath`:
+explicit upstream base, ordered patches, exact-commit bundle, verification
+references and checksums. Preserve an offline Git recovery archive containing
+the base and pending history when the bundle requires upstream objects. Verify
+recovery before reporting the work safe, and commit/push the queue with Primo.
+Use a new queue version for changed code or a changed base; keep old measured
+artifacts. Record handoff and upstream-integration status only when observed.
+This does not authorize sending messages or pushing to Mirek's repository.
+
 ## Clean-room policy
 
 Primo is a new solver, not a continuation of LLM2SMT.

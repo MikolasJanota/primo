@@ -158,6 +158,25 @@ accounting. The public patch contains the checked implementation plus the
 documentation-only clarification; measurements remain attributed to the
 actual qualified revision.
 
+## Durable source and author handoff
+
+The consolidated queue preserves all six downstream commits after upstream
+`4363cf2`, including the earlier UART and storage changes. Its
+{download}`manifest <../../contrib/patches/micromath/prover-memory-v1/manifest.json>`
+records exact revisions, dependency order, evidence and payload checksums.
+The {download}`handoff instructions <../../contrib/patches/micromath/prover-memory-v1/README.md>`
+describe numbered email patches and an exact-commit bundle for Mirek; neither
+requires a pull request on his server.
+
+The {download}`standalone Git recovery archive <../../contrib/patches/micromath/prover-memory-v1/recovery.git.tar.gz>`
+contains the pinned base source and all six commits. Its shallow boundary omits
+older upstream ancestry. An offline extraction, integrity check and independent
+clone recover the exact candidate tip. Required source therefore survives loss
+of the scratch checkout or access to the upstream server. The queue payload was
+committed and pushed to the owner's Primo fork in `1c13f893`; preparation and
+backup do not mean the series was sent to or integrated by Mirek. This is a
+packaging change, with no new solver or checker measurement.
+
 ## Sources and implementation status
 
 The implementation basis is the original local checklist in the attached
