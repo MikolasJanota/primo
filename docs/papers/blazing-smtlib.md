@@ -580,3 +580,7 @@ Implementation checklist:
   1,000-case version/policy merge gate, independent-model coverage for claimed
   solving rows, and the frozen five-trial comparison. Source preparation does
   not decide acceptance, and counter reductions alone are not a speedup.
+
+The [experimental decoder](https://github.com/primo-solver/primo/blob/8392a9e2/src/smtlib/parser.cpp#L129) and
+[lifetime/counter regression](https://github.com/primo-solver/primo/blob/8392a9e2/tests/unit/smtlib_parser_tests.cpp#L64)
+identify this candidate revision; they are not an accepted default.
