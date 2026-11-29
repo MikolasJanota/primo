@@ -75,8 +75,9 @@ annotation shape and identifies valid unsupported structured/indexed forms.
 Strict policy additionally checks canonical declaration names and duplicate
 parallel-let bindings. Metadata-list traversal is separate from term traversal.
 The parser and frontend retain owned syntax; validation constructs no core terms.
-Version/strict behavior is under qualification, not evidence of complete
-SMT-LIB support. In particular, the frontend still does not implement maps,
+Version/strict checks within this fragment have Release, ASan, generated-input
+and independent-fixture evidence in the [run ledger](https://github.com/primo-solver/primo/blob/dfde828f/docs/run-log.json). This is
+not evidence of complete SMT-LIB support. In particular, the frontend still does not implement maps,
 datatypes, structured sorts or recursive definitions.
 
 {parsersource}`Attribute validation <src/smtlib/attributes.hpp>` checks the generic
