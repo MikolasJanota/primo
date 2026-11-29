@@ -127,7 +127,7 @@ Consider:
 The argument to `f` is `true`, but its body still denotes global `a`. The last
 two assertions therefore require both `not a` and `a`: the answer is `unsat`.
 The existing {parsersource}`lexical-binding regression
-<tests/unit/smt_session_tests.cpp#L646>` exercises this distinction.
+<tests/unit/smt_session_tests.cpp#L672>` exercises this distinction.
 
 {parsersource}`Nullary definitions <src/smt/frontend.cpp#L436>` are compiled
 once per frontend generation and reused by ID. Their generated side assertions

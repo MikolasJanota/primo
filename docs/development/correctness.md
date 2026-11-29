@@ -172,10 +172,10 @@ Agreement on `sat` does not validate the model Primo prints. The internal
 Full evaluations and default promotions require a separate correctness stage
 covering every successful candidate SAT row for each claimed profile.
 
-Use {source}`scripts/validate_model.py` with `--require-dolmen-pass` for supported
+Use {parsersource}`scripts/validate_model.py` with `--require-dolmen-pass` for supported
 single-query inputs; it delegates to the
-{source}`Dolmen validator <scripts/validate_qfuf_models_with_dolmen.py>`.
-Use {source}`scripts/validate_incremental.py` for scoped sessions. Follow
+{parsersource}`Dolmen validator <scripts/validate_qfuf_models_with_dolmen.py>`.
+Use {parsersource}`scripts/validate_incremental.py` for scoped sessions. Follow
 {source}`skills/primo-model-validation/SKILL.md` for exact invocation and coverage
 requirements. Preserve the measured binary, input hashes, options, and query
 identity. Do not replace session models with models from fresh independent
