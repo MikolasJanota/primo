@@ -711,7 +711,8 @@ its machine log.
 Full probe array `476271` and its audit `476299` have completed. The
 [complete probe artifact](../../benchmarks/parser-independent-probes-complete-20261129.json)
 replaces the earlier eight-input progress snapshot for comparison purposes.
-Candidate decisions still need the production and model guards below. Production comparisons, separate
+Candidate decisions still need the required repeat and joint-integration
+comparisons below. Production comparisons, separate
 validation of every claimed
 SAT query/profile and workload counter diagnostics follow the probe timings.
 Direct-handler build and qualification during these timings must reserve a
@@ -730,8 +731,8 @@ Production uses the same six native profiles plus pinned Z3, with the original
 30-second child limit. Every complete native SAT query/profile is selected
 for separate live-session Dolmen replay after production and answer auditing.
 Counter-enabled diagnostics also wait for production to finish and never enter
-speed ratios. Production array `476300` is now running; the remaining jobs are dependent,
-not completed evidence.
+speed ratios. The first production and model stages have since completed, as reported
+below. Counter diagnostics and the literal repeat remain separate stages.
 
 ## Large-input progress and handler qualification checkpoint
 
@@ -872,3 +873,72 @@ neither semantic equivalence nor a timing win; no diagnostic time enters the
 performance comparison. The [target diagnostic wrapper](../../scripts/slurm_parser_event_target_counters.sbatch)
 uses exactly the first 21 slots of the frozen target-first permutation, with
 the source-specific two-profile configuration retained in the raw artifact.
+
+
+## First independent production and scoped model comparison
+
+The [complete first production/model artifact](../../benchmarks/parser-independent-production-20261129.json)
+records array `476300`, query audit `476301` and all 64 model tasks in `476302`.
+The seven-profile solve run contains 5,958 successful rows, 192 actual timeouts,
+12 unknowns and 1,020 explicitly skipped repetitions. Historical, qualified and
+all four independent candidates complete the same 142 of 171 scripts; each
+has 27 first timeouts and two unknowns. Z3 completes 141, with 30 first timeouts.
+No parser error, crash, successful-work instability or decisive answer
+disagreement was observed. Failures remain outside paired ratios and receive
+60 seconds in PAR2.
+
+Production geometric-mean ratios against qualified tree are 0.99123 for
+subtree moves, 0.99933 for byte membership, 0.99792 for scratch reuse and 0.99923
+for borrowing/batching, on 142 complete script pairs each. No required
+production stratum exceeds a 1.05 ratio. Qualified mean PAR2 is 11.41602 seconds;
+subtree moves give 11.40915. Thus this first solve comparison shows a modest
+overall change alongside the larger command-phase savings on large files.
+It does not decide the repeat or combined default profile.
+
+The independent command scanner verifies all 993 complete profile/input pairs,
+including reference and all-UNSAT profiles: 150 unique scripts and 2,444 query
+answers, with zero count mismatch. The raw-stdout prefix audit also finds no
+observed decisive disagreement before failed processes terminate. Every
+complete native SAT profile is selected for separate live-session replay:
+576 input/profile pairs (96 per native) and 1,092 SAT query models all pass
+direct Dolmen checking. Parent row/metadata hashes, actual native binary hashes
+and flags, original script byte hashes, query indices, answers and scoped
+context hashes were joined and checked without missing or duplicate coverage.
+The 60-second response/Dolmen limits and 1 GiB validator cap belong to this
+separate correctness stage. No model time enters the speed measurements, and
+these checks do not certify UNSAT or unfinished scripts. The original literal
+repeat and its production/model stages remain required before their decisions.
+
+## Tree-only integration qualification and comparison
+
+The [tree-combination qualification artifact](../../benchmarks/parser-tree-combined-qualified-20261129.json)
+pins two source variants prepared from main `6b70f6e2`:
+[`08484bc2`](https://github.com/primo-solver/primo/blob/08484bc2/docs/implementation/frontend.md#L176)
+combines consumed-payload moves and byte membership;
+[`846525f6`](https://github.com/primo-solver/primo/blob/846525f6/docs/implementation/frontend.md#L176)
+also retains the framing stack's capacity. Their CLI, session, frontend, core,
+SAT and theory sources are byte-identical to that accepted baseline. They
+contain no event backend flag or preparation/generation machinery. This makes
+them distinct implementations from the tree arm of the event prototype.
+
+Both combinations pass 46 Release C++/CLI tests, 331 Python tests, the manual
+probe smoke, 47 ASan tests, two counter-enabled tests and fresh 1,000-case
+version/policy gates against pinned Z3, with every non-pass count zero.
+Whole-source reviews scan all 135 C++ translation units twice each (270
+configured/advisory processes per variant), all with zero exit. The retained
+logs contain baseline suggestions and test/provider hints; they are not
+warning-free. Borrow/destruction/resource paths and changed code were reviewed
+without a new blocking defect. Each reference comparison has 117 matches,
+15 precisely triaged admission differences and zero unresolved differences.
+
+Workflow smoke `476805_129` completes 144 actual rows and 24 complete groups,
+with matching work and the legacy six-argument probe API, on the same 577-byte
+input used to check the earlier workflows. Full array `476948` now compares
+historical, qualified, `tree-pair` and `tree-triple` on all 171 frozen inputs,
+using the same phases, transports, warm-up/five-trial rule and resource limits.
+Audit `476971` precedes five-profile production `476972` (adding Z3), query audit
+`476973`, every claimed SAT profile/model replay `476974`, and separate
+three-profile diagnostics `476976`. Configuration and native binary hashes were
+frozen and rechecked after qualification. These running/dependent jobs are not
+a completed comparison or default promotion; individual results cannot qualify
+the combinations.

@@ -3,6 +3,502 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-production-and-all-sat-models",
+      "date": "2026-11-29",
+      "kind": "complete-first-seven-profile-production-with-separate-scoped-model-correctness",
+      "commit": "sameimmutablehistorical/qualified/fourindependentnative sources as6b70f6e2;recordingafterd9291b3b",
+      "evidence_status": "complete first independent production comparison, answer/query audit and every selected native SAT model directly validated; protocol repeat and joint integration evaluation still pending",
+      "jobs": {
+        "production": "476300 all171tasks COMPLETED0:0",
+        "query_answer_audit": "476301 COMPLETED0:0",
+        "scoped_sat_models": "476302 all64tasks COMPLETED0:0",
+        "counter_diagnostics": "476303 running, not speed evidence",
+        "literal_repeat": "476556 probes then476588audit/476589production/476590query/476591models, incomplete"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "commands": {
+        "production": "scripts/slurm_parser_candidate_measurement.sbatch,PRIMO_MEASUREMENT_PHASE=solve;originalseven-profileconfig",
+        "query_audit": "scripts/slurm_parser_answer_audit.sbatch withqualified84bf toolcopy",
+        "models": "scripts/slurm_parser_models.sbatch withqualified84bf driver/scopedtools/pinnedDolmen,exactactualnativeflags",
+        "analysis": "scripts/benchmark_parser.py analyze --baseline qualified-tree onall171closedshards;separatefullselectedmodel/input/query/provenance joins"
+      },
+      "resources": {
+        "production": "171shards%8;historical+qualified+fourindependentcandidates+Z3;Release-O3-NDEBUG metricsOFF;request1CPU8GiB3hcontroller,scheduler2logicalCPUs/oneboundchildCPU;30schild,1warm+5actualtimedtrials",
+        "models": "separate64shards%8 afterproduction/queryaudit on same host;60sperresponse/60sDolmen,size1G;no modeltime enters parentmedians/PAR2",
+        "query_audit": "independent original command scanner,inputhashes,allcompleteprofilequerycounts,decisive rawstdoutprefixes includingbeforetimeout/error"
+      },
+      "results": {
+        "rows": {
+          "timeout": 192,
+          "not-run-after-failure": 1020,
+          "ok": 5958,
+          "unknown": 12
+        },
+        "production": {
+          "historical-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.411659109011696
+          },
+          "qualified-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.4160230675731
+          },
+          "candidate-subtree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.40914695088889
+          },
+          "candidate-byteclass": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.41468052165497
+          },
+          "candidate-scratch": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.40983843819883
+          },
+          "candidate-borrow": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.41141883334503
+          },
+          "z3-reference": {
+            "complete_solved_inputs": 141,
+            "input_count": 171,
+            "par2_seconds": 11.243348228023391
+          }
+        },
+        "query_audit": {
+          "complete_profiles": 993,
+          "unique_complete_inputs": 150,
+          "query_answers": 2444,
+          "count_errors": 0,
+          "observed_decisive_disagreements": 0
+        },
+        "models": {
+          "direct_dolmen_sat_models": 1092,
+          "complete_profiles": 576,
+          "verified_original_byte_hashes": 576,
+          "expected_profiles": 576,
+          "expected_sat_queries": 1092
+        }
+      },
+      "artifact": "benchmarks/parser-independent-production-20261129.json",
+      "raw_artifacts": "results/parser-independent-production-20261129/{full.tar.gz,analysis.json,shard-*,query-audit};results/parser-independent-models-20261129/{full.tar.gz,coverage-joined.json,shard-*}",
+      "raw_sha256": {
+        "production_archive": "30c0483f4dfb3c0d5431fd9da8c16ce0b575ac03f3fd3ac84c9d8d28afe0bbb0",
+        "analysis": "6a7424d85745f9a3c36e0087b7f09baf8b87524846446adb3942789b1fa09226",
+        "models_archive": "f49f26ded5b35820ebc657d4c4ee58f92331d3088bed443aa09e2c354c6f5b86",
+        "coverage_join": "b975ac5d98f6ca68a89bd0f0ab9c0658b9f38fcd469d3ac1b336b7f53733fa83"
+      },
+      "limitations": "First measurement, no source/default acceptance yet. Each native solves142/171complete scripts, same sets;27timeouts+2unknown per native, failures excluded from ratios and penalized60s inPAR2. Z3solves141with30timeouts. Everyclaimed complete native SAT input/profile/query is directly modelchecked(576pairs,1092SATqueries); this does not certify UNSAT or incomplete scripts. Model time is separate. Source-specific historical grammar-work mismatch still applies to parser-phase claims, not an invented same-work parser speedup."
+    },
+    {
+      "id": "2026-11-29-parser-pure-tree-combinations-qualified-and-measurement",
+      "date": "2026-11-29",
+      "kind": "separate-tree-only-combination-gates-and-pending-full-comparison",
+      "commit": "pair08484bc2(code17d74f6d),triple846525f6(codeb1b24bf2),recordingafterd9291b3b",
+      "evidence_status": "two tree-only combinations freshly qualified and under frozen measurement; no accepted native/default change",
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "entries": [
+        {
+          "id": "tree-pair",
+          "jobs": {
+            "build": "476648",
+            "suite_asan_diagnostic_fuzz": "476689",
+            "whole_source_static_references": "476692"
+          },
+          "tests": {
+            "release_cpp_cli": 46,
+            "python": 331,
+            "manual_probe_smoke": "pass",
+            "asan": 47,
+            "asan_ctest_seconds": 107.04,
+            "diagnostic_release": 2
+          },
+          "fuzz": {
+            "source_commit": "08484bc2",
+            "generator": "generated_alias_cases",
+            "seed": 20261129,
+            "count": 1000,
+            "timeout_seconds": 5.0,
+            "slurm_job": "476689",
+            "tools": {
+              "solver": {
+                "sha256": "61772a8940e676ef463deb0b51b7be48355da9119e5e90a6b24d5da57dc1d1c6",
+                "version": "primo 0.2.0\ngit: 08484bc2\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+              },
+              "reference": {
+                "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "version": "Z3 version 5.1.0 - 64 bit\n"
+              }
+            },
+            "solver_command": [
+              "primo",
+              "--quiet",
+              "--max-theory-conflicts=1000",
+              "--smtlib-version=VERSION",
+              "STRICT_IF_SELECTED"
+            ],
+            "reference_command": [
+              "z3",
+              "-smt2",
+              "-in"
+            ],
+            "summary": {
+              "counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "candidate_counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "reference_counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "matrix": {
+                "2.0/compat/pass": 125,
+                "2.5/compat/pass": 125,
+                "2.6/compat/pass": 125,
+                "2.7/compat/pass": 125,
+                "2.0/strict/pass": 125,
+                "2.5/strict/pass": 125,
+                "2.6/strict/pass": 125,
+                "2.7/strict/pass": 125
+              },
+              "total": 1000
+            }
+          },
+          "references": {
+            "counts": {
+              "pass": 117,
+              "lexical-boundary-interpretation": 4,
+              "legacy-alphabet-reference-policy": 3,
+              "permissive-validator-policy": 4,
+              "retained-primo-fragment-restriction": 4
+            },
+            "reference_identities_match": true,
+            "unresolved": 0
+          },
+          "whole_source_static": "135TUs270configured/advisoryprocessesall0;retainedsuggestionsnotwarningfree"
+        },
+        {
+          "id": "tree-triple",
+          "jobs": {
+            "build": "476649",
+            "suite_asan_diagnostic_fuzz": "476690",
+            "whole_source_static_references": "476693"
+          },
+          "tests": {
+            "release_cpp_cli": 46,
+            "python": 331,
+            "manual_probe_smoke": "pass",
+            "asan": 47,
+            "asan_ctest_seconds": 106.26,
+            "diagnostic_release": 2
+          },
+          "fuzz": {
+            "source_commit": "846525f6",
+            "generator": "generated_alias_cases",
+            "seed": 20261129,
+            "count": 1000,
+            "timeout_seconds": 5.0,
+            "slurm_job": "476690",
+            "tools": {
+              "solver": {
+                "sha256": "2b8ff1c32d0621db448af6688d69855d9c11e0c6c5cfafc7290682666632916c",
+                "version": "primo 0.2.0\ngit: 846525f6\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+              },
+              "reference": {
+                "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+                "version": "Z3 version 5.1.0 - 64 bit\n"
+              }
+            },
+            "solver_command": [
+              "primo",
+              "--quiet",
+              "--max-theory-conflicts=1000",
+              "--smtlib-version=VERSION",
+              "STRICT_IF_SELECTED"
+            ],
+            "reference_command": [
+              "z3",
+              "-smt2",
+              "-in"
+            ],
+            "summary": {
+              "counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "candidate_counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "reference_counts": {
+                "pass": 1000,
+                "wrong-answer": 0,
+                "crash": 0,
+                "parser-or-type-error": 0,
+                "timeout": 0,
+                "unsupported": 0,
+                "process-error": 0,
+                "unknown": 0,
+                "reference-disagreement": 0
+              },
+              "matrix": {
+                "2.0/compat/pass": 125,
+                "2.5/compat/pass": 125,
+                "2.6/compat/pass": 125,
+                "2.7/compat/pass": 125,
+                "2.0/strict/pass": 125,
+                "2.5/strict/pass": 125,
+                "2.6/strict/pass": 125,
+                "2.7/strict/pass": 125
+              },
+              "total": 1000
+            }
+          },
+          "references": {
+            "counts": {
+              "pass": 117,
+              "lexical-boundary-interpretation": 4,
+              "legacy-alphabet-reference-policy": 3,
+              "permissive-validator-policy": 4,
+              "retained-primo-fragment-restriction": 4
+            },
+            "reference_identities_match": true,
+            "unresolved": 0
+          },
+          "whole_source_static": "135TUs270configured/advisoryprocessesall0;retainedsuggestionsnotwarningfree"
+        }
+      ],
+      "commands": "scripts/slurm_parser_candidate_gate.sbatch; source-specific scripts/slurm_parser_tree_review.sbatch; exacttrackedinventory; pinnedRust/Dolmenfixtures; separate original frozen measurement wrapper and SHA-pinned profiles",
+      "resources": "Each build4CPU8GiB via requiredhelper--build-via-slurm --build-node; suite4CPU8GiB45min; whole-source4CPU16GiB30min. Each qualification reserves one56logicalCPUhost exclusively, apartfromeveryheadline. Runtimepairedcomparisonrequest1CPU8GiB3hcontroller,alloc2logicalCPUs/oneboundchild,171shards%8,120sprobe/30ssolve,1warm+5actualtimedtrials.",
+      "workflow_smoke": {
+        "job": "476805_129 COMPLETED17s0:0",
+        "input": "frozeninput126,577bytes",
+        "rows": 144,
+        "complete_groups": 24,
+        "scope": "workflow only; allOK/matchingwork/legacy6argprobes; no speedclaim",
+        "metadata_sha256": "6fec7cbb7b2b2eae710d30712ae12ef2476fef30cd737993d09c425dd19fba82",
+        "rows_sha256": "dc29386bfdc8b83cff9375afa50fbfc463186dc72b565b7a864447677677c9b1"
+      },
+      "pipeline": {
+        "probes": "476948 running",
+        "probe_audit": "476971 afterok476948",
+        "production": "476972 afterok476971;5profiles",
+        "query_answer_audit": "476973 afterok476972",
+        "every_claimed_sat_profile_models": "476974 afterok476973;64shards%8",
+        "counter_diagnostics": "476976 afterok476973;3profiles171shards%8",
+        "scope": "Separate timing host, original171inputmanifest/permutation/limits/rotations withinfourprofiles. This is not the literal six-profile borderline repeat. Same qualified84bf correctness driver; models/counters aftertiming, no validationtime inmeans.",
+        "status": "running/queued, not completed comparison evidence",
+        "scheduler_proof_sha256": "20ce7a04232048ffc353ae32fc41c63ce7e4b1bf462a7fc51e6a132564591f13"
+      },
+      "profile_configurations": {
+        "probes": {
+          "sha256": "a8c1e16c245eb8e91421b1bd39b81b0fc10d8e85899c147b15fe6487c04ad7f5",
+          "profiles": [
+            {
+              "id": "historical-tree",
+              "source_git": "f422c9d5",
+              "auxiliary_snapshot": "d6e9a838",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "probe_sha256": "27f6a98aff8c645bcc162dde49038116c269b845fa32e78562c4907e15ecbc68",
+              "solver_sha256": "6f89250cba0d0ac2d0e0b3b91b9c9397277b1b1ec6260305d6069764366cc61c"
+            },
+            {
+              "id": "qualified-tree",
+              "source_git": "95b9e282",
+              "auxiliary_snapshot": "bba97ed3",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "probe_sha256": "4bcfb36885cf1cf6d118f25978e831711aa44adaa9b989528b456f53cdbac799",
+              "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525"
+            },
+            {
+              "id": "tree-pair",
+              "source_git": "08484bc2",
+              "code_commit": "17d74f6d",
+              "probe_sha256": "e2d75e1c249cd330718262824ddef31a5dd1789db53a4cd63d4b90ef9527d770",
+              "solver_sha256": "61772a8940e676ef463deb0b51b7be48355da9119e5e90a6b24d5da57dc1d1c6",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat"
+            },
+            {
+              "id": "tree-triple",
+              "source_git": "846525f6",
+              "code_commit": "b1b24bf2",
+              "probe_sha256": "3c8f61e81b2a4d995c27c76ef8ec3036b469b2a6565b0036278ae4bb944b0ba9",
+              "solver_sha256": "2b8ff1c32d0621db448af6688d69855d9c11e0c6c5cfafc7290682666632916c",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat"
+            }
+          ]
+        },
+        "production": {
+          "sha256": "5a50e79320e1e045ab32831c53af1342899bb250a4002df912c3b7cd94c9adb6",
+          "profiles": [
+            {
+              "id": "historical-tree",
+              "source_git": "f422c9d5",
+              "auxiliary_snapshot": "d6e9a838",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "probe_sha256": "27f6a98aff8c645bcc162dde49038116c269b845fa32e78562c4907e15ecbc68",
+              "solver_sha256": "6f89250cba0d0ac2d0e0b3b91b9c9397277b1b1ec6260305d6069764366cc61c"
+            },
+            {
+              "id": "qualified-tree",
+              "source_git": "95b9e282",
+              "auxiliary_snapshot": "bba97ed3",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "probe_sha256": "4bcfb36885cf1cf6d118f25978e831711aa44adaa9b989528b456f53cdbac799",
+              "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525"
+            },
+            {
+              "id": "tree-pair",
+              "source_git": "08484bc2",
+              "code_commit": "17d74f6d",
+              "probe_sha256": "e2d75e1c249cd330718262824ddef31a5dd1789db53a4cd63d4b90ef9527d770",
+              "solver_sha256": "61772a8940e676ef463deb0b51b7be48355da9119e5e90a6b24d5da57dc1d1c6",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat"
+            },
+            {
+              "id": "tree-triple",
+              "source_git": "846525f6",
+              "code_commit": "b1b24bf2",
+              "probe_sha256": "3c8f61e81b2a4d995c27c76ef8ec3036b469b2a6565b0036278ae4bb944b0ba9",
+              "solver_sha256": "2b8ff1c32d0621db448af6688d69855d9c11e0c6c5cfafc7290682666632916c",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat"
+            },
+            {
+              "id": "z3-reference",
+              "solver_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+              "solver_args": [
+                "-smt2"
+              ],
+              "reference": true,
+              "source_git": "external pinned Z3; exact installed version/hash in run metadata"
+            }
+          ]
+        },
+        "counters": {
+          "sha256": "74217a03d68c24c736f9ad1016bbd7ab59716e0e44b95854cb3e24378e37bf9b",
+          "profiles": [
+            {
+              "id": "qualified-tree",
+              "source_git": "95b9e282",
+              "auxiliary_snapshot": "bba97ed3",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "counter_probe_sha256": "d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419"
+            },
+            {
+              "id": "tree-pair",
+              "source_git": "08484bc2",
+              "code_commit": "17d74f6d",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "counter_probe_sha256": "83cbae87c12209ffccfff1e4f8726afc7ad743f50be74d2a24e0e26fc4d333ba"
+            },
+            {
+              "id": "tree-triple",
+              "source_git": "846525f6",
+              "code_commit": "b1b24bf2",
+              "solver_args": [
+                "--quiet"
+              ],
+              "version": "auto",
+              "policy": "compat",
+              "counter_probe_sha256": "740e1288e67c0b447033ae787b7c310bdc5b3dca76aae7893ee8bb40d2b1eb7c"
+            }
+          ]
+        }
+      },
+      "artifact": "benchmarks/parser-tree-combined-qualified-20261129.json",
+      "raw_artifacts": "results/parser-tree-combined-qualification-20261129/{primo-parser-pure-pair-full.tar.gz,primo-parser-pure-triple-full.tar.gz,pair,triple}; preparedisolatedpureworkspaces",
+      "raw_sha256": {
+        "primo-parser-pure-pair-full.tar.gz": "21f17f62b3b4f4c5efe59ae52845d4283cfc1623ef1c73ab2d6b5a98cbafbb7d",
+        "primo-parser-pure-triple-full.tar.gz": "c63faad5819c250df6cbf8ab74e79b6e6cfa651ed96f56654408c4dcf147b506"
+      },
+      "limitations": "Individual measurements or the event prototype tree arm do not qualify this source combination. Fresh native gates precede combined timings; complete probe/production/SATmodel evidence and applicable repeat/stratum guards remain required before choosing a default. Journals/definition syntax remain owned."
+    },
+    {
       "id": "2026-11-29-parser-event-real-target-mechanism-counters",
       "date": "2026-11-29",
       "kind": "separate-release-on-diagnostic-mechanism-counters",
