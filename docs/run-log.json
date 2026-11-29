@@ -3,6 +3,81 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-direct-handler-checkpoint-qualification",
+      "date": "2026-11-29",
+      "kind": "source-prototype-checkpoint-gates-before-combined-evaluation",
+      "commit": "native1b426020 (implementationa52ae5b5,testfix97a02db0), recording4c4f60dc",
+      "evidence_status": "qualified checkpoint, superseded before headline timing; no rollout/performance claim",
+      "jobs": {
+        "build": "476306 PASS3m30",
+        "full_gate": "476307 PASS8m37",
+        "whole_source_static_and_references": "476308 PASS11m07",
+        "workflow_smoke": "476452_129 PASS34s"
+      },
+      "commands": {
+        "build": "slurm_prepare_benchmark_workspace.py --build-via-slurm --build-node NODE --reuse-dependencies --jobs4 --extra-targetall --extra-targetprimo_parser_probe; matchingcompilerheaders",
+        "gate": "scripts/slurm_parser_events_gate.sbatch; explicit--smtlib-parser=events CLI andfresh1000version/policycases seed2026112901,refZ35.1.0,timeout5",
+        "static_references": "scripts/slurm_parser_events_review.sbatch; all136trackedCppTUstidy+include,-UNDEBUG,then132pinnedfixtures eachtree/events andidentity-boundtriage",
+        "smoke": "original6profilesplusprototype-tree/events; onefrozen577byteinput,288actualrows48completegroups,expectedbackendandsamework"
+      },
+      "resources": "Separate exclusivelyreservedbuild/gate4CPU8GiB andstatic4CPU16GiB hosts; smoke1CPUrequest/2logicalallocated/singlebound1CPUchild8GiBseparatetiminghost; originalheadlinehostunchanged.",
+      "summary": {
+        "release_cpp_cli": 46,
+        "python": 325,
+        "asan": 47,
+        "asan_seconds": 112.78,
+        "diagnostic_tests": 3,
+        "extra_event_cli": "Release+ASan8cellsandpipesPASS",
+        "fuzz_pass": 1000,
+        "fuzz_all_nonpass": 0,
+        "fuzz_seed": 2026112901,
+        "fuzz_count_each_version_policy": 125,
+        "static_processes": 272,
+        "static_all_exit_zero": true,
+        "fixtures_each_backend": 132,
+        "matches_each_backend": 117,
+        "known_preciselytriaged_each": 15,
+        "unresolved_each": 0,
+        "smoke_rows": 288,
+        "smoke_ok": 288,
+        "smoke_complete_groups": 48
+      },
+      "artifact": "benchmarks/parser-events-checkpoint-qualified-20261129.json",
+      "artifacts": "results/parser-events-qualification-20261129/{gates.tar.gz,full-v1.tar.gz,v1,scheduler-progress.txt}; preparedv2source/results/events-qualification-v1 andevents-measurement-smoke-v1",
+      "limitations": "Fullscansretainadvisories(notwarningfree); newcodeborrows/includes/destructioninspected; potentialleaknotes inunchangedtactic/sharedptrandexternalCLI retained, notdiagnosednewprototypeleaks. Basicmergegateisnot3000campaign/modelacceptance. No fullheadline1btimingstarted.",
+      "followup": "Combinedsourcec3b16b66/docpin3ba18f9b merges separatelyqualified subtree+byteclass inBOTHpaths andomitsunusedhandlerIDslots; freshbuild/gates/measurementrequired. This checkpointnotclaimedasverificationofcombinedsource. No mainCppdefaultchange."
+    },
+    {
+      "id": "2026-11-29-parser-large-input-progress",
+      "date": "2026-11-29",
+      "kind": "preliminary-complete-large-input-phase-pairs",
+      "commit": "recording4c4f60dc; same six frozen measuredprofiles as61bbfca1",
+      "evidence_status": "preliminary phase pairs only; full comparison and rollout decisions pending",
+      "job": "476271 stillrunning; only complete successful1warmup+5trial pairs admitted",
+      "manifest": "parser-performance-2025.json SHAa0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33 unchanged",
+      "summary": {
+        "observed_rows": 5662,
+        "complete_large_phase_transport_pairs": 77,
+        "truncated_final_lines_omitted": 0,
+        "example": {
+          "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.ind_k100.smt2",
+          "bytes": 259830794,
+          "mode": "commands",
+          "transport": "preload",
+          "qualified_seconds": 18.8198,
+          "subtree_seconds": 11.0896,
+          "saved_seconds": 7.7302,
+          "qualified_rss_kib": 612512,
+          "subtree_rss_kib": 569964
+        }
+      },
+      "metric_scope": "Per-pair medianwalltime and maximum processRSS overfiveactualtimedtrials. Example selected as largest baseline seconds among currently complete large pairs; full77pairtable includes other modes and regressions. Command phase does not translate or solve. Incomplete typedinputs remain unclaimed.",
+      "artifact": "results/parser-independent-probes-20261129/preliminary-large-inputs.json",
+      "raw_snapshot": "results/parser-independent-probes-20261129/all-shards-progress.tar.gz andprogress-all/shard-*; read-onlyanalysis, no solver execution locally",
+      "scheduling_update": "Pending oldproduction/query/model/counterjobs and remaining probe tasks pinned to original timingnode to isolate futureprototype timing on anotherphysicalhost. Initial wholeactivearray update unsupported bySLURM; individually pendingtaskupdates succeeded; in-flightallocations unchanged. Separate prototypebuild306exclusive andqualification307/308 on other nodes.",
+      "published_artifact": "benchmarks/parser-large-input-progress-20261129.json"
+    },
+    {
       "id": "2026-11-29-parser-isolated-build-node-tool",
       "date": "2026-11-29",
       "kind": "qualification-placement-helper-correctness",

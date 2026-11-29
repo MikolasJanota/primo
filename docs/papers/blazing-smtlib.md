@@ -2,8 +2,9 @@
 
 **Status: historical source audit and approved implementation contract.**
 The audit below uses Primo revision `fcc274c2`. Version selection and strict
-checking are implemented within the documented fragment; the optimization
-candidates remain proposals. The independent fixture comparison and remaining
+checking are implemented within the documented fragment. Isolated optimization
+and handler source checkpoints are available for qualification and measurement.
+The independent fixture comparison and remaining
 measurement work are described below. No performance acceptance follows from this note.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
@@ -731,3 +732,54 @@ Production uses the same six native profiles plus pinned Z3, with the original
 for separate live-session Dolmen replay after production and answer auditing.
 Counter-enabled diagnostics also wait for production to finish and never enter
 speed ratios. These jobs are queued, not completed evidence.
+
+## Large-input progress and handler qualification checkpoint
+
+The [large-input progress snapshot](../../benchmarks/parser-large-input-progress-20261129.json)
+retains 77 complete, successful baseline/subtree phase pairs in the frozen
+large-input band, from 5,662 observed rows. Each admitted pair has a successful
+warm-up, five actual timed trials and stable matching work checks. Other phases
+or profiles of those inputs may still be running; this is not a full-input or
+rollout result. The example with the largest currently complete baseline phase
+time is a 259,830,794-byte incremental QF_LRA script,
+`hybrid_networks/dist_controller_15_3.inter.ind_k100.smt2`: preloaded command
+processing falls from 18.8198 to 11.0896 seconds, with maximum process RSS over
+timed trials falling from 612,512 to 569,964 KiB. This phase neither translates
+terms nor solves. RSS covers the process lifetime, including allocations outside
+the timed interval. The snapshot retains all 77 pairs, including unaffected
+lexer differences, rather than reporting only the best example. Absolute time
+and RSS on the full large band remain part of the final comparison.
+
+The [direct-handler qualification checkpoint](../../benchmarks/parser-events-checkpoint-qualified-20261129.json)
+records isolated source `1b426020`, built by job `476306`. Job `476307` passed
+46 Release C++/CLI tests, 325 Python tests, the separate two-backend probe smoke,
+47 ASan tests, explicit event CLI matrices in Release and ASan, three diagnostic
+tests and a fresh 1,000-case event version/policy gate against pinned Z3.
+All 125 cases per version/policy cell passed; every non-pass count is zero.
+The [event gate](../../scripts/slurm_parser_events_gate.sbatch) explicitly selects
+`--smtlib-parser=events`; its default seed is the checkpoint's `2026112901`,
+with an override available for later fresh runs.
+
+The [whole-source review workflow](../../scripts/slurm_parser_events_review.sbatch)
+in job `476308` scanned all 136 tracked non-generated C++ translation units
+with configured clang-tidy and advisory include-cleaner: 272 processes exited
+zero. These are not warning-free logs. Existing enum/layout, parameter, test
+and provider suggestions remain, including potential-leak notes in unchanged
+tactic/shared-pointer code and external CLI11. New ownership, cleanup, borrow
+and include paths were inspected; no new blocking defect was diagnosed. The
+ASan leak checks cover the tests, not every possible use of unchanged code.
+Pinned fixtures for both `tree` and `events` give 117 matches and the same
+15 precisely triaged admission differences in 132 cases per backend, with
+zero unresolved differences or waived Primo/event failures.
+
+Workflow smoke `476452_129` completed 288 actual rows and 48 complete groups
+over eight fixed profiles, with matching work and expected reported backends.
+The 577-byte input qualifies the workflow only. No full headline comparison of
+`1b426020` started. Before timing, that source was superseded by
+[`3ba18f9b`](https://github.com/primo-solver/primo/blob/3ba18f9b/docs/implementation/parser-events.md),
+which shares consumed-payload decoding and symbol-byte membership between the
+tree and event choices and omits unused handler ID slots. The standalone source
+variants remain independently measured. The combined source needs fresh
+qualification; earlier gates do not qualify its integration. Stronger event
+campaigns, complete production/model evidence and all frozen performance gates
+still precede any promotion. Main's accepted C++ implementation is unchanged.
