@@ -1098,3 +1098,55 @@ does not enter production ratios or PAR2.
 
 The literal independent repeat, final source checks and combined diagnostic
 closeout remain separate from this complete joint production/model result.
+
+## Literal independent repeat: complete result and decisions
+
+The [complete repeated probes](../../benchmarks/parser-independent-repeat-probes-20261129.json)
+and [repeated production/models](../../benchmarks/parser-independent-repeat-production-20261129.json)
+close the single prescribed repeat. All 171 shard metadata records match the
+first run except actual job, host, CPU affinity and child CPU. Every ordered
+input/mode/transport/profile/warm-up/trial coordinate also matches. Driver,
+configuration, binaries, limits, input hashes and profile rotations are
+unchanged. The separate eight-profile event comparison and four-profile joint
+tree comparison are not substituted for this literal repeat.
+
+The 36,936 probe rows again contain 36,072 successes, 144 actual timeouts and
+720 explicit skipped repetitions, with zero successful work difference. All
+171 inputs complete lexer/commands in both transports, and the same 159
+complete typed processing, including 19 of 21 targets. On the repeated frozen
+workloads, the ratios against qualified tree are:
+
+| Mechanism and workload | Preload | Stream | Decision |
+| --- | ---: | ---: | --- |
+| Payload transfer, target commands (21) | 0.71196 | 0.71465 | Retain for integration |
+| Payload transfer, target typed (19 complete pairs) | 0.89298 | 0.89867 | Retain for integration |
+| Byte membership, target lexer (21) | 0.90125 | 0.94639 | Retain for integration |
+| Framing capacity, incremental commands (38) | 0.98306 | 0.98150 | Retain for integration |
+
+All primary subtree workloads, including incremental command/typed processing,
+improve in both measurements. These three mechanisms pass every required
+parser and production stratum in both measurements. Scratch's original
+borderline result has its prescribed whole-comparison repeat; results are
+neither pooled nor repeated again to rescue a failure. Borrow/batch instead
+has repeated preloaded target lexer/command/typed ratios of
+1.04809/1.04243/1.01500, and 26 required parser-group regressions above 1.05.
+It is rejected despite its allocation reduction. Its source remains isolated.
+
+Repeated production again has 5,958 successful rows, 192 actual timeouts,
+12 unknowns and 1,020 explicit skips. Every native completes the same 142
+scripts and Z3 completes 141. Production geometric-mean ratios are 0.99175
+for subtree, 0.99933 for byte membership, 0.99806 for scratch and 0.99989 for
+borrowing; no required production stratum exceeds 1.05. Qualified mean PAR2 is
+11.41367 seconds, against 11.40595/11.41065/11.40737/11.40913 respectively.
+The query audit verifies 993 complete profile/input pairs, 150 unique originals
+and 2,444 answers with zero count mismatch or observed decisive disagreement.
+All 576 native SAT profiles and 1,092 actual SAT query models pass separate
+direct Dolmen checking with complete parent/binary/flag/original/context joins.
+These checks do not certify UNSAT or unfinished scripts, and no validation
+time enters the solve comparison.
+
+Jobs `476556`/`476588` cover probes/audit, `476589`/`476590` production/query
+audit, and `476591` all 64 model tasks. All completed with exit zero. The
+ordinary tree combination has its own complete joint comparison and model
+validation; its benefit is not inferred by multiplying independent ratios.
+Final source integration and diagnostic closeout are recorded separately.

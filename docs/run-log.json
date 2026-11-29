@@ -3,6 +3,443 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-literal-repeat-complete-decisions",
+      "date": "2026-11-29",
+      "kind": "complete-prescribed-repeat-with-production-model-validation-and-candidate-decisions",
+      "commit": "sameimmutableoriginal6nativeprofiles,recordingafterb551e53c",
+      "evidence_status": "complete prescribed literal six-profile repeat, with complete separately validated production/model stage; final main source integration is separate",
+      "jobs": {
+        "probes": "476556 all171COMPLETED0:0",
+        "probe_audit": "476588 COMPLETED0:0",
+        "production": "476589 all171COMPLETED0:0",
+        "query_audit": "476590 COMPLETED0:0",
+        "all_native_sat_models": "476591 all64COMPLETED0:0"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "protocol": "benchmarks/parser-performance-protocol-20261129.json; exact original6profiles/config/driver/rotations,171inputs,onewarmup+five actualtrials,bothtransports,120sprobe8GiB,171shards%8,3hcontroller; separate identical physical timinghost",
+      "literal_repeat_identity_checks": "All171 shard metadata identical to first run except actualjob/host/affinity/childCPU; every ordered file/mode/transport/profile/warmup/trial coordinate sequence also identical. This validates unchanged driver/config/binaries/input entries/limits/selection/rotation, not just similar aggregate counts. Original wording-only schedule predecessor is identical across these literal runs.",
+      "results": {
+        "probe_row_statuses": {
+          "ok": 36072,
+          "timeout": 144,
+          "not-run-after-failure": 720
+        },
+        "successful_work_differences": 0,
+        "primary_decision_checks": [
+          {
+            "measurement": "first",
+            "profile": "candidate-subtree",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.7109610240926448,
+                "median_ratio": 0.6847938951555295,
+                "min_ratio": 0.6021994221357392,
+                "max_ratio": 0.8837081353362621
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.7331396339766607,
+                "median_ratio": 0.7318964575174867,
+                "min_ratio": 0.5574258047302917,
+                "max_ratio": 0.9517534322040041
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.7133242374546527,
+                "median_ratio": 0.6861722261978113,
+                "min_ratio": 0.600194446810573,
+                "max_ratio": 0.8821280373252958
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.7306716157486747,
+                "median_ratio": 0.7342829879153561,
+                "min_ratio": 0.5264604669572489,
+                "max_ratio": 0.9401451702959241
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 19,
+                "geomean_ratio": 0.8914901026555807,
+                "median_ratio": 0.896240102441202,
+                "min_ratio": 0.811201273394104,
+                "max_ratio": 0.9608597089174532
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 28,
+                "geomean_ratio": 0.9454585390559099,
+                "median_ratio": 0.9543632448858715,
+                "min_ratio": 0.8330522025701526,
+                "max_ratio": 1.01396301416769
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 19,
+                "geomean_ratio": 0.8971845945362735,
+                "median_ratio": 0.9210502448757482,
+                "min_ratio": 0.8144488962994301,
+                "max_ratio": 0.9760236749084332
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 28,
+                "geomean_ratio": 0.9458991210651237,
+                "median_ratio": 0.9480436619959742,
+                "min_ratio": 0.8432220536165907,
+                "max_ratio": 1.000242518522079
+              }
+            ]
+          },
+          {
+            "measurement": "first",
+            "profile": "candidate-byteclass",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-byteclass",
+                "mode": "lexer",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.8924294857181311,
+                "median_ratio": 0.9078460906476792,
+                "min_ratio": 0.716883673787619,
+                "max_ratio": 1.096609011415893
+              },
+              {
+                "profile": "candidate-byteclass",
+                "mode": "lexer",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.9439249307746334,
+                "median_ratio": 0.9540905427189683,
+                "min_ratio": 0.8157975908308711,
+                "max_ratio": 1.0875656660025943
+              }
+            ]
+          },
+          {
+            "measurement": "first",
+            "profile": "candidate-scratch",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-scratch",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.9827208777866637,
+                "median_ratio": 0.9842289893278581,
+                "min_ratio": 0.9380699028516721,
+                "max_ratio": 1.024788825391043
+              },
+              {
+                "profile": "candidate-scratch",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.9812746319137943,
+                "median_ratio": 0.9828091613279782,
+                "min_ratio": 0.8685903526811488,
+                "max_ratio": 1.019079393495538
+              }
+            ]
+          },
+          {
+            "measurement": "repeat",
+            "profile": "candidate-subtree",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.7119553116018195,
+                "median_ratio": 0.6833251684273554,
+                "min_ratio": 0.6078509731973369,
+                "max_ratio": 0.8927597983236732
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.7316176780631665,
+                "median_ratio": 0.7296034553881079,
+                "min_ratio": 0.557526283503334,
+                "max_ratio": 0.9493365037968858
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.714654070550895,
+                "median_ratio": 0.6873760750465564,
+                "min_ratio": 0.6069396152411661,
+                "max_ratio": 0.8768128193180459
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.7318325178767309,
+                "median_ratio": 0.7283878788719573,
+                "min_ratio": 0.5229339468500681,
+                "max_ratio": 0.9519010798640664
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 19,
+                "geomean_ratio": 0.8929806867938409,
+                "median_ratio": 0.8960165975103734,
+                "min_ratio": 0.8137701290923609,
+                "max_ratio": 0.9537747432334022
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 28,
+                "geomean_ratio": 0.9452825896268146,
+                "median_ratio": 0.9510519015945857,
+                "min_ratio": 0.8371324331291019,
+                "max_ratio": 1.0065377210328867
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 19,
+                "geomean_ratio": 0.898665262651665,
+                "median_ratio": 0.9145868625194075,
+                "min_ratio": 0.8203146637302501,
+                "max_ratio": 0.9750293286407508
+              },
+              {
+                "profile": "candidate-subtree",
+                "mode": "typed",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 28,
+                "geomean_ratio": 0.9475256727327047,
+                "median_ratio": 0.9560891158092203,
+                "min_ratio": 0.8438725618566706,
+                "max_ratio": 1.02430279558254
+              }
+            ]
+          },
+          {
+            "measurement": "repeat",
+            "profile": "candidate-byteclass",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-byteclass",
+                "mode": "lexer",
+                "transport": "preload",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.9012532105093753,
+                "median_ratio": 0.9088478683728989,
+                "min_ratio": 0.7456895629464145,
+                "max_ratio": 1.094786949600482
+              },
+              {
+                "profile": "candidate-byteclass",
+                "mode": "lexer",
+                "transport": "stream",
+                "group": "target",
+                "pairs": 21,
+                "geomean_ratio": 0.9463852424981986,
+                "median_ratio": 0.9499983237788729,
+                "min_ratio": 0.8521232603360873,
+                "max_ratio": 1.0797925770753023
+              }
+            ]
+          },
+          {
+            "measurement": "repeat",
+            "profile": "candidate-scratch",
+            "all_primary_workloads_improve": true,
+            "all_required_parser_strata_pass": true,
+            "primary_comparisons": [
+              {
+                "profile": "candidate-scratch",
+                "mode": "commands",
+                "transport": "preload",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.9830589980867753,
+                "median_ratio": 0.9820981539491382,
+                "min_ratio": 0.9336240297211387,
+                "max_ratio": 1.02978870448101
+              },
+              {
+                "profile": "candidate-scratch",
+                "mode": "commands",
+                "transport": "stream",
+                "group": "use:incremental",
+                "pairs": 38,
+                "geomean_ratio": 0.9814962260017112,
+                "median_ratio": 0.9863521617170716,
+                "min_ratio": 0.8613801920222397,
+                "max_ratio": 1.022685909953367
+              }
+            ]
+          }
+        ],
+        "parser_guard_failures_by_profile": {
+          "candidate-subtree": 0,
+          "candidate-byteclass": 0,
+          "candidate-scratch": 0,
+          "candidate-borrow": 26
+        },
+        "production_row_statuses": {
+          "timeout": 192,
+          "not-run-after-failure": 1020,
+          "ok": 5958,
+          "unknown": 12
+        },
+        "production_counts": {
+          "historical-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.407599482730994
+          },
+          "qualified-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.413666632175438
+          },
+          "candidate-subtree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.405954010918128
+          },
+          "candidate-byteclass": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.410647548356726
+          },
+          "candidate-scratch": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.40737281163158
+          },
+          "candidate-borrow": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.409128155812866
+          },
+          "z3-reference": {
+            "complete_solved_inputs": 141,
+            "input_count": 171,
+            "par2_seconds": 11.24487158936842
+          }
+        },
+        "production_guard_failures": [],
+        "query_audit": {
+          "slurm_job": "476590",
+          "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+          "driver_sha256": "84bf9a79afc4b3c6902fe9305ec0eae3b963bc8aa672155acf29628afc60d591",
+          "command_scanner_sha256": "b7b34ba4f1b138612f6efac58496018b460b3bba8b51b693fda2b99826da09ed",
+          "complete_profiles": 993,
+          "unique_complete_inputs": 150,
+          "answer_disagreements": [],
+          "query_count_errors": []
+        },
+        "model_counts": {
+          "direct_dolmen_sat_models": 1092,
+          "complete_profiles": 576,
+          "verified_original_byte_hashes": 576,
+          "expected_profiles": 576,
+          "expected_sat_queries": 1092
+        },
+        "models_by_profile": {
+          "candidate-borrow": 96,
+          "historical-tree": 96,
+          "candidate-scratch": 96,
+          "candidate-byteclass": 96,
+          "qualified-tree": 96,
+          "candidate-subtree": 96
+        }
+      },
+      "decision": "Both first and literalrepeat show benefits in frozen subtree/byte-membership/scratch workloads, with no requiredparser/production stratum over1.05 for these three. Scratch prescribed borderline repeat is complete; no pooling or furtherattempt torescue a failure. Borrow/batch preloaded target lexer/commands/typed alllose and26requiredparsergroups failregressionguard inrepeat; reject its implementation. Ordinary tree combination independentlymeasured/validated, not inferredby multiplyingindividualratios.",
+      "artifacts": [
+        "benchmarks/parser-independent-repeat-probes-20261129.json",
+        "benchmarks/parser-independent-repeat-production-20261129.json"
+      ],
+      "raw_artifacts": [
+        "results/parser-independent-repeat-20261129/{full.tar.gz,analysis.json,shard-*,scheduler-progress.txt}",
+        "results/parser-independent-repeat-production-20261129/{full.tar.gz,analysis.json,shard-*,query-audit,scheduler-final.txt};results/parser-independent-repeat-models-20261129/{full.tar.gz,coverage-joined.json,shard-*,scheduler-final.txt}"
+      ],
+      "raw_sha256": {
+        "probes": {
+          "full.tar.gz": "c64c3c5721f1de692a91f5e6abe80611f28aea4f25ab91fb8075006393f4a742",
+          "analysis.json": "ecf972412b725dfe98604a4f46c45e167e5a9dd1a350f8b7d41b978df9c5fd6c",
+          "scheduler-progress.txt": "8c45455ac4c01a7daa2223ec144521a795e3f542015246c23c1f0289a380267e"
+        },
+        "production_models": {
+          "production_archive": "a4c075b841b1bc1c791db38e1a1763123fe994b61e5e70069a6777a6efbf34fe",
+          "production_analysis": "1fff253ddf48d6c2fda50e177df3049efc8ce44335d9d6af9323a6ca45137269",
+          "models_archive": "f84cff577bf8769472c1505af2cc945ce40c567d6a46d394ad0cb24843df7fde",
+          "model_coverage": "b331e26c3be7c045005049244d1e9df6598eebe2708383dfa9f6baba6a1de327"
+        }
+      },
+      "limitations": "159complete typedinputs/19of21targets, same12deadlineexclusions; all171lexer/commands complete. Missingfailedpairs neverimputed, explicit skipsnotactualtimeoutsorpasses. Historicalsyntaxdoesdifferentgrammarwork. No standalonefurtherrepeat; sourceintegrationrequiresownfreshgates and jointperformance/modelevidence, which is recordedseparately. Only complete warmup+five actual stable successful query-answer sequences count as solved or enter paired ratios; other input/profiles remain exclusions and receive60sPAR2. Every claimed complete native SAT input/profile/query directly checked, notUNSATcertificates or unfinishedscripts. Production timing and model checking separate. Historicalparsergrammarwork differs; no same-work historical parserclaim. Final accepted/rejected default decision is separate."
+    },
+    {
       "id": "2026-11-29-parser-tree-complete-production-scoped-models",
       "date": "2026-11-29",
       "kind": "complete-joint-tree-production-with-all-native-sat-models",
