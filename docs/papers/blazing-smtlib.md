@@ -2,8 +2,8 @@
 
 **Status: historical source audit and approved implementation contract.**
 The audit below uses Primo revision `fcc274c2`. Version selection and strict
-checking are now under implementation/qualification; the optimization candidates
-remain proposals. No performance acceptance follows from this note.
+checking are implemented within the documented fragment; the optimization
+candidates remain proposals and external-parser comparison is still pending. No performance acceptance follows from this note.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
 Rust and Lean*, arXiv:2611.00185v1 (30 October 2026)
@@ -264,10 +264,10 @@ parser's tests. Cover a version/strictness matrix: legacy and modern strings;
 quoted/unquoted `match`, `lambda` and new command names; indexed identifiers;
 metadata-list reserved words; numeral/decimal boundaries; duplicate bindings;
 unknown versions; `exit` followed by invalid bytes; reset and independent files.
-The {source}`parser corpus walker <tests/parser_corpus.cpp#L29-L72>` currently
-continues after `exit`, unlike the production CLI; make that difference explicit
-when comparing command hashes. Its generic
-S-expression traversal is not a full SMT-LIB term-grammar validator.
+The historical {source}`parser corpus walker <tests/parser_corpus.cpp#L29-L72>`
+continued after `exit`. The version-aware implementation stops there, like the
+production CLI. Its traversal remains a command inventory, not a complete
+well-formedness check.
 
 Use separately pinned external tools as behavioral comparators: blazing-smtlib
 or BSmtLib for lexical/syntax events, and Dolmen for typing/well-formedness.
@@ -303,10 +303,42 @@ testing and code-review skills during implementation.
 Reject a candidate on wrong answers, invalid models, crashes, untriaged reference
 disagreement or broken streaming behavior. Reject a speed optimization if it
 does not improve its predeclared workload after accounting for frontend/replay
-cost, or materially regresses another required stratum. No SLURM SSH route was
-supplied for this audit, so there are no new jobs, timings, fuzz results or
-run-log entries. Performance ranking and version-selector implementation remain
-follow-up work; the source findings above do not depend on those experiments.
+cost, or materially regresses another required stratum. The original source
+audit had no SLURM route and made no experimental claims. The subsequent
+language qualification is recorded in `docs/run-log.json`; parser timings and
+optimization ranking remain pending.
+
+## Frozen performance input manifest
+
+[`benchmarks/parser-performance-2025.json`](https://github.com/primo-solver/primo/blob/86184dc6f039d22110d042580cba10b03a6b54b2/benchmarks/parser-performance-2025.json)
+freezes 171 full scripts (1,682,097,394 bytes): the 120 distinct inputs named by
+existing parser/preservation/native-session manifests and 51 additional sample
+winners. No required repository input is missing. The selection reads the twelve
+supported-logic archives in the official 2025 non-incremental and incremental
+releases, checks their published sizes and MD5 values, and records SHA-256 for
+each archive and selected input.
+
+The original workflow is
+[`scripts/freeze_parser_manifest.py`](https://github.com/primo-solver/primo/blob/86184dc6f039d22110d042580cba10b03a6b54b2/scripts/freeze_parser_manifest.py),
+run inside SLURM.
+For each incremental-use/logic/size/structure cell, it selects the minimum
+SHA-256 of a fixed salt and canonical path. Size bands are below 64 KiB,
+64 KiB to below 1 MiB, and 1 MiB to below 16 MiB. Sample files at or above
+16 MiB are excluded and counted;
+required repository scripts retain their full contents regardless of size.
+Structure signatures, in priority order, are binder spelling, quoted-name
+marker, decimal spelling, and plain. These are byte-pattern classifications
+including comments and metadata, not a validity test or exact lexer inventory.
+The manifest explicitly lists 93 empty cells out of 144 possible cells.
+
+The predeclared typed-processing target is the non-incremental sample winners
+in the medium/large bands across all six logics. Use compatibility mode with
+`auto` selection: unversioned input begins at 2.7, and declarations retain their
+specified language. The required comparisons also cover each logic, size band,
+native incremental use, existing-manifest group, both input transports, and
+production solving. The selection alone establishes no performance or model
+correctness result. Input hashes and the empty/oversize strata remain visible
+when interpreting failures and coverage.
 
 ## Sources and implementation status
 
@@ -314,7 +346,8 @@ The paper supplies implementation ideas and syntax-proof boundaries; the four
 official specification revisions supply conformance requirements. Primo's
 command streaming, explicit syntax/translation stacks and owned replay journal
 are already implemented independently. Version selection and strict checking
-are being implemented from the contract above;
+are implemented from the contract above and have Release, ASan, fuzz and
+focused independent model evidence in the run ledger;
 batched dispatch and direct syntax handlers remain **unimplemented proposals**.
 A Rust FFI replacement and a Lean port are deferred:
 first measure the C++ frontend and repair its version contract within the
