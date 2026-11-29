@@ -65,8 +65,7 @@ class QueryJournal:
     def snapshot(self):
         return "\n".join(
             [
-                self.language,
-                "(set-option :print-success false)",
+                *([self.language, "(set-option :print-success false)"] if self.language else []),
                 self.logic,
                 *(item for frame in self.frames for item in frame),
                 "(check-sat)",

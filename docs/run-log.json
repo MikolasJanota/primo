@@ -3,6 +3,41 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-language-accepted-source-check",
+      "date": "2026-11-29",
+      "kind": "parser-language-qualification",
+      "evidence_status": "accepted native source passes fresh check/fuzz; unversioned validation snapshot regression repaired and full Python suite rerun; performance work pending",
+      "measured_git": "59048ebd0007b19cf91f40d4e6113af7766b47c4",
+      "execution": "CPU SLURM, same GCC11/CaDiCaL3 dependency profile and preparation helper --build-via-slurm; native source identical to v4 (ASan46, whole-tree static evidence retained)",
+      "jobs": {
+        "build": "476000",
+        "check": "476002 (46 C++/CLI pass; Python309/310 exposed snapshot compatibility regression)",
+        "fresh_merge_fuzz": "476003",
+        "python_snapshot_recovery": "476004"
+      },
+      "commands": {
+        "check": "make check -o contrib-required BUILD_DIR=build-slurm-rel",
+        "fuzz": "python3 scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit 59048ebd --count 1000 --seed 20261129 --timeout 5 --out results/parser-qualified/fuzz/matrix",
+        "python_recovery": "python3 -m unittest discover -s tests/python; stage only scripts/validate_incremental.py compatibility repair; native binary unchanged"
+      },
+      "summary": {
+        "cpp_cli_pass": 46,
+        "python_pass_after_repair": 310,
+        "fuzz_pass": 1000,
+        "fuzz_nonpass": 0,
+        "fuzz_per_version_policy_cell": 125
+      },
+      "repair": "QueryJournal.snapshot now adds language/options preamble only when an original language declaration exists. Unversioned snapshots retain their established representation. Existing cross-module regression test caught this; six versioned scoped model runs remain the same path.",
+      "validation_script_sha256": "b7b34ba4f1b138612f6efac58496018b460b3bba8b51b693fda2b99826da09ed",
+      "resources": {
+        "build": "4 CPUs,8GiB,30min",
+        "check_fuzz": "4 CPUs,8GiB,45min",
+        "python_recovery": "1 CPU,4GiB,5min"
+      },
+      "artifacts": "results/parser-version-20261129/parser-qualified/; prepared-workspace/results/parser-qualified/ and slurm_logs/",
+      "limitations": "No performance results or event parser decision. ASan/static/model evidence uses the explicitly identified byte-equivalent native v4 source; this entry adds accepted-commit Release/fuzz evidence."
+    },
+    {
       "id": "2026-11-29-parser-language-v4-qualification",
       "date": "2026-11-29",
       "kind": "parser-language-qualification",
