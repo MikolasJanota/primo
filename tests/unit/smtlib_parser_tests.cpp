@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "smtlib/ast.hpp"
 #include "smtlib/attributes.hpp"
@@ -58,6 +59,43 @@ void optional_metrics_are_scoped() {
   assert(outer.tokens == 0 && inner.tokens == 0);
   assert(inner.syntax_nodes == 0 && inner.max_nesting == 0);
 #endif
+}
+
+void consumed_command_payloads_outlive_the_parser() {
+  const std::string parameter(160, 'a');
+  for (const bool streaming : {false, true}) {
+    primo::smtlib::ParserMetrics metrics;
+    std::vector<primo::smtlib::Command> commands;
+    {
+      const primo::smtlib::ParserMetricsScope scope(metrics);
+      const std::string source =
+          "(set-logic QF_UF)(define-fun f ((x Bool) (|" + parameter + "| Bool)) Bool (and x |" +
+          parameter + "|))(assert (f true false))(assert true)(define-fun g () Bool false)";
+      if (streaming) {
+        std::istringstream input(source);
+        Parser parser(input);
+        commands = parser.parse_commands();
+      } else {
+        Parser parser(source);
+        commands = parser.parse_commands();
+      }
+    }
+    // Both the source and the parser-owned framing/input storage are gone.
+    assert(commands.size() == 5);
+    assert(commands[1].kind == CommandKind::DefineFun);
+    assert(commands[1].parameters.size() == 2);
+    assert(commands[1].parameters[1].name == parameter);
+    assert(commands[1].body.list.size() == 3);
+    assert(commands[1].body.list[2].is_atom(parameter));
+    assert(commands[2].assertion.list.size() == 3);
+    assert(commands[2].assertion.list[0].is_atom("f"));
+    assert(commands[3].assertion.is_atom("true"));
+    assert(commands[4].body.is_atom("false"));
+#if PRIMO_PARSER_METRICS
+    // Command decoding consumes the framing payload instead of duplicating it.
+    assert(metrics.syntax_copy_nodes == 0);
+#endif
+  }
 }
 
 void legacy_comment_alphabet_follows_the_selected_policy() {
@@ -543,6 +581,7 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  consumed_command_payloads_outlive_the_parser();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();

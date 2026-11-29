@@ -547,3 +547,36 @@ postprocessing job recovered flat and call-graph reports from the retained
 `gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
 The reproducible batch script uses those corrected report options. No profiled
 or counter-enabled timing enters the acceptance comparisons.
+
+## Independent consumed-subtree experiment
+
+This candidate follows an original Primo ownership-transfer design. The paper's
+§4.2 resource-reuse discussion motivates examining syntax allocations; §4.3's
+version and exit boundaries remain constraints. Moving an existing owned C++
+subtree is an ordinary ownership optimization, not an implementation of the
+paper's arenas or direct-handler algorithm. It is prepared separately from the immutable
+historical/qualified baseline binaries and remains unqualified here.
+
+Implementation checklist:
+
+- `Parser::next_command` owns the temporary framing `SExpr` exclusively.
+  `Parser::parse_command(SExpr&)` may consume an assertion or definition-body
+  child after validating the surrounding command shape and copying its header
+  fields. No later operation reads the consumed payload in the temporary tree.
+- `SExpr` move assignment transfers its owned vector/string storage into
+  `Command::assertion` or `Command::body`. No view into parser input or scratch
+  escapes. Moves into these initially empty payloads have constant container
+  transfer cost, including bounded small-string optimization (SSO) storage. The
+  removed deep copy was linear in subtree nodes/payload bytes.
+- Supported-term syntax validation still traverses the command-owned payload.
+  Version selection, stopping/error behavior, name normalization, sort syntax
+  and streaming boundaries stay unchanged. The SMT session and frontend retain
+  their normal owned journals, parameterized-definition bodies and replay.
+- Tests must retain both assertion and parameterized-definition syntax beyond
+  parser/input/stream destruction, including heap-sized symbol payloads. The
+  optional counter check must show no deep syntax copy in this command-decoding
+  fixture; explicit `SExpr` copies still use the existing iterative copier.
+- Acceptance requires Release/check/lint, ASan, optional-counter checks, a fresh
+  1,000-case version/policy merge gate, independent-model coverage for claimed
+  solving rows, and the frozen five-trial comparison. Source preparation does
+  not decide acceptance, and counter reductions alone are not a speedup.

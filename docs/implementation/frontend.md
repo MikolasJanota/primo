@@ -86,6 +86,15 @@ syntax does not implement its semantics: named assertions do not provide an
 unsat-core service. Quantifier patterns have the limited role described in
 [quantifiers](quantifiers.md).
 
+In the independent consumed-subtree experiment, `Parser::parse_command(SExpr&)`
+moves assertion and definition-body children from its temporary framing tree
+into initially empty `Command` payloads. Header names and sorts retain their
+existing owned representation. Validation then walks the command-owned syntax;
+input and framing storage may be destroyed without invalidating the command.
+Session journals and frontend definition bodies retain their normal ownership
+and replay behavior. This experiment removes a temporary deep copy; it is not
+a direct syntax-handler implementation and remains under qualification.
+
 ## Binding and definition expansion
 
 {parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible
