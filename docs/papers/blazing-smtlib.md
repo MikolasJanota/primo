@@ -521,7 +521,7 @@ comparisons.
 
 ## Diagnostic profile before optimization
 
-The original `scripts/slurm_parser_profile.sbatch` uses a separate Release
+The original [`scripts/slurm_parser_profile.sbatch`](https://github.com/primo-solver/primo/blob/d8749979/scripts/slurm_parser_profile.sbatch) uses a separate Release
 `-pg` build for three full typed/preloaded runs of the
 largest frozen QF_UF target, `QG-classification/qg7/iso_brn_nogen020.smt2`.
 The original two-logic profiling job completed that case, then hit the

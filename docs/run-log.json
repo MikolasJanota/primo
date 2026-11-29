@@ -68,7 +68,7 @@
       "script_final_sha256": "bc776393301f616b1f3e7b1986140b0202c1f3f66c0e9c1a64955ebe238f2073",
       "script": "scripts/slurm_parser_profile.sbatch",
       "artifacts": "results/parser-profile-20261129/{inputs.json,configure.log,build.log,profile-build-cache.txt,case-0,case-1,report-identity.sha256}; prepared bounded workspace/results/parser-profile-v1; scheduler records results/parser-one-task-smoke-20261129/scheduler-status.txt",
-      "review": "Independent read-only reviewer accepted papereab3c8fe8994abc8bb6934a49a46a57e9df80ef76a0401b9a279e0596a13dba6: percentages/copy counts, one-input scope, partial job and report repair verified, no required findings. Code/efficiency self-review no blocking issue; no C++ change. Script bash/embeddedPython validation and make lint pass. Fresh docs268pages34599local1157Git0fail;428externalURLsdeferred. Script source link pins in adjacent commit.",
+      "review": "Independent read-only reviewer accepted papereab3c8fe8994abc8bb6934a49a46a57e9df80ef76a0401b9a279e0596a13dba6: percentages/copy counts, one-input scope, partial job and report repair verified, no required findings. Code/efficiency self-review no blocking issue; no C++ change. Script bash/embeddedPython validation and make lint pass. Fresh docs268pages34599local1157Git0fail;428externalURLsdeferred. Script source link pins in adjacent commit. Adjacent source link pins scripts/slurm_parser_profile.sbatch tod8749979; fresh assembled link check268pages34599local1158Git0fail.",
       "limitations": "Historical/qualified full timing array476039 remains active, no winning candidate or direct-handler rollout yet."
     },
     {
