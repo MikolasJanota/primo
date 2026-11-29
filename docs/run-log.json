@@ -3,6 +3,63 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-candidate-qualification",
+      "date": "2026-11-29",
+      "kind": "four-independent-parser-optimization-correctness-gates",
+      "commit": "source snapshots f848114b,932975db,a622336a,2fb22a8f based on bcea582e(native95b9e282); no source merged to main",
+      "evidence_status": "qualified for measurement; no performance acceptance or default promotion",
+      "jobs": {
+        "build_set": "476229,476230,476233,476234 allCOMPLETED0:0",
+        "subtree": {
+          "full_gate": "476259 COMPLETED8m20s",
+          "static_references": "476266 COMPLETED34s"
+        },
+        "byteclass": {
+          "full_gate": "476261 COMPLETED8m22s",
+          "static_references": "476263 COMPLETED37s"
+        },
+        "scratch": {
+          "full_gate": "476262 COMPLETED8m20s",
+          "static_references": "476264 COMPLETED36s"
+        },
+        "borrow": {
+          "full_gate": "476260 COMPLETED8m25s",
+          "static_references": "476265 COMPLETED37s"
+        }
+      },
+      "commands": {
+        "build": "slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs4 --extra-targetall --extra-targetprimo_parser_probe; matching compiler header manifest",
+        "qualification": "scripts/slurm_parser_candidate_gate.sbatch executes existing parser probe gate stages tests,asan,diagnostic,fuzz; freshpreparedsource preflight immediatelybeforeeachsubmission",
+        "fuzz": "python3 scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit SOURCE --count1000 --seed20261129 --timeout5 --out FRESH/matrix",
+        "static": "same original five-TU static preparation/scans as qualified-probes, inventory SHA per exact snapshot, diagnostic compileDB, -UNDEBUG, configuredtidy+advisoryinclude-cleaner",
+        "references": "check_parser_references.py --probe RELEASE_PROBE --blazing PINNED_REF --dolmen PINNED_DOLMEN --out FRESH --timeout10; allow raw0/1 then triage_parser_references.py with identity-bound qualified catalog; unresolved must0"
+      },
+      "resources": "Build4CPU8GiB30min; gate4CPU8GiB45min; static/reference4CPU8GiB30min; childreferencefixture10s,fuzz5s; no headline timing concurrently",
+      "summary": {
+        "candidates": 4,
+        "per_candidate_Release_CPP": 46,
+        "per_candidate_Python": 324,
+        "per_candidate_ASan": 47,
+        "per_candidate_diagnostic": 2,
+        "per_candidate_fresh_fuzz": 1000,
+        "fuzz_pass_per_version_policy_cell": 125,
+        "all_fuzz_nonpass_counts": 0,
+        "configured_and_include_scans_per_candidate": 10,
+        "all_scan_exit_codes": 0,
+        "reference_cases_per_candidate": 132,
+        "reference_matches": 117,
+        "precisely_triaged_admission_differences": 15,
+        "successful_paired_event_streams_per_candidate": 85,
+        "event_payload_category_mismatches": 0,
+        "unresolved_reference_differences": 0
+      },
+      "correctness_scope": "Merge gate: generated_alias_cases across fourversions andcompat/strict against exactpinnedZ35.1.0,seed20261129. Stronger event-campaign and candidate-specific real-corpus production/model stages still required when applicable; no performance claims from these gates.",
+      "code_review": "Whole-tree accepted baseline review and134TUstatic qualification475976 retained with exact native-source change maps. New five-TU configured/include scans40processes all exit0. Reviewed borrows at stack/token/vector/term allocation boundaries; no blocking issue or real unused include/dead helper. Advisory enum-width/cold ParseError string-copy and paired/public-header provider hints remain explicit, not warning-free logs. Candidate doc/source reviews were accepted at their isolated snapshot commits.",
+      "artifact": "benchmarks/parser-candidates-qualified-20261129.json",
+      "artifacts": "results/parser-candidates-20261129/{subtree,byteclass,scratch,borrow}; prepared isolated candidate workspaces/results/candidate-qualification; scheduler-status.txt",
+      "workflow_notes": "Initialfour convenience-script uploads failedbeforejobs because archive replacementremovedtmp; mkdirfixed, freshpreflightresubmitted,allfinaljobsPASS. Source preserved per independent workspace; builds beganonlyafterbaselineheadlinefinished. Header/runtime dependencies reused; localvenv symlinks restored AFTERarchive. All solver tests/fuzz/comparators/ASan raninSLURM, no localsolverprocess. Native snapshots heldfixed for subsequenttiming. Previousee394c12 commitmessage linkcount34608wasatypo;actualassembledcheck34611local,1160Git,zero failures."
+    },
+    {
       "id": "2026-11-29-parser-full-production-baseline",
       "date": "2026-11-29",
       "kind": "five-trial-production-reference-comparison-and-separate-correctness",

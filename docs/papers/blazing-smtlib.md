@@ -643,3 +643,42 @@ exit succeeded. Coverage was joined to the exact parent input, binary and row
 hashes, with no missing/duplicate profiles, invalid models, changed answers,
 unsupported inputs or solver/validator timeouts. Model work does not enter the
 production timings or PAR2, and these checks do not certify UNSAT answers.
+
+## Independent candidates qualified for measurement
+
+The [candidate qualification artifact](../../benchmarks/parser-candidates-qualified-20261129.json)
+records four isolated source variants of the qualified tree baseline. None is
+merged into the default implementation or accepted on performance grounds.
+
+| Candidate | Source snapshot | Mechanism tested | Full gate / static and references |
+| --- | --- | --- | --- |
+| [Subtree moves](https://github.com/primo-solver/primo/blob/8392a9e2/src/smtlib/parser.cpp#L129) | `f848114b` | Move assertion/definition payloads from consumed command syntax; durable command/journal/definition ownership remains | `476259` / `476266` |
+| [Symbol byte table](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/lexer.cpp#L36) | `932975db` | Unsigned-byte indexing for simple-symbol membership; this is not the paper's complete category dispatch loop | `476261` / `476263` |
+| [Framing scratch reuse](https://github.com/primo-solver/primo/blob/52de6a57/src/smtlib/parser.cpp#L82) | `a622336a` | Retain the explicit framing stack's capacity between complete commands; discard it after terminal parse failure | `476262` / `476264` |
+| [Contiguous borrowing/batching](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.hpp#L43) | `2fb22a8f` | Borrow immutable input slices in batches of at most 64; materialize owned syntax and stop at command boundaries; streams retain owned single-token parsing | `476260` / `476265` |
+
+Every variant passed 46 Release C++/CLI tests, 324 Python tests, the separate
+probe smoke test, 47 ASan tests, two counter-enabled Release tests, and a fresh
+1,000 generated alias cases against pinned Z3 (125 per version/policy cell).
+There were no fuzz wrong answers, crashes, parser/type errors, timeouts,
+unsupported outcomes or reference disagreements. The original
+[candidate gate workflow](../../scripts/slurm_parser_candidate_gate.sbatch) runs those stages sequentially
+in one SLURM allocation. Qualification builds used the required preparation
+helper with `--build-via-slurm`; no solver batch ran locally.
+
+Each variant also has five affected translation units scanned with configured
+clang-tidy and advisory include-cleaner, ten processes per variant, all with
+zero exit status. Existing enum-width/cold-error-copy suggestions and header
+provider hints remain in the logs; these are not warning-free scans. The
+hints include public types provided through paired headers and a ranges
+algorithm despite its direct `<algorithm>` include. Inspection found no real
+unused include, dead helper or blocking diagnostic. The prior 134-unit static
+baseline and explicit unchanged-native-source hashes cover the retained source.
+
+Pinned independent fixtures again give 117 matches and the same 15 precisely
+triaged admission-policy differences in 132 cases for each variant. All 85
+successful paired token streams agree in payload, category and parentheses;
+no Primo failure or event mismatch is waived. Source hashes, tool identities,
+seeds, resource limits and raw-log hashes are retained in the artifact.
+These gates permit timing the fixed variants; they do not establish a speed
+improvement or candidate-specific real-corpus model coverage.
