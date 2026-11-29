@@ -97,25 +97,29 @@ std::optional<Command> Parser::next_command() {
     auto expr = TokenSExprParser(lexer_).parse_one();
     if (!expr) return std::nullopt;
     auto command = parse_command(*expr);
-    validate_declaration_name(command, policy());
-    if (command.kind == CommandKind::Assert)
-      command.supported_syntax = validate_term_syntax(command.assertion, policy());
-    if (command.kind == CommandKind::DefineFun) {
-      const bool supported = validate_term_syntax(command.body, policy());
-      command.supported_syntax = command.supported_syntax && supported;
-    }
-    try {
-      language_.consume_command(command.version);
-    } catch (const std::invalid_argument& error) {
-      throw ParseError(error.what(), 0);
-    }
-    lexer_.set_policy(language_.policy());
-    stopped_ = command.kind == CommandKind::Exit;
+    accept_command(command);
     return command;
   } catch (...) {
     stopped_ = true;
     throw;
   }
+}
+
+void Parser::accept_command(Command& command) {
+  validate_declaration_name(command, policy());
+  if (command.kind == CommandKind::Assert)
+    command.supported_syntax = validate_term_syntax(command.assertion, policy());
+  if (command.kind == CommandKind::DefineFun) {
+    const bool supported = validate_term_syntax(command.body, policy());
+    command.supported_syntax = command.supported_syntax && supported;
+  }
+  try {
+    language_.consume_command(command.version);
+  } catch (const std::invalid_argument& error) {
+    throw ParseError(error.what(), 0);
+  }
+  lexer_.set_policy(language_.policy());
+  stopped_ = command.kind == CommandKind::Exit;
 }
 
 std::vector<Command> Parser::parse_commands() {

@@ -7,9 +7,10 @@ import tempfile
 from pathlib import Path
 
 
-def invoke(probe, mode, transport, version, policy, path):
+def invoke(probe, mode, transport, version, policy, path, backend=None):
     result = subprocess.run(
-        [probe, mode, transport, version, policy, str(path)],
+        [probe, mode, transport, version, policy, str(path)]
+        + ([backend] if backend else []),
         capture_output=True,
         text=True,
         timeout=5,
@@ -50,29 +51,55 @@ def main():
                 script += "(assert false)(check-sat)(exit)garbage("
                 path.write_text(script)
                 for mode in ("commands", "typed"):
-                    rows = [
-                        invoke(probe, mode, t, version, policy, path)
-                        for t in ("preload", "stream")
-                    ]
-                    for row in rows:
-                        assert row["status"] == "ok"
-                        assert row["units"] == (12 if version == "2.0" else 15), row
-                        assert row["skipped_queries"] == (
-                            2 if version == "2.0" else 3
-                        ), row
-                        if row["metrics_enabled"]:
+                    results = {}
+                    for backend in ("tree", "events"):
+                        rows = [
+                            invoke(probe, mode, t, version, policy, path, backend)
+                            for t in ("preload", "stream")
+                        ]
+                        results[backend] = rows
+                        for row in rows:
                             assert (
-                                row["syntax_nodes"] > 0 and row["max_nesting"] >= 4
-                            ), row
-                            assert row["new_calls"] > 0 and row["tokens"] > 0, row
-                        else:
-                            assert (
-                                row["tokens"]
-                                == row["new_calls"]
-                                == row["syntax_nodes"]
-                                == 0
+                                row["status"] == "ok"
+                                and row["parser_backend"] == backend
                             )
-                    assert rows[0]["checksum"] == rows[1]["checksum"]
+                            assert row["units"] == (12 if version == "2.0" else 15), row
+                            assert row["skipped_queries"] == (
+                                2 if version == "2.0" else 3
+                            ), row
+                            if row["metrics_enabled"]:
+                                assert (
+                                    row["syntax_nodes"] > 0 and row["max_nesting"] >= 4
+                                ), row
+                                assert row["new_calls"] > 0 and row["tokens"] > 0, row
+                                if mode == "typed" and backend == "events":
+                                    assert (
+                                        row["handler_atoms"] > 0
+                                        and row["direct_applications"] > 0
+                                    )
+                                    assert (
+                                        row["parallel_let_scopes"] > 0
+                                        and row["prepared_root_commits"] > 0
+                                    )
+                                else:
+                                    assert (
+                                        row["handler_atoms"]
+                                        == row["direct_applications"]
+                                        == 0
+                                    )
+                            else:
+                                assert (
+                                    row["tokens"]
+                                    == row["new_calls"]
+                                    == row["syntax_nodes"]
+                                    == 0
+                                )
+                                assert row["prepared_root_commits"] == 0
+                        assert rows[0]["checksum"] == rows[1]["checksum"]
+                    assert (
+                        results["tree"][0]["checksum"]
+                        == results["events"][0]["checksum"]
+                    )
                 quoted = '"a\\"b\\\\c"' if version == "2.0" else '"a""b\\c"'
                 path.write_text("(|a b| 0 0.5 #b01 #x0a :56 " + quoted + ")")
                 event_rows = [

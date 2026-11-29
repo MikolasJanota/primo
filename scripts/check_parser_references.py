@@ -252,6 +252,7 @@ def matches_verdict(result, expected, rejection_codes=(2,)):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--probe", type=Path, required=True)
+    p.add_argument("--parser", choices=("tree", "events"))
     p.add_argument("--blazing", type=Path, required=True)
     p.add_argument("--dolmen", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
@@ -263,11 +264,19 @@ def main():
         name: Path(getattr(args, name)).resolve()
         for name in ("probe", "blazing", "dolmen")
     }
+
+    def run_probe(mode, version, path):
+        command = [str(tools["probe"]), mode, "preload", version, "strict", str(path)]
+        if args.parser is not None:
+            command.append(args.parser)
+        return execute(command, args.timeout)
+
     args.out.mkdir(parents=True, exist_ok=False)
     metadata = {
         "slurm_job": os.environ["SLURM_JOB_ID"],
         "host": socket.gethostname(),
         "timeout_seconds": args.timeout,
+        "probe_backend": args.parser or "default",
         "tools": {name: identity(path) for name, path in tools.items()},
         "driver_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "comparison": "strict fixtures from pinned specifications; direct full category/payload/parenthesis events; separate untyped syntax and typed common-fragment checks",
@@ -290,17 +299,7 @@ def main():
             }
             results = {}
             if not case.get("skip_lex"):
-                results["primo_events"] = execute(
-                    [
-                        str(tools["probe"]),
-                        "events",
-                        "preload",
-                        version,
-                        "strict",
-                        str(path),
-                    ],
-                    args.timeout,
-                )
+                results["primo_events"] = run_probe("events", version, path)
                 results["blazing_events"] = execute(
                     [str(tools["blazing"]), "events", version, str(path)], args.timeout
                 )
@@ -325,17 +324,7 @@ def main():
                         row["normalized_primo"] = a
                         row["normalized_blazing"] = b
             if case["kind"] != "lex":
-                results["primo_syntax"] = execute(
-                    [
-                        str(tools["probe"]),
-                        "commands",
-                        "preload",
-                        version,
-                        "strict",
-                        str(path),
-                    ],
-                    args.timeout,
-                )
+                results["primo_syntax"] = run_probe("commands", version, path)
                 results["blazing_syntax"] = execute(
                     [str(tools["blazing"]), "syntax", version, str(path)], args.timeout
                 )
@@ -346,17 +335,7 @@ def main():
                 ):
                     row["failures"].append("blazing-syntax-verdict")
                 if case["well_formed"] is not None:
-                    results["primo_typed"] = execute(
-                        [
-                            str(tools["probe"]),
-                            "typed",
-                            "preload",
-                            version,
-                            "strict",
-                            str(path),
-                        ],
-                        args.timeout,
-                    )
+                    results["primo_typed"] = run_probe("typed", version, path)
                     results["dolmen"] = execute(
                         [
                             str(tools["dolmen"]),

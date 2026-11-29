@@ -5,6 +5,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -18,6 +19,7 @@
 #include "smtlib/language.hpp"
 #include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 #include "util/statistics.hpp"
 
 using primo::smt::CheckSatResult;
@@ -872,9 +874,216 @@ void conflict_runtime_keeps_query_consumption_and_ignores_diagnostics() {
   assert(next.get(":theory.conflicts") == 0);
 }
 
+void direct_parallel_let_and_opaque_definition_scopes() {
+  using primo::smt::ParserBackend;
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      const ParserOptions policy{version, strict};
+      SmtSession arithmetic({}, policy, ParserBackend::Events);
+      accept(arithmetic, "(set-logic QF_LIA)");
+      accept(arithmetic, "(assert (distinct (let ((x 10)) (let ((x 1) (y x)) (+ x y))) 11))");
+      expect(arithmetic, CheckSatResult::Unsat);
+      SmtSession definitions({}, policy, ParserBackend::Events);
+      accept(definitions, "(set-logic QF_UF)");
+      accept(definitions, "(declare-const p Bool)");
+      accept(definitions, "(define-fun f ((x Bool)) Bool (or p x))");
+      accept(definitions, "(assert p)");
+      accept(definitions, "(assert (not (let ((p false)) (f false))))");
+      expect(definitions, CheckSatResult::Unsat);
+    }
+  }
+  SmtSession quantified({}, {}, ParserBackend::Events);
+  accept(quantified, "(set-logic UF)");
+  accept(quantified, "(declare-sort U 0)");
+  accept(quantified, "(declare-const a U)");
+  accept(quantified, "(define-fun f ((z U)) Bool (forall ((x U)) (let ((z x)) (= z x))))");
+  accept(quantified, "(assert (let ((x true)) (not (f a))))");
+  expect(quantified, CheckSatResult::Unsat);
+}
+
+void prepared_commands_reject_foreign_stale_and_dead_generations() {
+  using primo::smt::ParserBackend;
+  using primo::smt::PreparedCommand;
+  SmtSession owner({}, {}, ParserBackend::Events);
+  accept(owner, "(set-logic QF_UF)");
+  primo::smtlib::Parser before_reset("(assert false)");
+  auto stale = owner.prepare_next(before_reset);
+  accept(owner, "(reset)");
+  accept(owner, "(set-logic QF_UF)");
+  assert(owner.execute(std::move(*stale)).kind == ResponseKind::Error);
+  assert(!owner.terminated());
+  accept(owner, "(assert true)");
+  expect(owner, CheckSatResult::Sat);
+
+  // A query consumes the replay frontend. An uncommitted assertion must not
+  // reach the journal, either on abandonment or through a stale later commit.
+  primo::smtlib::Parser before_query("(assert false)");
+  stale = owner.prepare_next(before_query);
+  expect(owner, CheckSatResult::Sat);
+  assert(owner.execute(std::move(*stale)).kind == ResponseKind::Error);
+  {
+    primo::smtlib::Parser abandoned("(assert false)");
+    const auto ignored = owner.prepare_next(abandoned);
+    assert(ignored);
+  }
+  accept(owner, "(assert true)");
+  expect(owner, CheckSatResult::Sat);
+
+  SmtSession other({}, {}, ParserBackend::Events);
+  accept(other, "(set-logic QF_UF)");
+  primo::smtlib::Parser foreign_source("(assert true)");
+  auto foreign = owner.prepare_next(foreign_source);
+  primo::smtlib::Parser valid_source("(assert false)");
+  auto valid = other.prepare_next(valid_source);
+  assert(other.execute(std::move(*foreign)).kind == ResponseKind::Error);
+  assert(other.execute(std::move(*valid)).kind == ResponseKind::Success);
+  expect(other, CheckSatResult::Unsat);
+  expect(owner, CheckSatResult::Sat);
+
+  std::optional<PreparedCommand> orphan;
+  {
+    SmtSession ephemeral({}, {}, ParserBackend::Events);
+    accept(ephemeral, "(set-logic QF_UF)");
+    primo::smtlib::Parser source("(assert true)");
+    orphan = ephemeral.prepare_next(source);
+  }
+  SmtSession replacement({}, {}, ParserBackend::Events);
+  accept(replacement, "(set-logic QF_UF)");
+  primo::smtlib::Parser source("(assert false)");
+  valid = replacement.prepare_next(source);
+  assert(replacement.execute(std::move(*orphan)).kind == ResponseKind::Error);
+  assert(replacement.execute(std::move(*valid)).kind == ResponseKind::Success);
+  expect(replacement, CheckSatResult::Unsat);
+}
+
+void direct_preparation_owns_syntax_and_side_assertions_across_growth() {
+  using primo::smt::ParserBackend;
+  SmtSession session({}, {}, ParserBackend::Events);
+  accept(session, "(set-logic QF_UF)");
+  accept(session, "(declare-fun g (Bool) Bool)");
+  std::string body = "(and";
+  for (int i = 0; i < 4096; ++i) {
+    const std::string name = "p" + std::to_string(i) + std::string(160, 'x');
+    accept(session, "(declare-const " + name + " Bool)");
+    body += " (or " + name + " (not " + name + "))";
+  }
+  body += ")";
+  std::optional<primo::smt::PreparedCommand> prepared;
+  {
+    std::string input = "(assert " + body + ")";
+    primo::smtlib::Parser parser(input);
+    prepared = session.prepare_next(parser);
+    input.assign(input.size(), '?');
+  }
+  assert(session.execute(std::move(*prepared)).kind == ResponseKind::Success);
+  // The two Boolean arguments get separate proxies. Without captured proxy
+  // equations, their UF applications could incorrectly receive different values.
+  accept(session, "(declare-const p Bool)");
+  accept(session, "(declare-const q Bool)");
+  accept(session, "(assert (and (g (and p q)) (not (g (and p q)))))");
+  expect(session, CheckSatResult::Unsat);
+  expect(session, CheckSatResult::Unsat);  // Owned journal replays in a new manager.
+}
+
+void event_streams_unsupported_cleanup_and_assumptions_fallback() {
+  using primo::smt::ParserBackend;
+  SmtSession session({}, {}, ParserBackend::Events);
+  std::istringstream input("(set-logic QF_UF)(assert false)(check-sat)(exit)garbage(");
+  primo::smtlib::Parser parser(input);
+  int count = 0;
+  while (auto command = session.prepare_next(parser)) {
+    const auto response = session.execute(std::move(*command));
+    assert(response.kind != ResponseKind::Error && response.kind != ResponseKind::Unsupported);
+    if (response.kind == ResponseKind::CheckSat)
+      assert(response.outcome->result == CheckSatResult::Unsat);
+    ++count;
+    if (session.terminated()) break;
+  }
+  assert(count == 4 && input.peek() == 'g');
+
+  SmtSession unsupported({}, {}, ParserBackend::Events);
+  accept(unsupported, "(set-logic UF)");
+  accept(unsupported, "(declare-sort U 0)");
+  const auto rejected = unsupported.execute("(assert (forall ((x U)) (match x ((y true)))))");
+  assert(rejected.kind == ResponseKind::Unsupported);
+  assert(!unsupported.terminated());
+  accept(unsupported, "(assert false)");
+  const auto clean = unsupported.execute("(check-sat)");
+  assert(clean.kind == ResponseKind::CheckSat && clean.outcome->result == CheckSatResult::Unsat);
+  assert(clean.outcome->statistics.get(":session.frontend-builds") == 2);
+
+  primo::smt::CheckSatOptions options;
+  options.incremental_mode = primo::smt::IncrementalMode::Assumptions;
+  SmtSession incremental(options, {}, ParserBackend::Events);
+  accept(incremental, "(set-logic QF_UF)");
+  accept(incremental, "(declare-const p Bool)");
+  accept(incremental, "(assert p)");
+  accept(incremental, "(push 1)");
+  accept(incremental, "(assert (not p))");
+  expect(incremental, CheckSatResult::Unsat);
+  accept(incremental, "(pop 1)");
+  expect(incremental, CheckSatResult::Sat);
+
+  SmtSession strict({}, primo::smtlib::ParserOptions{{}, true}, ParserBackend::Events);
+  primo::smtlib::Parser mismatched("(set-logic QF_UF)");
+  bool rejected_policy = false;
+  try {
+    strict.prepare_next(mismatched);
+  } catch (const std::invalid_argument&) {
+    rejected_policy = true;
+  }
+  assert(rejected_policy && strict.terminated());
+}
+
+void event_strict_operator_arities_match_tree() {
+  using primo::smt::ParserBackend;
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      for (const auto backend : {ParserBackend::Tree, ParserBackend::Events}) {
+        for (const std::string body : {"(and true)", "(or false)", "(distinct 1)", "(= (+ 1) 1)"}) {
+          SmtSession session({}, ParserOptions{version, strict}, backend);
+          accept(session, "(set-logic QF_LIA)");
+          const auto response = session.execute("(assert " + body + ")");
+          assert(response.kind == (strict ? ResponseKind::Error : ResponseKind::Success));
+        }
+        SmtSession product({}, ParserOptions{version, strict}, backend);
+        accept(product, "(set-logic QF_LIA)");
+        assert(product.execute("(assert (= (* 1) 1))").kind == ResponseKind::Error);
+      }
+    }
+  }
+}
+
+void direct_handler_counters_measure_real_operations() {
+  primo::smtlib::ParserMetrics metrics;
+  {
+    const primo::smtlib::ParserMetricsScope scope(metrics);
+    direct_parallel_let_and_opaque_definition_scopes();
+    prepared_commands_reject_foreign_stale_and_dead_generations();
+  }
+#if PRIMO_PARSER_METRICS
+  assert(metrics.handler_atoms > 0 && metrics.direct_applications > 0);
+  assert(metrics.parallel_let_scopes >= 16 && metrics.opaque_terms > 0);
+  assert(metrics.prepared_root_commits > 0 && metrics.stale_prepared_rejections >= 4);
+#else
+  assert(metrics.handler_atoms == 0 && metrics.direct_applications == 0);
+  assert(metrics.prepared_root_commits == 0 && metrics.stale_prepared_rejections == 0);
+#endif
+}
+
 }  // namespace
 
 int main() {
+  event_strict_operator_arities_match_tree();
+  direct_handler_counters_measure_real_operations();
+  direct_preparation_owns_syntax_and_side_assertions_across_growth();
+  event_streams_unsupported_cleanup_and_assumptions_fallback();
   versioned_sessions_and_responses();
   automatic_lra_heuristics_do_not_leak_across_reset_or_assumptions();
   conflict_runtime_keeps_query_consumption_and_ignores_diagnostics();

@@ -9,7 +9,7 @@ from pathlib import Path
 
 def invoke(solver, args, text):
     return subprocess.run(
-        [solver, "--quiet", *args],
+        [*solver, "--quiet", *args],
         input=text,
         capture_output=True,
         text=True,
@@ -19,7 +19,7 @@ def invoke(solver, args, text):
 
 
 def main():
-    solver = sys.argv[1]
+    solver = [sys.argv[1], *sys.argv[2:]]
     for version in ("2.0", "2.5", "2.6", "2.7"):
         success = "success\n" if version in ("2.0", "2.5") else ""
         for strict in (False, True):
@@ -84,7 +84,7 @@ def main():
     # A legacy declaration must be acknowledged without waiting for a second
     # command, a newline or EOF. This uses an actual pipe, not a seekable file.
     with subprocess.Popen(
-        [solver, "--quiet"],
+        [*solver, "--quiet"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

@@ -16,6 +16,7 @@
 #include "core/ids.hpp"
 #include "core/term_manager.hpp"
 #include "smt/check_sat.hpp"
+#include "smt/direct_syntax.hpp"
 #include "smt/frontend.hpp"
 #include "smt/incremental_engine.hpp"
 #include "smt/preprocessing_tactics.hpp"
@@ -26,6 +27,7 @@
 #include "smtlib/ast.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 #include "smtlib/printer.hpp"
 #include "smtlib/syntax.hpp"
 #include "util/statistics.hpp"
@@ -42,17 +44,43 @@ util::Statistics::Value micros(Clock::time_point start) {
 }
 }  // namespace
 
+struct PreparedCommand::Implementation {
+  DirectSyntaxHandler::CommandValue value;
+  std::weak_ptr<const void> owner;
+  std::size_t epoch;
+  std::size_t generation;
+  bool translated;
+  std::uint64_t preparation_us;
+};
+PreparedCommand::PreparedCommand(std::unique_ptr<Implementation> implementation)
+    : implementation_(std::move(implementation)) {}
+PreparedCommand::~PreparedCommand() = default;
+PreparedCommand::PreparedCommand(PreparedCommand&&) noexcept = default;
+PreparedCommand& PreparedCommand::operator=(PreparedCommand&&) noexcept = default;
+smtlib::CommandKind PreparedCommand::kind() const {
+  if (!implementation_) throw std::invalid_argument("moved-from prepared command");
+  return implementation_->value.command.kind;
+}
+
 struct SmtSession::Implementation final : SessionExecutor {
   struct Entry {
     std::size_t depth;
     Command command;
   };
 
-  explicit Implementation(CheckSatOptions supplied, smtlib::ParserOptions parser_options)
-      : options(std::move(supplied)),
+  explicit Implementation(CheckSatOptions supplied, smtlib::ParserOptions parser_options,
+                          ParserBackend selected_backend)
+      : backend(selected_backend),
+        options(std::move(supplied)),
         language(parser_options),
         print_success(smtlib::default_print_success(language.policy().version)) {}
 
+  std::shared_ptr<const void> preparation_owner;
+  std::size_t epoch = 0;
+  std::size_t generation = 0;
+  bool pending = false;
+  bool pending_translated = false;
+  ParserBackend backend;
   CheckSatOptions options;
   smtlib::InputLanguage language;
   std::optional<Command> logic;
@@ -80,14 +108,31 @@ struct SmtSession::Implementation final : SessionExecutor {
   }
 
   void discard_translation() {
+    ++generation;
     engine.reset();
     assertion_scopes.clear();
     assertions.clear();
     frontend.reset();
   }
 
+  void advance_epoch() {
+    if (epoch == std::numeric_limits<std::size_t>::max())
+      throw std::overflow_error("prepared command epoch exhausted");
+    ++epoch;
+  }
+
+  void abandon_preparation() {
+    // Direct preparation is disabled in assumptions mode: an abandoned
+    // persistent engine must not lose its assertion-scope stack.
+    if (pending && pending_translated) discard_translation();
+    pending = false;
+    pending_translated = false;
+    advance_epoch();
+  }
+
   void ensure_frontend() {
     if (frontend) return;
+    ++generation;
     const auto start = Clock::now();
     frontend = std::make_unique<Frontend>(assumptions(), language.policy());
     if (logic) frontend->process_command(*logic, assertions);
@@ -230,12 +275,13 @@ struct SmtSession::Implementation final : SessionExecutor {
   // own frontend; a fallback replays the original journal, never a solved goal.
   CheckSatOutcome execute(std::string_view, CheckSatOptions selected) override {
     ensure_frontend();
+    ++generation;
     auto roots = std::move(assertions);
     assertions.clear();
     return check_sat_frontend_once(std::move(frontend), std::move(roots), std::move(selected));
   }
 
-  CommandResponse apply(Command command) {
+  CommandResponse apply(Command command, DirectSyntaxHandler::CommandValue* prepared = nullptr) {
     if (command.kind == Kind::SetVersion && !command.version)
       throw std::invalid_argument("missing typed SMT-LIB version");
     language.consume_command(command.kind == Kind::SetVersion ? command.version : std::nullopt);
@@ -372,7 +418,12 @@ struct SmtSession::Implementation final : SessionExecutor {
     if (assumptions() && logic->logic != "QF_UF" && command.kind == Kind::DeclareSort)
       throw std::invalid_argument("assumptions mode rejects uninterpreted sorts");
     const auto first = assertions.size();
-    frontend->process_command(command, assertions);
+    if (prepared && prepared->error) std::rethrow_exception(prepared->error);
+    if (prepared && prepared->root && command.kind == Kind::Assert)
+      frontend->process_pretranslated_assertion(command, *prepared->root, prepared->side_assertions,
+                                                assertions);
+    else
+      frontend->process_command(command, assertions);
     if (assumptions()) {
       if (command.kind == Kind::Assert) ++translated_assertions;
       append_incremental(first);
@@ -384,8 +435,10 @@ struct SmtSession::Implementation final : SessionExecutor {
   }
 };
 
-SmtSession::SmtSession(CheckSatOptions options, smtlib::ParserOptions parser_options)
-    : implementation_(std::make_unique<Implementation>(std::move(options), parser_options)) {}
+SmtSession::SmtSession(CheckSatOptions options, smtlib::ParserOptions parser_options,
+                       ParserBackend backend)
+    : implementation_(
+          std::make_unique<Implementation>(std::move(options), parser_options, backend)) {}
 SmtSession::~SmtSession() = default;
 bool SmtSession::terminated() const { return implementation_->stopped; }
 smtlib::LanguagePolicy SmtSession::language_policy() const {
@@ -397,6 +450,13 @@ CommandResponse SmtSession::execute(std::string_view text) {
   if (state.stopped) return state.response(ResponseKind::Error, "session has terminated");
   try {
     const auto start = Clock::now();
+    if (state.backend == ParserBackend::Events) {
+      smtlib::Parser parser(text, state.language);
+      auto command = prepare_next(parser);
+      if (!command || parser.next_command())
+        throw std::invalid_argument("execute expects exactly one command");
+      return execute(std::move(*command), micros(start));
+    }
     auto commands = smtlib::Parser(text, state.language).parse_commands();
     const auto parse_us = micros(start);
     if (commands.size() != 1) throw std::invalid_argument("execute expects exactly one command");
@@ -413,8 +473,88 @@ CommandResponse SmtSession::execute(smtlib::Command command, std::uint64_t parse
   auto& state = *implementation_;
   if (state.stopped) return state.response(ResponseKind::Error, "session has terminated");
   try {
+    state.abandon_preparation();
     state.parse_us += parse_microseconds;
     return state.apply(std::move(command));
+  } catch (const std::exception& error) {
+    state.stopped = true;
+    state.last.reset();
+    state.discard_translation();
+    return state.response(ResponseKind::Error, error.what());
+  }
+}
+
+std::optional<PreparedCommand> SmtSession::prepare_next(smtlib::Parser& parser) {
+  auto& state = *implementation_;
+  if (state.stopped) throw std::invalid_argument("session has terminated");
+  bool translated = false;
+  const auto started = Clock::now();
+  const auto frontend_before = state.frontend_us;
+  try {
+    state.abandon_preparation();
+    if (parser.policy().version != state.language.policy().version ||
+        parser.policy().strict != state.language.policy().strict)
+      throw std::invalid_argument("parser/session language policies differ");
+    if (!state.preparation_owner) state.preparation_owner = std::make_shared<char>(0);
+    std::optional<DirectSyntaxHandler::CommandValue> value;
+    {
+      DirectSyntaxHandler handler([&]() -> std::unique_ptr<Frontend::DirectBuilder> {
+        if (!state.logic || state.assumptions()) return {};
+        translated = true;
+        state.ensure_frontend();
+        return std::make_unique<Frontend::DirectBuilder>(*state.frontend);
+      });
+      value = parser.next_command(handler);
+    }
+    if (!value) return std::nullopt;
+    auto prepared = std::make_unique<PreparedCommand::Implementation>(
+        PreparedCommand::Implementation{std::move(*value), state.preparation_owner, state.epoch,
+                                        state.generation, translated, 0});
+    // Event framing includes semantic construction and any frontend replay.
+    // Charge this work once to preparation, rather than adding replay again
+    // through ensure_frontend's ordinary frontend-time accumulator.
+    state.frontend_us = frontend_before;
+    prepared->preparation_us = micros(started);
+    state.pending = true;
+    state.pending_translated = translated;
+    return PreparedCommand(std::move(prepared));
+  } catch (...) {
+    state.stopped = true;
+    state.last.reset();
+    state.discard_translation();
+    throw;
+  }
+}
+
+CommandResponse SmtSession::execute(PreparedCommand command,
+                                    std::uint64_t preparation_microseconds) {
+  auto& state = *implementation_;
+  auto* prepared = command.implementation_.get();
+  // The lifetime token cannot keep a manager alive. Check every opaque
+  // identity before reading any prepared root or captured side-assertion ID.
+  if (!prepared || prepared->owner.lock() != state.preparation_owner || !state.pending ||
+      prepared->epoch != state.epoch || prepared->generation != state.generation ||
+      (prepared->translated && !state.frontend)) {
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::stale_prepared_rejections);
+    return state.response(ResponseKind::Error, "stale or foreign prepared command");
+  }
+  if (state.stopped) return state.response(ResponseKind::Error, "session has terminated");
+  state.pending = false;
+  state.pending_translated = false;
+  try {
+    state.advance_epoch();
+    state.parse_us +=
+        preparation_microseconds == 0 ? prepared->preparation_us : preparation_microseconds;
+    auto response = state.apply(std::move(prepared->value.command), &prepared->value);
+    if (prepared->value.root && response.kind == ResponseKind::Success)
+      smtlib::count_parser_metric(&smtlib::ParserMetrics::prepared_root_commits);
+    // Unsupported grammar can be reported before the deferred semantic error
+    // is examined. Its speculative builder may have unwound only part of a
+    // fallback binder; rebuild from the unchanged journal before another use.
+    if (prepared->translated &&
+        (response.kind == ResponseKind::Unsupported || response.kind == ResponseKind::Error))
+      state.discard_translation();
+    return response;
   } catch (const std::exception& error) {
     state.stopped = true;
     state.last.reset();

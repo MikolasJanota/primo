@@ -17,6 +17,7 @@
 #include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/parser_metrics.hpp"
+#include "smtlib/syntax_handler.hpp"
 
 using primo::smtlib::CommandKind;
 using primo::smtlib::ParseError;
@@ -58,6 +59,59 @@ void optional_metrics_are_scoped() {
   assert(outer.tokens == 0 && inner.tokens == 0);
   assert(inner.syntax_nodes == 0 && inner.max_nesting == 0);
 #endif
+}
+
+// A handler whose semantic value is a count, with no syntax or core IDs.
+struct CountingSyntaxHandler {
+  using Value = std::size_t;
+  using Frame = std::size_t;
+  Frame begin_frame(const Frame*) { return 1; }
+  Value atom(primo::smtlib::Token, const Frame&) { return 1; }
+  void append(Frame& frame, Value value) { frame += value; }
+  Value end_frame(Frame frame) { return frame; }
+};
+
+struct OwnedSyntaxHandler {
+  using Value = SExpr;
+  using Frame = std::vector<SExpr>;
+  using CommandValue = primo::smtlib::Command;
+  Frame begin_frame(const Frame*) { return {}; }
+  Value atom(primo::smtlib::Token token, const Frame&) {
+    return SExpr::make_atom(std::move(token.text), token.kind);
+  }
+  void append(Frame& frame, Value value) { frame.push_back(std::move(value)); }
+  Value end_frame(Frame frame) { return SExpr::make_list(std::move(frame)); }
+  const SExpr& syntax(const Value& value) { return value; }
+  CommandValue command(CommandValue decoded, Value) { return decoded; }
+};
+
+void generic_syntax_values_and_command_policy() {
+  using namespace primo::smtlib;
+  CountingSyntaxHandler counter;
+  Lexer simple("(a (b c))tail");
+  assert(parse_syntax(simple, counter) == 5);
+  assert(simple.next().text == "tail");
+  const std::string deep = std::string(20000, '(') + "x" + std::string(20000, ')');
+  Lexer nested(deep);
+  assert(parse_syntax(nested, counter) == 20001);
+  for (const std::string invalid : {"(x", ")", "x"}) {
+    Lexer lexer(invalid);
+    bool rejected = false;
+    try {
+      parse_syntax(lexer, counter);
+    } catch (const ParseError&) {
+      rejected = true;
+    }
+    assert(rejected);
+  }
+  OwnedSyntaxHandler owned;
+  Parser parser(R"((set-info :smt-lib-version 2.0)
+    (set-info :source "legacy: \" slash: \\")(exit)garbage()");
+  assert(parser.next_command(owned)->kind == CommandKind::SetVersion);
+  assert(parser.policy().version == SmtLibVersion::V2_0);
+  assert(parser.next_command(owned)->kind == CommandKind::Ignored);
+  assert(parser.next_command(owned)->kind == CommandKind::Exit);
+  assert(!parser.next_command(owned));
 }
 
 void legacy_comment_alphabet_follows_the_selected_policy() {
@@ -543,6 +597,7 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  generic_syntax_values_and_command_policy();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();

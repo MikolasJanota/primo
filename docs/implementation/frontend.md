@@ -187,3 +187,12 @@ categories, owned syntax, malformed input, and command parsing. The
 definition validation and scope restoration. Historical repairs and external
 comparisons are retained in the [preservation map](../coverage/frontend-sessions.md);
 this rewrite does not rerun or extend their qualification.
+
+## Experimental handler interface
+
+An isolated source prototype adds a generic `smtlib` framing interface with
+handler-defined values and an SMT-layer direct-term handler. The
+[experimental chapter](parser-events.md) describes its owned syntax, manager
+lifetimes, parallel-let scopes and generation-checked session commit boundary.
+It defaults to the tree path and awaits qualification and measurement; the
+existing journal and definition bodies remain owned in both paths.

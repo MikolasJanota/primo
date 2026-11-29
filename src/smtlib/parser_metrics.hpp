@@ -23,6 +23,12 @@ struct ParserMetrics {
   std::size_t borrowed_tokens = 0;
   std::size_t fallback_tokens = 0;
   std::size_t max_nesting = 0;
+  std::size_t handler_atoms = 0;
+  std::size_t direct_applications = 0;
+  std::size_t parallel_let_scopes = 0;
+  std::size_t opaque_terms = 0;
+  std::size_t prepared_root_commits = 0;
+  std::size_t stale_prepared_rejections = 0;
 };
 using ParserMetricField = std::size_t ParserMetrics::*;
 

@@ -85,7 +85,7 @@ void print_startup_banner() {
 }
 
 int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& options,
-                   bool print_stats, primo::smtlib::ParserOptions parser_options) {
+                   bool print_stats, primo::smtlib::ParserOptions parser_options, bool events) {
   primo::smt::SmtSession session(options, parser_options);
   primo::smtlib::Parser parser(input, parser_options);
   int exit_code = 0;
@@ -94,12 +94,20 @@ int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& optio
     primo::smt::CommandResponse response;
     try {
       const auto start = std::chrono::steady_clock::now();
-      auto command = parser.next_command();
-      if (!command) break;
-      const auto parse_us = std::chrono::duration_cast<std::chrono::microseconds>(
-                                std::chrono::steady_clock::now() - start)
-                                .count();
-      response = session.execute(std::move(*command), static_cast<std::uint64_t>(parse_us));
+      const auto elapsed = [&] {
+        return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                              std::chrono::steady_clock::now() - start)
+                                              .count());
+      };
+      if (events) {
+        auto command = session.prepare_next(parser);
+        if (!command) break;
+        response = session.execute(std::move(*command), elapsed());
+      } else {
+        auto command = parser.next_command();
+        if (!command) break;
+        response = session.execute(std::move(*command), elapsed());
+      }
     } catch (const std::exception& error) {
       response.kind = primo::smt::ResponseKind::Error;
       response.message = error.what();
@@ -246,6 +254,7 @@ int run_main(int argc, char** argv) {
   std::vector<std::string> files;
   primo::smtlib::ParserOptions parser_options;
   std::string smtlib_version = "auto";
+  std::string smtlib_parser = "tree";
   bool quiet = false;
   bool print_stats = false;
   unsigned int cancel_grace_seconds = static_cast<unsigned int>(g_cancel_grace_seconds);
@@ -809,6 +818,9 @@ int run_main(int argc, char** argv) {
                  "Input language: auto, 2.0, 2.5, 2.6 or 2.7 (pinned revisions)")
       ->check(CLI::IsMember({"auto", "2.0", "2.5", "2.6", "2.7"}))
       ->default_str("auto");
+  app.add_option("--smtlib-parser", smtlib_parser, "Evaluation parser: tree or events")
+      ->check(CLI::IsMember({"tree", "events"}))
+      ->default_str("tree");
   add_flag_with_default(app, "--smtlib-strict", parser_options.strict,
                         "Enforce the selected language within the supported fragment");
   app.add_option("files", files, "SMT-LIB input files. Reads stdin when omitted")
@@ -1101,7 +1113,8 @@ int run_main(int argc, char** argv) {
   if (files.empty()) {
     if (smtlib_version != "auto")
       parser_options.version = primo::smtlib::parse_version(smtlib_version);
-    return execute_stream(std::cin, solver_options, print_stats, parser_options);
+    return execute_stream(std::cin, solver_options, print_stats, parser_options,
+                          smtlib_parser == "events");
   }
 
   int exit_code = 0;
@@ -1113,7 +1126,8 @@ int run_main(int argc, char** argv) {
     }
     if (smtlib_version != "auto")
       parser_options.version = primo::smtlib::parse_version(smtlib_version);
-    const int stream_exit_code = execute_stream(input, solver_options, print_stats, parser_options);
+    const int stream_exit_code = execute_stream(input, solver_options, print_stats, parser_options,
+                                                smtlib_parser == "events");
     if (stream_exit_code != 0) exit_code = stream_exit_code;
     if (g_cancel_requested != 0) {
       // The answer for this file is out; abandon the rest of the batch rather

@@ -69,6 +69,83 @@ class ParserBenchmarkTests(unittest.TestCase):
     @unittest.skipUnless(
         os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
     )
+    def test_profile_backend_is_forwarded_and_recorded_for_every_trial(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "a.smt2"
+            source.write_text("(assert true)")
+            marker = root / "arguments.jsonl"
+            fixture = root / "probe"
+            fixture.write_text(
+                "#!/usr/bin/env python3\nimport sys,json\nfrom pathlib import Path\n"
+                "if '--version' in sys.argv:\n print('probe metrics: 0'); raise SystemExit(0)\n"
+                f"with Path({str(marker)!r}).open('a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\n"
+                "print(json.dumps({'status':'ok','metrics_enabled':0,'seconds':0.1,"
+                "'units':1,'checksum':7,'skipped_queries':0}))\n"
+            )
+            fixture.chmod(0o755)
+            manifest = root / "manifest.json"
+            manifest.write_text(
+                json.dumps(
+                    {
+                        "entries": [
+                            {
+                                "file": source.name,
+                                "sha256": hashlib.sha256(
+                                    source.read_bytes()
+                                ).hexdigest(),
+                                "logic": "QF_UF",
+                                "kind": "non-incremental",
+                                "size": "small",
+                                "structure": "plain",
+                                "sources": [],
+                            }
+                        ]
+                    }
+                )
+            )
+            profiles = root / "profiles.json"
+            profiles.write_text(
+                json.dumps(
+                    [{"id": "events", "probe": str(fixture), "parser": "events"}]
+                )
+            )
+            output = root / "out"
+            run(
+                SimpleNamespace(
+                    manifest=manifest,
+                    root=root,
+                    profiles=profiles,
+                    phase="probes",
+                    modes="typed",
+                    transports="preload",
+                    repeats=5,
+                    timeout=3,
+                    memory_bytes=256 * 1024 * 1024,
+                    shards=1,
+                    shard=0,
+                    out=output,
+                )
+            )
+            invocations = [json.loads(line) for line in marker.read_text().splitlines()]
+            self.assertEqual(len(invocations), 6)
+            self.assertTrue(
+                all(
+                    a == ["typed", "preload", "auto", "compat", str(source), "events"]
+                    for a in invocations
+                )
+            )
+            records = [
+                json.loads(line)
+                for line in (output / "rows.jsonl").read_text().splitlines()
+            ]
+            self.assertTrue(all(r["command"][-1] == "events" for r in records))
+            identity = json.loads((output / "metadata.json").read_text())
+            self.assertEqual(identity["profiles"][0]["parser"], "events")
+
+    @unittest.skipUnless(
+        os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
+    )
     def test_first_failed_execution_retains_all_rows_without_repeating_failure(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

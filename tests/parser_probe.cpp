@@ -29,6 +29,9 @@
 #include "smt/smt_session.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#ifndef PRIMO_PROBE_LEGACY_API
+#include "smtlib/tree_handler.hpp"
+#endif
 #include "smtlib/parser.hpp"
 #include "smtlib/parser_metrics.hpp"
 #ifndef PRIMO_PROBE_LEGACY_API
@@ -187,7 +190,7 @@ std::unique_ptr<Parser> parser_for(std::istream& stream, const std::string& inpu
 #endif
 }
 
-Result commands(Parser& parser, bool typed, Options options) {
+Result commands(Parser& parser, bool typed, Options options, bool direct) {
   Result result;
   std::unique_ptr<primo::smt::SmtSession> session;
   if (typed) {
@@ -198,32 +201,50 @@ Result commands(Parser& parser, bool typed, Options options) {
     session = std::make_unique<primo::smt::SmtSession>();
 #endif
   }
-  while (auto command = parser.next_command()) {
+  const auto consume = [&](auto command) {
+    const CommandKind kind = [&] {
+      if constexpr (requires { command.kind(); })
+        return command.kind();
+      else
+        return command.kind;
+    }();
     ++result.units;
-    auto category = static_cast<std::uint64_t>(command->kind);
+    auto category = static_cast<std::uint64_t>(kind);
 #ifndef PRIMO_PROBE_LEGACY_API
-    // Metadata was Ignored in the historical baseline. Normalize the inserted
-    // enum value so the cheap work check is comparable with that baseline.
-    if (command->kind == CommandKind::SetVersion)
+    // Normalize the historical metadata/enum work check, as in the tree probe.
+    if (kind == CommandKind::SetVersion)
       category = 0;
-    else if (command->kind != CommandKind::Ignored)
+    else if (kind != CommandKind::Ignored)
       --category;
 #endif
     result.checksum = result.checksum * kChecksumMultiplier + category;
-    const bool exit = command->kind == CommandKind::Exit;
-    // Query/model commands do not mutate the assertion/declaration context.
-    // No check-sat or get-model is executed, including in incremental sessions.
-    if (command->kind == CommandKind::CheckSat || command->kind == CommandKind::GetModel) {
+    if (kind == CommandKind::CheckSat || kind == CommandKind::GetModel) {
       ++result.skipped_queries;
     } else if (typed) {
-      const auto response = session->execute(std::move(*command));
+      const auto response = session->execute(std::move(command));
       if (response.kind == primo::smt::ResponseKind::Error ||
-          response.kind == primo::smt::ResponseKind::Unsupported) {
+          response.kind == primo::smt::ResponseKind::Unsupported)
         throw std::runtime_error(response.message);
-      }
     }
-    if (exit) break;
+    return kind != CommandKind::Exit;
+  };
+#ifndef PRIMO_PROBE_LEGACY_API
+  if (direct && typed) {
+    while (auto command = session->prepare_next(parser))
+      if (!consume(std::move(*command))) break;
+    return result;
   }
+  if (direct) {
+    primo::smtlib::SyntaxTreeHandler handler;
+    while (auto command = parser.next_command(handler))
+      if (!consume(std::move(*command))) break;
+    return result;
+  }
+#else
+  if (direct) throw std::invalid_argument("historical probe has no event backend");
+#endif
+  while (auto command = parser.next_command())
+    if (!consume(std::move(*command))) break;
   return result;
 }
 
@@ -259,8 +280,13 @@ int run(int argc, char** argv) {
               << "; metrics: " << PRIMO_PARSER_METRICS << '\n';
     return 0;
   }
-  if (argc != 6)
-    throw std::invalid_argument("expected MODE preload|stream VERSION compat|strict FILE");
+  if (argc != 6 && argc != 7)
+    throw std::invalid_argument(
+        "expected MODE preload|stream VERSION compat|strict FILE [tree|events]");
+  const std::string_view backend = argc == 7 ? argv[6] : "tree";
+  if (backend != "tree" && backend != "events")
+    throw std::invalid_argument("invalid parser backend");
+  const bool direct = backend == "events";
   const std::string_view mode = argv[1];
   const std::string_view transport = argv[2];
   if (transport != "preload" && transport != "stream")
@@ -319,7 +345,7 @@ int run(int argc, char** argv) {
 #endif
       } else {
         auto parser = parser_for(stream, input, preload, options);
-        result = commands(*parser, mode == "typed", options);
+        result = commands(*parser, mode == "typed", options, direct);
       }
       if (stream.bad()) throw std::runtime_error("input read failed");
     } catch (const std::exception& error) {
@@ -333,6 +359,7 @@ int run(int argc, char** argv) {
   rusage usage{};
   if (getrusage(RUSAGE_SELF, &usage) != 0) throw std::runtime_error("getrusage failed");
   std::cout << "{\"status\":\"" << status << "\",\"git\":\"" << PRIMO_GIT_REVISION
+            << "\",\"parser_backend\":\"" << backend
             << "\",\"metrics_enabled\":" << PRIMO_PARSER_METRICS << ",\"seconds\":" << seconds
             << ",\"rss_kib\":" << usage.ru_maxrss << ",\"units\":" << result.units
             << ",\"checksum\":" << result.checksum
@@ -344,7 +371,16 @@ int run(int argc, char** argv) {
             << ",\"borrowed_tokens\":" << metrics.borrowed_tokens
             << ",\"fallback_tokens\":" << metrics.fallback_tokens
             << ",\"max_nesting\":" << metrics.max_nesting << ",\"new_calls\":" << allocations.calls
-            << ",\"new_bytes\":" << allocations.bytes << "}\n";
+            << ",\"new_bytes\":" << allocations.bytes
+#ifndef PRIMO_PROBE_LEGACY_API
+            << ",\"handler_atoms\":" << metrics.handler_atoms
+            << ",\"direct_applications\":" << metrics.direct_applications
+            << ",\"parallel_let_scopes\":" << metrics.parallel_let_scopes
+            << ",\"opaque_terms\":" << metrics.opaque_terms
+            << ",\"prepared_root_commits\":" << metrics.prepared_root_commits
+            << ",\"stale_prepared_rejections\":" << metrics.stale_prepared_rejections
+#endif
+            << "}\n";
   return status == "ok" ? 0 : 2;
 }
 }  // namespace

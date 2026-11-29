@@ -177,3 +177,12 @@ state growth, cancellation, unsafe options, and preparation cursors. The
 boundary. The [preservation map](../coverage/frontend-sessions.md) retains
 revision-specific differential, native-session and model-validation evidence.
 No new solver qualification is claimed by this chapter.
+
+## Experimental prepared-command API
+
+The source prototype's [prepared commands](parser-events.md) separate framing
+and speculative term construction from journal/assertion commit. Its opaque
+session-lifetime, epoch and frontend-generation checks precede any use of a
+prepared term ID. Abandoned translated replay work rebuilds from the unchanged
+journal. Assumptions mode keeps syntax-only preparation and normal persistent
+engine translation. This optional path is not qualified or promoted yet.

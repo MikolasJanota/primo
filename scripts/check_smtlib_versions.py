@@ -108,6 +108,7 @@ def main():
     parser.add_argument("--solver", type=Path, required=True)
     parser.add_argument("--ref", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--solver-arg", action="append", default=[])
     parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=20261129)
     parser.add_argument("--timeout", type=float, default=5)
@@ -130,7 +131,12 @@ def main():
         "host": socket.gethostname(),
         "slurm_job": os.environ.get("SLURM_JOB_ID"),
         "tools": identities,
-        "solver_command": [solver, "--quiet", "--max-theory-conflicts=1000"],
+        "solver_command": [
+            solver,
+            "--quiet",
+            "--max-theory-conflicts=1000",
+            *args.solver_arg,
+        ],
         "reference_command": [reference, "-smt2", "-in"],
     }
     (args.out / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")

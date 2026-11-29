@@ -106,11 +106,13 @@ def execute(command, timeout, memory_bytes, cpu):
             os.close(usage_write)
 
 
-def response_items(text, legacy=False):
+def response_items(text, legacy=False, *, prefix=False):
     """Frame output without interpreting words inside models or diagnostics.
 
     This original scanner is only a measurement-output reader. It does not
-    validate SMT-LIB syntax or replace the independent model checker.
+    validate SMT-LIB syntax or replace the independent model checker. Prefix
+    mode retains only delimiter-complete responses before a malformed/truncated
+    tail, for post-measurement auditing; it never changes timing admission.
     """
     depth = 0
     quote = None
@@ -148,6 +150,8 @@ def response_items(text, legacy=False):
         elif ch == ")":
             depth -= 1
             if depth < 0:
+                if prefix:
+                    return items
                 raise ValueError("unbalanced solver output")
             if depth == 0:
                 items.append(text[start : index + 1])
@@ -160,8 +164,10 @@ def response_items(text, legacy=False):
             start = index
         index += 1
     if depth or quote:
+        if prefix:
+            return items
         raise ValueError("incomplete solver output")
-    if start is not None:
+    if start is not None and not prefix:
         items.append(text[start:])
     return items
 
@@ -270,6 +276,8 @@ def run(args):
         )
         if field not in profile:
             raise ValueError("missing binary field: " + field)
+        if profile.get("parser", "tree") not in {"tree", "events"}:
+            raise ValueError("invalid profile parser backend")
         actual = identity(profile[field])
         if args.phase != "solve":
             enabled = re.search(r"metrics:\s*([01])", actual["version"])
@@ -343,6 +351,8 @@ def run(args):
                                     profile.get("policy", "compat"),
                                     str(path),
                                 ]
+                                if "parser" in profile:
+                                    command.append(profile["parser"])
                             skipped = failures.get(profile["id"])
                             result = (
                                 execute(command, args.timeout, args.memory_bytes, cpu)

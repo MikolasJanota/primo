@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 
-#include "smtlib/parser.hpp"
+#include "smtlib/parse_error.hpp"
 #include "smtlib/parser_metrics.hpp"
 
 namespace primo::smtlib {

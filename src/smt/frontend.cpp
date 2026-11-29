@@ -26,6 +26,7 @@
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#include "smtlib/parser_metrics.hpp"
 #include "smtlib/syntax.hpp"
 #include "util/rational.hpp"
 
@@ -119,6 +120,7 @@ class TermBuilder {
 struct Frontend::Implementation {
  public:
   friend class TermBuilder;
+  friend class Frontend::DirectBuilder;
   explicit Implementation(bool validate_parameterized_definitions, smtlib::LanguagePolicy language)
       : language_(language),
         validate_parameterized_definitions_(validate_parameterized_definitions) {}
@@ -185,16 +187,7 @@ struct Frontend::Implementation {
         clear_side_assertion_capture();
         {
           const core::TermId assertion = build_term(command.assertion);
-          if (terms_.get(assertion).sort != symbols_.bool_sort()) {
-            throw UnsupportedInput("assert expects a Bool term");
-          }
-          for (const core::TermId side_assertion : side_assertions_) {
-            if (emitted_side_assertions_.insert(side_assertion).second) {
-              emitted_side_assertion_trail_.push_back(side_assertion);
-              assertions.push_back(side_assertion);
-            }
-          }
-          assertions.push_back(assertion);
+          append_assertion(assertion, side_assertions_, assertions);
         }
         clear_side_assertion_capture();
         return;
@@ -208,6 +201,19 @@ struct Frontend::Implementation {
         requested_model_ = true;
         return;
     }
+  }
+
+  void append_assertion(core::TermId root, const std::vector<core::TermId>& side,
+                        std::vector<core::TermId>& assertions) {
+    if (terms_.get(root).sort != symbols_.bool_sort())
+      throw UnsupportedInput("assert expects a Bool term");
+    for (const auto id : side) {
+      if (emitted_side_assertions_.insert(id).second) {
+        emitted_side_assertion_trail_.push_back(id);
+        assertions.push_back(id);
+      }
+    }
+    assertions.push_back(root);
   }
 
   const std::optional<std::string>& logic() const { return logic_; }
@@ -1223,6 +1229,190 @@ void Frontend::process_command(const smtlib::Command& command,
     // raised later by preprocessing and solver internals remain uncaught.
     throw UnsupportedInput(error.what());
   }
+}
+
+// Original direct-term prototype checklist in docs/papers/blazing-smtlib.md.
+// Each operation uses IDs/value snapshots across manager allocation boundaries.
+Frontend::DirectBuilder::DirectBuilder(Frontend& frontend)
+    : frontend_(frontend), scope_base_(frontend.implementation_->let_scopes_.size()) {
+  frontend_.implementation_->clear_side_assertion_capture();
+}
+Frontend::DirectBuilder::~DirectBuilder() {
+  frontend_.implementation_->let_scopes_.resize(scope_base_);
+  frontend_.implementation_->clear_side_assertion_capture();
+}
+bool Frontend::DirectBuilder::direct_application(const smtlib::SExpr& head) const {
+  if (!head.is_symbol()) return false;
+  const auto& name = head.atom;
+  if (name == "not" || name == "and" || name == "or" || name == "ite" || name == "=" ||
+      name == "distinct" || name == "+" || name == "-" || name == "*" || name == "/" ||
+      name == "<" || name == "<=" || name == ">" || name == ">=")
+    return true;
+  if (name == "=>" || name == "xor" || name == "div" || name == "mod" || name == "abs")
+    return false;
+  return !frontend_.implementation_->definitions_.contains(name) &&
+         frontend_.implementation_->symbols_.lookup_symbol(name).has_value();
+}
+core::TermId Frontend::DirectBuilder::atom_or_fallback(const smtlib::SExpr& syntax) {
+  auto& state = *frontend_.implementation_;
+  if (syntax.kind != smtlib::SExpr::Kind::Atom) {
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::opaque_terms);
+    return state.build_term(syntax);
+  }
+  smtlib::count_parser_metric(&smtlib::ParserMetrics::handler_atoms);
+  if (syntax.atom_kind == smtlib::TokenKind::Numeral ||
+      syntax.atom_kind == smtlib::TokenKind::Decimal) {
+    const auto literal = util::Rational::parse(syntax.atom);
+    if (!literal) throw UnsupportedInput("invalid arithmetic literal: " + syntax.atom);
+    const bool integer = state.logic_ == "QF_LIA" || state.logic_ == "QF_UFLIA";
+    if (integer && syntax.atom_kind == smtlib::TokenKind::Decimal)
+      throw UnsupportedInput("decimal literal requires real arithmetic");
+    const auto sort = integer ? state.symbols_.int_sort() : state.symbols_.real_sort();
+    return state.terms_.mk_rational(*literal, sort);
+  }
+  if (!syntax.is_symbol())
+    throw UnsupportedInput("unsupported literal or reserved term: " + syntax.atom);
+  if (const auto bound = state.lookup_bound_term(syntax.atom)) return *bound;
+  if (syntax.atom == "true") return state.terms_.mk_bool(true);
+  if (syntax.atom == "false") return state.terms_.mk_bool(false);
+  const auto definition = state.definitions_.find(syntax.atom);
+  if (definition != state.definitions_.end() && definition->second.parameters.empty()) {
+    if (state.expanding_definitions_.contains(syntax.atom))
+      throw UnsupportedInput("recursive define-fun is unsupported: " + syntax.atom);
+    const auto id = definition->second.compiled_nullary;
+    assert(id != core::kInvalidTermId);
+    ++state.nullary_definition_direct_uses_;
+    // Capture mutates only its own vectors/sets, never the definition map.
+    state.replay_side_assertions(definition->second.compiled_side_assertions);
+    return id;
+  }
+  const auto symbol = state.symbols_.lookup_symbol(syntax.atom);
+  if (!symbol) throw UnsupportedInput("unknown symbol: " + syntax.atom);
+  return state.terms_.mk_constant(*symbol);
+}
+
+void Frontend::DirectBuilder::start_let(
+    const std::vector<std::pair<std::string, core::TermId>>& bindings) {
+  smtlib::count_parser_metric(&smtlib::ParserMetrics::parallel_let_scopes);
+  auto& state = *frontend_.implementation_;
+  std::unordered_map<std::string, Implementation::Binding> scope;
+  for (const auto& [name, id] : bindings)
+    scope.insert_or_assign(name, Implementation::Binding{id, state.binder_depth_});
+  state.let_scopes_.push_back(std::move(scope));
+}
+void Frontend::DirectBuilder::end_let() {
+  auto& scopes = frontend_.implementation_->let_scopes_;
+  if (scopes.size() <= scope_base_) throw UnsupportedInput("direct let scope underflow");
+  scopes.pop_back();
+}
+std::vector<core::TermId> Frontend::DirectBuilder::finish() {
+  if (frontend_.implementation_->let_scopes_.size() != scope_base_)
+    throw UnsupportedInput("unclosed direct let scope");
+  auto side = std::move(frontend_.implementation_->side_assertions_);
+  frontend_.implementation_->clear_side_assertion_capture();
+  return side;
+}
+core::TermId Frontend::DirectBuilder::application(const smtlib::SExpr& syntax,
+                                                  std::vector<core::TermId> args) {
+  smtlib::count_parser_metric(&smtlib::ParserMetrics::direct_applications);
+  auto& state = *frontend_.implementation_;
+  auto& terms = state.terms_;
+  const std::string& head = syntax.list.front().atom;
+  if (state.language_.strict && args.size() < 2 &&
+      (head == "and" || head == "or" || head == "distinct" || head == "+" || head == "*"))
+    throw UnsupportedInput("operator requires at least two arguments: " + head);
+
+  const auto arity = [&](std::size_t n) {
+    if (args.size() != n) throw UnsupportedInput(head + " has wrong arity");
+  };
+  if (head == "not") {
+    arity(1);
+    return terms.mk_not(args[0]);
+  }
+  if (head == "and") return terms.mk_and(std::move(args));
+  if (head == "or") return terms.mk_or(std::move(args));
+  if (head == "ite") {
+    arity(3);
+    return terms.mk_ite(args[0], args[1], args[2]);
+  }
+  if (head == "=" || head == "distinct") {
+    if (head == "=" && args.size() < 2) throw UnsupportedInput("= has wrong arity");
+    std::vector<core::TermId> parts;
+    if (head == "=") {
+      for (std::size_t i = 1; i < args.size(); ++i)
+        parts.push_back(state.build_pairwise_equality(args[i - 1], args[i]));
+    } else {
+      for (std::size_t i = 0; i < args.size(); ++i)
+        for (std::size_t j = i + 1; j < args.size(); ++j)
+          parts.push_back(state.build_pairwise_disequality(args[i], args[j]));
+    }
+    if (head == "distinct" && parts.size() == 1) return parts.front();
+    return terms.mk_and(std::move(parts));
+  }
+  if (head == "+" || head == "-") {
+    if (args.empty()) throw UnsupportedInput(head + " has wrong arity");
+    if (head == "+") return terms.mk_plus(std::move(args));
+    if (args.size() == 1) return terms.mk_times(util::Rational(-1), args.front());
+    for (std::size_t i = 1; i < args.size(); ++i)
+      args[i] = terms.mk_times(util::Rational(-1), args[i]);
+    return terms.mk_plus(std::move(args));
+  }
+  if (head == "*" || head == "/") {
+    arity(2);
+    const auto lhs = args[0];
+    const auto rhs = args[1];
+    const bool left_literal = terms.get(lhs).kind == core::TermKind::Rational;
+    const bool right_literal = terms.get(rhs).kind == core::TermKind::Rational;
+    if (head == "/") {
+      if (terms.get(lhs).sort == state.symbols_.int_sort() ||
+          terms.get(rhs).sort == state.symbols_.int_sort())
+        throw UnsupportedInput("/ requires real arithmetic");
+      if (!right_literal) throw UnsupportedInput("/ requires a literal rational divisor");
+      const util::Rational divisor = terms.get(rhs).rational_value;
+      if (divisor.is_zero()) throw UnsupportedInput("division by zero is not supported");
+      if (left_literal) {
+        const util::Rational numerator = terms.get(lhs).rational_value;
+        return terms.mk_rational(numerator / divisor);
+      }
+      return terms.mk_times(util::Rational(1) / divisor, lhs);
+    }
+    if (left_literal && right_literal) {
+      const util::Rational value = terms.get(lhs).rational_value * terms.get(rhs).rational_value;
+      const auto sort = terms.get(lhs).sort;
+      return terms.mk_rational(value, sort);
+    }
+    if (left_literal) {
+      const util::Rational coefficient = terms.get(lhs).rational_value;
+      return terms.mk_times(coefficient, rhs);
+    }
+    if (right_literal) {
+      const util::Rational coefficient = terms.get(rhs).rational_value;
+      return terms.mk_times(coefficient, lhs);
+    }
+    throw UnsupportedInput("* requires a literal rational coefficient operand");
+  }
+  if (head == "<" || head == "<=" || head == ">" || head == ">=") {
+    if (args.size() < 2) throw UnsupportedInput(head + " has wrong arity");
+    std::vector<core::TermId> parts;
+    for (std::size_t i = 1; i < args.size(); ++i) {
+      const auto lhs = head.front() == '>' ? args[i] : args[i - 1];
+      const auto rhs = head.front() == '>' ? args[i - 1] : args[i];
+      parts.push_back(head.size() == 1 ? terms.mk_lt(lhs, rhs) : terms.mk_le(lhs, rhs));
+    }
+    return terms.mk_and(std::move(parts));
+  }
+  const auto symbol = state.symbols_.lookup_symbol(head);
+  if (!symbol) throw UnsupportedInput("unknown function symbol: " + head);
+  for (auto& arg : args) arg = state.bind_bool_argument_if_needed(arg);
+  return terms.mk_app(*symbol, std::move(args));
+}
+void Frontend::process_pretranslated_assertion(const smtlib::Command& command, core::TermId root,
+                                               std::vector<core::TermId> side,
+                                               std::vector<core::TermId>& assertions) {
+  if (command.kind != smtlib::CommandKind::Assert || !command.supported_syntax ||
+      !smtlib::validate_term_syntax(command.assertion, implementation_->language_))
+    throw UnsupportedInput("unsupported pretranslated assertion syntax");
+  implementation_->append_assertion(root, side, assertions);
 }
 
 const std::optional<std::string>& Frontend::logic() const { return implementation_->logic(); }

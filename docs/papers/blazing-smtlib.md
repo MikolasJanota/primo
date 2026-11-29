@@ -447,7 +447,9 @@ command streaming, explicit syntax/translation stacks and owned replay journal
 are already implemented independently. Version selection and strict checking
 are implemented from the contract above and have Release, ASan, fuzz and
 focused independent model evidence in the run ledger;
-batched dispatch and direct syntax handlers remain **unimplemented proposals**.
+the optional direct-handler source prototype is described in the
+[experimental chapter](../implementation/parser-events.md), pending its gates.
+Optimized batched dispatch remains a separate proposal.
 A Rust FFI replacement and a Lean port are deferred:
 first measure the C++ frontend and repair its version contract within the
 existing layer boundaries.
@@ -579,7 +581,9 @@ still be checked before a full correctness-qualified evaluation is claimed.
 
 ## Direct-handler prototype: implementation checklist
 
-**Design only; the types below do not yet exist.** This is an original mapping
+**Original checklist, recorded before implementation.** The corresponding
+[source prototype](../implementation/parser-events.md) now exists for
+qualification. This is an original mapping
 of the paper's handler-defined values (§3), explicit arrays and binding scopes
 (§4.2), and command-boundary requirements (§4.3) to Primo. It is not a claim
 that the paper's optimized parser has been implemented. The comparison remains

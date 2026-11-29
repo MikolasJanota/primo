@@ -130,3 +130,13 @@ The included `unsupported.smt2` file requests `QF_BV` and produces
 
 Inspect both the response and the [process exit status](../reference/options.md#output-and-exit-status).
 Do not interpret every non-SAT response or nonzero exit as UNSAT.
+
+## Evaluation parser selection
+
+The source prototype exposes `--smtlib-parser=tree|events`, default `tree`.
+`events` evaluates a generic syntax handler with SMT-layer direct term values,
+retaining owned journals/definition bodies and the existing supported fragment.
+It is awaiting qualification and measurement. See the
+[experimental representation and limitations](../implementation/parser-events.md).
+The C++ `SmtSession` constructor has an optional third `ParserBackend` argument;
+its default remains `Tree`.
