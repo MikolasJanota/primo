@@ -1066,3 +1066,35 @@ mutation campaigns were conditional on promotion and were not run for this
 rejected source; the separately passed 3,000-case version matrix does not
 replace them. Ordinary tree integration and its complete production/model
 guards are a separate decision.
+
+## Complete joint tree solving and SAT-model validation
+
+The [joint production/model artifact](../../benchmarks/parser-tree-production-20261129.json)
+records all 171 solve tasks in `476972`, query audit `476973` and all 64 model
+tasks in `476974`, each completed with exit zero. The 5,130 production rows
+contain 4,254 successes, 138 actual timeouts, eight unknowns and 730 explicitly
+skipped repetitions. All four native profiles complete the same 142 scripts;
+each has 27 first timeouts and two unknowns. Z3 completes 141, with 30 first
+timeouts. No successful work difference or observed decisive answer disagreement
+was found. Failures remain excluded from paired ratios and incur 60 seconds
+in PAR2.
+
+Pair/qualified and triple/qualified production geometric-mean ratios are
+0.99303 and 0.99071 on all 142 complete pairs. No required production stratum
+exceeds 1.05. Qualified mean PAR2 is 11.41023 seconds, pair 11.40312 and triple
+11.40095. Thus the joint solve result is modest, alongside the larger command
+savings already recorded for large files; the solved count is unchanged.
+
+The independent scanner verifies 709 complete profile/input pairs, 150 unique
+scripts and 1,724 query answers, with zero query-count mismatch. Decisive raw
+stdout prefixes before failed exits also show no observed disagreement.
+Separate live-session model replay directly validates all 384 complete native
+SAT input/profile pairs, 96 per profile, and 728 SAT query models with Dolmen.
+The triple's 182 actual SAT models all pass. Native binary hashes and flags,
+all production-parent identities, original script bytes, query indices, answers
+and scoped context hashes are joined without missing or duplicate coverage.
+These checks do not certify UNSAT or unfinished scripts. Model-checking time
+does not enter production ratios or PAR2.
+
+The literal independent repeat, final source checks and combined diagnostic
+closeout remain separate from this complete joint production/model result.

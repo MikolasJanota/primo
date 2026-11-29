@@ -3,6 +3,118 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-tree-complete-production-scoped-models",
+      "date": "2026-11-29",
+      "kind": "complete-joint-tree-production-with-all-native-sat-models",
+      "commit": "native08484bc2/846525f6,recordingafter5ee40500",
+      "evidence_status": "complete joint tree-only production comparison, query/answer audit and every selected native SAT model directly validated; final source decision recorded separately",
+      "jobs": {
+        "production": "476972 COMPLETED alltasks0:0",
+        "query_audit": "476973 COMPLETED alltasks0:0",
+        "models": "476974 COMPLETED alltasks0:0"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "resources": {
+        "production": "171shards%8,one affinity-boundchildCPU/request1CPU(alloc2logical),8GiB,3hcontroller/30schild;Release-O3-NDEBUG metricsOFF,onewarmup+fiveactualtrials",
+        "correctness": "Separate64shards%8 afterproduction/queryaudit,60sperresponse/Dolmen,1GiBvalidator,no validationtime entersspeedratios/PAR2"
+      },
+      "results": {
+        "row_statuses": {
+          "timeout": 138,
+          "not-run-after-failure": 730,
+          "ok": 4254,
+          "unknown": 8
+        },
+        "production_counts": {
+          "historical-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.408270131304095
+          },
+          "qualified-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.410226686900586
+          },
+          "tree-pair": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.403120207567252
+          },
+          "tree-triple": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.400954491789474
+          },
+          "z3-reference": {
+            "complete_solved_inputs": 141,
+            "input_count": 171,
+            "par2_seconds": 11.246069141216374
+          }
+        },
+        "warmup_input_statuses_by_profile": {
+          "historical-tree": {
+            "ok": 142,
+            "timeout": 27,
+            "unknown": 2
+          },
+          "qualified-tree": {
+            "ok": 142,
+            "timeout": 27,
+            "unknown": 2
+          },
+          "tree-pair": {
+            "ok": 142,
+            "timeout": 27,
+            "unknown": 2
+          },
+          "tree-triple": {
+            "ok": 142,
+            "timeout": 27,
+            "unknown": 2
+          },
+          "z3-reference": {
+            "ok": 141,
+            "timeout": 30
+          }
+        },
+        "successful_work_differences": 0,
+        "production_guard_failures": [],
+        "query_audit": {
+          "slurm_job": "476973",
+          "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+          "driver_sha256": "84bf9a79afc4b3c6902fe9305ec0eae3b963bc8aa672155acf29628afc60d591",
+          "command_scanner_sha256": "b7b34ba4f1b138612f6efac58496018b460b3bba8b51b693fda2b99826da09ed",
+          "complete_profiles": 709,
+          "unique_complete_inputs": 150,
+          "answer_disagreements": [],
+          "query_count_errors": []
+        },
+        "model_counts": {
+          "direct_dolmen_sat_models": 728,
+          "complete_profiles": 384,
+          "verified_original_byte_hashes": 384,
+          "expected_profiles": 384,
+          "expected_sat_queries": 728
+        },
+        "by_profile": {
+          "historical-tree": 96,
+          "qualified-tree": 96,
+          "tree-pair": 96,
+          "tree-triple": 96
+        }
+      },
+      "artifact": "benchmarks/parser-tree-production-20261129.json",
+      "raw_artifacts": "results/parser-tree-production-20261129/{full.tar.gz,analysis.json,shard-*,query-audit,scheduler-final.txt};results/parser-tree-models-20261129/{full.tar.gz,coverage-joined.json,shard-*,scheduler-final.txt}",
+      "raw_sha256": {
+        "production_archive": "19a46c8e6b20771f066053f94d7aabaa8819e4d86e25f6a21fc5a55860fdb5fb",
+        "production_analysis": "7ca76c40a038bbf9214d2f841ee45ba70ebf82e3e2cb214d29ae8694160cf1e4",
+        "models_archive": "85473e8d3bba60482b1d62d7eb0ae0e1aeef3a3cb3a6effa332e31e0f358037e",
+        "model_coverage": "2495d8ea80c07661f123e2f1bd2dbae95b1efed2ac7dffb126665304c94befc5"
+      },
+      "limitations": "Only complete warmup+five actual stable successful query-answer sequences count as solved or enter paired ratios; other input/profiles remain exclusions and receive60sPAR2. Every claimed complete native SAT input/profile/query directly checked, notUNSATcertificates or unfinishedscripts. Production timing and model checking separate. Historicalparsergrammarwork differs; no same-work historical parserclaim. Final accepted/rejected default decision is separate."
+    },
+    {
       "id": "2026-11-29-parser-event-rejected-full-comparison-closeout",
       "date": "2026-11-29",
       "kind": "rejected-optimization-with-full-probe-evidence-and-secondary-closeout",
