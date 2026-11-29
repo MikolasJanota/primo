@@ -579,7 +579,7 @@ still be checked before a full correctness-qualified evaluation is claimed.
 
 ### Separate production correctness driver
 
-The original `scripts/check_parser_production.py` consumes a complete solve
+The original [production correctness driver](https://github.com/primo-solver/primo/blob/7d6d24ca/scripts/check_parser_production.py#L21) consumes a complete solve
 measurement, validates its shard/row identities, and compares every observed
 SAT/UNSAT answer by input and query index. For failed processes it recovers
 complete, delimited response prefixes from retained raw stdout before a later
@@ -598,7 +598,7 @@ per-profile/query outcomes and expected-versus-completed coverage in a fresh
 correctness directory. Each shard stops at its first model failure and retains
 that artifact; partial coverage is never complete qualification.
 
-`scripts/slurm_parser_models.sbatch` runs this stage in bounded SLURM shards,
+The [SLURM model workflow](https://github.com/primo-solver/primo/blob/7d6d24ca/scripts/slurm_parser_models.sbatch) runs this stage in bounded SLURM shards,
 after timing has finished. Its 60-second per-response and independent Dolmen
 limits are separate from the original production limit; none of this work
 enters production medians or PAR2. Unsupported validator commands, timeouts,
