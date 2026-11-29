@@ -663,3 +663,27 @@ names and nested bodies after input/parser destruction and checks zero decoder
 copy counters. Normal grammar, lexical-mode and generation checks remain in
 place. Fresh Release, ASan, diagnostic and fuzz gates must qualify this combined
 source before timing it.
+
+The same source variant also integrates the independently qualified symbol-byte
+membership table from `932975db` into the shared lexer. Both handler choices
+therefore use the same unsigned-byte classification and compatibility-comma
+branch. Token ownership and stream reads retain the original behavior. The
+256-byte normative-alphabet fixture covers both policies and transports, and
+`symbol_classifications` diagnoses use of the table. This remains the ordinary
+predicate subset, not the paper's full dispatch/unrolled scanning algorithm.
+The standalone source variants remain separate comparison profiles; only fresh
+combined qualification and measurement can support a combined rollout decision.
+
+The combined handler also removes dummy ID-slot growth from syntax-only
+frames. `DirectSyntaxHandler::Frame::terms` is indexed alongside syntax only
+for command frames, binding pairs, direct applications and parallel lets.
+Opaque frames, binding-list frames and opaque term roots leave it empty;
+closing those roles never indexes the vector. Opaque roots still invoke the
+ordinary builder once after all syntax is available, and binding lists retain
+their separate owned name/ID pairs. This preserves semantic visitation and
+ownership while avoiding ID-vector allocations for syntax-only descendants.
+The operation is linear and removes storage rather than changing the solver
+algorithm. `handler_omitted_id_slots` counts omitted slots, not allocations;
+the existing allocation counters measure actual allocation changes. Diagnostic
+scope tests must exercise this path, while fallback/binding/side-assertion and
+ASan tests must preserve correctness.

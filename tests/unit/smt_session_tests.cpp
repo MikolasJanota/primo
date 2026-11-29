@@ -1069,10 +1069,12 @@ void direct_handler_counters_measure_real_operations() {
   }
 #if PRIMO_PARSER_METRICS
   assert(metrics.handler_atoms > 0 && metrics.direct_applications > 0);
+  assert(metrics.handler_omitted_id_slots > 0);
   assert(metrics.parallel_let_scopes >= 16 && metrics.opaque_terms > 0);
   assert(metrics.prepared_root_commits > 0 && metrics.stale_prepared_rejections >= 4);
 #else
   assert(metrics.handler_atoms == 0 && metrics.direct_applications == 0);
+  assert(metrics.handler_omitted_id_slots == 0);
   assert(metrics.prepared_root_commits == 0 && metrics.stale_prepared_rejections == 0);
 #endif
 }

@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "smt/solver_error.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 namespace primo::smt {
 
@@ -64,7 +65,14 @@ void DirectSyntaxHandler::append(Frame& parent, Value value) {
       parent.scope_open = true;
     });
   }
-  parent.terms.push_back(value.term.value_or(core::kInvalidTermId));
+  // Opaque syntax and binding-list aggregation never index child term slots.
+  // Keep the indexed roles aligned; avoid allocating dummy ID vectors elsewhere.
+  if (parent.role == Role::Command || parent.role == Role::Binding ||
+      (parent.role == Role::Term && (parent.direct || parent.let))) {
+    parent.terms.push_back(value.term.value_or(core::kInvalidTermId));
+  } else {
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::handler_omitted_id_slots);
+  }
   parent.syntax.push_back(std::move(value.syntax));
 }
 

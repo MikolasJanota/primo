@@ -30,7 +30,8 @@ class DirectSyntaxHandler {
   struct Frame {
     Role role;
     std::vector<smtlib::SExpr> syntax;
-    // Non-term syntactic slots use the core invalid-ID sentinel.
+    // Indexed semantic roles align slots with syntax, using the invalid ID for
+    // non-term slots. Other roles leave this vector empty.
     std::vector<core::TermId> terms;
     std::vector<std::pair<std::string, core::TermId>> bindings;
     std::string head;

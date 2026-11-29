@@ -99,6 +99,14 @@ a direct syntax-handler implementation and remains under qualification. The
 [lifetime and counter regression](https://github.com/primo-solver/primo/blob/8392a9e2/tests/unit/smtlib_parser_tests.cpp#L64)
 checks retained payloads after both input paths are destroyed.
 
+The independent symbol-byte experiment replaces only the lexer's
+[ASCII membership predicate](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/lexer.cpp#L36) with an immutable 256-entry table indexed
+by unsigned byte. Comma acceptance remains a compatibility policy branch.
+Token ownership, stream reads, version selection and term construction are
+unchanged. Its optional
+[`ParserMetrics::symbol_classifications`](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/parser_metrics.hpp#L19) counter counts
+calls to that predicate. The experiment is still under qualification.
+
 ## Binding and definition expansion
 
 {parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible

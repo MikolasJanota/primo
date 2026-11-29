@@ -364,6 +364,7 @@ int run(int argc, char** argv) {
             << ",\"rss_kib\":" << usage.ru_maxrss << ",\"units\":" << result.units
             << ",\"checksum\":" << result.checksum
             << ",\"skipped_queries\":" << result.skipped_queries << ",\"tokens\":" << metrics.tokens
+            << ",\"symbol_classifications\":" << metrics.symbol_classifications
             << ",\"copied_bytes\":" << metrics.copied_bytes
             << ",\"syntax_nodes\":" << metrics.syntax_nodes
             << ",\"syntax_copy_nodes\":" << metrics.syntax_copy_nodes
@@ -374,6 +375,7 @@ int run(int argc, char** argv) {
             << ",\"new_bytes\":" << allocations.bytes
 #ifndef PRIMO_PROBE_LEGACY_API
             << ",\"handler_atoms\":" << metrics.handler_atoms
+            << ",\"handler_omitted_id_slots\":" << metrics.handler_omitted_id_slots
             << ",\"direct_applications\":" << metrics.direct_applications
             << ",\"parallel_let_scopes\":" << metrics.parallel_let_scopes
             << ",\"opaque_terms\":" << metrics.opaque_terms

@@ -37,8 +37,9 @@ across decoding; direct construction has completed before this transfer.
 The shared grammar validators subsequently inspect the owned command syntax. The direct
 subset avoids the translation builder's continuation traversal; opaque terms
 retain that traversal. Rational arithmetic, hashing and macro expansion keep
-their existing costs. This prototype has no shared typed arenas or optimized
-batched lexer, and does not claim the paper's complete optimized algorithm.
+their existing costs. Both tree and event choices share consumed-payload decoding and the
+experimental symbol-byte membership table. This prototype has no shared typed
+arenas or optimized batched lexer, and does not claim the paper's complete optimized algorithm.
 
 ## Direct terms, binders and opaque subtrees
 
@@ -50,6 +51,9 @@ frontend. Nullary definitions reuse their compiled values and captured side
 assertions. Parameterized definition calls, quantifiers, annotations,
 implication, `xor`, `div`, `mod` and `abs` use the existing iterative builder.
 
+Opaque frames and opaque term roots omit dummy child-ID vector entries;
+binding lists aggregate their owned name/ID pairs separately. Indexed command,
+direct/let and binding-pair roles keep child IDs aligned with their syntax.
 For an opaque subtree, every descendant is syntax-only before one builder call
 under the current lexical environment. This prevents premature lookup of
 quantified names and duplicate Boolean proxy/capture work. Existing macro
@@ -135,7 +139,7 @@ fuzz gates explicitly use `--solver-arg=--smtlib-parser=events`. Recorded
 commands identify that selection; a passing tree-only run does not qualify
 the event implementation.
 
-Optional counters record handler atom attempts, direct application attempts,
+Optional counters record handler atom attempts, omitted child-ID slots, direct application attempts,
 parallel-let scopes, opaque terms, successful prepared-root commits and stale
 rejections. A successful run is required before counts establish mechanism use.
 Metrics stay disabled for timing comparisons. In event mode, `:time.parse-us`

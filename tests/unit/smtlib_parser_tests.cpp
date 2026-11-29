@@ -61,6 +61,51 @@ void optional_metrics_are_scoped() {
 #endif
 }
 
+void symbol_alphabet_covers_every_byte() {
+  using primo::smtlib::Lexer;
+  using primo::smtlib::SmtLibVersion;
+  using primo::smtlib::TokenKind;
+  // The simple-symbol alphabet in Section 3.1 of the pinned specifications.
+  const std::string standard =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789~!@$%^&*_-+=<>.?/";
+  primo::smtlib::ParserMetrics metrics;
+  const primo::smtlib::ParserMetricsScope scope(metrics);
+  for (const bool strict : {false, true}) {
+    for (const bool streaming : {false, true}) {
+      for (unsigned byte = 0; byte < 256; ++byte) {
+        const char character = static_cast<char>(byte);
+        const bool expected =
+            standard.find(character) != std::string::npos || (!strict && character == ',');
+        std::string word = "a";
+        word.push_back(character);
+        word.push_back('z');
+        const auto single_symbol = [&](Lexer& lexer) {
+          const auto token = lexer.next();
+          return token.kind == TokenKind::Symbol && token.text == word &&
+                 lexer.next().kind == TokenKind::End;
+        };
+        bool accepted = false;
+        try {
+          if (streaming) {
+            std::istringstream input(word);
+            Lexer lexer(input, {SmtLibVersion::V2_7, strict});
+            accepted = single_symbol(lexer);
+          } else {
+            Lexer lexer(word, {SmtLibVersion::V2_7, strict});
+            accepted = single_symbol(lexer);
+          }
+        } catch (const ParseError&) {
+          // Rejected bytes may terminate a token or make that token invalid.
+        }
+        assert(accepted == expected);
+      }
+    }
+  }
+#if PRIMO_PARSER_METRICS
+  assert(metrics.symbol_classifications > 0);
+#endif
+}
+
 // A handler whose semantic value is a count, with no syntax or core IDs.
 struct CountingSyntaxHandler {
   using Value = std::size_t;
@@ -645,6 +690,7 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  symbol_alphabet_covers_every_byte();
   generic_syntax_values_and_command_policy();
   consumed_command_payloads_outlive_the_parser();
   legacy_comment_alphabet_follows_the_selected_policy();
