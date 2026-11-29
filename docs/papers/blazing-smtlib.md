@@ -340,6 +340,104 @@ production solving. The selection alone establishes no performance or model
 correctness result. Input hashes and the empty/oversize strata remain visible
 when interpreting failures and coverage.
 
+## Optional measurement probes (qualification in progress)
+
+The original [`primo_parser_probe` driver](https://github.com/primo-solver/primo/blob/5dd1fe416b998ce5985ea27700c284faf7fd0963/tests/parser_probe.cpp)
+is available as an explicit CMake target; `PRIMO_BUILD_PARSER_PROBE=ON` also
+includes it in the default build. Its interface is:
+
+```text
+primo_parser_probe MODE preload|stream auto|2.0|2.5|2.6|2.7 compat|strict FILE
+```
+
+`lexer` consumes tokens; `commands` constructs and validates owned commands;
+`typed` applies them to a normal `SmtSession` while skipping `check-sat` and
+`get-model`. The typed probe retains owned journals and definition bodies,
+uses normal scope/replay operations, and destroys the session before ending
+the timed region. It measures preparation without query-time solving or model
+construction, so it does not predict production solve time. The `events` mode
+emits token categories and hexadecimal payloads for differential checks; it is
+not a timing mode. Lexer/events modes use a fixed initial lexical policy:
+`auto` means 2.7 throughout, version declarations do not change it, and scanning
+continues to EOF after an `exit` token. Commands/typed instead honor Parser
+language declarations and stop at `exit`. Record that work distinction when
+comparing modes or external tools. A cheap unit/category checksum in timing
+modes is not a content-equivalence proof.
+
+Preloaded input is read before the timer; the parser's own input copy remains
+inside it. Streaming includes reads after file opening. Output reports internal
+time and process peak RSS; RSS includes input and runtime storage. One process
+handles one input. Errors have a nonzero exit and remain outside successful
+runtime means. The driver has a compile-time compatibility branch for the
+historical API, without changing historical production sources. The historical
+command parser provides framing without the current supported-term grammar
+validation: those command timings measure different work and cannot alone
+establish a syntax-parser speedup. Current candidates must share the qualified
+version-aware grammar for that comparison.
+
+[`ParserMetrics` and `ParserMetricsScope`](https://github.com/primo-solver/primo/blob/5dd1fe416b998ce5985ea27700c284faf7fd0963/src/smtlib/parser_metrics.hpp)
+provide optional caller-owned counters. `PRIMO_PARSER_METRICS` defaults off,
+omitting the counter sink and stores. Optimized builds eliminate the empty
+recording calls. When enabled, a thread-local
+borrow of the counter object is scoped and restores an outer sink on exit.
+It counts non-EOF tokens, token batches, owned fallback/borrowed tokens,
+syntax-node creation (including copies), deep-copy nodes, and maximum framing
+depth. Payload-byte counts cover lexer token assembly, quoted-name extraction,
+parser input copies, and deep syntax copies; they exclude allocator-internal
+capacity copying and other frontend string copies. These are diagnostic copy
+counts, not total memory traffic. The initial implementation has one owned token
+per batch and no borrowed tokens.
+
+Only the counter-enabled probe replaces C++ allocation operators. It records
+successful `new` requests and requested bytes in the current thread during the timed region,
+including aligned requests; direct `malloc` and GMP allocation are excluded.
+Counter-enabled times must not enter headline timing comparisons. Use a separate
+counter-disabled build for the warm-up and five measured repetitions, and run
+production solving and independent model validation as separate stages.
+
+## Initial independent-comparator triage
+
+The original strict-contract fixture run (SLURM `476011`) recorded 114 matches
+and 14 admission differences across 128 versioned cases. All 82 successful
+paired token-event streams matched after independent category/payload
+normalization, including parentheses; no content mismatch occurred. These counts
+are diagnostic evidence, not 128 conformance passes. The exact inputs, tool
+identities, observed failure sets and dispositions are retained in
+`benchmarks/parser-reference-triage-20261129.json` and the run ledger.
+
+Four differences concern an adjacent quoted symbol and string. The pinned
+blazing-smtlib 0.1.0 lexer reports `MissingDelimiter`; Primo admits the distinct
+category boundary. The pinned specifications' §3.1 defines the quoted categories
+without an additional post-quoted-symbol whitespace rule. Primo retains its
+existing interpretation here, and records this as a lexical-boundary policy
+difference rather than claiming agreement with the paper's formalized reading.
+
+Two differences concern SMT-LIB 2.0: blazing-smtlib accepts a non-ASCII quoted
+name and a literal line break inside a string. Primo strict follows that pinned
+revision's §3.1 ASCII-source and printable-ASCII-string restrictions. The later
+versions permit these examples. The comparator's broader legacy alphabet does
+not override the primary revision.
+
+Eight differences are permissive Dolmen 0.10 typing admissions, all accompanied
+by `Shadowing` warnings with `--strict=false`: duplicate parallel-let names and
+duplicate function parameters in each version. Primo strict requires unique
+parallel-let bindings, consistent with the parallel-substitution contract and
+the explicit modern §3.6.1 condition. Unique formal names are also an existing
+restriction of Primo's macro fragment; this run does not independently establish
+a normative distinct-formal-name requirement for SMT-LIB. The observations are
+kept as admission-policy differences, without treating a permissive validator's
+acceptance as proof that the strict input contract is satisfied. No solving or
+model-validity conclusion follows from this fixture run.
+
+The follow-up qualification run (`476019`) adds one comment-alphabet fixture per
+version: 117 matches and 15 admission differences across 132 cases, with all 85
+successful paired event streams equal. The extra difference is the same legacy
+ASCII rule applied to a comment. Its exact identity-bound audit is
+`benchmarks/parser-reference-triage-qualified-20261129.json`. The audit helper
+cannot waive a Primo verdict failure or any payload mismatch; mismatching
+reference-tool identities, input hashes or failure sets, and missing required
+diagnostic markers remain unresolved.
+
 ## Sources and implementation status
 
 The paper supplies implementation ideas and syntax-proof boundaries; the four

@@ -3,6 +3,143 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-probes-and-reference-qualification",
+      "date": "2026-11-29",
+      "kind": "parser-instrumentation-and-conformance-qualification",
+      "evidence_status": "native merge gate passes; external admission differences precisely triaged; no speed claim or event parser implementation",
+      "measured_git": "fecbf81aa5d794bd53edaf1d68a6124829dbafd1",
+      "baseline_git": "59048ebd0007b19cf91f40d4e6113af7766b47c4",
+      "execution": "CPU SLURM. Builds prepared with slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies, matching GCC11 headers. No local solver batch/build. Fresh preflight before allocator recheck; supplementary earlier same-binary jobs reused prior preflight rather than immediately repeating it, a workflow deviation not repeated.",
+      "jobs": {
+        "initial_build": "476005",
+        "initial_check_format_failure": "476006",
+        "initial_asan_fixture_failure": "476007",
+        "initial_diagnostic_fixture_failure": "476008",
+        "initial_merge_fuzz": "476009",
+        "intermediate_build": "476012",
+        "qualified_build": "476013",
+        "check": "476014",
+        "asan": "476015",
+        "diagnostic_release": "476016",
+        "fresh_merge_fuzz": "476017",
+        "reference_wrapper_build": "476018",
+        "references": "476019",
+        "focused_static": "476020",
+        "diagnostic_asan": "476021",
+        "probe_allocator_recheck": "476022",
+        "initial_reference_run": "476011",
+        "reference_wrapper_formatted_build": "476010"
+      },
+      "commands": {
+        "check": "make check -o contrib-required BUILD_DIR=build-slurm-rel; python3 tests/parser_probe_smoke.py build-slurm-rel/primo_parser_probe",
+        "asan": "make asan-test -o contrib-required (matching checksummed GCC11 libasan6); PRIMO_BUILD_PARSER_PROBE=ON",
+        "diagnostics": "Release PRIMO_PARSER_METRICS=ON and address-sanitized metricsON builds; ctest -R ^primo_(smtlib_parser_tests|parser_probe_smoke)$",
+        "fuzz": "python3 scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit fecbf81a --count 1000 --seed 20261129 --timeout 5 --out results/qualified-probes/fuzz/matrix",
+        "references": "python3 scripts/check_parser_references.py --probe build-slurm-rel/primo_parser_probe --blazing BLAZING_REFERENCE --dolmen contrib/local/bin/dolmen --out results/qualified-probes/references --timeout 10; python3 scripts/triage_parser_references.py --raw results/qualified-probes/references --catalog benchmarks/parser-reference-triage-qualified-20261129.json --out results/qualified-probes/references/triage.json",
+        "static": "Configured clang-tidy plus advisory misc-include-cleaner for AST,lexer,parser,parser unit tests,new probe (ten scans); new probe rescanned after allocator cleanup; prior whole-tree configured scan134 TUs recorded in earlier ledger."
+      },
+      "resources": {
+        "build": "4 CPUs,8GiB,30min",
+        "tests_asan_fuzz": "4 CPUs,8GiB,45min",
+        "diagnostic_asan": "4 CPUs,8GiB,15min",
+        "static": "4 CPUs,8GiB,20min",
+        "reference": "1 CPU,4GiB,15min;10s per process",
+        "allocator_recheck": "4 CPUs,8GiB,10min; elapsed33s, MaxRSS311980KiB"
+      },
+      "summary": {
+        "release_cpp_cli_pass": 46,
+        "python_pass": 315,
+        "asan_cpp_cli_probe_pass": 47,
+        "diagnostic_release_pass": 2,
+        "diagnostic_asan_pass": 2,
+        "fuzz": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        },
+        "static_scans_exit_zero": 10,
+        "reference_cases": 132,
+        "reference_matches": 117,
+        "reference_admission_differences": 15,
+        "successful_paired_event_streams": 85,
+        "payload_mismatches": 0,
+        "unresolved_triage": 0
+      },
+      "fixes": "Strict selected2.0 comments reject nonASCII source bytes per pinned section3.1. Other comment loops unchanged. Initial check failed clang-format18 member-pointer style; replaced with type alias. Initial probe smoke wrongly used reset in2.0; corrected fixture. No native wrong answer or ASan memory failure. Exact numeric11 simultaneous-let regression already passes all eight version/policy cells.",
+      "counter_contract": "Counters off by default; scoped caller-owned TLS sink, no retained sink pointer. Copied bytes count explicit payload copies. Separate diagnostic executable counts successful C++ new calls/requested bytes, including aligned and zero-sized requests, excluding direct malloc/GMP. No diagnostic timing qualifies speed ratios. Lexer recording borrows string_view before original Token construction; it adds no owning helper moves.",
+      "allocator_followup": {
+        "scope": "Only probe.cpp and probe_smoke.py differ from qualified snapshot; every native library/unit/CMake path identical. Direct CheckSatOptions/POSIX headers and typed alignment allocator; explicit calls test size0/64 and alignment1/64, count4 requestedbytes128. Rebuilt and smoke-tested Release,Release metricsON,ASan metricsON; tidy/include rescanned. Build log clock-skew warning in diagnostic workspace retained; log proves changed probe.cpp recompiled, native binary hash unchanged.",
+        "hashes": {
+          "tests/parser_probe.cpp": "857e20117e49870cc8db0ee377dc14cb5d8bc799c885f1e329857a0423cc0521",
+          "tests/parser_probe_smoke.py": "d082e7fb210578fb907b360390f3c4dc4cd3b92448cec2dd62e54f11c748d645"
+        }
+      },
+      "reference_triage": {
+        "initial": "128 cases,114 matches,14 differences,82 paired event streams equal; job476011",
+        "current": "132 cases,117 matches,15 differences,85 paired streams equal; job476019",
+        "classifications": {
+          "legacy_primary_ascii_policy": 3,
+          "quoted_token_boundary_interpretation": 4,
+          "permissive_dolmen_duplicate_let": 4,
+          "retained_unique_formal_fragment_restriction": 4
+        },
+        "limitations": "No Primo verdict failure or payload mismatch is waived. Reference identities,input hashes,failure sets and required diagnostic substring markers are matched. Duplicate formal rejection is an existing supported-fragment restriction, not claimed as independently established normative invalidity. No solving/model claim follows from comparator syntax fixtures."
+      },
+      "reference_tools": "benchmarks/parser-reference-tools.json; Dolmen0.10 SHA08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e; current wrapper SHA967ed5a969162c08b9e3ade926c8e7ceb87a189c1b7928e0b43b8c1d75ab875e; source original scripts/parser_reference.rs, public API only, isolated external dependency.",
+      "artifacts": {
+        "local": "results/parser-qualified-probes-20261129/qualified-probes/ and slurm_logs/",
+        "source_equivalence": "results/parser-qualified-probes-20261129/source-equivalence.json",
+        "tracked": "benchmarks/parser-reference-triage-20261129.json and parser-reference-triage-qualified-20261129.json"
+      },
+      "reviews": "smt-code-review whole tracked non-generated project inventory and borrow/mutation/use pass: no blocking issue. Owned parser input, iterative syntax copies, caller-scoped counters and diagnostic allocation replacements checked. Solver-efficiency-review found owned token helper risk; fixed before timings to preserve original moves. Advisory static warnings remain: baseline enum sizes and cold ParseError copies; unit optional accesses guarded by asserts; paired-header language dependencies; ranges::binary_search and POSIX rusage false positives despite direct standard headers. No unused helper/header finding remains. Independent doc acceptance and fresh assembled-site check recorded separately.",
+      "limitations": "Performance baseline, independent optimizations, generic direct handlers and rollout decision remain unfinished. Fresh1000 fuzz qualifies changed native source, not headline promotion. Prior separate model coverage applies only explicitly byte-equivalent SMT source, not full frozen corpus validation.",
+      "documentation": {
+        "review": "Independent reviewer accepted latest paper SHA36bbc8ea936da7f253286271e3d20d7434e3992e99123b12f70b5ab66416b9ab after QTR-01 precision fix. Frontend, guide and documentation skill acceptance recorded with previous review units. Allocation and simultaneous-let descriptions/source regression independently checked.",
+        "checks": "make lint passes; make docs-site (includes make docs and assembly), check_doc_links.py:268pages34593local1152Git0fail,428externalURLsdeferred. Changed rendered probe and comparator sections inspected."
+      }
+    },
+    {
       "id": "2026-11-29-parser-fresh-assembled-documentation-check",
       "date": "2026-11-29",
       "kind": "documentation-verification-correction",
