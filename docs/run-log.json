@@ -3,6 +3,194 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-tree-full-joint-probes",
+      "date": "2026-11-29",
+      "kind": "complete-joint-tree-probes-with-pending-production-model-guards",
+      "commit": "measured08484bc2/846525f6,recordingafteraaee8cf6",
+      "evidence_status": "complete four-profile tree-only probes; production/query/model and joint diagnostic stages pending, no default adoption",
+      "jobs": {
+        "probes": "476948 all171 COMPLETED0:0",
+        "probe_audit": "476971 COMPLETED0:0",
+        "production": "476972 running",
+        "query_answer_audit": "476973 dependent",
+        "every_complete_native_sat_model": "476974 dependent",
+        "separate_counter_diagnostics": "476976 dependent"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "protocol": "benchmarks/parser-performance-protocol-20261129.json; one warmup+five actual trials, both transports,120s per probe/8GiB,171shards%8,3hcontroller; original frozen171inputs and target-first permutation",
+      "results": {
+        "row_statuses": {
+          "ok": 24048,
+          "timeout": 96,
+          "not-run-after-failure": 480
+        },
+        "successful_work_differences": 0,
+        "required_parser_stratum_guard_failures": 0,
+        "primary_target_comparisons": [
+          {
+            "profile": "tree-pair",
+            "mode": "commands",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.6866502704770181,
+            "median_ratio": 0.6686669500401445,
+            "min_ratio": 0.5866731120745653,
+            "max_ratio": 0.849048120544394
+          },
+          {
+            "profile": "tree-pair",
+            "mode": "commands",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.6914850066596493,
+            "median_ratio": 0.6684339179212027,
+            "min_ratio": 0.5947703950975843,
+            "max_ratio": 0.8657582943309093
+          },
+          {
+            "profile": "tree-pair",
+            "mode": "lexer",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.8922063241220991,
+            "median_ratio": 0.9083131331871421,
+            "min_ratio": 0.7363287516041065,
+            "max_ratio": 1.0718221385356217
+          },
+          {
+            "profile": "tree-pair",
+            "mode": "lexer",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.9448544074467781,
+            "median_ratio": 0.9521322597167063,
+            "min_ratio": 0.8265005210527482,
+            "max_ratio": 1.0234106921927948
+          },
+          {
+            "profile": "tree-pair",
+            "mode": "typed",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.885370075489643,
+            "median_ratio": 0.9041581730263615,
+            "min_ratio": 0.7991029272898962,
+            "max_ratio": 0.9400673856156652
+          },
+          {
+            "profile": "tree-pair",
+            "mode": "typed",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.8911604490686392,
+            "median_ratio": 0.9143812009018253,
+            "min_ratio": 0.8189965780998391,
+            "max_ratio": 0.9677631777835902
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "commands",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.668568539426137,
+            "median_ratio": 0.6373319553603427,
+            "min_ratio": 0.5892140127196097,
+            "max_ratio": 0.8200259235255994
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "commands",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.6758075503869031,
+            "median_ratio": 0.6440563820588431,
+            "min_ratio": 0.586235154465862,
+            "max_ratio": 0.8334115458249064
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "lexer",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.891284258704076,
+            "median_ratio": 0.9183912450574693,
+            "min_ratio": 0.6858883650227707,
+            "max_ratio": 0.9842110137053958
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "lexer",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.9446524175735463,
+            "median_ratio": 0.9493247883550432,
+            "min_ratio": 0.8445119472591147,
+            "max_ratio": 0.9864870546059563
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "typed",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.8806056874962594,
+            "median_ratio": 0.8999380725618741,
+            "min_ratio": 0.8036785039794956,
+            "max_ratio": 0.9437547094631114
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "typed",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.8858199397441989,
+            "median_ratio": 0.9035097599643439,
+            "min_ratio": 0.8107806629092861,
+            "max_ratio": 0.9595752870982229
+          }
+        ],
+        "contextual_combination_effect": [
+          {
+            "scope": "all frozen incremental inputs; contextual incremental effect of retained framing capacity within the joint tree integration",
+            "baseline": "tree-pair",
+            "candidate": "tree-triple",
+            "mode": "commands",
+            "transport": "preload",
+            "pairs": 38,
+            "geomean_ratio": 0.9780959222918444
+          },
+          {
+            "scope": "all frozen incremental inputs; contextual incremental effect of retained framing capacity within the joint tree integration",
+            "baseline": "tree-pair",
+            "candidate": "tree-triple",
+            "mode": "commands",
+            "transport": "stream",
+            "pairs": 38,
+            "geomean_ratio": 0.9768602945374197
+          }
+        ]
+      },
+      "artifact": "benchmarks/parser-tree-probes-complete-20261129.json",
+      "raw_artifacts": "results/parser-tree-comparison-20261129/{full.tar.gz,analysis.json,probes-scheduler-final.txt,shard-*}; immutable tree-pair workspace/results/tree-comparison-probes-v1",
+      "raw_sha256": {
+        "full.tar.gz": "9e138cdfbca46221a857d8cee9488c8ba68cebde698d6eac3dd8942556b64651",
+        "analysis.json": "accc1f1cccad4457eef9e18339c086706b63f26afadbb5af0b17cc8d34ba6d10",
+        "probes-scheduler-final.txt": "a08cab79b46ce88dcda0b6ef2dcacddff05672f469b7a5750baa7625bca32eaa"
+      },
+      "limitations": "No source/default adoption and no production solving improvement claimed from these parser phases. Cheap matching command checks are not a semantic proof. The formal0.9 typed threshold belongs to event promotion; tree mechanisms use their frozen workload benefit and1.05 regression guards. Large sums are sums of identical successful pair medians, not corpus wall time. Process peakRSS is never summed. Historical syntax validation does different work. Standalone borderline scratch already has its prescribed literal full comparison repeat; combination ratios are measured independently, not inferred by multiplication."
+    },
+    {
       "id": "2026-11-29-parser-event-complete-primary-target-fails-promotion",
       "date": "2026-11-29",
       "kind": "complete-predeclared-primary-target-and-held-secondary-work",

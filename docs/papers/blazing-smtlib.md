@@ -999,3 +999,38 @@ real-seed campaigns are pre-promotion requirements, not evidence needed to
 reject this source on the failed primary gate. The supported tree remains the default. The final full-probe outcome,
 secondary-job closeout and archival of the isolated implementation follow
 separately; the independent repeat and tree-only integration pipelines continue.
+
+## Complete tree-only parser measurements
+
+The [complete tree-only probe artifact](../../benchmarks/parser-tree-probes-complete-20261129.json)
+records all 171 tasks in `476948` and audit `476971`: 24,048 successful rows,
+96 actual timeouts and 480 explicit skipped repetitions, with zero successful
+work differences. Every profile completes lexer and command parsing on all
+171 scripts in both transports. Typed processing completes on the same 159
+scripts, including 19 of 21 targets; the same 12 deadline exclusions remain.
+Neither isolated results nor multiplied ratios substitute for this joint run.
+
+Against qualified tree, the pair's target command ratios are 0.68665/0.69149
+and typed ratios 0.88537/0.89116, for preload/stream. The triple gives command
+ratios 0.66857/0.67581 and typed ratios 0.88061/0.88582. Neither combination
+exceeds the 1.05 geometric-mean guard in any represented required parser
+stratum. On all 38 incremental scripts, triple/pair command ratios are
+0.97810/0.97686: the retained framing resource has a measured additional effect.
+The 10% typed threshold is the frozen event-promotion criterion; ordinary tree
+mechanisms retain their own workload-benefit and regression requirements.
+
+For all 31 large files, triple preloaded command medians sum to 65.22246 seconds
+against 119.69514 for qualified tree, saving 54.47268 seconds of paired command
+phase cost. On the 456,430,472-byte `fisher_ring_20_3.inter.ind_k100.smt2`, the
+command median changes from 37.6136 to 18.5164 seconds, and the maximum timed
+process RSS from 1,108,648 to 1,016,204 KiB. That file's typed phase exceeds the
+deadline in both profiles. Among the 20 large files with complete typed pairs,
+preloaded typed medians sum to 182.41894/178.20487 seconds; the other 11 large
+files remain exclusions. Thus command savings on huge files must not be
+presented as equivalent end-to-end solver savings. The artifact keeps every
+large pair, per-file spread, peak RSS and exclusion. Sums are paired phase
+medians, not corpus wall time; process RSS is never summed.
+
+Production `476972`, query audit `476973`, all claimed SAT models `476974` and
+separate diagnostics `476976` still precede adoption. The supported main source
+has not adopted either combination from this measurement alone.
