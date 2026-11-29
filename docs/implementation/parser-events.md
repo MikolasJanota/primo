@@ -8,7 +8,7 @@ performance acceptance or default promotion follows from this chapter.
 
 ## Representation and ownership
 
-The generic [framer](https://github.com/primo-solver/primo/blob/97a02db0/src/smtlib/syntax_handler.hpp#L21) calls a handler to
+The generic [framer](https://github.com/primo-solver/primo/blob/c3b16b66/src/smtlib/syntax_handler.hpp#L21) calls a handler to
 begin a frame, build an atom, append a child and finish a frame. The handler
 chooses both `Value` and `Frame`; neither is constrained to contain a core term.
 The explicit framing stack stops at the outer closing parenthesis. It reads
@@ -18,9 +18,9 @@ interactive streams, version selection and terminal `exit`.
 | Owner / type | Retained value and lifetime | Invariant |
 | --- | --- | --- |
 | `smtlib::Parser` | Lexer, owned input when preloaded, selected language and terminal state | The common decoder and syntax validators serve both paths |
-| [DirectSyntaxHandler](https://github.com/primo-solver/primo/blob/97a02db0/src/smt/direct_syntax.hpp#L22) | Per-command values with owned `SExpr`, optional `TermId` and binding data; frames own syntax children, child IDs and operation names | Semantic values refer to the active frontend's manager; no view into a movable small string is retained |
-| [Frontend::DirectBuilder](https://github.com/primo-solver/primo/blob/97a02db0/src/smt/frontend.hpp#L41) | A synchronous borrow of the frontend, lexical-scope base and temporary side-assertion capture | It cannot outlive the frontend; successful completion balances its lexical scopes |
-| [PreparedCommand](https://github.com/primo-solver/primo/blob/97a02db0/src/smt/smt_session.hpp#L32) | Owned decoded command, private optional root/side IDs, deferred error and opaque lifetime/epoch/generation metadata | Destruction accesses only owned syntax and ordinary metadata, including after session destruction |
+| [DirectSyntaxHandler](https://github.com/primo-solver/primo/blob/c3b16b66/src/smt/direct_syntax.hpp#L22) | Per-command values with owned `SExpr`, optional `TermId` and binding data; frames own syntax children, child IDs and operation names | Semantic values refer to the active frontend's manager; no view into a movable small string is retained |
+| [Frontend::DirectBuilder](https://github.com/primo-solver/primo/blob/c3b16b66/src/smt/frontend.hpp#L41) | A synchronous borrow of the frontend, lexical-scope base and temporary side-assertion capture | It cannot outlive the frontend; successful completion balances its lexical scopes |
+| [PreparedCommand](https://github.com/primo-solver/primo/blob/c3b16b66/src/smt/smt_session.hpp#L32) | Owned decoded command, private optional root/side IDs, deferred error and opaque lifetime/epoch/generation metadata | Destruction accesses only owned syntax and ordinary metadata, including after session destruction |
 | `SmtSession::Implementation` | Frontend, original owned-command journal and current preparation identity | Only a generation-checked commit may append a prepared assertion and its side assertions |
 
 A parent-frame address is valid only during `begin_frame`. Pushing a frame may
@@ -83,7 +83,7 @@ of the accepted theory or command fragment.
 
 ## Preparation, commit and invalidation
 
-[Session preparation and commit](https://github.com/primo-solver/primo/blob/97a02db0/src/smt/smt_session.cpp#L487) separates a
+[Session preparation and commit](https://github.com/primo-solver/primo/blob/c3b16b66/src/smt/smt_session.cpp#L487) separates a
 complete parsed command from the session mutation that accepts it:
 
 1. `prepare_next` invalidates an earlier pending preparation and checks that
@@ -122,7 +122,7 @@ after parser/input destruction and force term/symbol growth before committing.
 
 The probe accepts an optional final `tree|events` selector. Lexer mode remains
 a separate fixed-policy scan. Tree command mode retains `Parser::next_command()`; event command mode uses
-the generic owned [tree handler](https://github.com/primo-solver/primo/blob/97a02db0/src/smtlib/tree_handler.hpp#L14). Both
+the generic owned [tree handler](https://github.com/primo-solver/primo/blob/c3b16b66/src/smtlib/tree_handler.hpp#L14). Both
 command modes decode and destroy owned commands without a session. Typed
 modes retain normal journals/definition bodies and include their destruction
 inside the measured work. Typed event mode uses the direct preparation/commit
@@ -148,21 +148,21 @@ performed during that call. Replay time is charged once. The remaining
 `:time.frontend-us` covers commit-side work; compare the dedicated probes for
 separate lexical, syntax and typed costs across backends.
 
-The decoder lifetime test covers both ordinary and generic handlers through
+The [decoder lifetime test](https://github.com/primo-solver/primo/blob/c3b16b66/tests/unit/smtlib_parser_tests.cpp#L133) covers both ordinary and generic handlers through
 strings and streams, including heap names retained after parser/input
 destruction and zero decode-copy counters. This ownership integration awaits
 fresh runtime qualification; prior prototype gates cover the earlier source.
 
-The [parser tests](https://github.com/primo-solver/primo/blob/97a02db0/tests/unit/smtlib_parser_tests.cpp#L88) instantiate a
+The [parser tests](https://github.com/primo-solver/primo/blob/c3b16b66/tests/unit/smtlib_parser_tests.cpp#L181) instantiate a
 count-only handler, exercise 20,000 nesting levels, malformed input, legacy
 version switching and terminal boundaries. The
-[session tests](https://github.com/primo-solver/primo/blob/97a02db0/tests/unit/smt_session_tests.cpp#L877) add the eight-cell
+[session tests](https://github.com/primo-solver/primo/blob/c3b16b66/tests/unit/smt_session_tests.cpp#L877) add the eight-cell
 parallel-let example, lexical macro capture, opaque nested binders, query
 replay, stale/foreign/dead-owner preparations, an abandoned false assertion,
 policy mismatch, strict/compatibility operator arities across all versions and
 both backends, unsupported-fallback cleanup, assumptions push/pop, Boolean
 UF side assertions and 4,096 long-name declarations forcing allocation growth.
-The [probe smoke test](https://github.com/primo-solver/primo/blob/97a02db0/tests/parser_probe_smoke.py#L1) compares both
+The [probe smoke test](https://github.com/primo-solver/primo/blob/c3b16b66/tests/parser_probe_smoke.py#L1) compares both
 backends/transports and asserts that direct counters are exercised. These are
 written tests; runtime, ASan, fuzz, model and performance qualification remain
 pending for this source prototype.
