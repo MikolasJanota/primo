@@ -5,7 +5,7 @@
   "source_snapshot": "1b426020",
   "implementation_checkpoint": "a52ae5b5, common-language test repair97a02db0",
   "design_checkpoint": "cc939cdb; primary paper/specs and original ownership/generation checklist",
-  "superseded_by": "combined sourcec3b16b66 andadjacentdocpin3ba18f9b, pendingfreshSLURMqualification",
+  "superseded_by": "combined source c3b16b66 and adjacent doc pin 3ba18f9b; fresh qualification recorded in parser-events-combined-qualified-20261129.json; full timings pending",
   "jobs": {
     "build": "476306 COMPLETED3m30s0:0",
     "full_gate": "476307 COMPLETED8m37s0:0",

@@ -708,11 +708,10 @@ workflow, not a performance claim. The schedule's later wording correction
 retains the same permutation; the smoke's original schedule hash remains in
 its machine log.
 
-Full probe array `476271` is running. The ledger retains a preliminary snapshot
-of eight completed target inputs: subtree moves reduce command time by about
-28% and typed-processing time by about 11% in both transports on that subset.
-These completed inputs are not the full target set, and there is no complete
-comparison or candidate decision yet. Production comparisons, separate
+Full probe array `476271` and its audit `476299` have completed. The
+[complete probe artifact](../../benchmarks/parser-independent-probes-complete-20261129.json)
+replaces the earlier eight-input progress snapshot for comparison purposes.
+Candidate decisions still need the production and model guards below. Production comparisons, separate
 validation of every claimed
 SAT query/profile and workload counter diagnostics follow the probe timings.
 Direct-handler build and qualification during these timings must reserve a
@@ -731,7 +730,8 @@ Production uses the same six native profiles plus pinned Z3, with the original
 30-second child limit. Every complete native SAT query/profile is selected
 for separate live-session Dolmen replay after production and answer auditing.
 Counter-enabled diagnostics also wait for production to finish and never enter
-speed ratios. These jobs are queued, not completed evidence.
+speed ratios. Production array `476300` is now running; the remaining jobs are dependent,
+not completed evidence.
 
 ## Large-input progress and handler qualification checkpoint
 
@@ -779,7 +779,72 @@ The 577-byte input qualifies the workflow only. No full headline comparison of
 [`3ba18f9b`](https://github.com/primo-solver/primo/blob/3ba18f9b/docs/implementation/parser-events.md),
 which shares consumed-payload decoding and symbol-byte membership between the
 tree and event choices and omits unused handler ID slots. The standalone source
-variants remain independently measured. The combined source needs fresh
-qualification; earlier gates do not qualify its integration. Stronger event
+variants remain independently measured. The combined source has since passed its own fresh qualification, recorded
+below; earlier checkpoint gates are not its integration evidence. Stronger event
 campaigns, complete production/model evidence and all frozen performance gates
 still precede any promotion. Main's accepted C++ implementation is unchanged.
+
+
+## Completed independent probes and combined-handler qualification
+
+The [complete independent probe comparison](../../benchmarks/parser-independent-probes-complete-20261129.json)
+contains all 171 scripts and six fixed profiles. There are 36,072 successful
+rows, 144 actual first timeouts and 720 explicit skipped rows; no unexpected
+status or successful work difference was found. All profiles complete lexer
+and command processing on all inputs in both transports. Typed processing
+completes on 159 scripts, including 19 of 21 targets. The same 12 scripts exceed
+the typed deadline for each profile and transport; they remain exclusions.
+
+Consumed-payload moves give target command ratios of 0.71096/0.71332 and typed
+ratios of 0.89149/0.89718 for preload/stream. On all 31 large scripts, preloaded
+command phase medians sum to 121.23296 seconds for qualified tree and 70.81483
+for subtree moves, a reduction of 50.41813 seconds. The 20 large scripts with
+complete typed pairs sum to 189.02992/181.44252 seconds; the other 11 large
+scripts are excluded on deadline. These sums describe the paired phase costs,
+not full-corpus solver time. The artifact retains every large-file pair,
+per-file spread and process peak RSS, including losses.
+
+Byte membership gives target lexer ratios of 0.89243/0.94392. Scratch reuse
+gives incremental command ratios of 0.98272/0.98127, within two percentage
+points of no benefit. Accordingly, array `476556` repeats the entire original
+six-profile probe comparison once on another identical timing host. It uses
+the original runner, profile configuration, manifest, rotations and limits;
+the separate eight-profile integration run is not treated as this repeat.
+The repeat uses the original wording-only schedule predecessor with the same
+permutation. Its audit `476588` precedes production `476589`, query audit
+`476590` and scoped model replay `476591`; these dependent stages remain pending.
+Borrowing/batching regresses its primary preloaded lexer and command workloads;
+no candidate is yet accepted. Production/model guards and the single-repeat
+rule remain in force.
+
+The [combined-handler qualification](../../benchmarks/parser-events-combined-qualified-20261129.json)
+pins source `3ba18f9b`, with shared consumed-payload decoding and byte membership
+in both parser choices and unused handler ID-slot omission in the event path.
+Build `476466`, gate `476474`, whole-source review `476475` and workflow smoke
+`476476_129` all completed. Fresh checks passed 46 Release C++/CLI tests,
+325 Python tests, 47 ASan tests, three diagnostic tests, explicit event CLI
+matrices in Release/ASan, and 1,000 event version/policy cases (seed
+`2026112902`). All 272 configured/advisory whole-source scan processes exited
+zero. The retained advisories have the same limitations described for the
+checkpoint above; zero exit is not a warning-free claim. Both backend fixture
+comparisons again have 117 matches, 15 precisely triaged admission differences
+and zero unresolved differences.
+
+Job `476491` separately passed 3,000 explicit-event version/policy cases at seed
+`2026112903`, 375 in each of the eight cells, against pinned Z3. Every non-pass
+count is zero. The [version-matrix campaign wrapper](../../scripts/slurm_parser_events_matrix.sbatch)
+records that component only: structured supported-logic and real-seed mutation
+campaigns remain required before event promotion.
+
+Eight-profile probe array `476486` compares the original six binaries with
+same-source `prototype-tree` and `prototype-events`; it runs on a physically
+separate timing host. Audit `476524` precedes nine-profile production array
+`476541` (adding pinned Z3), query/answer audit `476543`, and scoped model array
+`476544`. Separate seven-profile counter diagnostics `476592` wait for the
+production query audit; their times never enter speed ratios. The artifact
+records submitted configuration hashes and sanitized binary/backend identities.
+Model replay uses the already-qualified correctness driver and
+selects every complete native SAT query/profile, with the original backend
+flags. These queued/running jobs provide no full comparison result yet. The
+owned replay journal and definition bodies remain present in both timed paths.
+Main's accepted C++ implementation and default parser remain unchanged.
