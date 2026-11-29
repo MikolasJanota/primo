@@ -576,3 +576,63 @@ work checks do not establish identical grammar work. These numbers establish
 the comparison baseline; they are neither an optimization result nor evidence
 for promoting a parser path. Production answers and SAT-model coverage must
 still be checked before a full correctness-qualified evaluation is claimed.
+
+## Direct-handler prototype: implementation checklist
+
+**Design only; the types below do not yet exist.** This is an original mapping
+of the paper's handler-defined values (§3), explicit arrays and binding scopes
+(§4.2), and command-boundary requirements (§4.3) to Primo. It is not a claim
+that the paper's optimized parser has been implemented. The comparison remains
+the qualified tree binary, including its normal owned journal and definition
+bodies; no refactored tree path may substitute for that baseline unnoticed.
+
+The proposed `smtlib/syntax_handler.hpp` interface associates a `Value` and a
+`Frame` with a handler. Iterative framing calls the handler to begin a frame,
+make an atom, append a child value, and finish a frame. It neither includes core
+headers nor knows a `TermId`. A handler must consume each token exactly once;
+framing returns immediately at the outer close, with no subsequent token read.
+The ordinary `Parser::next_command()` path remains available. Command decoding,
+version selection, terminal state and supported-fragment grammar checks remain
+shared responsibilities of `smtlib::Parser`.
+
+The SMT-layer `DirectSyntaxHandler` will own values containing an owned
+`SExpr`, an optional manager-owned term ID, and binding data where needed. Its
+frames retain the final syntax child vector plus separate child IDs; they do
+not first build a second vector of full syntax values and then copy it into a
+tree. A frame's role distinguishes command syntax, term syntax, a let-binding
+list, a single binding and an opaque fallback subtree. The operation head is
+an owned string or enum; it must not be a view into an atom that moves during
+vector growth.
+
+| Operation and owner | Invariant / intended implementation | Evidence required before acceptance |
+| --- | --- | --- |
+| Atom and application, SMT handler / `Frontend` | Resolve names through the active frontend, then call its term manager; direct Boolean/UF operations and supported arithmetic helpers use already translated child IDs | Match tree answers and models, force allocation growth, count direct atoms/applications, preserve sort/arity errors |
+| Parallel let, SMT handler / frontend lexical scopes | Build every RHS in the outer environment; activate the complete name/value map only after the binding list ends; translate the body, then pop exactly once | Numeric shadowing example yields 11; quoted-name equivalence, nested scopes, duplicate policy, body errors and cleanup |
+| Definitions and unsupported direct constructs | Keep owned definition bodies. An opaque subtree uses the existing iterative `TermBuilder` under the current lexical environment; macro free-name visibility stays declaration-based | Caller-let capture regressions, nested macro chains, nested quantifiers/binders inside opaque subtrees, definition bodies with bound names and deep fallback; count fallbacks separately |
+| Assertion preparation, `SmtSession` | A prepared value contains owned command syntax and an optional private translated root, but does not append assertions/journal entries. Semantic exceptions are deferred until the full command is framed and validated | Malformed command followed by valid input does not commit roots or side assertions; grammar/command-legality errors retain their meaning |
+| Commit generation, `SmtSession` | An opaque session-lifetime token, command epoch and frontend-generation identity are checked before any prepared ID is interpreted. Reset, replay, intervening commands and another session make the preparation stale | Reject stale roots after reset/replay, cross-session transfer and owner destruction; preparation destruction never dereferences an old manager |
+| Side assertions, `Frontend` | Reuse the existing Boolean-argument proxy construction, capture, deduplication and emitted trail. Commit drains only this preparation's captured side assertions; abort clears capture and lexical scopes | Boolean UF arguments, cached nullary definitions, push/pop and failed preparation must retain tree behavior |
+| Durable session state | A successful commit retains the same owned command in the journal, and frontend definitions keep their owned bodies. Abandoning a preparation invalidates its transient frontend generation before another translation uses it | Replay after query consumption, reset, scoped definitions and abandoned preparations; include all retained storage in timed probes |
+| Storage mutation | Snapshot IDs, sorts and scalar payloads before term creation or helper calls; never retain term/vector references across allocation | ASan allocation-boundary cases and a borrow/mutation/use review, including sibling argument evaluation |
+
+Framing and direct syntax traversal are expected to be linear in input size,
+with explicit depth storage. Ordinary operator construction retains the core
+manager's complexity, while opaque macro expansion retains the existing
+builder's costs. An opaque subtree disables direct translation in every
+descendant before the existing builder translates it once under the current
+lexical environment. This avoids premature lookup of quantified names and
+duplicate Boolean proxy or side-assertion construction. Operators whose child
+order differs from ordinary left-to-right traversal retain that order or stay
+opaque; current implication translation visits operands in reverse order.
+The intended gain is avoiding a second syntax traversal and
+per-node continuation scheduling; allocation, direct/fallback and scope counters
+must establish that this mechanism was actually exercised. The owned journal
+and definition storage remain a deliberate cost and a lifetime requirement.
+
+Evaluation will expose `--smtlib-parser=tree|events`, initially selecting `tree`.
+Both production and typed probes must identify the chosen path. All supported
+scripts still have a complete tree fallback; a direct subset must be reported
+explicitly rather than advertised as the whole paper algorithm. The frozen
+five-trial protocol, full model coverage and correctness/fuzz gates determine
+promotion. A rejected implementation and option will be removed, leaving its
+design, source history and measurement evidence available for review.
