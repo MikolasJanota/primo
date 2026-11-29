@@ -3,6 +3,27 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-fresh-assembled-documentation-check",
+      "date": "2026-11-29",
+      "kind": "documentation-verification-correction",
+      "evidence_status": "fresh strict build and assembled-site local/Git check pass",
+      "source_git": "96b84fb0",
+      "commands": [
+        "make docs-check-links"
+      ],
+      "summary": {
+        "pages": 268,
+        "local_links": 34587,
+        "unique_git_links": 1150,
+        "failures": 0,
+        "external_urls_deferred": 428
+      },
+      "correction": "Several intermediate incremental make docs runs were followed by checking docs/_build/site without reassembling it. That directory contained the earlier full export, so those intermediate zero counts did not verify newly changed links. A direct fresh-html check found only the three expected archive links absent from an unassembled book. make docs-check-links then rebuilt both books with --all, assembled the site and verified the complete current output with zero failures. This entry supersedes intermediate link-check claims for changed parser documentation; no source/doc repair was needed.",
+      "independent_review": "Language pages and source pins accepted by read-only reviewer. Frozen-manifest paper section accepted after PMR-01 source links and PMR-02 exact size boundary; final reviewed SHA2563e6d2a80ce858ccd50fdcfba8345fe9677cbb69ab3f062e11e59ec210bd806d1.",
+      "artifacts": "docs/_build/linkcheck-local.json; /tmp/primo-parser-docs-full-gate.log",
+      "limitations": "External HTTP linkcheck not run; 428 URLs deferred. No parser-performance result."
+    },
+    {
       "id": "2026-11-29-parser-frozen-2025-manifest",
       "date": "2026-11-29",
       "kind": "parser-benchmark-input-freeze",
