@@ -999,3 +999,21 @@ real-seed campaigns are pre-promotion requirements, not evidence needed to
 reject this source on the failed primary gate. The supported tree remains the default. The final full-probe outcome,
 secondary-job closeout and archival of the isolated implementation follow
 separately; the independent repeat and tree-only integration pipelines continue.
+
+
+## Staged tree integration before the final default decision
+
+The staged source carries the measured tree-triple implementation: consumed
+assertion/definition payload moves, the unsigned-byte simple-symbol table and
+framing-vector capacity reuse. Its production parser, lexer, metric and probe
+sources match `846525f6`; the parser regression adds its direct `<cstddef>`
+provider, and the whole-source review wrapper drops an unused Python local.
+The CLI, SMT session, frontend, core, SAT and theory implementations remain
+unchanged. The [frontend representation page](../implementation/frontend.md#parser-resources-in-the-staged-tree-integration)
+describes ownership, lifetime, costs and the original-paper subset.
+
+This source is staged for integration checks while the frozen comparisons and
+production/model guards finish. It is not an acceptance or default-promotion
+record. The event primary failure, independent literal repeat and separate
+joint measurements remain the evidence for the eventual decision; final
+source gates and the accepted/rejected outcomes will be recorded together.
