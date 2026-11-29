@@ -3,6 +3,70 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-event-real-target-mechanism-counters",
+      "date": "2026-11-29",
+      "kind": "separate-release-on-diagnostic-mechanism-counters",
+      "commit": "native3ba18f9b,recordingafter6b70f6e2",
+      "evidence_status": "completed diagnostic mechanism check only; no speed/correctness/default acceptance",
+      "job": "476736 all21tasks COMPLETED0:0",
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "configuration_sha256": "a44c90afcf632707c76ae4cf721c8e1ac33620bf89a610b7d20c5752d0a4eab0",
+      "command": "scripts/benchmark_parser.py run --phase counters --modes typed --transports preload --timeout120 --shards171 --shard=TARGET_INDEX; private exacttwo-profileconfig; oneactualtrial,no warmup,no solving",
+      "resources": {
+        "array": "21targetslots%4,oneboundCPU/request1CPU8GiB10mincontroller; alloc2logicalCPUs,child1CPU, physicallyseparatehostfromeveryheadline andqualificationhost",
+        "child_timeout_seconds": 120,
+        "memory_bytes": 8589934592
+      },
+      "results": {
+        "rows": {
+          "ok": 38,
+          "timeout": 4
+        },
+        "paired_inputs": 19,
+        "exclusions": [
+          "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+          "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+        ],
+        "totals": {
+          "prototype-tree": {
+            "tokens": 12965082,
+            "symbol_classifications": 21695430,
+            "copied_bytes": 75337253,
+            "syntax_nodes": 10230778,
+            "syntax_copy_nodes": 576617,
+            "new_calls": 49581520,
+            "new_bytes": 4474435873,
+            "handler_atoms": 0,
+            "handler_omitted_id_slots": 0,
+            "direct_applications": 0,
+            "parallel_let_scopes": 0,
+            "opaque_terms": 0,
+            "prepared_root_commits": 0
+          },
+          "prototype-events": {
+            "tokens": 12965082,
+            "symbol_classifications": 21695430,
+            "copied_bytes": 75337253,
+            "syntax_nodes": 10230778,
+            "syntax_copy_nodes": 576617,
+            "new_calls": 39281106,
+            "new_bytes": 4212415231,
+            "handler_atoms": 2327162,
+            "handler_omitted_id_slots": 1065646,
+            "direct_applications": 2111624,
+            "parallel_let_scopes": 34378,
+            "opaque_terms": 54722,
+            "prepared_root_commits": 304936
+          }
+        }
+      },
+      "counter_scope": "Cumulative C++operatornew counts/bytes for this probe scope, not allmalloc/GMP allocations, not peaklivebytes orRSS. These diagnostictimes never enter speedmeans. Same completed inputpairs andcheapcommandworkchecks; counters do not prove semantic equivalence.",
+      "artifact": "benchmarks/parser-events-target-counters-20261129.json",
+      "raw_artifacts": "results/parser-events-target-counters-20261129/{raw.tar.gz,raw}; preparedv3workspace/results/events-target-counters-v1",
+      "raw_archive_sha256": "62df01edd5983db044af5c0ac861e4d80693b6b733f1efc1b3b33d27464c47f5",
+      "limitations": "Bothbackends retain equal owned syntax-node/deep-copy counts. Event direct applications/parallellet/preparedroot commits/omitted-ID-slot counters are nonzero on real targetworkloads. Reducedallocationcounts alone do not establish a timingwin."
+    },
+    {
       "id": "2026-11-29-parser-independent-probes-complete-and-repeat",
       "date": "2026-11-29",
       "kind": "complete-six-profile-frontend-measurement-and-borderline-repeat",

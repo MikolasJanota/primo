@@ -848,3 +848,27 @@ selects every complete native SAT query/profile, with the original backend
 flags. These queued/running jobs provide no full comparison result yet. The
 owned replay journal and definition bodies remain present in both timed paths.
 Main's accepted C++ implementation and default parser remain unchanged.
+
+
+## Real-target event mechanism counters
+
+The [target counter artifact](../../benchmarks/parser-events-target-counters-20261129.json)
+records a separate diagnostic run of source `3ba18f9b`, array `476736`, on all
+21 frozen target inputs. Each backend runs one counter-enabled typed/preloaded
+trial, with no solving. Nineteen input pairs complete with matching cheap
+command-work checks; both backends exceed 120 seconds on the same two QF_UFLIA
+targets. All 42 rows and exclusions are retained. A separate host keeps this
+work outside every headline timing allocation.
+
+Over those 19 pairs, the event path performs 2,111,624 direct applications,
+34,378 parallel-let scopes and 304,936 prepared-root commits, and omits
+1,065,646 unused ID slots. Thus the handler is used on real target workloads.
+Both paths still create 10,230,778 syntax nodes and 576,617 deep-copy nodes;
+owned syntax for replay and definitions remains present. Cumulative C++
+allocation calls fall from 49,581,520 to 39,281,106, with requested bytes falling
+from 4,474,435,873 to 4,212,415,231. These are scoped `operator new` counters,
+not all malloc/GMP allocations, peak live memory or RSS. Counts alone establish
+neither semantic equivalence nor a timing win; no diagnostic time enters the
+performance comparison. The [target diagnostic wrapper](../../scripts/slurm_parser_event_target_counters.sbatch)
+uses exactly the first 21 slots of the frozen target-first permutation, with
+the source-specific two-profile configuration retained in the raw artifact.
