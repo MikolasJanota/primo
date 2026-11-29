@@ -3,6 +3,40 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-frozen-2025-manifest",
+      "date": "2026-11-29",
+      "kind": "parser-benchmark-input-freeze",
+      "evidence_status": "input selection frozen before optimization or timing; no performance claim",
+      "source_git": "59048ebd0007b19cf91f40d4e6113af7766b47c4",
+      "slurm_job": "476001",
+      "execution": "Archive verification, streaming zstd/tar decoding and deterministic selection in CPU SLURM; network-only downloads before that allocation. Reused repository input identities and checked every declared expected file hash.",
+      "command": "python3 freeze_parser_manifest.py --archives benchmarks/parser-2025-archives.json --corpus CORPUS --manifests benchmarks --out FRESH_SELECTION",
+      "resources": "1 CPU,4GiB,60min; elapsed2m12s",
+      "archives": "Official 2025 non-incremental Zenodo16740866 and incremental15493096; six supported logics each, published sizes and MD5 checked, SHA256 recorded in frozen manifest. No source/fixtures copied from an external parser.",
+      "summary": {
+        "inputs": 171,
+        "bytes": 1682097394,
+        "required_repository_inputs": 120,
+        "sample_winners": 51,
+        "possible_strata": 144,
+        "empty_strata": 93,
+        "missing_required_inputs": 0
+      },
+      "selection": "Minimum SHA256 of fixed salt plus canonical path in each incremental-use/logic/size/raw-structure cell; all repository-required inputs retained as full scripts. Raw signatures include comments/metadata; sample ceiling16MiB; oversized required sessions retained.",
+      "manifest": "benchmarks/parser-performance-2025.json",
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "original_selection_manifest_sha256": "a73deefdf3d9065f089e7c50e6ee926597f6f9ad521be1c7c506bd82e005fd90",
+      "metadata_clarification": "Before any timing/optimization, target wording was clarified from compatibility2.7 to compatibility auto (unversioned starts at2.7), preserving initial declarations. This is the only JSON difference from the original selection artifact. The reproducible script emits that final wording and requires SLURM; no input, rank, stratum or hash changed. Final wrapper also rejects missing/duplicate catalog cells and unsafe catalog paths; the recorded twelve-cell catalog satisfies those guards.",
+      "script_as_run_sha256": "de9015c35c81da4c6c4baeb70a2955fb316bbb7db7ba7b8dcccd136ca1565dbc",
+      "script_final_sha256": "f269f85dd7ff3a53d98028e63da55e66cf57a30fa77e61bb2e95bbd14fb366ca",
+      "artifacts": {
+        "tracked_catalog": "benchmarks/parser-2025-archives.json",
+        "remote": "corpus-workspace/selection-v1/{inputs,manifest.json,manifest.sha256} and slurm_logs/",
+        "local_original": "/tmp/primo-parser-frozen-manifest-v1.json"
+      },
+      "limitations": "No parsing/typing/solving result follows from selection. Empty cells and oversize sample exclusions remain explicit. Performance probes, five-repeat measurements, independent lexer candidates, direct-handler prototype and rollout decision remain pending."
+    },
+    {
       "id": "2026-11-29-parser-language-accepted-source-check",
       "date": "2026-11-29",
       "kind": "parser-language-qualification",
