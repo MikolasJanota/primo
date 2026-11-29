@@ -131,6 +131,31 @@ class ModelValidationTests(unittest.TestCase):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 MODULE.solver_problem_text(source)
 
+    def test_adapter_keeps_initial_language_and_silences_before_enabling_models(self):
+        for version in ("2.0", "2.5", "2.6", "2.7"):
+            declaration = f"(set-info :smt-lib-version {version})"
+            source = "; language\n" + declaration + "(set-logic QF_UF)(check-sat)"
+            adapted = MODULE.solver_problem_text(source)
+            self.assertTrue(adapted.startswith("; language\n" + declaration))
+            heads = [head for _, _, head in MODULE.command_spans(adapted)]
+            self.assertEqual(heads[:3], [
+                ("set-info", ":smt-lib-version", version),
+                ("set-option", ":print-success", "false"),
+                ("set-option", ":produce-models", "true"),
+            ])
+
+    def test_boundaries_follow_legacy_escaping_and_exit(self):
+        source = '(set-info :smt-lib-version 2.0)(set-info :source "a\\\"b\\\\c")'
+        source += '(check-sat)(exit)garbage('
+        heads = [head[0] for _, _, head in MODULE.command_spans(source)]
+        self.assertEqual(heads, ["set-info", "set-info", "check-sat", "exit"])
+
+    def test_response_adapter_only_removes_top_level_prefix_acknowledgements(self):
+        model = 'sat\n(\n(define-fun |line\nsuccess\nname| () Bool true)\n)\n'
+        self.assertEqual(MODULE.without_leading_successes("success\n success\n" + model), model)
+        self.assertEqual(MODULE.without_leading_successes(model), model)
+        self.assertEqual(MODULE.without_leading_successes("successful\n"), "successful\n")
+
     def test_adapter_is_iterative_for_deep_assertions(self) -> None:
         assertion = "(assert " + "(not " * 10000 + "true" + ")" * 10000 + ")"
         self.assertIn(assertion, MODULE.solver_problem_text(assertion + "(check-sat)"))

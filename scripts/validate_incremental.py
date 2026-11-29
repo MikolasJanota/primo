@@ -14,19 +14,27 @@ import subprocess
 import time
 from pathlib import Path
 
-from validate_qfuf_models_with_dolmen import command_spans, run_command, write_json
+from validate_qfuf_models_with_dolmen import (
+    command_spans,
+    run_command,
+    without_leading_successes,
+    write_json,
+)
 
 
 class QueryJournal:
     """Independent test oracle: retain context text, never frontend/solver IDs."""
 
     def __init__(self):
+        self.language = ""
         self.logic = ""
         self.frames = [[]]
 
     def apply(self, command: str, head: tuple[str, ...]):
         kind = head[0]
-        if kind == "set-logic":
+        if head[:2] == ("set-info", ":smt-lib-version"):
+            self.language = command
+        elif kind == "set-logic":
             self.logic = command
         elif kind == "push":
             count = int(head[1])
@@ -57,6 +65,8 @@ class QueryJournal:
     def snapshot(self):
         return "\n".join(
             [
+                self.language,
+                "(set-option :print-success false)",
                 self.logic,
                 *(item for frame in self.frames for item in frame),
                 "(check-sat)",
@@ -121,7 +131,7 @@ class Client:
             )
         remaining = self.process.stdout.read()
         self.transcript.write(remaining)
-        if (self.pending + remaining).strip():
+        if without_leading_successes((self.pending + remaining).decode()).strip():
             raise ValueError("unexpected trailing solver output")
 
     def close(self):
@@ -185,9 +195,14 @@ def validate(text, directory, args, expected_answers=None):
     client = Client(command, directory, args.timeout, getattr(args, "chunk_bytes", 0))
     rows = []
     try:
-        client.send("(set-option :produce-models true)")
+        commands = command_spans(text)
+        if commands and commands[0][2][:2] == ("set-info", ":smt-lib-version"):
+            start, end, head = commands.pop(0)
+            journal.apply(text[start:end], head)
+            client.send(text[start:end])
         client.send("(set-option :print-success false)")
-        for start, end, head in command_spans(text):
+        client.send("(set-option :produce-models true)")
+        for start, end, head in commands:
             kind = head[0]
             raw = text[start:end]
             if kind == "exit":
@@ -202,11 +217,15 @@ def validate(text, directory, args, expected_answers=None):
             journal.apply(raw, head)
             client.send(raw)
             if kind == "reset":
-                client.send("(set-option :produce-models true)")
                 client.send("(set-option :print-success false)")
+                client.send("(set-option :produce-models true)")
             if kind != "check-sat":
                 continue
             answer = client.response()
+            # Version selection/reset can restore a legacy success default.
+            # Retain every acknowledgement in the raw client transcript.
+            while answer == "success":
+                answer = client.response()
             query = directory / f"query-{len(rows):04d}"
             query.mkdir()
             snapshot = query / "context.smt2"

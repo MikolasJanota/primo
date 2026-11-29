@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/ids.hpp"
+#include "smtlib/language.hpp"
 
 namespace primo::core {
 class TermManager;
@@ -26,7 +27,8 @@ class TermBuilder;
 // boundary: clients receive only TermIds owned by terms().
 class Frontend {
  public:
-  explicit Frontend(bool validate_parameterized_definitions = false);
+  explicit Frontend(bool validate_parameterized_definitions = false,
+                    smtlib::LanguagePolicy language = {});
   ~Frontend();
 
   Frontend(const Frontend&) = delete;

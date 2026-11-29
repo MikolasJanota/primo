@@ -22,19 +22,44 @@ The implemented commands are:
 | Scope and restart | `push`, `pop`, `reset-assertions`, `reset`, `exit`; see [](sessions.md). |
 | Metadata | `set-info` accepts metadata syntax; this does not make annotations operational solver options. |
 
+This inventory uses the modern command vocabulary. In selected 2.0 input,
+`declare-const`, `get-model`, `reset` and `reset-assertions` are unavailable;
+declare a constant with `declare-fun` and an empty argument list. A command
+outside the selected version's vocabulary returns `unsupported` in compatibility
+mode and an unknown-command error in strict mode.
+
 Commands such as `check-sat-assuming`, `get-value`, `get-proof`, and
 `get-unsat-core` are not implemented. In particular, the CLI option
 `--incremental-mode=assumptions` does not enable the SMT-LIB
 `check-sat-assuming` command.
 
 The command parser and session interpreter are
-{source}`src/smtlib/parser.cpp` and {source}`src/smt/smt_session.cpp`.
+{parsersource}`src/smtlib/parser.cpp` and {parsersource}`src/smt/smt_session.cpp`.
 
-`(set-info :smt-lib-version 2.6)` currently has no operational effect. Primo
-does not select the declared minor version, and there is no CLI language-version
-option. In particular, legacy 2.0 string escapes are not implemented. See the
-[version audit and proposed selector](../papers/blazing-smtlib.md); accepted
-metadata must not be interpreted as a conformance guarantee.
+`--smtlib-version=auto|2.0|2.5|2.6|2.7` selects the input language, independently
+of solver tuning. The default `auto` starts with 2.7. An initial
+`(set-info :smt-lib-version 2.6)` switches the language before the next command
+is read. Explicit selection pins the language: a conflicting, repeated, late,
+unknown or malformed declaration is an error. Comments do not count as commands.
+Each file starts fresh; scopes and solver resets preserve the selected language.
+The [specification contract](../papers/blazing-smtlib.md) pins the dated revisions
+and source hashes. This implementation is under qualification.
+
+Strings use backslash escapes for quote and backslash in 2.0 and doubled quotes
+in later versions. Error diagnostics render bytes outside the selected string
+alphabet as printable hexadecimal text. Older languages have different reserved names and command
+vocabulary: for example `lambda` is a legal ordinary name in 2.6. A recognized
+language does not enable additional theories or commands.
+
+`--smtlib-strict` is off by default. It checks lexical categories, declaration
+names, metadata and supported term syntax against the selected revision.
+It rejects comma-containing simple names, forbidden quoted-name bytes,
+solver-reserved declaration prefixes (`@` or `.`), and duplicate parallel
+`let` names; quoting a name does not exempt it from the latter checks.
+Compatibility mode retains those extensions. Nested shadowing and repeated
+quantifier names remain legal. Unsupported syntax or theories do not become
+implemented in strict mode; official benchmark header requirements are separate
+from general script validity.
 
 ## Terms and arithmetic
 
@@ -60,7 +85,7 @@ ordinary symbol name denote the same symbol; malformed metadata, leading-zero
 numerals and unquoted reserved names are rejected. The
 [lexical audit](../implementation/frontend.md) records the tested boundary, not a
 claim of complete SMT-LIB conformance. Term admission is implemented in
-{source}`src/smt/frontend.cpp`.
+{parsersource}`src/smt/frontend.cpp`.
 
 ## Quantified UF
 
