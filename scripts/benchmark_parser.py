@@ -240,7 +240,7 @@ def run(args):
         "cpu_affinity": sorted(os.sched_getaffinity(0)),
         "child_cpu": cpu,
         "phase": args.phase,
-        "repeats": args.repeats,
+        "repeats": 1 if args.phase == "counters" else args.repeats,
         "warmups": 0 if args.phase == "counters" else 1,
         "timeout_seconds": args.timeout,
         "memory_bytes": args.memory_bytes,

@@ -29,10 +29,11 @@
     "timed_repetitions": 5,
     "statistics": [
       "median",
-      "min/max spread",
+      "median absolute deviation and min/max spread",
       "paired geometric means on identical complete successful inputs",
-      "process peak RSS for probes",
-      "failures and work differences separately"
+      "process peak RSS (probe self-report or child wait4, Linux KiB)",
+      "failures and work differences separately",
+      "production per-script solved count and PAR2; a script counts only if all observed queries are sat/unsat with successful exit"
     ],
     "diagnostics": "Separate Release counter-enabled run; no diagnostic time enters speed ratios. Probe counts C++ allocations only, not GMP/malloc; copy-byte scope is documented.",
     "limits": {
@@ -40,7 +41,7 @@
       "production_timeout_seconds": 30,
       "memory_bytes": 8589934592
     },
-    "missing_or_unstable_rows": "Exclude the entire input/profile timing pair if any trial fails or work checks vary; retain all failures and affected strata. No silent input replacement."
+    "missing_or_unstable_rows": "Require a complete set of shards and every warmup/trial row with identical configuration,binary,input identities. Exclude the entire input/profile timing pair if warmup or any trial fails or work checks vary; retain all failures and affected strata. No silent input replacement."
   },
   "targets": {
     "event_promotion": {

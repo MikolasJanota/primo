@@ -19,7 +19,7 @@ files=['benchmarks/smoke/qf_uf/direct_equality_contradiction.smt2','benchmarks/s
 entries=[{'file': f,'sha256':hashlib.sha256(Path(f).read_bytes()).hexdigest(),'logic':'QF_UF','kind':'non-incremental','size':'small','structure':'plain','sources':['measurement-smoke']} for f in files]
 (out/'manifest.json').write_text(json.dumps({'entries':entries}))
 profile={'id':'qualified','source_git':'accepted native tree plus measurement tool snapshot','probe':str(Path('build-slurm-rel/primo_parser_probe').resolve()),'counter_probe':str(Path('build-parser-diag/primo_parser_probe').resolve()),'solver':str(Path('build-slurm-rel/primo').resolve())}
-(out/'profiles.json').write_text(json.dumps([profile]))
+(out/'profiles.json').write_text(json.dumps([profile,{**profile,'id':'same-binary'}]))
 PY
 for phase in probes solve counters; do
   python3 scripts/benchmark_parser.py run --manifest "$out/manifest.json" --root . \
@@ -32,10 +32,14 @@ python3 - "$out" <<'PY'
 import json,sys
 from pathlib import Path
 out=Path(sys.argv[1])
-for phase,count in [('probes',72),('solve',12),('counters',12)]:
+for phase,count in [('probes',144),('solve',24),('counters',24)]:
  rows=[json.loads(line) for line in (out/phase/'rows.jsonl').read_text().splitlines()]
  assert len(rows)==count,(phase,len(rows))
  assert all(r['status']=='ok' for r in rows),[(r['file'],r['status']) for r in rows if r['status']!='ok']
  assert all(r.get('rss_kib',0)>0 for r in rows)
-print('measurement smoke: complete probes,solve,counters; all rows successful')
+for phase in ('probes','solve'):
+ report=json.loads((out/(phase+'-analysis.json')).read_text())
+ assert report['comparisons'] and all(r['pairs']==2 for r in report['comparisons'])
+ assert not report['work_differences']
+print('measurement smoke: complete paired probes,solve,counters; all rows successful')
 PY
