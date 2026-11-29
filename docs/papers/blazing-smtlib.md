@@ -510,7 +510,7 @@ repetition counts.
 The initial full counter sweep records 1,002 successful rows and 24 typed
 processing timeouts across all 171 inputs. The typed target has counters for
 19 of its 21 inputs; two QF_UFLIA samples time out in both transports. The
-`benchmarks/parser-counters-20261129.json`
+[`counter summary`](https://github.com/primo-solver/primo/blob/d6a0c97d/benchmarks/parser-counters-20261129.json)
 records coverage, resource limits and per-stratum counts. The four scheduler tasks failed because `srun` launched duplicate controllers:
 one completed each row set, while the other hit the fresh-directory guard before
 executing any native probe. The completed counters are retained as diagnostic
@@ -518,3 +518,32 @@ evidence. The array wrapper now fixes both the allocation and `srun` task count
 to one; a separate one-input, two-profile integration check completed all 72
 rows with a successful scheduler exit. Counter timings remain outside speed
 comparisons.
+
+## Diagnostic profile before optimization
+
+The original `scripts/slurm_parser_profile.sbatch` uses a separate Release
+`-pg` build for three full typed/preloaded runs of the
+largest frozen QF_UF target, `QG-classification/qg7/iso_brn_nogen020.smt2`.
+The original two-logic profiling job completed that case, then hit the
+120-second limit on the largest QF_UFLIA target. Only the completed QF_UF case
+has a usable profile. The script now defaults to that QF_UF selection; optional
+`PRIMO_PROFILE_LOGICS` selects a comma-separated list of represented target
+logics. The second case remains a recorded timeout, not a completed trace.
+
+GNU gprof's recovered flat/call-graph report attributes 16.14% of its sampled
+self time to `SExpr::~SExpr`, 8.66% to syntax-vector growth, 5.51% to reserved-word
+lookup, and 2.76% exclusively to `deep_copy`. Term construction and its explicit
+continuation scheduler also appear among the main entries. These are sampled
+symbols from one diagnostic input, with optimization, instrumentation overhead
+and shared-library attribution limits; they are not percentages of production
+wall time. The counter sweep separately records 8,510,121 deep-copy nodes among
+18,164,282 syntax-node creations on the 19 completed typed target inputs in
+each transport.
+Together these observations motivate testing subtree moves while retaining
+owned command journals and definition bodies. They do not establish a speedup.
+
+The initial report command used gprof's execution-count mode. A separate SLURM
+postprocessing job recovered flat and call-graph reports from the retained
+`gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
+The reproducible batch script uses those corrected report options. No profiled
+or counter-enabled timing enters the acceptance comparisons.

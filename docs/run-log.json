@@ -3,6 +3,75 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-preoptimization-gprof",
+      "date": "2026-11-29",
+      "kind": "parser-profile-diagnostic",
+      "evidence_status": "one complete three-run QF_UF profile; second QF_UFLIA case timed out; no speed comparison",
+      "source_snapshot": "f9e0269a",
+      "native_source": "196srcpaths equal accepted95b9e282",
+      "tools": {
+        "compiler": "GNU C++11.4.1",
+        "gprof": "GNU gprof2.35.2-43.el9",
+        "flags": "Release -O3 -DNDEBUG; -pg compiler/linker; parser metricsOFF; matching GCC11 headers"
+      },
+      "jobs": {
+        "profile": "476035 FAILED124:0 after completed first case then second timeout",
+        "report_recovery": "476038 COMPLETED0:0"
+      },
+      "resources": {
+        "profile": "4 CPUs,8GiB,15min;elapsed4m08s,MaxRSS1122008KiB;120s each process",
+        "report": "1 CPU,2GiB,2min;elapsed1s"
+      },
+      "commands": {
+        "build": "prepared helper source snapshot and freshpreflight; CMake separate build-parser-pg Release, CXXFLAGS matchingheaders+-pg, EXE_LINKER_FLAGS=-pg, metricsOFF; targetprimo_parser_probe",
+        "samples": "GMON_OUT_PREFIX=FRESH_PREFIX timeout120s build-parser-pg/primo_parser_probe typed preload auto compat INPUT; three full runs per selected input",
+        "report": "gprof --brief --demangle --flat-profile --graph build-parser-pg/primo_parser_probe GMON_FILES > FRESH_REPORT"
+      },
+      "inputs": [
+        {
+          "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2",
+          "logic": "QF_UF",
+          "bytes": 6014808,
+          "sha256": "7694815fb54c8f9a1602fe561fde5d8cb5f6cfa160347e5e1cac9784a30c5aa2"
+        },
+        {
+          "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+          "logic": "QF_UFLIA",
+          "bytes": 6421535,
+          "sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d"
+        }
+      ],
+      "summary": {
+        "completed_QF_UF_runs": 3,
+        "completed_QF_UFLIA_runs": 0,
+        "QF_UFLIA_timeout": 1,
+        "QF_UF_internal_pg_seconds": [
+          2.89383,
+          2.87019,
+          2.87456
+        ],
+        "sampled_image_cpu_seconds": 2.54,
+        "self_time_percent": {
+          "SExpr_destructor": 16.14,
+          "syntax_vector_reallocation": 8.66,
+          "reserved_word_lookup": 5.51,
+          "TermBuilder_dispatch": 5.12,
+          "TermBuilder_schedule": 3.54,
+          "deep_copy_exclusive": 2.76
+        }
+      },
+      "interpretation": "One representative largest frozen QF_UF target exposes syntax destruction/growth/copies and explicit term-construction scheduling as plausible costs. Target counters independently show8510121deep-copy nodes of18164282syntax-node creations on19completed inputs per transport. These observations motivate an independent ownership-transfer candidate; no speedup or full-target representativeness follows.",
+      "limits": "gprof samples whole process image, including preload/driver work outside the internal timer. Optimization/inlining/folded symbols, unprofiled shared libraries and -pg overhead limit attribution. Percentages are not production wall-time fractions; no profiled/counter time enters acceptance ratios. The second largest QF_UFLIA target lacks a completed gmon record and is explicitly unavailable.",
+      "report_repair": "Initial gprof -C requested execution counts, not a flat profile. The retained gmon files were reprocessed separately insideSLURM with explicit flat/graph/demangle options; initial outputs preserved. Final reproducible script uses corrected flags and defaults to the completed QF_UF selection; optional PRIMO_PROFILE_LOGICS permits other represented target logics. Its three-run first-case body and report command were exercised in the two jobs, not claimed as a fresh end-to-end run of the revised default.",
+      "profile_binary_sha256": "4db02283d6ff5792d0e3b70e218a96bd2d009c5d1c7534f98ad3d25e869e2d75",
+      "script_as_run_sha256": "96774802cf7709fb3fdc4ee7095e864afd1bf0fd9e5a8b532317b05392a4d9d1",
+      "script_final_sha256": "bc776393301f616b1f3e7b1986140b0202c1f3f66c0e9c1a64955ebe238f2073",
+      "script": "scripts/slurm_parser_profile.sbatch",
+      "artifacts": "results/parser-profile-20261129/{inputs.json,configure.log,build.log,profile-build-cache.txt,case-0,case-1,report-identity.sha256}; prepared bounded workspace/results/parser-profile-v1; scheduler records results/parser-one-task-smoke-20261129/scheduler-status.txt",
+      "review": "Independent read-only reviewer accepted papereab3c8fe8994abc8bb6934a49a46a57e9df80ef76a0401b9a279e0596a13dba6: percentages/copy counts, one-input scope, partial job and report repair verified, no required findings. Code/efficiency self-review no blocking issue; no C++ change. Script bash/embeddedPython validation and make lint pass. Fresh docs268pages34599local1157Git0fail;428externalURLsdeferred. Script source link pins in adjacent commit.",
+      "limitations": "Historical/qualified full timing array476039 remains active, no winning candidate or direct-handler rollout yet."
+    },
+    {
       "id": "2026-11-29-parser-counter-sweep-and-single-task-wrapper",
       "date": "2026-11-29",
       "kind": "parser-diagnostic-and-orchestration-qualification",
