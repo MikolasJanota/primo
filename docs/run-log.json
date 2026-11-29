@@ -3,6 +3,91 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-event-rejected-full-comparison-closeout",
+      "date": "2026-11-29",
+      "kind": "rejected-optimization-with-full-probe-evidence-and-secondary-closeout",
+      "commit": "native3ba18f9b,recordingafter79676341",
+      "evidence_status": "event prototype rejected; full171-input probe comparison audited; all unstarted secondary jobs canceled; no event implementation or option adopted",
+      "jobs": {
+        "probes": "476486 all171 COMPLETED0:0",
+        "full_probe_audit": "476524 COMPLETED0:0",
+        "production": "476541 CANCELED before allocation,0elapsed",
+        "query_audit": "476543 CANCELED before allocation,0elapsed",
+        "models": "476544 CANCELED before allocation,0elapsed",
+        "full_counter_diagnostics": "476592 CANCELED before allocation,0elapsed",
+        "separate_target_counter_diagnostics": "476736 COMPLETED all21, previously recorded"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "protocol": "benchmarks/parser-performance-protocol-20261129.json; original frozen171 inputs, one warmup+five actual trials,bothtransports,120sprobe/8GiB,171shards%8,3hcontroller",
+      "results": {
+        "row_statuses": {
+          "ok": 48096,
+          "timeout": 192,
+          "not-run-after-failure": 960
+        },
+        "successful_work_differences": 0,
+        "complete_primary_target": [
+          {
+            "profile": "prototype-events",
+            "mode": "typed",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.9612388886754863,
+            "median_ratio": 0.9582107449254581,
+            "min_ratio": 0.8118128374499501,
+            "max_ratio": 1.1308989274218773
+          },
+          {
+            "profile": "prototype-events",
+            "mode": "typed",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.9628724264493613,
+            "median_ratio": 0.9586026297405261,
+            "min_ratio": 0.8166782057061893,
+            "max_ratio": 1.141748522537224
+          }
+        ],
+        "event_required_parser_guard_failures": [
+          {
+            "profile": "prototype-events",
+            "mode": "typed",
+            "transport": "preload",
+            "group": "source:native-uf-incremental-seeds.txt",
+            "pairs": 10,
+            "geomean_ratio": 1.0903006525267522,
+            "median_ratio": 1.0915031923166565,
+            "min_ratio": 1.014056863560619,
+            "max_ratio": 1.1608921154279812
+          },
+          {
+            "profile": "prototype-events",
+            "mode": "typed",
+            "transport": "stream",
+            "group": "source:native-uf-incremental-seeds.txt",
+            "pairs": 10,
+            "geomean_ratio": 1.0755134723111752,
+            "median_ratio": 1.0688834611174522,
+            "min_ratio": 1.0107304305329736,
+            "max_ratio": 1.1628188518664087
+          }
+        ]
+      },
+      "decision": "Reject events: both predeclared typed target ratios fail0.90 bymorethan2percentagepoints. The complete-target earlier decision is reproduced by the full171-input audit; same-source Tree context is unchanged. No borderline event repeat is required. Keep supported ordinary Tree, retain isolated source3ba18f9b and original design/correctness/measurement history, and adopt no event implementation/API/backendoption. Cancel unstarted production/model/furthercounter jobs after fullprobeaudit; do not manufacture absent event corpus-model or solving evidence.",
+      "conditional_gates_not_run": "Structured supported-logic and real-seed mutation event promotion campaigns and event SAT-corpus production/models were not run: this rejected implementation is never promoted. The passed3000 version/policy gate476491 alone is not those campaigns.",
+      "artifact": "benchmarks/parser-events-rejected-complete-20261129.json",
+      "raw_artifacts": "results/parser-events-comparison-20261129/{full.tar.gz,analysis.json,probes-scheduler-final.txt,secondary-closeout.txt,shard-*}; immutable combined-event workspace/results/events-comparison-probes-v1",
+      "raw_sha256": {
+        "full.tar.gz": "8bc4234889115f821c7cfecf2029c8bb76d3ad511700311a291cd53ada65124b",
+        "analysis.json": "91de71735b8bf6074d57acaf6f8b1dcf144207b2d39ff66f25cac6d31255dbf2",
+        "probes-scheduler-final.txt": "3c612f721f97053bc9c267ed28b497b3724e7b69ef47c038d449e2e80bb045aa",
+        "secondary-closeout.txt": "fe435450031c6784fc96989dbcb07acfd782853e04e82c143e7704138ded37ea"
+      },
+      "limitations": "Parser phases only; no event production/PAR2/solved-count or real-corpus SAT model claim. Same12typed deadlines retained acrossprofiles; lexer/commands complete all171. Cheapworkchecks do notprove semantic correctness; separateRelease/ASan/reference/1000merge and3000versionmatrix gates andreal-target mechanism diagnostics retain their actual scopes. Historical grammarwork differs. Sumofpaired medians is phasecost, notcorpuswalltime; processRSS never summed. Full first-six profiles inthis8profile comparison are not substituted for literal6profile borderline repeat."
+    },
+    {
       "id": "2026-11-29-parser-tree-full-joint-probes",
       "date": "2026-11-29",
       "kind": "complete-joint-tree-probes-with-pending-production-model-guards",

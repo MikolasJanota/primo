@@ -1034,3 +1034,35 @@ medians, not corpus wall time; process RSS is never summed.
 Production `476972`, query audit `476973`, all claimed SAT models `476974` and
 separate diagnostics `476976` still precede adoption. The supported main source
 has not adopted either combination from this measurement alone.
+
+## Complete event rejection and secondary-job closeout
+
+The [full event rejection artifact](../../benchmarks/parser-events-rejected-complete-20261129.json)
+records all 171 inputs in array `476486` and successful audit `476524`. Across
+eight profiles, the 49,248 rows contain 48,096 successes, 192 actual timeouts
+and 960 explicitly skipped repetitions. No unexpected status, unstable
+successful work or cross-profile work difference was found. Lexer and command
+phases complete on all inputs; typed processing completes on the same 159
+scripts, including the same 19 targets. All failures and large-file phase/RSS
+pairs remain in the artifact.
+
+The full comparison reproduces the completed primary decision: event/qualified
+typed target ratios are 0.96124/0.96287, failing the required 0.90 in both
+transports by more than two percentage points. Same-source tree context stays
+1.06315/1.06524. The required
+native UF incremental seed group also regresses in typed processing, with
+ratios 1.09030/1.07551 on all ten inputs. There is no borderline repeat or
+change of baseline. The prototype is rejected; its isolated source, design, qualified tests, mechanism
+counters and complete parser evidence remain available in history. The
+supported source adopts no event implementation, preparation API or backend
+option.
+
+After audit completion, production `476541`, query audit `476543`, model replay
+`476544` and further diagnostics `476592` were canceled before allocation,
+with zero elapsed time. The raw scheduler capture and closeout proof are
+retained and hashed. No event production performance, solved count, PAR2 or
+real-corpus SAT model validation is claimed. Structured-logic and real-seed
+mutation campaigns were conditional on promotion and were not run for this
+rejected source; the separately passed 3,000-case version matrix does not
+replace them. Ordinary tree integration and its complete production/model
+guards are a separate decision.
