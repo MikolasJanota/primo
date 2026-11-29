@@ -3,6 +3,109 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-measurement-runner-qualification",
+      "date": "2026-11-29",
+      "kind": "benchmark-tooling-qualification",
+      "evidence_status": "measurement tool smoke and current native merge gate pass; corpus timing and optimization not yet evaluated",
+      "native_source": "95b9e282",
+      "historical_production_source": "f422c9d5",
+      "measured_snapshot": "bba97ed3a8170d3949eaa8c10132a23a7cb1c64a",
+      "historical_auxiliary_snapshot": "d6e9a83819bafb12974ca7fb8913438be20f6823",
+      "jobs": {
+        "initial_tool_build": "476023",
+        "historical_probe_build": "476024",
+        "initial_tool_environment_failure": "476025",
+        "final_tool_build": "476026",
+        "paired_tool_smoke": "476027",
+        "fresh_native_merge_gate": "476028"
+      },
+      "execution": "CPU SLURM, helper --build-via-slurm --reuse-dependencies with pinned GCC11 headers and same dependency installation; fresh --check-only --no-sync immediately before each submission. No local solver batch or qualification build.",
+      "resources": {
+        "builds": "4 CPUs,8GiB,30min; initialtool3m26s,historical2m25s,finaltool2m26s",
+        "tool_smoke": "1 CPU,4GiB,10min; elapsed49s,MaxRSS38824KiB",
+        "fuzz": "4 CPUs,8GiB,45min;5s solver/reference timeout"
+      },
+      "commands": {
+        "tool_gate": "PRIMO_MEASUREMENT_OUT=FRESH_OUT sbatch scripts/slurm_parser_measurement_smoke.sbatch; full Python suite and two tracked inputs,two same-binary profiles,all three phases",
+        "fuzz": "python3 scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit bba97ed3 --count 1000 --seed 20261129 --timeout 5 --out results/measurement-qualified-fuzz/matrix",
+        "local": "make lint; slurm_validate_sbatch.py both new batch scripts; make docs-site; check_doc_links.py docs/_build/site"
+      },
+      "summary": {
+        "python_pass": 323,
+        "new_tool_regression_methods": 8,
+        "probe_rows_successful": 144,
+        "production_rows_successful": 24,
+        "diagnostic_rows_successful": 24,
+        "successful_comparison_input_pairs_per_mode": 2,
+        "fuzz": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "source_equivalence": "All196 tracked src paths in measured snapshot equal accepted95b9e282. All191 historical production src paths equalf422c9d5; only original driver/header and auxiliary CMake target added. Historical production sources untouched. Explicit source-equivalence artifact retained. Diagnostic probe reused from fecbf81a native source plus probe-only allocator cleanup qualified476022; actual path/banner/hash captured in metadata.",
+      "environment_repair": "Initial323-test run had5 errors in existing Python lint tests because helper archive synchronization removes the default .venv directory; no measurements began. Recreated lint environment symlink after preparation and required its interpreter in fresh preflight. Retry323/323 passes. No solver/runner functional repair was needed for those errors.",
+      "measurement_contract": "One warmup+five trials,deterministic profile rotation; counter-enabled Release runs separate. Exec-boundary wall and launcher wall, child wait4 RSS, group timeout kill,AS bound and allocation CPU. Original top-level output framing excludes quoted/model words,successful process required. Analyzer rejects missing/duplicate rows or shards and mixed configuration/identities; successful warmup and stable complete trials only,medians/MAD/minmax,per-stratum pairedGM. Per-script productionPAR2 uses observed decisive answers,not per-query completeness. Balanced response grammar not validated; production flags need external qualification when not inferable from cache/banner.",
+      "protocol": "benchmarks/parser-performance-protocol-20261129.json",
+      "hashes": {
+        "scripts/benchmark_parser.py": "1f32394ecd3c41d2415f96bd23b1ec499e1ce5a6f52ac1e5f19ded9b4c00fa5f",
+        "tests/python/test_benchmark_parser.py": "150cac47ffc1789440e523f05c2eb7095a5e586cb31aadf2d7d4ab9672f3c964",
+        "scripts/slurm_parser_measurement_smoke.sbatch": "4f838ef33b869eac60f1266eab8fddcb35773118885acc3efedbc2222dc24d29",
+        "scripts/slurm_parser_measurement.sbatch": "05c9b65d76aee13d76ddeb8b3350258f0abdd14ea0cf9b237c3359f7f4faeb61",
+        "benchmarks/parser-performance-protocol-20261129.json": "a0ef515e808a1b2c41793e92f841bb2841c6faa2b809d6dcbc9eccb77462a80b"
+      },
+      "batch_script_followup": "General array script adds read-only uname/lscpu and source/manifest hash capture after measured snapshot; bash and embedded-shell validation pass. This metadata-only wrapper has no native behavior change. No corpus measurement has used it yet.",
+      "documentation": "Independent read-only reviewer accepted paper0b5507198faec3bef722724e309fc7e131419fa4328420ae95339beddb7516d2 after MPR-01 requirement/enforcement distinction and MPR-02 output-framing limits. MPR-03 revision-pinned runner/protocol links scheduled in adjacent documentation commit. Fresh assembled-site check268pages34596local1153Git0fail,428externalURLs deferred; changed rendered section inspected.",
+      "reviews": "smt-code-review and efficiency self-review: no blocking issue. Tool-only changes, no new C++ since accepted95b9; prior full Release/ASan/static qualification applies via explicit source equality. New regressions cover post-answer nonzero exits,quoted multiline names,legacy string framing,stable complete trials,failed warmup,duplicate/missing shards and config mismatch. Same-binary paired smoke exercises ratios without claiming a speed improvement.",
+      "artifacts": {
+        "local": "results/parser-measurement-tool-20261129/{measurement-smoke-v1,measurement-smoke-v2,measurement-qualified-fuzz,slurm_logs}/",
+        "source_equivalence": "results/parser-qualified-probes-20261129/measurement-source-equivalence.json",
+        "remote": "prepared measurement workspace/results/ and slurm_logs/; separate historical probe workspace preserved"
+      },
+      "limitations": "No real-corpus speed result,independent optimization or event-handler prototype yet. No default promotion. Per-script observed answers do not replace independent reference query-count comparison or full SAT-model coverage."
+    },
+    {
       "id": "2026-11-29-parser-probes-and-reference-qualification",
       "date": "2026-11-29",
       "kind": "parser-instrumentation-and-conformance-qualification",

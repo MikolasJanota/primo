@@ -3,7 +3,8 @@
 **Status: historical source audit and approved implementation contract.**
 The audit below uses Primo revision `fcc274c2`. Version selection and strict
 checking are implemented within the documented fragment; the optimization
-candidates remain proposals and external-parser comparison is still pending. No performance acceptance follows from this note.
+candidates remain proposals. The independent fixture comparison and remaining
+measurement work are described below. No performance acceptance follows from this note.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
 Rust and Lean*, arXiv:2611.00185v1 (30 October 2026)
@@ -340,7 +341,7 @@ production solving. The selection alone establishes no performance or model
 correctness result. Input hashes and the empty/oversize strata remain visible
 when interpreting failures and coverage.
 
-## Optional measurement probes (qualification in progress)
+## Optional measurement probes
 
 The original [`primo_parser_probe` driver](https://github.com/primo-solver/primo/blob/95b9e282/tests/parser_probe.cpp)
 is available as an explicit CMake target; `PRIMO_BUILD_PARSER_PROBE=ON` also
@@ -450,3 +451,45 @@ batched dispatch and direct syntax handlers remain **unimplemented proposals**.
 A Rust FFI replacement and a Lean port are deferred:
 first measure the C++ frontend and repair its version contract within the
 existing layer boundaries.
+
+## Measurement protocol and runner
+
+The frozen decision protocol is
+`benchmarks/parser-performance-protocol-20261129.json`; its target remains the
+21 sampled medium/large non-incremental inputs identified before timing.
+`scripts/benchmark_parser.py run` requires SLURM, verifies input and binary
+hashes, records the build configuration, and runs one warm-up followed by five
+trials per input/profile/mode. Profiles are rotated deterministically to reduce
+order bias. A separate counter phase accepts only counter-enabled probes;
+probe timing phases require counters disabled. The protocol requires Release
+builds for both configurations; the runner checks the build type when an
+adjacent CMake cache is available. Production build flags, including disabled
+counters, must also be verified from the recorded qualification provenance;
+the runner does not infer them from an arbitrary solver executable.
+The runner retains each stdout/stderr artifact and flushes every result row.
+
+Each child receives the memory limit and one CPU from the allocation's current
+affinity mask. The process wrapper records the exec boundary and child peak RSS
+with `wait4`; production wall time includes process execution and wrapper
+reaping, while launcher time is also retained. Probe comparisons use their
+internal timer, with the input/destruction boundaries described above. Timeout
+handling kills the process group. Nonzero exits and signals override printed
+answers. An original output framer counts only top-level answer atoms; words
+inside quoted names, strings or models cannot count as SAT/UNSAT answers.
+Incomplete/unbalanced output framing and unexpected bare response atoms are
+errors. Balanced parenthesized responses are framed without validating their
+full grammar. These checks do not prove a
+solver answer or model correct; independent comparison and model replay remain
+separate required stages.
+
+`analyze` rejects missing/duplicate shards or rows and mixed configuration,
+input or binary identities. It uses complete five-trial medians with a successful
+warm-up and stable work checks, reports min/max and median absolute deviation,
+and forms paired geometric means per represented stratum. Failed or differing
+work stays visible outside those ratios. Production PAR2 is per full script:
+all observed answers must be SAT/UNSAT and all repetitions successful; otherwise
+the script receives twice the timeout. It is not per-query incremental PAR2.
+Counter runs are diagnostic records and cannot enter this timing analysis.
+No automatic promotion follows from the report. The protocol requires a
+separate repeated comparison near a decision boundary, all correctness gates,
+and model coverage before an event-parser default decision.
