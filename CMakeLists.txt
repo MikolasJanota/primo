@@ -551,3 +551,12 @@ primo_enable_warnings(primo_lia_gomory_cuts_tests)
 primo_enable_sanitizers(primo_lia_gomory_cuts_tests)
 target_link_libraries(primo_lia_gomory_cuts_tests PRIVATE primo_core)
 add_test(NAME primo_lia_gomory_cuts_tests COMMAND primo_lia_gomory_cuts_tests)
+
+# Original auxiliary measurement target; historical production sources unchanged.
+add_executable(primo_parser_probe EXCLUDE_FROM_ALL tests/parser_probe.cpp)
+primo_enable_warnings(primo_parser_probe)
+primo_enable_sanitizers(primo_parser_probe)
+target_link_libraries(primo_parser_probe PRIVATE primo_smt)
+target_include_directories(primo_parser_probe PRIVATE "${CMAKE_BINARY_DIR}")
+target_compile_definitions(primo_parser_probe PRIVATE PRIMO_PROBE_LEGACY_API=1 PRIMO_PARSER_METRICS=0)
+add_dependencies(primo_parser_probe primo_git_revision_header)
