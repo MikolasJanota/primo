@@ -878,3 +878,13 @@ comparison and independent coverage of every claimed SAT query/profile.
 Individual wins do not establish a combined win, and the same-source tree arm
 of the event prototype is a different implementation. This source is prepared
 for measurement, not an accepted/default result.
+
+See the combined [consuming decoder](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L146) and
+[byte membership table](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/lexer.cpp#L27), with the
+[owned-payload lifetime](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L64) and
+[full-byte alphabet](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L101) regressions. The
+[scratch owner](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L82) and
+[framing loop](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L36) are covered by the
+[reuse/cleanup fixture](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L146). The
+[whole-source review workflow](https://github.com/primo-solver/primo/blob/b1b24bf2/scripts/slurm_parser_tree_review.sbatch#L1) pins
+this combination, not its runtime acceptance.
