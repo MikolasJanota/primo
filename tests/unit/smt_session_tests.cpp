@@ -888,7 +888,7 @@ void direct_parallel_let_and_opaque_definition_scopes() {
       expect(arithmetic, CheckSatResult::Unsat);
       SmtSession definitions({}, policy, ParserBackend::Events);
       accept(definitions, "(set-logic QF_UF)");
-      accept(definitions, "(declare-const p Bool)");
+      accept(definitions, "(declare-fun p () Bool)");
       accept(definitions, "(define-fun f ((x Bool)) Bool (or p x))");
       accept(definitions, "(assert p)");
       accept(definitions, "(assert (not (let ((p false)) (f false))))");
