@@ -3,6 +3,50 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-full-mechanism-counters",
+      "date": "2026-11-29",
+      "kind": "complete-five-profile-release-on-diagnostics",
+      "commit": "samequalifiedbaseline/fourindependentnative sources,recordingafter04006848",
+      "evidence_status": "completed independent Release-ON diagnostics only; no speed/default acceptance",
+      "job": "476303 all171tasks complete",
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "config_sha256": "da2bb347b58a3c6ba4b1f6c96050d8df068c82d240e079b425a479e3c3291d72",
+      "driver_sha256": "6db40ddecebb4d025493ebcb71f5e49ad375bf75eecc5e584dc833a622ec8df2",
+      "command": "scripts/slurm_parser_candidate_measurement.sbatch,PRIMO_MEASUREMENT_PHASE=counters,originalfive-profileSHAconfig; one trial,no warmup,all3modes/bothtransports/full171manifest; afterproduction/queryaudit",
+      "resources": "171shards%8;request1CPU8GiB3hcontroller,alloc2logicalCPUs/oneboundchild;120schild;onoriginal timinghostaftertiming finished; mayoverlap separate scopedmodelchecks,neverheadline measurements onthishost",
+      "results": {
+        "inputs": 171,
+        "rows": 5130,
+        "statuses": {
+          "ok": 5010,
+          "timeout": 120
+        },
+        "successful_work_differences": 0,
+        "same_successful_excluded_sets_across_profiles": true
+      },
+      "artifact": "benchmarks/parser-independent-counters-20261129.json",
+      "raw_artifacts": "results/parser-independent-counters-20261129/{full.tar.gz,summary-joined.json,shard-*};preparedboundedworkspace/results/parser-independent-counters-v1",
+      "raw_sha256": {
+        "archive": "c4a84b5dfcb83b509ab096a7912df8d0559bdd7b0da1bae80dd33aade4751e31",
+        "summary_join": "7154593d06b981b7e00d1d8d45883f628d28dc7084c7d7217efd5ff9124ac518"
+      },
+      "counter_definitions": {
+        "symbol_classifications": "simple-symbol membership lookups,notcompletebyte dispatch",
+        "frame_scratch_reuses": "framer calls beginningwithretainedcapacity,includingEOFwhenapplicable; notallocationcount",
+        "borrowed_tokens": "contiguous borrowed inputtoken slices,ownedASTmaterializedbeforeinput/batchreuse",
+        "batches": "nonempty lexical batches; ordinary path increments once per non-End token return, borrowing batches contain up to64 borrowed or owned fallback tokens; EOF calls excluded",
+        "syntax_copy_nodes": "nodes traversed byiterativeSExprdeep_copy; semanticjournals/definitions retainnormalownership",
+        "new_calls_bytes": "scopedC++operatornew only,cumulativebytesnotpeak/malloc/GMP",
+        "missing_fields": "null/unmeasured notzero; totalsvalidonlywhenall admitted rows instrumentfield"
+      },
+      "limitations": "No diagnostic time enters speedratios; counters do not prove semantic equivalence or performance benefit. All5profiles haveidenticalsuccessful/excluded inputsets perphase/transport. Onlymatchingcompletecountersets compared;12common typed deadlines perprofile/transport remainexcluded. Literal repeat and jointtree/default decisions pending.",
+      "analysis": {
+        "command": "python3 scripts/summarize_parser_counters.py --inputs COMPLETED_COUNTER_ROOT/shard-* --out summary-joined.json",
+        "reader_sha256": "1e6a21a4b9194f67e33795c3fd311237aaac7ada40ccdfad2a2114e2b0240433",
+        "verification": "Public reader reproduces all750grouprecords byte-for-byte from the actual5130rows, includingnull missingfields,maxima,exclusions; no nativeprocess is launched."
+      }
+    },
+    {
       "id": "2026-11-29-parser-independent-production-and-all-sat-models",
       "date": "2026-11-29",
       "kind": "complete-first-seven-profile-production-with-separate-scoped-model-correctness",

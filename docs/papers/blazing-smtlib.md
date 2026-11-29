@@ -942,3 +942,38 @@ three-profile diagnostics `476976`. Configuration and native binary hashes were
 frozen and rechecked after qualification. These running/dependent jobs are not
 a completed comparison or default promotion; individual results cannot qualify
 the combinations.
+
+
+## Independent mechanism diagnostics on the complete manifest
+
+The [independent counter artifact](../../benchmarks/parser-independent-counters-20261129.json)
+records the separate Release-ON array `476303`: all 171 inputs, five profiles,
+three phases and both transports, one actual counter trial each. The 5,130
+rows contain 5,010 successes and 120 typed timeouts. Successful and excluded
+input sets match across profiles for each phase/transport, and successful cheap
+work checks agree. No diagnostic time enters performance ratios.
+
+On all 21 target inputs with preloaded command parsing, subtree transfer removes
+all 9,401,381 decoder deep-copy nodes and reduces scoped C++ allocation calls
+from 25,567,794 to 14,724,661. Durable semantic syntax still uses its normal
+ownership in typed processing. The byte-membership variant records 25,058,138
+symbol-membership lookups in preloaded lexer runs on all 21 targets. In command
+parsing over all 38 incremental inputs, the scratch variant records 445,596
+framing calls starting with retained capacity in each transport separately,
+including EOF calls when applicable.
+
+In preloaded lexer runs on all 21 targets, contiguous borrowing handles
+15,284,773 borrowed and 33 owned fallback tokens in 238,835 nonempty batches,
+totaling 15,284,806 tokens. On that same workload, the ordinary path
+records one counter increment per non-EOF token return, also 15,284,806;
+EOF calls are excluded. Its scoped allocation
+count is only 171 for that workload, yet the first timing comparison regresses
+its target lexer and command phases. Mechanism counters do not establish a
+speedup. Missing counters in older probe schemas are explicitly unmeasured,
+not zero; nesting and process peak RSS use maxima, and requested C++ bytes
+are cumulative rather than peak live memory or all malloc/GMP activity.
+
+The standard-library [counter reader](../../scripts/summarize_parser_counters.py)
+validates complete shard/configuration identities and one-trial coverage before
+forming these summaries. Its output reproduces all 750 retained group records
+byte for byte; it reads result files and launches no solver.
