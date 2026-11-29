@@ -12,6 +12,8 @@ common controls; the complete captured inventory below supplies accepted values 
 | --- | --- | --- |
 | `--help`, `-h` | Off | Print grouped CLI help and exit. |
 | `--version` | Off | Print revision/build information and exit. |
+| `--smtlib-version` | `auto` | Select `auto`, `2.0`, `2.5`, `2.6`, or `2.7`. Explicit selection pins the language; auto honors an initial declaration. See [](../guide/input.md). Under qualification. |
+| `--smtlib-strict` | Off | Check lexical categories, declaration names, metadata and supported term syntax for the selected language. Does not add theories or commands; arithmetic extensions retain the limits documented in [](../guide/input.md). |
 | `--quiet`, `-q` | Off | Suppress the startup banner; SMT-LIB responses remain enabled. |
 | `--stats` | Off | Write query statistics to stderr. See [](../reference/statistics.md). |
 | `--check-model` | Off | Check original assertions against a requested model. Set `:produce-models true` separately; see [](../guide/models.md). |

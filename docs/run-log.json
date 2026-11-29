@@ -3,6 +3,77 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-language-preliminary-qualification",
+      "date": "2026-11-29",
+      "kind": "parser-language-qualification",
+      "evidence_status": "preliminary; new diagnostic-byte repair and final source qualification pending; no performance claim",
+      "baseline_git": "f422c9d5",
+      "measured_git": "2ce6aa90cb7c90d5e488c2f29e6404272cf48026",
+      "plan": "Approved attachment: version-aware SMT-LIB parsing, strict mode, and parser optimization; contract docs/papers/blazing-smtlib.md",
+      "execution": "All builds, solver suites and differential runs in CPU SLURM. Local checks were documentation, lint, C++ syntax-only and the six-case lint-configuration regression; no local solver batch.",
+      "commands": {
+        "prepare": "python3 scripts/slurm_prepare_benchmark_workspace.py --local-dir CLEAN_SNAPSHOT --build-via-slurm --reuse-dependencies --cmake CMAKE --cxx-header-manifest HEADER_MANIFEST --jobs 4 --extra-target all; --check-only --no-sync immediately before sbatch",
+        "check": "make check -o contrib-required BUILD_DIR=build-slurm-rel; inline Ruff archive exclusions for the source snapshot; ripgrep 14.1.1 staged",
+        "asan": "make asan-test -o contrib-required; GCC 11 matching runtime staged using PRIMO_ASAN_RUNTIME_DIR and -L/LD_LIBRARY_PATH",
+        "fuzz": "python3 scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit 2ce6aa90 --count 1000 --seed 20261129 --timeout 5 --out results/parser-v2/fuzz/matrix",
+        "static": "Whole tracked C++ inventory from the clean snapshot, including documentation examples and word_gcd_bench; scripts/prepare_static_analysis.py API supplies derived commands; configured clang-tidy and advisory misc-include-cleaner, four workers, 600s per source",
+        "docs": "make docs; make docs-check-links; git diff --check; make lint; g++ -std=c++20 -Wall -Wextra -Werror -I src -fsyntax-only changed sources"
+      },
+      "resources": {
+        "build": "4 CPUs, 8 GiB, 30 minute limit",
+        "qualification_stage": "4 CPUs, 8 GiB, 45 minute limit",
+        "static": "4 CPUs, 8 GiB, 30 minute limit",
+        "fuzz_timeout_seconds": 5
+      },
+      "jobs": {
+        "initial_dependency_build_canceled": "475955",
+        "missing_header_build": "475956",
+        "first_candidate_build": "475957",
+        "baseline_bootstrap_canceled": "475958",
+        "missing_ctest_path": "475959",
+        "first_candidate_tests": "475960",
+        "corrected_candidate_build": "475963",
+        "archive_lint_failure": "475970",
+        "missing_asan_runtime": "475971",
+        "merge_fuzz": "475972",
+        "static_runner_syntax_failure": "475974",
+        "whole_source_static_running": "475976",
+        "recovered_check": "475978",
+        "recovered_asan": "475979",
+        "reference_tool_build": "475989"
+      },
+      "summary": {
+        "cpp_cli_checks_passed": 46,
+        "python_checks_passed": 304,
+        "asan_cpp_cli_checks_passed": 46,
+        "exact_parallel_let_cli": "PASS in all four versions and both policies, Release and ASan; result differs from 11 is unsat",
+        "fuzz": {
+          "pass": 1000,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "per_version_policy_cell": 125
+        }
+      },
+      "artifacts": {
+        "local": "results/parser-version-20261129/",
+        "remote": "prepared-workspace/results/parser-v2/ and slurm_logs/",
+        "failures": "results/parser-v2/fuzz/matrix/failures/ (not created: zero failures)",
+        "source_equivalence": "results/parser-version-20261129/source-equivalence.json; 232 native/CMake/C++-unit paths initially identical before the subsequent response-byte repair"
+      },
+      "repairs": "Initial 43/45 tests: fixed literal/type-error classification and replaced an invalid nested-parenthesis framing fixture with nested function applications. Recovered make check and ASan pass. A subsequent specification review found that legacy diagnostics need printable rendering of legal quoted-name line breaks; that repair and new strict-response regression still require fresh qualification.",
+      "asan_runtime": {
+        "soname": "libasan.so.6",
+        "sha256": "b90ccedfb345dde2053ff0013e092c88ab7f361e70d86ed827c10f8b3df24512",
+        "system_install": false
+      },
+      "documentation_review": "Independent read-only reviewer accepted contract, current frontend/session/option docs, help content, source-role migration, corrected engine anchors and Ruff archive paragraph. Accepted source pin still requires advancement after a qualified main source commit.",
+      "limitations": "No frozen speed manifest, timing probes, lexer optimization, direct handler prototype, external-parser event comparison, corpus solving evaluation or separate SAT-model validation yet. The fresh response repair and final source commit require new checks/fuzz evidence. Strict mode retains the documented arithmetic-fragment extensions; this is not complete SMT-LIB conformance."
+    },
+    {
       "id": "2026-10-28-long-limits-documentation-status",
       "date": "2026-10-28",
       "kind": "existing-evidence-status-inspection",

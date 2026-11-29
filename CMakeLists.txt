@@ -314,6 +314,9 @@ add_test(NAME primo_assumptions_uf_cli
 find_program(PRIMO_BASH_EXECUTABLE bash)
 find_program(PRIMO_PYTHON_EXECUTABLE python3)
 if(PRIMO_PYTHON_EXECUTABLE)
+  add_test(NAME primo_smtlib_version_cli
+    COMMAND ${PRIMO_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/smtlib_versions.py $<TARGET_FILE:primo>)
+  set_tests_properties(primo_smtlib_version_cli PROPERTIES TIMEOUT 120)
   add_test(NAME primo_interactive_session
     COMMAND ${PRIMO_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/interactive_session.py $<TARGET_FILE:primo>)
   set_tests_properties(primo_interactive_session PROPERTIES TIMEOUT 30)

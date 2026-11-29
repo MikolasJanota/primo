@@ -85,9 +85,9 @@ void print_startup_banner() {
 }
 
 int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& options,
-                   bool print_stats) {
-  primo::smt::SmtSession session(options);
-  primo::smtlib::Parser parser(input);
+                   bool print_stats, primo::smtlib::ParserOptions parser_options) {
+  primo::smt::SmtSession session(options, parser_options);
+  primo::smtlib::Parser parser(input, parser_options);
   int exit_code = 0;
   bool answered = false;
   while (!session.terminated() && g_cancel_requested == 0) {
@@ -103,6 +103,7 @@ int execute_stream(std::istream& input, const primo::smt::CheckSatOptions& optio
     } catch (const std::exception& error) {
       response.kind = primo::smt::ResponseKind::Error;
       response.message = error.what();
+      response.language = parser.policy();
     }
     primo::cli::print_response(std::cout, response);
     std::cout.flush();
@@ -243,6 +244,8 @@ int run_main(int argc, char** argv) {
   primo::smt::CheckSatOptions solver_options;
   solver_options.cancelled = [] { return g_cancel_requested != 0; };
   std::vector<std::string> files;
+  primo::smtlib::ParserOptions parser_options;
+  std::string smtlib_version = "auto";
   bool quiet = false;
   bool print_stats = false;
   unsigned int cancel_grace_seconds = static_cast<unsigned int>(g_cancel_grace_seconds);
@@ -802,6 +805,12 @@ int run_main(int argc, char** argv) {
                  "pools to FILE, for scripts/quantifier_pool_check.py")
       ->type_name("FILE")
       ->default_str("");
+  app.add_option("--smtlib-version", smtlib_version,
+                 "Input language: auto, 2.0, 2.5, 2.6 or 2.7 (pinned revisions)")
+      ->check(CLI::IsMember({"auto", "2.0", "2.5", "2.6", "2.7"}))
+      ->default_str("auto");
+  add_flag_with_default(app, "--smtlib-strict", parser_options.strict,
+                        "Enforce the selected language within the supported fragment");
   app.add_option("files", files, "SMT-LIB input files. Reads stdin when omitted")
       ->type_name("FILE")
       ->default_str("");
@@ -863,7 +872,7 @@ int run_main(int argc, char** argv) {
     // unclassified.
     if (name == "-q" || name == "--quiet" || name == "--stats" || name == "--version" ||
         name == "--help" || name == "--preprocess-only" || name == "--cancel-grace-seconds" ||
-        name == "--check-model" || name == "files") {
+        name == "--check-model" || starts_with(name, "--smtlib-") || name == "files") {
       return kGroupProcedural;
     }
     if (starts_with(name, "--experimental-")) {
@@ -1090,7 +1099,9 @@ int run_main(int argc, char** argv) {
   g_cancel_grace_seconds = static_cast<std::sig_atomic_t>(cancel_grace_seconds);
 
   if (files.empty()) {
-    return execute_stream(std::cin, solver_options, print_stats);
+    if (smtlib_version != "auto")
+      parser_options.version = primo::smtlib::parse_version(smtlib_version);
+    return execute_stream(std::cin, solver_options, print_stats, parser_options);
   }
 
   int exit_code = 0;
@@ -1100,7 +1111,9 @@ int run_main(int argc, char** argv) {
       std::cerr << "error: cannot read input file: " << file << "\n";
       return 1;
     }
-    const int stream_exit_code = execute_stream(input, solver_options, print_stats);
+    if (smtlib_version != "auto")
+      parser_options.version = primo::smtlib::parse_version(smtlib_version);
+    const int stream_exit_code = execute_stream(input, solver_options, print_stats, parser_options);
     if (stream_exit_code != 0) exit_code = stream_exit_code;
     if (g_cancel_requested != 0) {
       // The answer for this file is out; abandon the rest of the batch rather

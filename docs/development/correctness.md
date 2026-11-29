@@ -54,6 +54,12 @@ executable file), `I001` (sorted import blocks), and `PLW1510` (explicit
 Python tests, alongside Ruff's recommended checks and the existing core checks. `make format`
 sorts imports before formatting Python files. Commit executable-bit changes
 with the script; setting the bit only in an uncommitted checkout does not fix CI.
+Ruff explicitly excludes downloaded and installed dependencies under
+`contrib/local`, `contrib/src`, `contrib/downloads` and `contrib/cadical-versions*`.
+These exclusions also apply to clean source archives without Git metadata;
+invoke the lint workflow from the repository root so relative paths have the
+same meaning. The archive regression in the Python lint tests checks that
+external packages are skipped while owned installer scripts remain checked.
 For local previews, `make docs` reuses the previous build; the full target
 above re-reads every page for validation.
 The {download}`current Makefile <../../Makefile>` defines the required lint,

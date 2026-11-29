@@ -26,6 +26,7 @@
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#include "smtlib/syntax.hpp"
 #include "util/rational.hpp"
 
 namespace primo::smt {
@@ -118,8 +119,11 @@ class TermBuilder {
 struct Frontend::Implementation {
  public:
   friend class TermBuilder;
-  explicit Implementation(bool validate_parameterized_definitions)
-      : validate_parameterized_definitions_(validate_parameterized_definitions) {}
+  explicit Implementation(bool validate_parameterized_definitions, smtlib::LanguagePolicy language)
+      : language_(language),
+        validate_parameterized_definitions_(validate_parameterized_definitions) {}
+
+  smtlib::LanguagePolicy language_;
 
   core::TermId build_term(const smtlib::SExpr& expr) {
     TermBuilder builder(*this);
@@ -127,7 +131,19 @@ struct Frontend::Implementation {
   }
 
   void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions) {
+    if (!command.supported_syntax) throw UnsupportedInput("unsupported syntax");
+    smtlib::validate_declaration_name(command, language_);
+    if (command.kind == smtlib::CommandKind::Assert &&
+        !smtlib::validate_term_syntax(command.assertion, language_))
+      throw UnsupportedInput("unsupported term syntax");
+    if (command.kind == smtlib::CommandKind::DefineFun &&
+        !smtlib::validate_term_syntax(command.body, language_))
+      throw UnsupportedInput("unsupported definition syntax");
     switch (command.kind) {
+      case smtlib::CommandKind::SetVersion:
+        if (!command.version) throw UnsupportedInput("missing typed SMT-LIB version");
+        language_.version = *command.version;
+        return;
       case smtlib::CommandKind::Ignored:
       case smtlib::CommandKind::Exit:
         return;
@@ -649,7 +665,8 @@ void TermBuilder::dispatch(const smtlib::SExpr& expr, Continuation k) {
     }
     if (head == "!") {
       if (expr.list.size() < 3 ||
-          !smtlib::valid_attributes(std::span<const smtlib::SExpr>(expr.list).subspan(2)))
+          !smtlib::valid_attributes(std::span<const smtlib::SExpr>(expr.list).subspan(2),
+                                    frontend_.language_))
         throw UnsupportedInput("annotated term expects a body and nonempty attribute sequence");
       schedule(expr.list[1], std::move(k));
       return;
@@ -657,6 +674,9 @@ void TermBuilder::dispatch(const smtlib::SExpr& expr, Continuation k) {
     throw UnsupportedInput("unsupported reserved expression: " + head);
   }
   if (!expr.list[0].is_symbol()) throw UnsupportedInput("application head must be a symbol");
+  if (frontend_.language_.strict && expr.list.size() < 3 &&
+      (head == "and" || head == "or" || head == "distinct" || head == "+" || head == "*"))
+    throw UnsupportedInput("operator requires at least two arguments: " + head);
   if (head == "not") {
     Frontend::Implementation::require_arity(expr, 2, "not");
     schedule(expr.list[1], [this, k = std::move(k)](core::TermId x) mutable {
@@ -828,7 +848,8 @@ void TermBuilder::dispatch_quantifier(const smtlib::SExpr& expr, bool universal,
   if (body.kind == smtlib::SExpr::Kind::List && !body.list.empty() &&
       body.list[0].atom_kind == smtlib::TokenKind::Reserved && body.list[0].atom == "!") {
     if (body.list.size() < 3 ||
-        !smtlib::valid_attributes(std::span<const smtlib::SExpr>(body.list).subspan(2))) {
+        !smtlib::valid_attributes(std::span<const smtlib::SExpr>(body.list).subspan(2),
+                                  frontend_.language_)) {
       throw UnsupportedInput("annotated term expects a body and nonempty attribute sequence");
     }
     parts->push_back(&body.list[1]);
@@ -1186,8 +1207,9 @@ void TermBuilder::dispatch_instantiate_definition(const std::string& name,
            });
 }
 
-Frontend::Frontend(bool validate_parameterized_definitions)
-    : implementation_(std::make_unique<Implementation>(validate_parameterized_definitions)) {}
+Frontend::Frontend(bool validate_parameterized_definitions, smtlib::LanguagePolicy language)
+    : implementation_(
+          std::make_unique<Implementation>(validate_parameterized_definitions, language)) {}
 Frontend::~Frontend() = default;
 
 void Frontend::process_command(const smtlib::Command& command,
