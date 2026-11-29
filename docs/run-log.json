@@ -136,7 +136,8 @@
       "limitations": "Performance baseline, independent optimizations, generic direct handlers and rollout decision remain unfinished. Fresh1000 fuzz qualifies changed native source, not headline promotion. Prior separate model coverage applies only explicitly byte-equivalent SMT source, not full frozen corpus validation.",
       "documentation": {
         "review": "Independent reviewer accepted latest paper SHA36bbc8ea936da7f253286271e3d20d7434e3992e99123b12f70b5ab66416b9ab after QTR-01 precision fix. Frontend, guide and documentation skill acceptance recorded with previous review units. Allocation and simultaneous-let descriptions/source regression independently checked.",
-        "checks": "make lint passes; make docs-site (includes make docs and assembly), check_doc_links.py:268pages34593local1152Git0fail,428externalURLsdeferred. Changed rendered probe and comparator sections inspected."
+        "checks": "make lint passes; make docs-site (includes make docs and assembly), check_doc_links.py:268pages34593local1152Git0fail,428externalURLsdeferred. Changed rendered probe and comparator sections inspected.",
+        "source_links": "Adjacent pin update points probe/metrics and qualified triage links at accepted95b9e282. Fresh make docs-site plus local/Git checker:268pages34593local1153Git0fail."
       }
     },
     {

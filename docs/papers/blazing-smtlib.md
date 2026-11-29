@@ -342,7 +342,7 @@ when interpreting failures and coverage.
 
 ## Optional measurement probes (qualification in progress)
 
-The original [`primo_parser_probe` driver](https://github.com/primo-solver/primo/blob/5dd1fe416b998ce5985ea27700c284faf7fd0963/tests/parser_probe.cpp)
+The original [`primo_parser_probe` driver](https://github.com/primo-solver/primo/blob/95b9e282/tests/parser_probe.cpp)
 is available as an explicit CMake target; `PRIMO_BUILD_PARSER_PROBE=ON` also
 includes it in the default build. Its interface is:
 
@@ -375,7 +375,7 @@ validation: those command timings measure different work and cannot alone
 establish a syntax-parser speedup. Current candidates must share the qualified
 version-aware grammar for that comparison.
 
-[`ParserMetrics` and `ParserMetricsScope`](https://github.com/primo-solver/primo/blob/5dd1fe416b998ce5985ea27700c284faf7fd0963/src/smtlib/parser_metrics.hpp)
+[`ParserMetrics` and `ParserMetricsScope`](https://github.com/primo-solver/primo/blob/95b9e282/src/smtlib/parser_metrics.hpp)
 provide optional caller-owned counters. `PRIMO_PARSER_METRICS` defaults off,
 omitting the counter sink and stores. Optimized builds eliminate the empty
 recording calls. When enabled, a thread-local
@@ -433,7 +433,7 @@ The follow-up qualification run (`476019`) adds one comment-alphabet fixture per
 version: 117 matches and 15 admission differences across 132 cases, with all 85
 successful paired event streams equal. The extra difference is the same legacy
 ASCII rule applied to a comment. Its exact identity-bound audit is
-`benchmarks/parser-reference-triage-qualified-20261129.json`. The audit helper
+[`benchmarks/parser-reference-triage-qualified-20261129.json`](https://github.com/primo-solver/primo/blob/95b9e282/benchmarks/parser-reference-triage-qualified-20261129.json). The audit helper
 cannot waive a Primo verdict failure or any payload mismatch; mismatching
 reference-tool identities, input hashes or failure sets, and missing required
 diagnostic markers remain unresolved.
