@@ -3,6 +3,52 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-measurement-start",
+      "date": "2026-11-29",
+      "kind": "six-profile-paired-parser-timing-workflow",
+      "commit": "recording abeb6e4f; four unchanged qualified snapshots and original immutable historical/qualified binaries",
+      "evidence_status": "workflow smoke passed; full six-profile timing comparison running; no speed or rollout decision",
+      "jobs": {
+        "integration_smoke": "476270_129 COMPLETED 25s 0:0",
+        "full_comparison": "476271 171shards concurrency8"
+      },
+      "commands": {
+        "workflow": "scripts/slurm_parser_candidate_measurement.sbatch; PRIMO_MEASUREMENT_PHASE=probes; private SHA-pinned six-profile config; fresh helper --check-only --no-sync immediately before both submissions",
+        "smoke": "sbatch --array=129; maps to frozen input126; 6profiles*3modes*2transports*(1warmup+5trials)",
+        "full": "sbatch --array=0-170%8 --time=03:00:00; one frozen input per controller; benchmark_parser.py f9e0269a --shards171 --shard SCHEDULE[slot]"
+      },
+      "resources": "one controller/task per input, requests1CPU8GiB3h; scheduler allocates2logicalCPUs, affinity-bound child step uses1CPU; probe child120s8GiB; onewarmup and5actualtrials on all successful pairs; up to8paired shards; no other experiment compute on timing nodes",
+      "scheduling": "frozen target21first,then remaining150frozenindices; same171inputs,within-input profile rotations,transport order,limits and acceptance boundaries as frozen protocol; fresh historical/qualified measurements paired inside each allocation",
+      "summary": {
+        "frozen_input_index": 126,
+        "schedule_slot": 129,
+        "rows": 216,
+        "ok": 216,
+        "complete_input_mode_transport_profile_groups": 36,
+        "work_mismatches": 0,
+        "raw_rows_sha256": "5fb5311f0e6306d142c0ef2e8e0be17e5d52df8a0bde8b027cc411796daa08f3",
+        "raw_metadata_sha256": "33c5e96ff6d0438da82242fb5ef6a759fc480557c25c6c3b2f8549e9445bccb5"
+      },
+      "artifact": "benchmarks/parser-candidate-measurement-start-20261129.json",
+      "artifacts": "results/parser-candidate-one-task-smoke-20261129; prepared bounded workspace/results/parser-independent-probes-v1",
+      "limitations": "Smoke input577bytes is not representative performance evidence. Full comparison incomplete; production timings, separate complete SAT query/profile model coverage, diagnostic counters and candidate accept/reject decisions pending. Generic direct-handler prototype deferred during headline timing.",
+      "verification": "bash-n, sbatch validator and quoted embedded-Python syntax; full permutation and first21exacttargetfilter checked; local make lint passed; no native source changes or local solver compute",
+      "preliminary_snapshot": {
+        "artifact": "results/parser-independent-probes-20261129/preliminary-target-8.json",
+        "scope": "first8completedtargetshardsonly,1728allokrows; no fullset orproductiondecision",
+        "subtree_command_ratios": [
+          0.7186,
+          0.7179
+        ],
+        "subtree_typed_ratios": [
+          0.8864,
+          0.8937
+        ],
+        "ratio_order": "preload,stream; candidate/qualified; medians1warmup+5trials; samework",
+        "other_candidates": "byteclasslexer0.8693/0.9084; scratch and borrowing have not shown a comparable typed win; all preliminary"
+      }
+    },
+    {
       "id": "2026-11-29-parser-independent-candidate-qualification",
       "date": "2026-11-29",
       "kind": "four-independent-parser-optimization-correctness-gates",

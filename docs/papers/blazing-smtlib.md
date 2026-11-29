@@ -682,3 +682,37 @@ no Primo failure or event mismatch is waived. Source hashes, tool identities,
 seeds, resource limits and raw-log hashes are retained in the artifact.
 These gates permit timing the fixed variants; they do not establish a speed
 improvement or candidate-specific real-corpus model coverage.
+
+## Paired candidate timing in progress
+
+The [measurement-start artifact](../../benchmarks/parser-candidate-measurement-start-20261129.json)
+pins six unchanged profiles: the original historical and qualified binaries,
+plus the four qualified independent candidates. The
+[new allocation wrapper](../../scripts/slurm_parser_candidate_measurement.sbatch)
+uses one frozen input per controller, with up to eight controllers active and
+a three-hour controller limit. Each controller requests one task and CPU;
+the scheduler allocates two logical CPUs, and the affinity-bound child step
+uses one CPU. Child limits remain 120 seconds and 8 GiB;
+successful pairs still require one warm-up and five actual timed trials.
+Every profile runs in the same allocation as its comparison baseline.
+
+The [frozen scheduling permutation](../../benchmarks/parser-candidate-schedule-20261129.json)
+puts the predeclared 21 target inputs first, then the remaining 150 inputs.
+It changes scheduling only: the manifest, within-input profile rotations,
+transports, failure policy and acceptance boundaries remain unchanged.
+SLURM smoke job `476270_129` mapped to original input 126 and completed all
+216 rows successfully, with 36 complete profile/mode/transport groups and
+identical work checks across profiles. That 577-byte input qualifies the
+workflow, not a performance claim. The schedule's later wording correction
+retains the same permutation; the smoke's original schedule hash remains in
+its machine log.
+
+Full probe array `476271` is running. The ledger retains a preliminary snapshot
+of eight completed target inputs: subtree moves reduce command time by about
+28% and typed-processing time by about 11% in both transports on that subset.
+These completed inputs are not the full target set, and there is no complete
+comparison or candidate decision yet. Production comparisons, separate
+validation of every claimed
+SAT query/profile and workload counter diagnostics follow the probe timings.
+The direct-handler prototype's build and qualification are deferred while
+headline measurements occupy the nodes.
