@@ -58,6 +58,13 @@ and recognizes TAB, LF, CR, and space as whitespace. Comments end at LF or CR.
 These choices are explicit extensions or restrictions, not a claim of complete
 SMT-LIB conformance. UTF-8 well-formedness is not separately checked.
 
+There is no selected SMT-LIB minor version: `set-info :smt-lib-version` is
+validated as generic metadata and discarded, so a 2.0 or 2.6 declaration does
+not change the lexer, grammar or session behavior. The reserved-word list is
+also shared across all inputs. The [version and performance audit
+](../papers/blazing-smtlib.md) records concrete consequences and a proposed
+language-selection contract; its CLI option is not implemented.
+
 {source}`Attribute validation <src/smtlib/attributes.hpp>` checks the generic
 keyword/value grammar for metadata and annotations. Accepting an annotation's
 syntax does not implement its semantics: named assertions do not provide an

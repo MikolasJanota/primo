@@ -30,6 +30,12 @@ Commands such as `check-sat-assuming`, `get-value`, `get-proof`, and
 The command parser and session interpreter are
 {source}`src/smtlib/parser.cpp` and {source}`src/smt/smt_session.cpp`.
 
+`(set-info :smt-lib-version 2.6)` currently has no operational effect. Primo
+does not select the declared minor version, and there is no CLI language-version
+option. In particular, legacy 2.0 string escapes are not implemented. See the
+[version audit and proposed selector](../papers/blazing-smtlib.md); accepted
+metadata must not be interpreted as a conformance guarantee.
+
 ## Terms and arithmetic
 
 Supported forms include Boolean connectives, equality, `distinct`, typed

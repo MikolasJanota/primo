@@ -59,6 +59,7 @@ parts:
       - file: papers/conflict-explanation-minimization
       - file: papers/polarity-aware-cnf
       - file: papers/relevance-filtering
+      - file: papers/blazing-smtlib
   - caption: Open leads
     chapters:
       - file: leads/index
