@@ -579,3 +579,8 @@ Implementation checklist:
   terminal exit and preserved command results. Existing guarded-stream,
   malformed/deep-input and version-switch regressions remain required. Accept
   only after the full correctness and frozen performance gates.
+
+The [scratch owner](https://github.com/primo-solver/primo/blob/52de6a57/src/smtlib/parser.cpp#L82),
+[terminal-error cleanup](https://github.com/primo-solver/primo/blob/52de6a57/src/smtlib/parser.cpp#L133) and
+[reuse regression](https://github.com/primo-solver/primo/blob/52de6a57/tests/unit/smtlib_parser_tests.cpp#L63)
+identify this unqualified experimental revision.
