@@ -128,7 +128,9 @@ std::vector<Command> Parser::parse_commands() {
   return commands;
 }
 
-Command Parser::parse_command(const SExpr& expr) const {
+// Original ownership-transfer design: docs/papers/blazing-smtlib.md. The caller
+// discards this temporary tree; moved payloads become durable Command owners.
+Command Parser::parse_command(SExpr& expr) const {
   if (expr.kind != SExpr::Kind::List || expr.list.empty()) {
     throw ParseError("command must be a non-empty list", 0);
   }
@@ -286,7 +288,7 @@ Command Parser::parse_command(const SExpr& expr) const {
                     require_sort(parameter.list[1], "parameter sort", command.supported_syntax)});
     }
     command.result_sort = require_sort(expr.list[3], "result sort", command.supported_syntax);
-    command.body = expr.list[4];
+    command.body = std::move(expr.list[4]);
     return command;
   }
 
@@ -296,7 +298,7 @@ Command Parser::parse_command(const SExpr& expr) const {
     }
     Command command;
     command.kind = CommandKind::Assert;
-    command.assertion = expr.list[1];
+    command.assertion = std::move(expr.list[1]);
     return command;
   }
 

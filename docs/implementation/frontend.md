@@ -86,6 +86,19 @@ syntax does not implement its semantics: named assertions do not provide an
 unsat-core service. Quantifier patterns have the limited role described in
 [quantifiers](quantifiers.md).
 
+In the independent consumed-subtree experiment,
+[`Parser::parse_command(SExpr&)`](https://github.com/primo-solver/primo/blob/8392a9e2/src/smtlib/parser.cpp#L129)
+moves [assertion](https://github.com/primo-solver/primo/blob/8392a9e2/src/smtlib/parser.cpp#L297) and
+[definition-body](https://github.com/primo-solver/primo/blob/8392a9e2/src/smtlib/parser.cpp#L287) children from its temporary framing tree
+into initially empty `Command` payloads. Header names and sorts retain their
+existing owned representation. Validation then walks the command-owned syntax;
+input and framing storage may be destroyed without invalidating the command.
+Session journals and frontend definition bodies retain their normal ownership
+and replay behavior. This experiment removes a temporary deep copy; it is not
+a direct syntax-handler implementation and remains under qualification. The
+[lifetime and counter regression](https://github.com/primo-solver/primo/blob/8392a9e2/tests/unit/smtlib_parser_tests.cpp#L64)
+checks retained payloads after both input paths are destroyed.
+
 ## Binding and definition expansion
 
 {parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible

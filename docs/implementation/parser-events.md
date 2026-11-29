@@ -31,7 +31,10 @@ not retain `TermManager::get` references across construction calls.
 
 Framing visits each token once with an explicit open-frame stack. It still
 constructs the owned syntax needed by command decoding and journal replay.
-The shared grammar validators subsequently inspect that syntax. The direct
+The common decoder consumes mutable owned syntax, moving assertion/definition
+payloads into the durable command. Handlers must not retain syntax borrows
+across decoding; direct construction has completed before this transfer.
+The shared grammar validators subsequently inspect the owned command syntax. The direct
 subset avoids the translation builder's continuation traversal; opaque terms
 retain that traversal. Rational arithmetic, hashing and macro expansion keep
 their existing costs. This prototype has no shared typed arenas or optimized
@@ -140,6 +143,11 @@ contains complete input preparation, including semantic construction and replay
 performed during that call. Replay time is charged once. The remaining
 `:time.frontend-us` covers commit-side work; compare the dedicated probes for
 separate lexical, syntax and typed costs across backends.
+
+The decoder lifetime test covers both ordinary and generic handlers through
+strings and streams, including heap names retained after parser/input
+destruction and zero decode-copy counters. This ownership integration awaits
+fresh runtime qualification; prior prototype gates cover the earlier source.
 
 The [parser tests](https://github.com/primo-solver/primo/blob/97a02db0/tests/unit/smtlib_parser_tests.cpp#L88) instantiate a
 count-only handler, exercise 20,000 nesting levels, malformed input, legacy

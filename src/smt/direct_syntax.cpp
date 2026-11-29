@@ -104,7 +104,7 @@ DirectSyntaxHandler::Value DirectSyntaxHandler::end_frame(Frame frame) {
   return value;
 }
 
-const smtlib::SExpr& DirectSyntaxHandler::syntax(const Value& value) const { return value.syntax; }
+smtlib::SExpr& DirectSyntaxHandler::syntax(Value& value) const { return value.syntax; }
 
 DirectSyntaxHandler::CommandValue DirectSyntaxHandler::command(smtlib::Command command,
                                                                Value value) {

@@ -640,3 +640,26 @@ explicitly rather than advertised as the whole paper algorithm. The frozen
 five-trial protocol, full model coverage and correctness/fuzz gates determine
 promotion. A rejected implementation and option will be removed, leaving its
 design, source history and measurement evidence available for review.
+
+## Shared decoder ownership for handler evaluation
+
+The isolated subtree-move design at `f848114b` transfers assertion and
+`define-fun` payloads from the consumed framing tree into owned commands.
+The handler evaluation now uses that same decoder operation in both paths;
+this is an integration candidate awaiting fresh qualification, not an accepted
+default or a claim about the paper's complete optimized parser.
+
+`Handler::syntax(Value&)` supplies mutable owned syntax to the command decoder.
+All direct semantic construction has finished before this call. The decoder
+may move payloads out, after which `Handler::command` consumes the decoded
+command and the remaining value. No handler may retain a syntax borrow across
+decoding. `DirectSyntaxHandler` keeps owned syntax through decoding; its
+command callback then reads the stored root ID, side-assertion capture and
+deferred error, without reading consumed syntax. Opaque builder calls are
+synchronous. The
+journal and definition bodies retain complete owned syntax in both paths.
+The ordinary/generic string/stream lifetime regression retains heap-backed
+names and nested bodies after input/parser destruction and checks zero decoder
+copy counters. Normal grammar, lexical-mode and generation checks remain in
+place. Fresh Release, ASan, diagnostic and fuzz gates must qualify this combined
+source before timing it.

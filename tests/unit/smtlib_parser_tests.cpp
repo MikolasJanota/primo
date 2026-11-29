@@ -81,9 +81,57 @@ struct OwnedSyntaxHandler {
   }
   void append(Frame& frame, Value value) { frame.push_back(std::move(value)); }
   Value end_frame(Frame frame) { return SExpr::make_list(std::move(frame)); }
-  const SExpr& syntax(const Value& value) { return value; }
+  SExpr& syntax(Value& value) { return value; }
   CommandValue command(CommandValue decoded, Value) { return decoded; }
 };
+
+void consumed_command_payloads_outlive_the_parser() {
+  const std::string parameter(160, 'a');
+  for (const bool generic : {false, true}) {
+    for (const bool streaming : {false, true}) {
+      primo::smtlib::ParserMetrics metrics;
+      std::vector<primo::smtlib::Command> commands;
+      const auto consume = [&](Parser& parser) {
+        if (generic) {
+          OwnedSyntaxHandler handler;
+          while (auto command = parser.next_command(handler))
+            commands.push_back(std::move(*command));
+        } else {
+          commands = parser.parse_commands();
+        }
+      };
+      {
+        const primo::smtlib::ParserMetricsScope scope(metrics);
+        const std::string source =
+            "(set-logic QF_UF)(define-fun f ((x Bool) (|" + parameter + "| Bool)) Bool (and x |" +
+            parameter + "|))(assert (f true false))(assert true)(define-fun g () Bool false)";
+        if (streaming) {
+          std::istringstream input(source);
+          Parser parser(input);
+          consume(parser);
+        } else {
+          Parser parser(source);
+          consume(parser);
+        }
+      }
+      // Both the source and the parser-owned framing/input storage are gone.
+      assert(commands.size() == 5);
+      assert(commands[1].kind == CommandKind::DefineFun);
+      assert(commands[1].parameters.size() == 2);
+      assert(commands[1].parameters[1].name == parameter);
+      assert(commands[1].body.list.size() == 3);
+      assert(commands[1].body.list[2].is_atom(parameter));
+      assert(commands[2].assertion.list.size() == 3);
+      assert(commands[2].assertion.list[0].is_atom("f"));
+      assert(commands[3].assertion.is_atom("true"));
+      assert(commands[4].body.is_atom("false"));
+#if PRIMO_PARSER_METRICS
+      // Command decoding consumes the framing payload instead of duplicating it.
+      assert(metrics.syntax_copy_nodes == 0);
+#endif
+    }
+  }
+}
 
 void generic_syntax_values_and_command_policy() {
   using namespace primo::smtlib;
@@ -598,6 +646,7 @@ void version_selection_and_strict_syntax() {
 int main() {
   optional_metrics_are_scoped();
   generic_syntax_values_and_command_policy();
+  consumed_command_payloads_outlive_the_parser();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();

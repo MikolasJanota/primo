@@ -25,7 +25,8 @@ class Parser {
   // Single-pass; no token lookahead after the command's outer ')'.
   std::optional<Command> next_command();
   // Evaluation path: the handler keeps its own values/frames and supplies an
-  // owned command syntax view for the common decoder/grammar boundary.
+  // owned mutable command syntax for the common decoder/grammar boundary.
+  // Decoding may move payloads out; no handler borrow may survive that call.
   template <class Handler>
   std::optional<typename Handler::CommandValue> next_command(Handler& handler) {
     if (stopped_) return std::nullopt;
@@ -45,7 +46,7 @@ class Parser {
 
  private:
   void accept_command(Command& command);
-  Command parse_command(const SExpr& expr) const;
+  Command parse_command(SExpr& expr) const;
   std::string require_atom(const SExpr& expr, std::string_view context) const;
   std::string require_symbol(const SExpr& expr, std::string_view context) const;
   std::string require_sort(const SExpr& expr, std::string_view context, bool& supported) const;

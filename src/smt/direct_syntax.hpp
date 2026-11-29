@@ -50,7 +50,7 @@ class DirectSyntaxHandler {
   Value atom(smtlib::Token token, const Frame& parent);
   void append(Frame& parent, Value value);
   Value end_frame(Frame frame);
-  const smtlib::SExpr& syntax(const Value& value) const;
+  smtlib::SExpr& syntax(Value& value) const;
   CommandValue command(smtlib::Command command, Value value);
 
  private:

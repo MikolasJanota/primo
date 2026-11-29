@@ -21,7 +21,7 @@ struct SyntaxTreeHandler {
   }
   void append(Frame& frame, Value value) { frame.push_back(std::move(value)); }
   Value end_frame(Frame frame) { return SExpr::make_list(std::move(frame)); }
-  const Value& syntax(const Value& value) const { return value; }
+  Value& syntax(Value& value) const { return value; }
   Command command(Command decoded, Value) { return decoded; }
 };
 
