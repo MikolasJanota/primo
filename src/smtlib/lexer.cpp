@@ -8,9 +8,19 @@
 #include <utility>
 
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 namespace primo::smtlib {
 namespace {
+Token finish_token(TokenKind kind, std::string text, std::size_t offset) {
+  if (kind != TokenKind::End) {
+    count_parser_metric(&ParserMetrics::tokens);
+    count_parser_metric(&ParserMetrics::copied_bytes, text.size());
+    count_parser_metric(&ParserMetrics::batches);
+    count_parser_metric(&ParserMetrics::fallback_tokens);
+  }
+  return {kind, std::move(text), offset};
+}
 bool digit(char ch) { return ch >= '0' && ch <= '9'; }
 bool letter(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 bool symbol_char(char ch, bool strict) {
@@ -108,8 +118,8 @@ Token Lexer::next() {
   const std::size_t start = offset_;
   if (at_end()) return {TokenKind::End, "", start};
   const char current = advance();
-  if (current == '(') return {TokenKind::LParen, "(", start};
-  if (current == ')') return {TokenKind::RParen, ")", start};
+  if (current == '(') return finish_token(TokenKind::LParen, "(", start);
+  if (current == ')') return finish_token(TokenKind::RParen, ")", start);
   std::string text(1, current);
   if (current == '|' || current == '"') {
     while (!at_end()) {
@@ -131,8 +141,11 @@ Token Lexer::next() {
       }
       // Selected compatibility policy: backslash/control bytes in quoted names
       // are literal; a backslash never escapes a closing pipe.
-      if (current == '|') return {TokenKind::Symbol, text.substr(1, text.size() - 2), start};
-      return {TokenKind::String, std::move(text), start};
+      if (current == '|') {
+        count_parser_metric(&ParserMetrics::copied_bytes, text.size());
+        return finish_token(TokenKind::Symbol, text.substr(1, text.size() - 2), start);
+      }
+      return finish_token(TokenKind::String, std::move(text), start);
     }
     throw ParseError("unterminated quoted token", start);
   }
@@ -175,7 +188,7 @@ Token Lexer::next() {
     if (!symbol_body(view, policy_.strict)) throw ParseError("invalid symbol character", start);
     if (is_reserved_word(view, policy_.version)) kind = TokenKind::Reserved;
   }
-  return {kind, std::move(text), start};
+  return finish_token(kind, std::move(text), start);
 }
 
 void Lexer::skip_space_and_comments() {
