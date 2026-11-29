@@ -1,10 +1,14 @@
 """Protect measurement admission, complete pairing and response framing."""
 
 import copy
+import hashlib
+import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from benchmark_parser import (
@@ -12,6 +16,7 @@ from benchmark_parser import (
     answer_status,
     execute,
     response_items,
+    run,
     validate_runs,
 )
 
@@ -61,6 +66,75 @@ def metadata():
 
 
 class ParserBenchmarkTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
+    )
+    def test_first_failed_execution_retains_all_rows_without_repeating_failure(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "a.smt2"
+            source.write_text("(check-sat)")
+            marker = root / "executions"
+            fixture = root / "fixture"
+            fixture.write_text(
+                "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\n"
+                "if '--version' in sys.argv:\n print('failure fixture'); raise SystemExit(0)\n"
+                f"with Path({str(marker)!r}).open('a') as stream: stream.write('x')\n"
+                "print('sat'); raise SystemExit(1)\n"
+            )
+            fixture.chmod(0o755)
+            manifest = root / "manifest.json"
+            entry = {
+                "file": source.name,
+                "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                "logic": "QF_UF",
+                "kind": "non-incremental",
+                "size": "small",
+                "structure": "plain",
+                "sources": ["failure-fixture"],
+            }
+            manifest.write_text(json.dumps({"entries": [entry]}))
+            profiles = root / "profiles.json"
+            profiles.write_text(
+                json.dumps(
+                    [{"id": "fixture", "solver": str(fixture), "solver_args": []}]
+                )
+            )
+            out = root / "results"
+            run(
+                SimpleNamespace(
+                    manifest=manifest,
+                    profiles=profiles,
+                    root=root,
+                    out=out,
+                    phase="solve",
+                    repeats=5,
+                    timeout=5,
+                    memory_bytes=1024**3,
+                    modes="typed",
+                    transports="stream",
+                    shards=1,
+                    shard=0,
+                )
+            )
+            observed = [
+                json.loads(line)
+                for line in (out / "rows.jsonl").read_text().splitlines()
+            ]
+            self.assertEqual(marker.read_text(), "x")
+            self.assertEqual(len(observed), 6)
+            self.assertEqual(observed[0]["status"], "error")
+            for row in observed[1:]:
+                self.assertEqual(row["status"], "not-run-after-failure")
+                self.assertIsNone(row["seconds"])
+                self.assertIsNone(row["exit"])
+                self.assertEqual(row["failure_artifact"], observed[0]["artifact"])
+            validate_runs([json.loads((out / "metadata.json").read_text())], observed)
+            self.assertEqual(
+                next(iter(aggregate(observed).values()))["status"],
+                "incomplete-or-failed",
+            )
+
     @unittest.skipUnless(
         os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
     )

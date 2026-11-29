@@ -41,7 +41,8 @@
       "production_timeout_seconds": 30,
       "memory_bytes": 8589934592
     },
-    "missing_or_unstable_rows": "Require a complete set of shards and every warmup/trial row with identical configuration,binary,input identities. Exclude the entire input/profile timing pair if warmup or any trial fails or work checks vary; retain all failures and affected strata. No silent input replacement."
+    "missing_or_unstable_rows": "Require a complete set of shards and every warmup/trial row with identical configuration,binary,input identities. Exclude the entire input/profile timing pair if warmup or any trial fails or work checks vary; retain all failures and affected strata. No silent input replacement.",
+    "failure_policy": "Before any real-corpus timings: after the first non-ok warmup/trial for an input/profile/mode/transport, omit its remaining executions and retain explicit not-run-after-failure rows referring to the original artifact. Successful pairs still require one successful warmup and all five actual timed trials. Never count a skipped row as a timeout or successful measurement. This saves repetition of already unusable pairs; input selection, successful trial counts and acceptance thresholds are unchanged."
   },
   "targets": {
     "event_promotion": {
