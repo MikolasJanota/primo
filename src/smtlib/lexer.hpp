@@ -2,9 +2,12 @@
 
 #include <cstddef>
 #include <istream>
+#include <span>
 #include <streambuf>
 #include <string>
 #include <string_view>
+#include <variant>
+#include <vector>
 
 #include "smtlib/language.hpp"
 
@@ -35,6 +38,23 @@ struct Token {
   std::size_t offset = 0;
 };
 
+// Original contiguous-batch design in docs/papers/blazing-smtlib.md. Borrowed
+// payloads refer to the immutable input; owned payloads survive moves (also SSO).
+class TokenView {
+ public:
+  TokenView(TokenKind category, std::string_view payload, std::size_t start);
+  explicit TokenView(Token token);
+  std::string_view text() const;
+  bool borrowed() const;
+  std::string into_text() &&;
+
+  TokenKind kind;
+  std::size_t offset;
+
+ private:
+  std::variant<std::string_view, std::string> payload_;
+};
+
 class Lexer {
  public:
   explicit Lexer(std::string_view input, LanguagePolicy policy = {});
@@ -44,8 +64,14 @@ class Lexer {
   void set_policy(LanguagePolicy policy);
 
   Token next();
+  bool contiguous() const;
+  // Views of this batch expire on the next call. Borrowed text additionally
+  // requires the original immutable input to remain alive. Command framing
+  // must stop at depth zero, before lexing bytes under a subsequent policy.
+  std::span<TokenView> next_batch(std::size_t depth, bool command_boundary);
 
  private:
+  TokenView next_view();
   void skip_space_and_comments();
   bool at_end();
   char peek();
@@ -55,6 +81,8 @@ class Lexer {
   std::streambuf* buffer_ = nullptr;
   std::size_t offset_ = 0;
   LanguagePolicy policy_;
+  std::vector<TokenView> batch_;
+  bool batching_ = false;
 };
 
 }  // namespace primo::smtlib

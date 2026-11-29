@@ -547,3 +547,28 @@ postprocessing job recovered flat and call-graph reports from the retained
 `gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
 The reproducible batch script uses those corrected report options. No profiled
 or counter-enabled timing enters the acceptance comparisons.
+
+## Isolated candidate: contiguous borrowing and bounded batches
+
+**Status: source prototype only; no runtime qualification or speed claim.**
+The earlier checklist's token-batch ownership requirements are instantiated
+here as an original C++ design, motivated by Onderka, Biere and Böving,
+arXiv:2611.00185v1 §§4.1–4.3. This is a contiguous-buffer subset, not the paper's
+optimized lexer: it has no preferential category dispatch, unrolled byte runs,
+stream refill machinery or speculative re-lexing across mode switches.
+
+| Obligation | Candidate mechanism and owning type | Required evidence |
+| --- | --- | --- |
+| Borrow only live immutable bytes | `Lexer` borrows input; `TokenView` owns `variant<string_view,string>`; no cached view into an owned small string | Compare token kind/payload/offset; move small and large owned values through vector growth |
+| Batch storage lifetime | `Lexer::batch_` owns at most 64 descriptors; a returned span expires at the next batch call; parser moves each descriptor before requesting another batch | No element reference survives vector clear/growth; ASan lifetime regressions |
+| Durable command ownership | `TokenView::into_text()` moves owned payloads or copies slices into `SExpr` atoms; journal and definition copies remain | Inspect commands after parser and source destruction; allocation/copy counters |
+| Boundary and version safety | Depth-aware batches stop at the command's outer close; only then can `Parser::next_command` select policy or stop on `exit` | Legacy escape switch immediately after declaration; terminal garbage unread; guarded stream tests |
+| Fallback semantics | All string tokens reuse the owned version-aware scanner; production stream parsing continues one token at a time | Full version/policy matrix, malformed-token diagnostics and stream split cases |
+| Work and complexity | Linear byte/token scanning, amortized descriptor growth bounded at 64; one materialization per borrowed syntax atom, no extra retained syntax | Tokens, batches, borrowed/fallback counts, copy bytes, allocations, depth and RSS; separate preload/stream ratios |
+
+Compared with the paper's speculative batch replay (§4.3), stopping before the
+command boundary trades possible cross-command batching for simpler policy and
+interactive-input invariants. The comparison baseline retains exactly its
+original tree grammar, owned syntax, journals and definition bodies. Five-trial
+measurements and the independent correctness gates decide acceptance; this
+prototype is outside the accepted main implementation until that decision.

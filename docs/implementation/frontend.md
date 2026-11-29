@@ -187,3 +187,39 @@ categories, owned syntax, malformed input, and command parsing. The
 definition validation and scope restoration. Historical repairs and external
 comparisons are retained in the [preservation map](../coverage/frontend-sessions.md);
 this rewrite does not rerun or extend their qualification.
+
+## Isolated contiguous token-batch candidate
+
+This candidate is **unqualified and unevaluated**, based on the accepted tree
+parser. It introduces `smtlib::TokenView`, whose payload variant owns a string
+or borrows a slice of immutable contiguous input. `text()` obtains a view from
+the current variant object; it does not cache a pointer into a movable short
+string. Moving an owned payload therefore preserves its value even when small
+string optimization stores characters inside the string object.
+
+`Lexer::next_batch(depth, command_boundary)` owns a reusable vector of at most
+64 token descriptors. Its returned span expires on the next batch call. With
+command framing enabled, lexing stops at the outer closing parenthesis (or an
+invalid bare token at depth zero), before another command's version or `exit`
+policy can matter. Quoted symbols borrow their interior; strings always use
+the established owned escape path. `TokenView::into_text()` materializes each
+borrowed atom before `TokenSExprParser` puts it in an owned `SExpr`. Commands,
+journals and definition bodies retain their original owned representation.
+
+Stream parsing continues to call the owned one-token `Lexer::next()` path.
+The batch API also permits a one-token owned stream fallback; it neither fills
+a byte block nor adds a stream lookahead. This preloaded-only optimization
+therefore claims no zero-copy stream scanner. Raw lexer probes use batches
+without command framing and still scan to EOF under a fixed initial policy.
+The command and typed probes retain declaration-aware framing and normal owned
+journals. Counters distinguish borrowed and fallback tokens, copied payload
+bytes and nonempty batches; materializing syntax remains counted as a copy.
+
+The original design checklist in the parser paper note states the lifetime and
+boundary proof obligations. New regressions compare borrowed batches to owned
+tokens (including offsets, versions, policies and malformed input), force moves
+and growth of owned small/large fallback values, destroy parser/input owners
+before inspecting durable commands, and demonstrate multi-token batches with
+zero borrowed-payload copies in the diagnostic lexer phase. Existing guarded
+streams, deep nesting, declaration switches and terminal `exit` remain required
+gates. Runtime, ASan, fuzzing and performance acceptance are still pending.

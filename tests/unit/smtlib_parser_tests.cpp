@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "smtlib/ast.hpp"
 #include "smtlib/attributes.hpp"
@@ -57,6 +58,91 @@ void optional_metrics_are_scoped() {
 #else
   assert(outer.tokens == 0 && inner.tokens == 0);
   assert(inner.syntax_nodes == 0 && inner.max_nesting == 0);
+#endif
+}
+
+void borrowed_batches_match_owned_tokens_and_keep_fallback_storage() {
+  using namespace primo::smtlib;
+  const std::string text =
+      "(a :key 12 1.50 #b010 #xaF |quoted name| \"a\"\"b\" " + std::string(160, 'z') + ") ; tail\n";
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      const LanguagePolicy policy{version, strict};
+      Lexer owned(text, policy);
+      Lexer batched(text, policy);
+      bool done = false;
+      while (!done) {
+        for (const auto& view : batched.next_batch(0, false)) {
+          const auto token = owned.next();
+          assert(view.kind == token.kind && view.offset == token.offset &&
+                 view.text() == token.text);
+          assert(view.borrowed() == (view.kind != TokenKind::String));
+          if (view.kind == TokenKind::End) done = true;
+        }
+      }
+      // The stream API falls back to a single owned token. It does no buffer
+      // fill or speculative read past a token; guarded streams are tested below.
+      std::istringstream stream(text);
+      Lexer streamed(stream, policy);
+      auto single = streamed.next_batch(0, false);
+      assert(single.size() == 1 && !single[0].borrowed() && single[0].text() == "(");
+      for (const std::string invalid : {"01", "#b2", ":", "a[", "|unclosed", "\"unclosed"}) {
+        const auto error = [&](bool batch) {
+          Lexer lexer(invalid, policy);
+          try {
+            if (batch)
+              lexer.next_batch(0, false);
+            else
+              lexer.next();
+          } catch (const ParseError& failure) {
+            return std::pair(std::string(failure.what()), failure.offset());
+          }
+          throw std::runtime_error("expected malformed token rejection");
+        };
+        assert(error(false) == error(true));
+      }
+    }
+  }
+  std::vector<TokenView> moved;
+  for (const auto& payload : {std::string("short"), std::string(160, 'l')}) {
+    TokenView view(Token{TokenKind::String, payload, 3});
+    moved.push_back(std::move(view));
+  }
+  for (int i = 0; i < 256; ++i) moved.emplace_back(Token{TokenKind::String, "growth", 0});
+  assert(moved[0].text() == "short" && moved[1].text() == std::string(160, 'l'));
+  const auto owned = std::move(moved[0]).into_text();
+  assert(owned == "short");
+}
+
+void borrowed_command_batches_stop_at_boundaries_and_materialize_owned_syntax() {
+  using namespace primo::smtlib;
+  std::vector<Command> durable;
+  const std::string name(160, 'x');
+  {
+    std::string input = "(assert (and |" + name + "| true))(assert |" + name + "|)(exit)garbage(";
+    Parser parser(input);
+    durable = parser.parse_commands();
+    input.assign(input.size(), '?');
+  }
+  assert(durable.size() == 3);
+  assert(durable[0].assertion.list[1].atom == name && durable[1].assertion.atom == name);
+  Lexer boundary("(exit)garbage(");
+  const auto batch = boundary.next_batch(0, true);
+  assert(batch.size() == 3 && batch.back().kind == TokenKind::RParen);
+  assert(boundary.next().text == "garbage");
+  ParserMetrics metrics;
+  {
+    const ParserMetricsScope scope(metrics);
+    const std::string tokens = "(" + std::string(256, ')');
+    Lexer lexer(tokens);
+    for (int i = 0; i < 4; ++i) assert(lexer.next_batch(0, false).size() == 64);
+  }
+#if PRIMO_PARSER_METRICS
+  assert(metrics.tokens == 256 && metrics.borrowed_tokens == 256 && metrics.batches == 4);
+  assert(metrics.copied_bytes == 0 && metrics.fallback_tokens == 0);
+#else
+  assert(metrics.tokens == 0 && metrics.borrowed_tokens == 0);
 #endif
 }
 
@@ -543,6 +629,8 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  borrowed_batches_match_owned_tokens_and_keep_fallback_storage();
+  borrowed_command_batches_stop_at_boundaries_and_materialize_owned_syntax();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();

@@ -12,11 +12,11 @@
 
 namespace primo::smtlib {
 namespace {
-void record_token(TokenKind kind, std::string_view text) {
+void record_token(TokenKind kind, std::string_view text, bool batching) {
   if (kind != TokenKind::End) {
     count_parser_metric(&ParserMetrics::tokens);
     count_parser_metric(&ParserMetrics::copied_bytes, text.size());
-    count_parser_metric(&ParserMetrics::batches);
+    if (!batching) count_parser_metric(&ParserMetrics::batches);
     count_parser_metric(&ParserMetrics::fallback_tokens);
   }
 }
@@ -35,6 +35,42 @@ bool quoted_byte(char ch, SmtLibVersion version) {
   const auto byte = static_cast<unsigned char>(ch);
   return (byte >= 32 && byte <= 126) || is_smt_space(ch) ||
          (version != SmtLibVersion::V2_0 && byte >= 128);
+}
+TokenKind classify(std::string_view view, LanguagePolicy policy, std::size_t start) {
+  TokenKind kind = TokenKind::Symbol;
+  if (digit(view.front())) {
+    const auto dot = view.find('.');
+    const auto integer = view.substr(0, dot);
+    if (!std::ranges::all_of(integer, digit) || (integer.size() > 1 && integer.front() == '0'))
+      throw ParseError("invalid numeral (leading zeroes are not allowed)", start);
+    kind = TokenKind::Numeral;
+    if (dot != std::string_view::npos) {
+      const auto fraction = view.substr(dot + 1);
+      if (fraction.empty() || !std::ranges::all_of(fraction, digit))
+        throw ParseError("invalid decimal", start);
+      kind = TokenKind::Decimal;
+    }
+  } else if (view.front() == '#') {
+    if (view.size() < 3 || (view[1] != 'b' && view[1] != 'x'))
+      throw ParseError("invalid binary or hexadecimal literal", start);
+    const bool binary = view[1] == 'b';
+    for (const char ch : view.substr(2)) {
+      if (binary ? ch != '0' && ch != '1'
+                 : !digit(ch) && !(ch >= 'a' && ch <= 'f') && !(ch >= 'A' && ch <= 'F'))
+        throw ParseError("invalid binary or hexadecimal digit", start);
+    }
+    kind = binary ? TokenKind::Binary : TokenKind::Hexadecimal;
+  } else if (view.front() == ':') {
+    if (view.size() == 1 || !std::ranges::all_of(view.substr(1), [policy](char ch) {
+          return symbol_char(ch, policy.strict);
+        }))
+      throw ParseError("invalid keyword", start);
+    kind = TokenKind::Keyword;
+  } else {
+    if (!symbol_body(view, policy.strict)) throw ParseError("invalid symbol character", start);
+    if (is_reserved_word(view, policy.version)) kind = TokenKind::Reserved;
+  }
+  return kind;
 }
 }  // namespace
 
@@ -118,11 +154,11 @@ Token Lexer::next() {
   if (at_end()) return {TokenKind::End, "", start};
   const char current = advance();
   if (current == '(') {
-    record_token(TokenKind::LParen, "(");
+    record_token(TokenKind::LParen, "(", batching_);
     return {TokenKind::LParen, "(", start};
   }
   if (current == ')') {
-    record_token(TokenKind::RParen, ")");
+    record_token(TokenKind::RParen, ")", batching_);
     return {TokenKind::RParen, ")", start};
   }
   std::string text(1, current);
@@ -148,10 +184,11 @@ Token Lexer::next() {
       // are literal; a backslash never escapes a closing pipe.
       if (current == '|') {
         count_parser_metric(&ParserMetrics::copied_bytes, text.size());
-        record_token(TokenKind::Symbol, std::string_view(text).substr(1, text.size() - 2));
+        record_token(TokenKind::Symbol, std::string_view(text).substr(1, text.size() - 2),
+                     batching_);
         return {TokenKind::Symbol, text.substr(1, text.size() - 2), start};
       }
-      record_token(TokenKind::String, text);
+      record_token(TokenKind::String, text, batching_);
       return {TokenKind::String, std::move(text), start};
     }
     throw ParseError("unterminated quoted token", start);
@@ -162,41 +199,93 @@ Token Lexer::next() {
     text.push_back(advance());
   }
   const std::string_view view(text);
-  TokenKind kind = TokenKind::Symbol;
-  if (digit(current)) {
-    const auto dot = view.find('.');
-    const auto integer = view.substr(0, dot);
-    if (!std::ranges::all_of(integer, digit) || (integer.size() > 1 && integer.front() == '0'))
-      throw ParseError("invalid numeral (leading zeroes are not allowed)", start);
-    kind = TokenKind::Numeral;
-    if (dot != std::string_view::npos) {
-      const auto fraction = view.substr(dot + 1);
-      if (fraction.empty() || !std::ranges::all_of(fraction, digit))
-        throw ParseError("invalid decimal", start);
-      kind = TokenKind::Decimal;
-    }
-  } else if (current == '#') {
-    if (view.size() < 3 || (view[1] != 'b' && view[1] != 'x'))
-      throw ParseError("invalid binary or hexadecimal literal", start);
-    const bool binary = view[1] == 'b';
-    for (const char ch : view.substr(2)) {
-      if (binary ? ch != '0' && ch != '1'
-                 : !digit(ch) && !(ch >= 'a' && ch <= 'f') && !(ch >= 'A' && ch <= 'F'))
-        throw ParseError("invalid binary or hexadecimal digit", start);
-    }
-    kind = binary ? TokenKind::Binary : TokenKind::Hexadecimal;
-  } else if (current == ':') {
-    if (view.size() == 1 || !std::ranges::all_of(view.substr(1), [this](char ch) {
-          return symbol_char(ch, policy_.strict);
-        }))
-      throw ParseError("invalid keyword", start);
-    kind = TokenKind::Keyword;
-  } else {
-    if (!symbol_body(view, policy_.strict)) throw ParseError("invalid symbol character", start);
-    if (is_reserved_word(view, policy_.version)) kind = TokenKind::Reserved;
-  }
-  record_token(kind, text);
+  const TokenKind kind = classify(view, policy_, start);
+  record_token(kind, text, batching_);
   return {kind, std::move(text), start};
+}
+
+TokenView::TokenView(TokenKind category, std::string_view payload, std::size_t start)
+    : kind(category), offset(start), payload_(payload) {}
+TokenView::TokenView(Token token)
+    : kind(token.kind), offset(token.offset), payload_(std::move(token.text)) {}
+std::string_view TokenView::text() const {
+  if (const auto* owned = std::get_if<std::string>(&payload_)) return *owned;
+  return std::get<std::string_view>(payload_);
+}
+bool TokenView::borrowed() const { return std::holds_alternative<std::string_view>(payload_); }
+std::string TokenView::into_text() && {
+  if (auto* owned = std::get_if<std::string>(&payload_)) return std::move(*owned);
+  const auto view = std::get<std::string_view>(payload_);
+  count_parser_metric(&ParserMetrics::copied_bytes, view.size());
+  return std::string(view);
+}
+
+bool Lexer::contiguous() const { return buffer_ == nullptr; }
+
+TokenView Lexer::next_view() {
+  skip_space_and_comments();
+  const std::size_t start = offset_;
+  if (at_end()) return {TokenKind::End, std::string_view{}, start};
+  // Strings always use the established owned escape/version path. Stream
+  // callers also use that path without reading ahead or filling a buffer.
+  if (!contiguous() || peek() == '"') return TokenView(next());
+  const char current = advance();
+  TokenKind kind = TokenKind::Symbol;
+  std::string_view view;
+  if (current == '(' || current == ')') {
+    kind = current == '(' ? TokenKind::LParen : TokenKind::RParen;
+    view = input_.substr(start, 1);
+  } else if (current == '|') {
+    bool closed = false;
+    while (!at_end()) {
+      const char ch = advance();
+      if (policy_.strict && (!quoted_byte(ch, policy_.version) || ch == '\\'))
+        throw ParseError("forbidden byte in quoted token", offset_ - 1);
+      if (ch == '|') {
+        closed = true;
+        break;
+      }
+    }
+    if (!closed) throw ParseError("unterminated quoted token", start);
+    view = input_.substr(start + 1, offset_ - start - 2);
+  } else {
+    while (!at_end()) {
+      const char ch = peek();
+      if (is_smt_space(ch) || ch == '(' || ch == ')' || ch == ';' || ch == '|' || ch == '"') break;
+      advance();
+    }
+    view = input_.substr(start, offset_ - start);
+    kind = classify(view, policy_, start);
+  }
+  count_parser_metric(&ParserMetrics::tokens);
+  count_parser_metric(&ParserMetrics::borrowed_tokens);
+  return {kind, view, start};
+}
+
+std::span<TokenView> Lexer::next_batch(std::size_t depth, bool command_boundary) {
+  batch_.clear();
+  batching_ = true;
+  try {
+    const std::size_t limit = contiguous() ? 64 : 1;
+    bool nonempty = false;
+    for (std::size_t i = 0; i < limit; ++i) {
+      auto token = next_view();
+      const TokenKind kind = token.kind;
+      batch_.push_back(std::move(token));
+      if (kind == TokenKind::End) break;
+      nonempty = true;
+      if (kind == TokenKind::LParen) ++depth;
+      if (kind == TokenKind::RParen && depth > 0) --depth;
+      if (command_boundary && depth == 0) break;
+    }
+    if (nonempty) count_parser_metric(&ParserMetrics::batches);
+    batching_ = false;
+    return batch_;
+  } catch (...) {
+    batching_ = false;
+    batch_.clear();
+    throw;
+  }
 }
 
 void Lexer::skip_space_and_comments() {

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <istream>
 #include <optional>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -33,10 +34,30 @@ class TokenSExprParser {
   // so deeply-nested input (fuzzer-generated QF_LRA in particular tends
   // to nest deeply, e.g. long chains of `let`) can't stack-overflow this.
   std::optional<SExpr> parse_one() {
+    if (!lexer_.contiguous()) {
+      return parse([this](std::size_t) { return lexer_.next(); });
+    }
+    std::span<TokenView> batch;
+    std::size_t cursor = 0;
+    return parse([this, &batch, &cursor](std::size_t depth) {
+      if (cursor == batch.size()) {
+        batch = lexer_.next_batch(depth, true);
+        cursor = 0;
+      }
+      return std::move(batch[cursor++]);
+    });
+  }
+
+ private:
+  static std::string&& payload(Token& token) { return std::move(token.text); }
+  static std::string payload(TokenView& token) { return std::move(token).into_text(); }
+
+  template <class Next>
+  std::optional<SExpr> parse(Next next) {
     std::vector<Frame> stack;
 
     for (;;) {
-      Token token = lexer_.next();
+      auto token = next(stack.size());
       if (token.kind == TokenKind::End) {
         if (stack.empty()) return std::nullopt;
         throw ParseError("unexpected end of input in list", stack.back().open_offset);
@@ -60,7 +81,7 @@ class TokenSExprParser {
         continue;
       }
       if (stack.empty()) throw ParseError("command must start with '('", token.offset);
-      stack.back().elements.push_back(SExpr::make_atom(std::move(token.text), token.kind));
+      stack.back().elements.push_back(SExpr::make_atom(payload(token), token.kind));
     }
   }
 

@@ -145,18 +145,32 @@ std::string_view token_name(TokenKind kind) {
   throw std::invalid_argument("invalid token kind");
 }
 
-void print_event(const Token& token) {
+void print_event(TokenKind kind, std::string_view payload) {
   static constexpr char digits[] = "0123456789abcdef";
-  std::cout << token_name(token.kind) << ' ';
-  for (char ch : token.text) {
+  std::cout << token_name(kind) << ' ';
+  for (char ch : payload) {
     const auto byte = static_cast<unsigned char>(ch);
     std::cout << digits[byte >> 4] << digits[byte & 15];
   }
   std::cout << '\n';
 }
 
-Result lex(Lexer& lexer, bool events) {
+template <class Lex>
+Result lex(Lex& lexer, bool events) {
   Result result;
+  if constexpr (requires { lexer.next_batch(0, false); }) {
+    if (lexer.contiguous()) {
+      for (;;) {
+        for (const auto& token : lexer.next_batch(0, false)) {
+          if (token.kind == TokenKind::End) return result;
+          ++result.units;
+          result.checksum = result.checksum * kChecksumMultiplier +
+                            static_cast<std::uint64_t>(token.kind) + token.text().size();
+          if (events) print_event(token.kind, token.text());
+        }
+      }
+    }
+  }
   for (;;) {
     const Token token = lexer.next();
     if (token.kind == TokenKind::End) break;
@@ -164,7 +178,7 @@ Result lex(Lexer& lexer, bool events) {
     // A cheap work check; full payload/category comparisons use events mode.
     result.checksum = result.checksum * kChecksumMultiplier +
                       static_cast<std::uint64_t>(token.kind) + token.text.size();
-    if (events) print_event(token);
+    if (events) print_event(token.kind, token.text);
   }
   return result;
 }
