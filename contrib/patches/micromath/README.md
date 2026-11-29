@@ -11,6 +11,12 @@ candidate and measured revisions, dependency order, evidence and checksums.
 The older dated patches under `benchmarks/checker-regressions` remain historical
 experiment records; this directory is the consolidated author handoff.
 
+For one attachment and one patch, use the
+[29 November cumulative delivery](hand-offs/20261129-prover-memory/README.md).
+It includes the previous unmerged patch and all follow-up changes against the
+same pinned base. The original six-commit queue remains intact for recovery
+and provenance.
+
 Keep active uM work in `contrib/src/micromath-primo-memory`. That ignored
 checkout is convenient working storage. The committed queue and the pushed
 Primo branch are its backup. No required change should exist only in `/tmp`

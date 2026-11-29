@@ -1,0 +1,23 @@
+Hi Mirek,
+
+Attached is one cumulative uM patch. It includes the earlier patch you have
+not applied yet, together with the later storage changes, so please use this
+instead of applying the old attachments first.
+
+The base is 4363cf2a8501bbaab3e2e48f303b7bc019b245f9. The patch reconstructs
+the source tree of our saved candidate 3fb6d60; it combines the UART alias fix,
+LRAT header/payload separation, sparse free-list metadata, the handle-only
+shared-theorem table and their regression tests. Kernel and axioms are unchanged.
+
+The shared table now uses 8-byte cells instead of 40-byte body/handle cells.
+All four targeted NEC cases verify, including the last allocation failure.
+The latest change has neutral average runtime on four controls. The sparse
+metadata change has its own runtime cost, detailed in the README.
+
+The package includes application instructions, the exact-commit bundle,
+recorded test results, and the small saved UART replay. It is repackaging of
+the already-tested code, with no new solver measurements. If your branch has
+advanced past the pinned base, the source and commit list should make it easy
+to compare before integrating.
+
+Thanks!

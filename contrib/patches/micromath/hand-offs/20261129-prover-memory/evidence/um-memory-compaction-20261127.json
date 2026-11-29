@@ -1,0 +1,1117 @@
+{
+  "date": "2026-11-27",
+  "status": "selected candidate verified; one selected allocation failure remains",
+  "scope": "Isolated uM storage representation changes on four prior NEC allocation failures and four passing application controls; no new full sweep.",
+  "workflow_git": "5b529afd06e01435ea179800d685682dd27a8cd6",
+  "baseline_checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+  "clause_checker_git": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+  "combined_checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+  "native_solver_changed": false,
+  "kernel_or_axioms_changed": false,
+  "jobs": {
+    "builds": [
+      473981,
+      473983
+    ],
+    "initial_partial_suites": [
+      473984,
+      473987
+    ],
+    "existing_suites": [
+      474005,
+      474006
+    ],
+    "sanitizer_initial_missing_runtime": 473988,
+    "sanitizers_passed": 473993,
+    "fuzz": 473991,
+    "same_checkpoint_array": 473995,
+    "application_controls_array": 473998,
+    "baseline_row3190": 473985,
+    "clause_only_row3190": 473986,
+    "combined_row3190": 473989,
+    "combined_other_NEC_rows": {
+      "96": 474002,
+      "3165": 474003,
+      "121": 474004
+    }
+  },
+  "limits": {
+    "release_child_address_bytes": 5368709120,
+    "requested_slurm_memory_gib": 5,
+    "external_seconds": null,
+    "file_bytes": null,
+    "sanitizers": "Separate ASan/UBSan build; no 5GiB address ceiling because of shadow mapping; requested task memory remains 5GiB; detect_leaks=0 for process-lifetime storage.",
+    "aggregate_caveat": "Scheduler MaxRSS exceeds requested --mem=5G (5920480 KiB on successful representative). This does not establish a strict 5GiB aggregate pipeline ceiling."
+  },
+  "checkpoint": {
+    "where": "sat_lrat_replay entry after input preparation, before replay",
+    "variants": [
+      {
+        "sizeof(Clause)": 224,
+        "lrat_state.table_used": 7264611,
+        "'kernel.c'::thm_limit": 16151241,
+        "'prover/core/theory.c'::slot_capacity": 16777216,
+        "'prover/core/theory.c'::reserved_count": 12516158,
+        "'prover/core/theory.c'::scratch_live": 5,
+        "sizeof(FreeRun)": 24,
+        "VmPeak": 4956444,
+        "VmSize": 4956444,
+        "VmRSS": 4392412
+      },
+      {
+        "sizeof(Clause)": 112,
+        "sizeof(ClauseProof)": 112,
+        "lrat_state.table_used": 7264611,
+        "lrat_state.proof_payloads": 330617,
+        "lrat_state.peak_proof_payloads": 330617,
+        "'kernel.c'::thm_limit": 16151241,
+        "'prover/core/theory.c'::slot_capacity": 16777216,
+        "'prover/core/theory.c'::reserved_count": 12516158,
+        "'prover/core/theory.c'::scratch_live": 5,
+        "sizeof(FreeRun)": 24,
+        "VmPeak": 4223336,
+        "VmSize": 4223336,
+        "VmRSS": 3659884
+      },
+      {
+        "sizeof(Clause)": 112,
+        "sizeof(ClauseProof)": 112,
+        "lrat_state.table_used": 7264611,
+        "lrat_state.proof_payloads": 330617,
+        "lrat_state.peak_proof_payloads": 330617,
+        "'kernel.c'::thm_limit": 16151241,
+        "'prover/core/theory.c'::slot_capacity": 16777216,
+        "'prover/core/theory.c'::reserved_count": 12516158,
+        "'prover/core/theory.c'::scratch_live": 5,
+        "sizeof(FreeLinkPage)": 2056,
+        "'prover/core/theory.c'::free_link_page_live": 3,
+        "'prover/core/theory.c'::free_link_page_peak": 277,
+        "'prover/core/theory.c'::free_link_page_capacity": 131072,
+        "VmPeak": 3962232,
+        "VmSize": 3962232,
+        "VmRSS": 3634980
+      }
+    ],
+    "virtual_saved_kib": 994212,
+    "resident_saved_kib": 757432,
+    "interpretation": "Same clause count, kernel capacity, reserved/scratch counts; producer /proc snapshot under GDB. Not full-run peaks or debugger/task RSS."
+  },
+  "counts": {
+    "selected_original_NEC_failures": 4,
+    "NEC_verified": 3,
+    "NEC_remaining_allocation_failures": 1,
+    "application_controls_verified": 4,
+    "kernel_verified_saved_replays": 7,
+    "generated_UNSAT_cases": 1000,
+    "generated_kernel_verified_proofs": 2000,
+    "source_to_cnf_checks": 0,
+    "native_solver_reruns": 0
+  },
+  "replays": [
+    {
+      "checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "binary_sha256": {
+        "build-axioms": "ac4d4f0dfb9f2461aeaca6f5d2e042cc31352b9482eb1537fc234a256ef4a62e",
+        "smt/build-lra-challenge": "39df3309d8277126fb2dde21ac957fe82a0991e1a4d78471657491964dd084fd",
+        "smt/build-lia-challenge": "bbf658b7e06ad1e7eb8c35c8d58b2bfbcb2fbfa7acbf88a5d44cf53bedd91fe9",
+        "smt/prove-lra": "7952c6fa9286155eb3c845e96ceef5a29c26d2ab7874f27f3e535e3e040dab86",
+        "smt/prove-lia": "719c930e30e99e4b231a8565a2af586829baf8c91b80c5594c4171a2d74a67be",
+        "check-solution": "2759aa5e9a8cbfec29a98b7b0165874e7b4068f68350a0c2f2e959556f14d626"
+      },
+      "job_id": "473985",
+      "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+      "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<baseline-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "-"
+          ],
+          "exit_code": 1,
+          "seconds": 64.89108723704703,
+          "peak_rss_kib": 505568,
+          "user_seconds": 9.57608,
+          "system_seconds": 0.597034
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<baseline-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 1,
+          "seconds": 64.87371869711205,
+          "peak_rss_kib": 4671540,
+          "user_seconds": 59.735455,
+          "system_seconds": 4.819033
+        }
+      },
+      "pipeline_exit_codes": [
+        1,
+        1
+      ],
+      "status": "proof_error",
+      "producer_diagnostic": "Filter goal plan complete: 6.270237 CPU seconds; peak learned literals 959995; output bits 374788; bitvector bytes 2943792\nLogic failure: signed SAT SUB2\n",
+      "kernel_result": "invalid solution\n",
+      "seconds": 64.90477028908208,
+      "finished": true
+    },
+    {
+      "checker_git": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+      "binary_sha256": {
+        "build-axioms": "317cc821ae8cd40adf5b247147e7cad5e8e7d8bd6299896673abce8798d5dada",
+        "smt/build-lra-challenge": "b60ad5bde96ad8fb6dc5e1ed27a10cc53f7bd66eae9cea4b79e1938da6145b5e",
+        "smt/build-lia-challenge": "ad5cfe0f93d5327bd060c226af4ad5bae141c702397bbad97334f1c910232adc",
+        "smt/prove-lra": "85ad55b852d9468a7da01f1e705efcd54e126276a2ef220881b2b72ff25022b3",
+        "smt/prove-lia": "8f31703d6cb46085b14fac6ffdde283f2b67cfb0decbe42c599e2b56ea748f5f",
+        "check-solution": "97507f97caa2e5b2284adb3500e07c5190024182b919b3ed681ed703c0d1a750"
+      },
+      "job_id": "473986",
+      "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+      "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<clause-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "-"
+          ],
+          "exit_code": 1,
+          "seconds": 75.99909333209507,
+          "peak_rss_kib": 757720,
+          "user_seconds": 13.794451,
+          "system_seconds": 0.902822
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<clause-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 1,
+          "seconds": 75.98141135298647,
+          "peak_rss_kib": 4369776,
+          "user_seconds": 70.613415,
+          "system_seconds": 4.94245
+        }
+      },
+      "pipeline_exit_codes": [
+        1,
+        1
+      ],
+      "status": "proof_error",
+      "producer_diagnostic": "Filter goal plan complete: 6.192261 CPU seconds; peak learned literals 959995; output bits 374788; bitvector bytes 2943792\nLogic failure: slot ownership allocation\n",
+      "kernel_result": "invalid solution\n",
+      "seconds": 76.0120525949169,
+      "finished": true
+    },
+    {
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "job_id": "473989",
+      "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+      "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "-"
+          ],
+          "exit_code": 0,
+          "seconds": 103.90538517106324,
+          "peak_rss_kib": 757648,
+          "user_seconds": 22.573937,
+          "system_seconds": 1.432356
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-3190/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-3190/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 0,
+          "seconds": 103.88752645393834,
+          "peak_rss_kib": 4811744,
+          "user_seconds": 97.552125,
+          "system_seconds": 5.691906
+        }
+      },
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "status": "verified",
+      "producer_diagnostic": "Filter goal plan complete: 5.898792 CPU seconds; peak learned literals 959995; output bits 374788; bitvector bytes 2943792\nLRAT inputs proved: 322851/2891826 source clauses, 7735/88202 gate clauses, 31/43 theory conflicts\nLibrary preparation: 362649 kernel steps\nSource conversion: 13206150 kernel steps (encoding terms 146396, witness terms 1, arithmetic bridges 0, SAT input clauses 13059753)\nLIA checking: 78098 kernel steps (31 conflicts, 31 cuts)\nLIA normalization cache: 15 hits, 25 proofs, 0 evictions, 25/64 entries\nLIA chains: 225 -> 126 bounds, 17 paths, 99 links, 18 bulk joins; 3326 conversion / 26494 joining steps\nSAT checking: 82799560 kernel steps (709654 RUP clause additions, 1265270 unit hints, 590857 contradiction hints)\nProof: 96446457 exported / 96446457 generated steps\nLRAT storage: 7264611 headers of 112 bytes; peak 731215 payloads of 112 bytes\nFilter input conversions 285950; removed literals 280324; direct uses 5; direct global RUP 19995; conversion steps 48751894; literal filters 347866; global filter facts 59281; global recipes 98792\nFilter lazy deferred 547843; unit 280962; conflict 266871; schemas 4674848; lifting 1447911; enter 6504130; exit 2867141; peak hints 618613; peak depth 19\nFilter lifetimes sealed 64791; retired 45143; peak execution nodes 113817\nFilter small policy auto: generic 1200; light 3601; heavy 0; planned binary 3599; ternary 1200\nFilter applications 939295: 2100478 kernel steps; orientation preparation 3086983; assumptions 635249\nFilter replay tree 8470070; assumptions 635249; orientations 2631750; propagation 2100478; other 66774016\nFilter certificate cache hits 15644; misses 576740; capacity 4096\n",
+      "kernel_result": "challenge proven\n",
+      "seconds": 103.91924740094692,
+      "finished": true
+    },
+    {
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "job_id": "474002",
+      "challenge_sha256": "2ab0bdc22982a24232a60d97b1e4c9fb9ebe3c94982ad72b62b12f86c01a4ee4",
+      "certificate_sha256": "2166b4afe010fce953c7c94d844d9b46fd98dee9b1f95304bb0e7eab6122a3d7",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-96/challenge.umd",
+            "-"
+          ],
+          "exit_code": 0,
+          "seconds": 104.2444727011025,
+          "peak_rss_kib": 757896,
+          "user_seconds": 22.471488,
+          "system_seconds": 1.534691
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-96/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-96/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 0,
+          "seconds": 104.2266640579328,
+          "peak_rss_kib": 4784524,
+          "user_seconds": 98.136833,
+          "system_seconds": 5.495298
+        }
+      },
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "status": "verified",
+      "producer_diagnostic": "Filter goal plan complete: 5.852063 CPU seconds; peak learned literals 957555; output bits 352647; bitvector bytes 2803320\nLRAT inputs proved: 316626/2891829 source clauses, 9360/88202 gate clauses, 120/151 theory conflicts\nLibrary preparation: 362643 kernel steps\nSource conversion: 13682704 kernel steps (encoding terms 146396, witness terms 10, arithmetic bridges 0, SAT input clauses 13536298)\nLIA checking: 406783 kernel steps (120 conflicts, 120 cuts)\nLIA normalization cache: 83 hits, 103 proofs, 39 evictions, 64/64 entries\nLIA chains: 1386 -> 963 bounds, 87 paths, 423 links, 81 bulk joins; 26185 conversion / 69688 joining steps\nSAT checking: 81958479 kernel steps (699865 RUP clause additions, 2116654 unit hints, 560797 contradiction hints)\nProof: 96410609 exported / 96410609 generated steps\nLRAT storage: 6998214 headers of 112 bytes; peak 738068 payloads of 112 bytes\nFilter input conversions 273180; removed literals 267739; direct uses 5; direct global RUP 26353; conversion steps 47897119; literal filters 374901; global filter facts 71482; global recipes 112715\nFilter lazy deferred 543193; unit 277523; conflict 265670; schemas 4706763; lifting 1321872; enter 6096095; exit 2827723; peak hints 637167; peak depth 45\nFilter lifetimes sealed 48645; retired 42753; peak execution nodes 92559\nFilter small policy auto: generic 484; light 1144; heavy 0; planned binary 1144; ternary 484\nFilter applications 1785656: 2800659 kernel steps; orientation preparation 3264549; assumptions 590651\nFilter replay tree 7974081; assumptions 590651; orientations 2740477; propagation 2800659; other 65286280\nFilter certificate cache hits 8059; misses 523733; capacity 4096\n",
+      "kernel_result": "challenge proven\n",
+      "seconds": 104.25778470584191,
+      "finished": true
+    },
+    {
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "job_id": "474003",
+      "challenge_sha256": "4312dc3bdd17517fd13e6561244b8e0fae5e13dd86fa09def6b633b889600f15",
+      "certificate_sha256": "d149b92612f1470ae040c84633574d12644df35c6c3d0aff533017957c596d73",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-3165/challenge.umd",
+            "-"
+          ],
+          "exit_code": 0,
+          "seconds": 104.53814597404562,
+          "peak_rss_kib": 757684,
+          "user_seconds": 22.605194,
+          "system_seconds": 1.5047190000000001
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-3165/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-3165/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 0,
+          "seconds": 104.5204777829349,
+          "peak_rss_kib": 4793696,
+          "user_seconds": 98.379694,
+          "system_seconds": 5.561135
+        }
+      },
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "status": "verified",
+      "producer_diagnostic": "Filter goal plan complete: 5.655788 CPU seconds; peak learned literals 909181; output bits 328957; bitvector bytes 2614176\nLRAT inputs proved: 302395/2891828 source clauses, 6617/88202 gate clauses, 118/165 theory conflicts\nLibrary preparation: 362625 kernel steps\nSource conversion: 12914969 kernel steps (encoding terms 146396, witness terms 10, arithmetic bridges 0, SAT input clauses 12768563)\nLIA checking: 218752 kernel steps (118 conflicts, 118 cuts)\nLIA normalization cache: 87 hits, 81 proofs, 17 evictions, 64/64 entries\nLIA chains: 940 -> 241 bounds, 118 paths, 699 links, 110 bulk joins; 16714 conversion / 88014 joining steps\nSAT checking: 83771141 kernel steps (639572 RUP clause additions, 861942 unit hints, 589318 contradiction hints)\nProof: 97267487 exported / 97267487 generated steps\nLRAT storage: 6984011 headers of 112 bytes; peak 683807 payloads of 112 bytes\nFilter input conversions 289479; removed literals 284749; direct uses 5; direct global RUP 10415; conversion steps 51206959; literal filters 401637; global filter facts 52699; global recipes 39837\nFilter lazy deferred 501509; unit 218338; conflict 283169; schemas 4963660; lifting 1440963; enter 6638167; exit 3161074; peak hints 562842; peak depth 38\nFilter lifetimes sealed 55636; retired 48282; peak execution nodes 92181\nFilter small policy auto: generic 531; light 1254; heavy 0; planned binary 1252; ternary 531\nFilter applications 623712: 1048833 kernel steps; orientation preparation 3041530; assumptions 695320\nFilter replay tree 8702776; assumptions 695320; orientations 2859773; propagation 1048833; other 69529609\nFilter certificate cache hits 7706; misses 548681; capacity 4096\n",
+      "kernel_result": "challenge proven\n",
+      "seconds": 104.551161325071,
+      "finished": true
+    },
+    {
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "job_id": "474004",
+      "challenge_sha256": "81002288412a3dfaae600ba69a825ed539c6b687b7b3b7c485466e32a2e3502c",
+      "certificate_sha256": "97170b854d293c04dcd8a89545291b4c954f82c6830cfadceaff64f2211c8761",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "stages": {
+        "kernel": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-full-473646/case-121/challenge.umd",
+            "-"
+          ],
+          "exit_code": 1,
+          "seconds": 94.86931899003685,
+          "peak_rss_kib": 757732,
+          "user_seconds": 18.771742,
+          "system_seconds": 1.29632
+        },
+        "producer": {
+          "command": [
+            "prlimit",
+            "--as=5368709120",
+            "--fsize=unlimited",
+            "--cpu=unlimited",
+            "--",
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-full-473646/case-121/challenge.umd",
+            "<qualified-workspace>/results/um-logic-capture-473745/case-121/um-certificate.sexp",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "exit_code": 1,
+          "seconds": 94.85103953792714,
+          "peak_rss_kib": 4847688,
+          "user_seconds": 88.920799,
+          "system_seconds": 5.413903
+        }
+      },
+      "pipeline_exit_codes": [
+        1,
+        1
+      ],
+      "status": "proof_error",
+      "producer_diagnostic": "Filter goal plan complete: 6.234420 CPU seconds; peak learned literals 974987; output bits 368202; bitvector bytes 2894712\nLogic failure: shared theorem allocation\n",
+      "kernel_result": "invalid solution\n",
+      "seconds": 94.883072366938,
+      "finished": true
+    }
+  ],
+  "application_controls": [
+    {
+      "finished": true,
+      "status": "verified",
+      "case": {
+        "name": "control-5",
+        "logic": "QF_LRA",
+        "file": "uart/uart-28.base.cvc.smt2",
+        "input_sha256": "b47389ebe1586682841f8c818d201b1d44ace5aa3ef4f447d280be45a0f2580a",
+        "mode": "proof",
+        "previous_status": "verified",
+        "previous_proof_seconds": 28.2658977190149,
+        "statement": {
+          "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/exported-cnf.smt2",
+          "bytes": 968960,
+          "sha256": "f006dbae0ccd77d84466428210b59b2833058d1e8e86447fe704d672c304a4b6"
+        },
+        "native": {
+          "path": "full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/native.sexp",
+          "bytes": 2311047,
+          "sha256": "be6db1cf12bfe78d990a7a73a7728277a57805a78f02176d158f625af7d7ceed"
+        }
+      },
+      "index": 0,
+      "profile": "new",
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+      "selection_sha256": "3a7065429b537eed0de985a9f86a26a0df86f44b18e312e43491cbc6277248ee",
+      "job_id": "473999",
+      "host": "<compute-node>",
+      "workflow_sha256": {
+        "replay_checker_update.py": "6757e722503d86b7657913793c65f133272274cbaf658cba96ae4cc482baef3c",
+        "stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
+        "replay_checker_handoff.py": "77ab805dcebc41643a1efa7b6c9ca2ef046a5d13b50400811cf3ef58a3e0b0bd",
+        "micromath_stress.py": "4bc25d2a41e4cdcb1822b9b91a6bb3063966e365d55143ef9c48560db8b8af6a",
+        "replay_micromath_lra.py": "ed5f08cacb655f42b4ee940c82796ab369cdd40660e18c20cee5c1e6653e2c04",
+        "check_lra_certificate.py": "45006b3c03bb9faa13c9b79627cb0ad534033307be9dd360d25c5eb63e89782a",
+        "certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392"
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_memory_mib": "5120"
+      },
+      "stages": {
+        "axioms": {
+          "command": [
+            "<combined-checker>/build-axioms",
+            "--fragment",
+            "finitary",
+            "<qualified-workspace>/results/checker-gate-473998/case-0/axioms.umd"
+          ],
+          "started_seconds": 0.12706447299569845,
+          "exit_code": 0,
+          "seconds": 0.006591686047613621,
+          "peak_rss_kib": 14172,
+          "user_seconds": 0.0,
+          "system_seconds": 0.002159
+        },
+        "challenge": {
+          "command": [
+            "<combined-checker>/smt/build-lra-challenge",
+            "<qualified-workspace>/results/checker-gate-473998/case-0/axioms.umd",
+            "<saved-arithmetic-artifacts>/full-arithmetic-certificates-365550/QF_LRA/shard-5/run/019/exported-cnf.smt2",
+            "<qualified-workspace>/results/checker-gate-473998/case-0/challenge.umd"
+          ],
+          "started_seconds": 0.14421206689439714,
+          "exit_code": 0,
+          "seconds": 0.10593955009244382,
+          "peak_rss_kib": 14176,
+          "user_seconds": 0.080015,
+          "system_seconds": 0.011141
+        },
+        "kernel": {
+          "command": [
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-gate-473998/case-0/challenge.umd",
+            "-"
+          ],
+          "started_seconds": 0.26018999703228474,
+          "exit_code": 0,
+          "seconds": 22.441959058865905,
+          "peak_rss_kib": 23200,
+          "user_seconds": 7.202336,
+          "system_seconds": 0.411925
+        },
+        "producer": {
+          "command": [
+            "<combined-checker>/smt/prove-lra",
+            "<qualified-workspace>/results/checker-gate-473998/case-0/challenge.umd",
+            "/dev/stdin",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "started_seconds": 0.26964763295836747,
+          "exit_code": 0,
+          "seconds": 22.425437941914424,
+          "peak_rss_kib": 161512,
+          "user_seconds": 21.906497,
+          "system_seconds": 0.40183199999999997
+        }
+      },
+      "statement_sha256": "f006dbae0ccd77d84466428210b59b2833058d1e8e86447fe704d672c304a4b6",
+      "challenge_bytes": 2261972,
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "challenge_diagnostic": "LRA challenge: display name '$primo_ite_0' renamed to 'lraSymbol1'\nLRA challenge: display name '$primo_ite_1' renamed to 'lraSymbol2'\nLRA challenge: display name '$primo_ite_2' renamed to 'lraSymbol3'\nLRA challenge: display name '$primo_ite_3' renamed to 'lraSymbol4'\nLRA challenge: display name '$primo_ite_4' renamed to 'lraSymbol5'\nLRA challenge: display name '$primo_ite_5' renamed to 'lraSymbol6'\nLRA challenge: display name '$primo_ite_6' renamed to 'lraSymbol7'\nLRA challenge: display name '$primo_ite_7' renamed to 'lraSymbol8'\nLRA challenge: display name '$primo_ite_8' renamed to 'lraSymbol9'\nLRA challenge: display name '$primo_ite_9' renamed to 'lraSymbol10'\nLRA challenge: display name '$primo_ite_10' renamed to 'lraSymbol11'\nLRA challenge: display name '$primo_ite_11' renamed to 'lraSymbol12'\nLRA challenge: display name '$primo_ite_12' renamed to 'lraSymbol13'\nLRA challenge: display name '$primo_ite_13' renamed to 'lraSymbol14'\nLRA challenge: display name '$primo_ite_14' renamed to 'lraSymbol15'\nLRA challenge: display name '$primo_ite_15' renamed to 'lraSymbol16'\nLRA challenge: display name '$primo_ite_16' renamed to 'lraSymbol17'\nLRA challenge: display name '$primo_ite_17' renamed to 'lraSymbol18'\nLRA challenge: display name '$primo_ite_18' renamed to 'lraSymbol19'\nLRA challenge: display name '$primo_ite_19' renamed to 'lraSymbol20'\nLRA challenge: display name '$primo_ite_20' renamed to 'lraSymbol21'\nLRA challenge: display name '$primo_ite_21' renamed to 'lraSymbol22'\nLRA challenge: display name '$primo_ite_22' renamed to 'lraSymbol23'\nLRA challenge: display name '$primo_ite_23' renamed to 'lraSymbol24'\nLRA challenge: display name '$primo_ite_24' renamed to 'lraSymbol25'\nLRA challenge: display name '$primo_ite_25' renamed to 'lraSymbol26'\nLRA challenge: display name '$primo_ite_26' renamed to 'lraSymbol27'\nLRA challenge: display name '$primo_ite_27' renamed to 'lraSymbol28'\nLRA challenge: display name '$primo_ite_28' renamed to 'lraSymbol29'\nLRA challenge: display name '$primo_ite_29' renamed to 'lraSymbol30'\nLRA challenge: display name '$primo_ite_30' renamed to 'lraSymbol31'\nLRA challenge: display name '$primo_ite_31' renamed to 'lraSymbol32'\nLRA challenge: display name '$primo_ite_32' renamed to 'lraSymbol33'\nLRA challenge: display name '$primo_ite_33' renamed to 'lraSymbol34'\nLRA challenge: display name '$primo_ite_34' renamed to 'lraSymbol35'\nLRA challenge: display name '$primo_ite_35' renamed to 'lraSymbol36'\nLRA challenge: display name '$primo_ite_36' renamed to 'lraSymbol37'\nLRA challenge: display name '$primo_ite_37' renamed to 'lraSymbol38'\nLRA challenge: display name '$primo_ite_38' renamed to 'lraSymbol39'\nLRA challenge: display name '$primo_ite_39' renamed to 'lraSymbol40'\nLRA challenge: display name '$primo_ite_40' renamed to 'lraSymbol41'\nLRA challenge: display name '$primo_ite_41' renamed to 'lraSymbol42'\nLRA challenge: display name '$primo_ite_42' renamed to 'lraSymbol43'\nLRA challenge: display name '$primo_ite_43' renamed to 'lraSymbol44'\nLRA challenge: display name '$primo_ite_44' renamed to 'lraSymbol45'\nLRA challenge: display name '$primo_ite_45' renamed to 'lraSymbol46'\nLRA challenge: display name '$primo_ite_46' renamed to 'lraSymbol47'\nLRA challenge: display name '$primo_ite_47' renamed to 'lraSymbol48'\nLRA challenge: display name '$primo_ite_48' renamed to 'lraSymbol49'\nLRA challenge: display name '$primo_ite_49' renamed to 'lraSymbol50'\nLRA challenge: display name '$primo_ite_50' renamed to 'lraSymbol51'\nLRA challenge: display name '$primo_ite_51' renamed to 'lraSymbol52'\nLRA challenge: display name '$primo_ite_52' renamed to 'lraSymbol53'\nLRA challenge: display name '$primo_ite_53' renamed to 'lraSymbol54'\nLRA challenge: display name '$primo_ite_54' renamed to 'lraSymbol55'\nLRA challenge: display name '$primo_ite_55' renamed to 'lraSymbol56'\nLRA challenge: display name '$primo_ite_56' renamed to 'lraSymbol57'\nLRA challenge: display name '$primo_ite_57' renamed to 'lraSymbol58'\nLRA challenge: display name '$primo_ite_58' renamed to 'lraSymbol59'\nLRA challenge: display name '$primo_ite_59' renamed to 'lraSymbol60'\nLRA challenge: display name '$primo_ite_60' renamed to 'lraSymbol61'\nLRA challenge: display name '$primo_ite_61' renamed to 'lraSymbol62'\nLRA challenge: display name '$primo_ite_62' renamed to 'lraSymbol63'\nLRA challenge: display name '$primo_ite_63' renamed to 'lraSymbol64'\nLRA challenge: display name '$primo_ite_64' renamed to 'lraSymbol65'\nLRA challenge: display name '$primo_ite_65' renamed to 'lraSymbol66'\nLRA challenge: display name '$primo_ite_66' renamed to 'lraSymbol67'\nLRA challenge: display name '$primo_ite_67' renamed to 'lraSymbol68'\nLRA challenge: display name '$primo_ite_68' renamed to 'lraSymbol69'\nLRA challenge: display name '$primo_ite_69' renamed to 'lraSymbol70'\nLRA challenge: display name '$primo_ite_70' renamed to 'lraSymbol71'\nLRA challenge: display name '$primo_ite_71' renamed to 'lraSymbol72'\nLRA challenge: display name '$primo_ite_72' renamed to 'lraSymbol73'\nLRA challenge: display name '$primo_ite_73' renamed to 'lraSymbol74'\nLRA challenge: display name '$primo_ite_74' renamed to 'lraSymbol75'\nLRA challenge: display name '$primo_ite_75' renamed to 'lraSymbol76'\nLRA challenge: display name '$primo_ite_76' renamed to 'lraSymbol77'\nLRA challenge: display name '$primo_ite_77' renamed to 'lraSymbol78'\nLRA challenge: display name '$primo_ite_78' renamed to 'lraSymbol79'\nLRA challenge: display name '$primo_ite_79' renamed to 'lraSymbol80'\nLRA challenge: display name '$primo_ite_80' renamed to 'lraSymbol81'\nLRA challenge: display name '$primo_ite_81' renamed to 'lraSymbol82'\nLRA challenge: display name '$primo_ite_82' renamed to 'lraSymbol83'\nLRA challenge: display name '$primo_ite_83' renamed to 'lraSymbol84'\nLRA challenge: display name '$primo_ite_84' renamed to 'lraSymbol85'\nLRA challenge: display name '$primo_ite_85' renamed to 'lraSymbol86'\nLRA challenge: display name '$primo_ite_86' renamed to 'lraSymbol87'\nLRA challenge: display name '$primo_ite_87' renamed to 'lraSymbol88'\nLRA challenge: display name '$primo_ite_88' renamed to 'lraSymbol89'\nLRA challenge: display name '$primo_ite_89' renamed to 'lraSymbol90'\nLRA challenge: display name '$primo_ite_90' renamed to 'lraSymbol91'\nLRA challenge: display name '$primo_ite_91' renamed to 'lraSymbol92'\nLRA challenge: display name '$primo_ite_92' renamed to 'lraSymbol93'\nLRA challenge: display name '$primo_ite_93' renamed to 'lraSymbol94'\nLRA challenge: display name '$primo_ite_94' renamed to 'lraSymbol95'\nLRA challenge: display name '$primo_ite_95' renamed to 'lraSymbol96'\nLRA challenge: display name '$primo_ite_96' renamed to 'lraSymbol97'\nLRA challenge: display name '$primo_ite_97' renamed to 'lraSymbol98'\nLRA challenge: display name '$primo_ite_98' renamed to 'lraSymbol99'\nLRA challenge: display name '$primo_ite_99' renamed to 'lraSymbol100'\nLRA challenge: display name '$primo_ite_100' renamed to 'lraSymbol101'\nLRA challenge: display name '$primo_ite_101' renamed to 'lraSymbol102'\nLRA challenge: display name '$primo_ite_102' renamed to 'lraSymbol103'\nLRA challenge: display name '$primo_ite_103' renamed to 'lraSymbol104'\nLRA challenge: display name '$primo_ite_104' renamed to 'lraSymbol105'\nLRA challenge: display name '$primo_ite_105' renamed to 'lraSymbol106'\nLRA challenge: display name '$primo_ite_106' renamed to 'lraSymbol107'\nLRA challenge: display name '$primo_ite_107' renamed to 'lraSymbol108'\nLRA challenge: display name '$primo_ite_108' renamed to 'lraSymbol109'\nLRA challenge: display name '$primo_ite_109' renamed to 'lraSymbol110'\nLRA challenge: display name '$primo_ite_110' renamed to 'lraSymbol111'\nLRA challenge: display name '$primo_ite_111' renamed to 'lraSymbol112'\nLRA challenge: display name '$primo_ite_112' renamed to 'lraSymbol113'\nLRA challenge: display name '$primo_ite_113' renamed to 'lraSymbol114'\nLRA challenge: display name '$primo_ite_114' renamed to 'lraSymbol115'\nLRA challenge: display name '$primo_ite_115' renamed to 'lraSymbol116'\nLRA challenge: display name '$primo_ite_116' renamed to 'lraSymbol117'\nLRA challenge: display name '$primo_ite_117' renamed to 'lraSymbol118'\nLRA challenge: display name '$primo_ite_118' renamed to 'lraSymbol119'\nLRA challenge: display name '$primo_ite_119' renamed to 'lraSymbol120'\nLRA challenge: display name '$primo_ite_120' renamed to 'lraSymbol121'\nLRA challenge: display name '$primo_ite_121' renamed to 'lraSymbol122'\nLRA challenge: display name '$primo_ite_122' renamed to 'lraSymbol123'\nLRA challenge: display name '$primo_ite_123' renamed to 'lraSymbol124'\nLRA challenge: display name '$primo_ite_124' renamed to 'lraSymbol125'\nLRA challenge: display name '$primo_ite_125' renamed to 'lraSymbol126'\nLRA challenge: display name '$primo_ite_126' renamed to 'lraSymbol127'\nLRA challenge: display name '$primo_ite_127' renamed to 'lraSymbol128'\nLRA challenge: display name '$primo_ite_128' renamed to 'lraSymbol129'\nLRA challenge: display name '$primo_ite_129' renamed to 'lraSymbol130'\nLRA challenge: display name '$primo_ite_130' renamed to 'lraSymbol131'\nLRA challenge: display name '$primo_ite_131' renamed to 'lraSymbol132'\nLRA challenge: display name '$primo_ite_132' renamed to 'lraSymbol133'\nLRA challenge: display name '$primo_ite_133' renamed to 'lraSymbol134'\nLRA challenge: display name '$primo_ite_134' renamed to 'lraSymbol135'\nLRA challenge: display name '$primo_ite_135' renamed to 'lraSymbol136'\nLRA challenge: display name '$primo_ite_136' renamed to 'lraSymbol137'\nLRA challenge: display name '$primo_ite_137' renamed to 'lraSymbol138'\nLRA challenge: display name '$primo_ite_138' renamed to 'lraSymbol139'\nLRA challenge: display name '$primo_ite_139' renamed to 'lraSymbol140'\nLRA challenge: 2828 source variables\n",
+      "producer_diagnostic": "LRAT inputs proved: 5690/11913 source clauses, 176/1358 gate clauses, 5005/5671 theory conflicts\nLibrary preparation: 636367 kernel steps\nSource conversion: 253474 kernel steps (encoding terms 2265, witness terms 0, arithmetic bridges 0, SAT input clauses 251209)\nLRA checking: 31073823 kernel steps (5005 conflicts)\nSAT checking: 7609949 kernel steps (29244 RUP clause additions, 512393 unit hints, 28735 contradiction hints)\nProof: 39573613 exported / 39573613 generated steps\n",
+      "kernel_diagnostic": "",
+      "kernel_result": "challenge proven\n",
+      "seconds": 22.711129177827388
+    },
+    {
+      "finished": true,
+      "status": "verified",
+      "case": {
+        "name": "control-0",
+        "logic": "QF_LIA",
+        "file": "mathsat/FISCHER11-14-fair.smt2",
+        "input_sha256": "84b8f850f53d6f297062169fbf22727916f5ead501ad89da02175710bd1ac9c7",
+        "mode": "proof",
+        "previous_status": "verified",
+        "previous_proof_seconds": 45.39516802097205,
+        "statement": {
+          "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/exported-cnf.smt2",
+          "bytes": 1043696,
+          "sha256": "00dc0236b9556eb7faf7744bd70ebbba0a3bc11b014c113559dc186a7cde6e6b"
+        },
+        "native": {
+          "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/native.sexp",
+          "bytes": 1410562,
+          "sha256": "d0fb5a081c94714d5fc6d7ba1080ba225c980a322f1639fdf66f40db58a4567e"
+        }
+      },
+      "index": 1,
+      "profile": "new",
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+      "selection_sha256": "3a7065429b537eed0de985a9f86a26a0df86f44b18e312e43491cbc6277248ee",
+      "job_id": "474000",
+      "host": "<compute-node>",
+      "workflow_sha256": {
+        "replay_checker_update.py": "6757e722503d86b7657913793c65f133272274cbaf658cba96ae4cc482baef3c",
+        "stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
+        "replay_checker_handoff.py": "77ab805dcebc41643a1efa7b6c9ca2ef046a5d13b50400811cf3ef58a3e0b0bd",
+        "micromath_stress.py": "4bc25d2a41e4cdcb1822b9b91a6bb3063966e365d55143ef9c48560db8b8af6a",
+        "replay_micromath_lra.py": "ed5f08cacb655f42b4ee940c82796ab369cdd40660e18c20cee5c1e6653e2c04",
+        "check_lra_certificate.py": "45006b3c03bb9faa13c9b79627cb0ad534033307be9dd360d25c5eb63e89782a",
+        "certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392"
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_memory_mib": "5120"
+      },
+      "stages": {
+        "axioms": {
+          "command": [
+            "<combined-checker>/build-axioms",
+            "--fragment",
+            "finitary",
+            "<qualified-workspace>/results/checker-gate-473998/case-1/axioms.umd"
+          ],
+          "started_seconds": 0.13699943595565856,
+          "exit_code": 0,
+          "seconds": 0.006375194061547518,
+          "peak_rss_kib": 14172,
+          "user_seconds": 0.0,
+          "system_seconds": 0.002106
+        },
+        "challenge": {
+          "command": [
+            "<combined-checker>/smt/build-lia-challenge",
+            "<qualified-workspace>/results/checker-gate-473998/case-1/axioms.umd",
+            "<saved-arithmetic-artifacts>/full-arithmetic-certificates-365550/QF_LIA/shard-34/run/023/exported-cnf.smt2",
+            "<qualified-workspace>/results/checker-gate-473998/case-1/challenge.umd"
+          ],
+          "started_seconds": 0.1528957891277969,
+          "exit_code": 0,
+          "seconds": 0.09723899699747562,
+          "peak_rss_kib": 14176,
+          "user_seconds": 0.074223,
+          "system_seconds": 0.00813
+        },
+        "kernel": {
+          "command": [
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-gate-473998/case-1/challenge.umd",
+            "-"
+          ],
+          "started_seconds": 0.2603737551253289,
+          "exit_code": 0,
+          "seconds": 46.60340094496496,
+          "peak_rss_kib": 21116,
+          "user_seconds": 11.038899,
+          "system_seconds": 0.673457
+        },
+        "producer": {
+          "command": [
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-gate-473998/case-1/challenge.umd",
+            "/dev/stdin",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "started_seconds": 0.26932666008360684,
+          "exit_code": 0,
+          "seconds": 46.58616401394829,
+          "peak_rss_kib": 184136,
+          "user_seconds": 45.419303,
+          "system_seconds": 0.942468
+        }
+      },
+      "statement_sha256": "00dc0236b9556eb7faf7744bd70ebbba0a3bc11b014c113559dc186a7cde6e6b",
+      "challenge_bytes": 2007343,
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "challenge_diagnostic": "LIA challenge: 2434 source variables\n",
+      "producer_diagnostic": "LRAT inputs proved: 9844/13649 source clauses, 1749/5554 gate clauses, 1056/1124 theory conflicts\nLibrary preparation: 362635 kernel steps\nSource conversion: 321830 kernel steps (encoding terms 9259, witness terms 146, arithmetic bridges 0, SAT input clauses 312425)\nLIA checking: 2312581 kernel steps (1056 conflicts, 1056 cuts)\nLIA normalization cache: 30 hits, 1091 proofs, 1027 evictions, 64/64 entries\nLIA chains: 6845 -> 6125 bounds, 65 paths, 720 links, 127 bulk joins; 33192 conversion / 37747 joining steps\nSAT checking: 53026477 kernel steps (196229 RUP clause additions, 7656720 unit hints, 195808 contradiction hints)\nProof: 56023523 exported / 56023523 generated steps\n",
+      "kernel_diagnostic": "",
+      "kernel_result": "challenge proven\n",
+      "seconds": 46.872858381131664
+    },
+    {
+      "finished": true,
+      "status": "verified",
+      "case": {
+        "name": "control-3",
+        "logic": "QF_LIA",
+        "file": "CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_6.msat.smt2",
+        "input_sha256": "d548b2e6fc03f72cb351609ae7bf39365d87e292869fb03f350b50c45f4eb46d",
+        "mode": "proof",
+        "previous_status": "verified",
+        "previous_proof_seconds": 98.22627814701991,
+        "statement": {
+          "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/exported-cnf.smt2",
+          "bytes": 31372,
+          "sha256": "51374b7e90869b8ec0f86fb9663e66bc143b6eeef0dce771f25be23a6ade0065"
+        },
+        "native": {
+          "path": "full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/native.sexp",
+          "bytes": 14115363,
+          "sha256": "233dc44d1396d55b56d5558d4a309dc4a6306d8848a0927c6d31703efbb823ef"
+        }
+      },
+      "index": 2,
+      "profile": "new",
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+      "selection_sha256": "3a7065429b537eed0de985a9f86a26a0df86f44b18e312e43491cbc6277248ee",
+      "job_id": "474001",
+      "host": "<compute-node>",
+      "workflow_sha256": {
+        "replay_checker_update.py": "6757e722503d86b7657913793c65f133272274cbaf658cba96ae4cc482baef3c",
+        "stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
+        "replay_checker_handoff.py": "77ab805dcebc41643a1efa7b6c9ca2ef046a5d13b50400811cf3ef58a3e0b0bd",
+        "micromath_stress.py": "4bc25d2a41e4cdcb1822b9b91a6bb3063966e365d55143ef9c48560db8b8af6a",
+        "replay_micromath_lra.py": "ed5f08cacb655f42b4ee940c82796ab369cdd40660e18c20cee5c1e6653e2c04",
+        "check_lra_certificate.py": "45006b3c03bb9faa13c9b79627cb0ad534033307be9dd360d25c5eb63e89782a",
+        "certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392"
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_memory_mib": "5120"
+      },
+      "stages": {
+        "axioms": {
+          "command": [
+            "<combined-checker>/build-axioms",
+            "--fragment",
+            "finitary",
+            "<qualified-workspace>/results/checker-gate-473998/case-2/axioms.umd"
+          ],
+          "started_seconds": 0.8396932648029178,
+          "exit_code": 0,
+          "seconds": 0.005557122174650431,
+          "peak_rss_kib": 14276,
+          "user_seconds": 0.0,
+          "system_seconds": 0.0022979999999999997
+        },
+        "challenge": {
+          "command": [
+            "<combined-checker>/smt/build-lia-challenge",
+            "<qualified-workspace>/results/checker-gate-473998/case-2/axioms.umd",
+            "<saved-arithmetic-artifacts>/full-arithmetic-certificates-365550/QF_LIA/shard-123/run/011/exported-cnf.smt2",
+            "<qualified-workspace>/results/checker-gate-473998/case-2/challenge.umd"
+          ],
+          "started_seconds": 0.8545427129138261,
+          "exit_code": 0,
+          "seconds": 0.010243624914437532,
+          "peak_rss_kib": 14280,
+          "user_seconds": 0.002441,
+          "system_seconds": 0.0024709999999999997
+        },
+        "kernel": {
+          "command": [
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-gate-473998/case-2/challenge.umd",
+            "-"
+          ],
+          "started_seconds": 0.8736537948716432,
+          "exit_code": 0,
+          "seconds": 40.56597174098715,
+          "peak_rss_kib": 19744,
+          "user_seconds": 15.447663,
+          "system_seconds": 0.7434649999999999
+        },
+        "producer": {
+          "command": [
+            "<combined-checker>/smt/prove-lia",
+            "<qualified-workspace>/results/checker-gate-473998/case-2/challenge.umd",
+            "/dev/stdin",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "started_seconds": 0.8813141819555312,
+          "exit_code": 0,
+          "seconds": 40.54955713194795,
+          "peak_rss_kib": 327936,
+          "user_seconds": 39.752752,
+          "system_seconds": 0.6013499999999999
+        }
+      },
+      "statement_sha256": "51374b7e90869b8ec0f86fb9663e66bc143b6eeef0dce771f25be23a6ade0065",
+      "challenge_bytes": 81731,
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "challenge_diagnostic": "LIA challenge: 109 source variables\n",
+      "producer_diagnostic": "LRAT inputs proved: 230/330 source clauses, 49/145 gate clauses, 8239/8260 theory conflicts\nLibrary preparation: 362724 kernel steps\nSource conversion: 546057 kernel steps (encoding terms 244, witness terms 14, arithmetic bridges 0, SAT input clauses 545799)\nLIA checking: 88997202 kernel steps (8239 conflicts, 8239 cuts)\nLIA normalization cache: 9 hits, 8244 proofs, 8180 evictions, 64/64 entries\nLIA chains: 195268 -> 195209 bounds, 59 paths, 59 links, 29 bulk joins; 4924 conversion / 4633 joining steps\nSAT checking: 5888396 kernel steps (30609 RUP clause additions, 134725 unit hints, 30546 contradiction hints)\nProof: 95794379 exported / 95794379 generated steps\n",
+      "kernel_diagnostic": "",
+      "kernel_result": "challenge proven\n",
+      "seconds": 41.44855195493437
+    },
+    {
+      "finished": true,
+      "status": "verified",
+      "case": {
+        "name": "control-8",
+        "logic": "QF_LRA",
+        "file": "clock_synchro/clocksynchro_7clocks.main_invar.induct.smt2",
+        "input_sha256": "b66bda92b20a70cff5b9c2c15d4cc5922a6511cb8e826cdf34fbef19c81924fa",
+        "mode": "proof",
+        "previous_status": "verified",
+        "previous_proof_seconds": 68.47411632398143,
+        "statement": {
+          "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/exported-cnf.smt2",
+          "bytes": 243200,
+          "sha256": "3d6b5a7320005494488be7e486f8b12612542e447688bca831ca64b1a90f25b2"
+        },
+        "native": {
+          "path": "full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/native.sexp",
+          "bytes": 1024372,
+          "sha256": "ab7b76542a499ec950b1847cdd2c456a9532a3ad1b00e67b54a8ca8b6a727075"
+        }
+      },
+      "index": 3,
+      "profile": "new",
+      "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "binary_sha256": {
+        "build-axioms": "76ea82bee741010109c5da23868d8b95013061b016746b5ec64c1e9ac6d7ae7e",
+        "smt/build-lra-challenge": "7825efba689dde32e84b83c906301c331497d1b710c77f43c605f64d932d688c",
+        "smt/build-lia-challenge": "12f0cb13a7e3a6f3784b567df7e07661acafd596d947f6837ca37dd7c4c05e52",
+        "smt/prove-lra": "05013f02cb6605fa7eb1fe2f3b932c12b83ed7f45daae546597acff81289c25b",
+        "smt/prove-lia": "1b2379e895e64fd6a684da18483fd743c0069a249a6862d6262bf5f6fa5b65a7",
+        "check-solution": "83830a2a5a85e7555f1d7baa4dcb9845863a2301be338e000941edc61ee8b3a2"
+      },
+      "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+      "selection_sha256": "3a7065429b537eed0de985a9f86a26a0df86f44b18e312e43491cbc6277248ee",
+      "job_id": "473998",
+      "host": "<compute-node>",
+      "workflow_sha256": {
+        "replay_checker_update.py": "6757e722503d86b7657913793c65f133272274cbaf658cba96ae4cc482baef3c",
+        "stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
+        "replay_checker_handoff.py": "77ab805dcebc41643a1efa7b6c9ca2ef046a5d13b50400811cf3ef58a3e0b0bd",
+        "micromath_stress.py": "4bc25d2a41e4cdcb1822b9b91a6bb3063966e365d55143ef9c48560db8b8af6a",
+        "replay_micromath_lra.py": "ed5f08cacb655f42b4ee940c82796ab369cdd40660e18c20cee5c1e6653e2c04",
+        "check_lra_certificate.py": "45006b3c03bb9faa13c9b79627cb0ad534033307be9dd360d25c5eb63e89782a",
+        "certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392"
+      },
+      "native_solver_rerun": false,
+      "source_to_cnf_verified": false,
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_memory_mib": "5120"
+      },
+      "stages": {
+        "axioms": {
+          "command": [
+            "<combined-checker>/build-axioms",
+            "--fragment",
+            "finitary",
+            "<qualified-workspace>/results/checker-gate-473998/case-3/axioms.umd"
+          ],
+          "started_seconds": 0.12028770404867828,
+          "exit_code": 0,
+          "seconds": 0.005783151835203171,
+          "peak_rss_kib": 14172,
+          "user_seconds": 0.000772,
+          "system_seconds": 0.001549
+        },
+        "challenge": {
+          "command": [
+            "<combined-checker>/smt/build-lra-challenge",
+            "<qualified-workspace>/results/checker-gate-473998/case-3/axioms.umd",
+            "<saved-arithmetic-artifacts>/full-arithmetic-certificates-365550/QF_LRA/shard-4/run/016/exported-cnf.smt2",
+            "<qualified-workspace>/results/checker-gate-473998/case-3/challenge.umd"
+          ],
+          "started_seconds": 0.13649608194828033,
+          "exit_code": 0,
+          "seconds": 0.03539479314349592,
+          "peak_rss_kib": 14176,
+          "user_seconds": 0.021984999999999998,
+          "system_seconds": 0.004973
+        },
+        "kernel": {
+          "command": [
+            "<combined-checker>/check-solution",
+            "<qualified-workspace>/results/checker-gate-473998/case-3/challenge.umd",
+            "-"
+          ],
+          "started_seconds": 0.1811139970086515,
+          "exit_code": 0,
+          "seconds": 28.439472283935174,
+          "peak_rss_kib": 14188,
+          "user_seconds": 9.82615,
+          "system_seconds": 0.532851
+        },
+        "producer": {
+          "command": [
+            "<combined-checker>/smt/prove-lra",
+            "<qualified-workspace>/results/checker-gate-473998/case-3/challenge.umd",
+            "/dev/stdin",
+            "-",
+            "--raw",
+            "--cadical",
+            "<qualified-cadical>"
+          ],
+          "started_seconds": 0.18883639597333968,
+          "exit_code": 0,
+          "seconds": 28.423941113986075,
+          "peak_rss_kib": 82168,
+          "user_seconds": 27.924603,
+          "system_seconds": 0.351771
+        }
+      },
+      "statement_sha256": "3d6b5a7320005494488be7e486f8b12612542e447688bca831ca64b1a90f25b2",
+      "challenge_bytes": 505363,
+      "pipeline_exit_codes": [
+        0,
+        0
+      ],
+      "challenge_diagnostic": "LRA challenge: 546 source variables\n",
+      "producer_diagnostic": "LRAT inputs proved: 2035/2600 source clauses, 11/268 gate clauses, 965/988 theory conflicts\nLibrary preparation: 636119 kernel steps\nSource conversion: 73430 kernel steps (encoding terms 443, witness terms 0, arithmetic bridges 0, SAT input clauses 72987)\nLRA checking: 55347078 kernel steps (965 conflicts)\nSAT checking: 1385570 kernel steps (6932 RUP clause additions, 35421 unit hints, 6497 contradiction hints)\nProof: 57442197 exported / 57442197 generated steps\n",
+      "kernel_diagnostic": "",
+      "kernel_result": "challenge proven\n",
+      "seconds": 28.629688103916124
+    }
+  ],
+  "fuzz": {
+    "job_id": "473991",
+    "checker_git": "2c9e59b6688466e1399509a5997a5a26195db59c",
+    "seed": 20261127,
+    "count": 1000,
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "kernel_verified_proofs": 2000,
+    "failures": 0,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    },
+    "finished": true
+  },
+  "mechanisms": {
+    "Clause_header_bytes_before": 224,
+    "Clause_header_bytes_after": 112,
+    "ClauseProof_payload_bytes": 112,
+    "payloads_at_checkpoint": 330617,
+    "representative_peak_live_payloads": 731215,
+    "dense_FreeRun_bytes_before": 24,
+    "dense_aux_bytes_after": 8,
+    "sparse_link_page_slots": 128,
+    "sparse_link_page_bytes": 2056,
+    "max_empty_spare_pages": 1,
+    "limitations": "Headers remain linear in all clause IDs. Fragmented slot ranges may populate every link page. No capacity narrowing, Boolean encoding minimization, proof-sharing cache change or new proof rule."
+  },
+  "setup_recovery": {
+    "initial_suite_skips": "473984/473987 skipped LRA/LIA end-to-end scripts when CaDiCaL was undiscoverable. Provisioned qualified executable via expected-path symlink; full reruns474005/474006 pass with no arithmetic skips and optional SAT pigeonhole cases enabled.",
+    "sanitizer_runtime_source": "https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/",
+    "packages": "Privately extracted signature-checked libasan/libubsan 11.5.0-17.el9_9; GCC11 ABI runtimes; no system installation.",
+    "checksums": "45ce31a18f04dddb01c01d1c4caadde8ac6f0554bb80f81baae5d37cf5a1f8c1  libasan-11.5.0-17.el9_9.x86_64.rpm\n0fc0ee8f9b092952f6f3b2425c20b5f4dd6983806204603b66003adcd4114ec9  libubsan-11.5.0-17.el9_9.x86_64.rpm\n"
+  },
+  "measured_workflow_differences": "Archived actual workflow variants. Final Python wrappers add explicit subprocess.run(check=False), executable bits and exception reporting; these do not alter successful replays or generated inputs.",
+  "verification": {
+    "make_lint": "passed",
+    "slurm_shell_syntax": "passed",
+    "existing_suites": "both candidates passed SAT/filter/LRA/LIA and allocator-model tests",
+    "asan_ubsan": "passed after runtime provisioning",
+    "independent_kernel": "required for all reported verified cases",
+    "native_cpp_tests_tidy_fuzz": "not rerun: native Primo C++ unchanged; changed uM C checked with its own suites, ASan/UBSan and 1000-case randomized independent replay gate",
+    "make_docs_site": "passed (includes make docs)",
+    "local_and_git_links": "passed",
+    "rendered_report": "visually inspected in headless Chrome; text, source links and comparison table render",
+    "documentation_review": {
+      "reviewer": "review_um_compaction_docs",
+      "baseline": "5b529afd06e01435ea179800d685682dd27a8cd6",
+      "verdict": "ready; both required findings resolved",
+      "evidence_page_sha256": "69f2f6f22ff36435678155deff10a8d476c5c1044fc76b8144be13b160c709d7",
+      "accepted_unit_manifest_sha256": "d873ae8d7df5679488617775a006bb37c02910baa9f03c2c1bf6dd4be3ea6cd1",
+      "scope": "Evidence page, historical-profile paragraph, ledger, canonical first run-log entry, source role/TOC, feedback, metadata archive and compressed mailbox, including uM design/ownership note.",
+      "dispositions": {
+        "UM-DOC-01": "Resolved with complete suite reruns474005/474006, explicit arithmetic success/no skips; initial partial receipts retained.",
+        "UM-DOC-02": "Resolved with pinned labeled patch-hunk source links for layout, release and sparse-link ownership."
+      },
+      "unchecked": "No solver runs by reviewer; rendering/link validation by writer; unrelated user documentation and full-corpus coverage excluded."
+    }
+  },
+  "artifacts": {
+    "metadata": {
+      "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/results-metadata.tar.gz",
+      "bytes": 74774,
+      "sha256": "1acde213828e4960d3397f46315f4738fbe89866be8e221b3cc124d04970f37e"
+    },
+    "patch": {
+      "path": "benchmarks/checker-regressions/um-memory-compaction-20261127/um-memory-compaction.mbox.gz",
+      "sha256": "e956766c8800e1654cfb3633cbad7d1264c65dba79212c7754d6a68e501deadf"
+    },
+    "remote_results": "<qualified-workspace>/results/{um-saved-pair-JOB,um-compaction-tests-JOB,um-compaction-asan-JOB,um-storage-checkpoint-473995,checker-gate-473998,um-storage-fuzz-473991}"
+  }
+}

@@ -1,3 +1,4 @@
 # Git format-patch context/signature lines intentionally contain trailing spaces.
 benchmarks/checker-regressions/um-sharing-handles-20261127/*.mbox -whitespace
 contrib/patches/micromath/*/patches/*.patch -whitespace
+contrib/patches/micromath/hand-offs/*/*.patch -whitespace

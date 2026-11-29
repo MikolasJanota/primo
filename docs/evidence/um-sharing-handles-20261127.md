@@ -177,6 +177,13 @@ committed and pushed to the owner's Primo fork in `1c13f893`; preparation and
 backup do not mean the series was sent to or integrated by Mirek. This is a
 packaging change, with no new solver or checker measurement.
 
+The {download}`29 November package <../../contrib/patches/micromath/hand-offs/20261129-prover-memory.tar.gz>`
+and its {download}`delivery guide <../../contrib/patches/micromath/hand-offs/20261129-prover-memory/README.md>`
+provide one cumulative patch that includes the previous unmerged patch and all
+six saved changes. Applying it at the pinned upstream base reconstructs the
+same source tree. It replaces the earlier separate patches for that review
+branch; this is a new handoff package, not new performance evidence.
+
 ## Sources and implementation status
 
 The implementation basis is the original local checklist in the attached

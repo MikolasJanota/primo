@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "delivery": "20261129-prover-memory",
+  "status": "prepared; not sent by this workflow",
+  "base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "original_source_tip": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+  "measured_code_tip": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+  "source_tree": "c05ea59e79f5cfd93ed6a576d3edcbc51ab3068a",
+  "cumulative_packaging_commit": "4bc80397d977508eae22894924e7d0652fe938dd",
+  "packaging_ref": "refs/heads/primo/combined-handoff-20261129",
+  "included_original_commits": [
+    {
+      "index": 1,
+      "commit": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+      "subject": "Preserve parent output when shuffle children alias the same sum",
+      "evidence": "evidence/checker-uart-alias-20261126.json"
+    },
+    {
+      "index": 2,
+      "commit": "18eea53e5b30c0d0c8b26d57231cabb84a29483e",
+      "subject": "Candidate: split LRAT clause headers from optional proof payload",
+      "evidence": "evidence/um-memory-compaction-20261127.json"
+    },
+    {
+      "index": 3,
+      "commit": "2c9e59b6688466e1399509a5997a5a26195db59c",
+      "subject": "Candidate: store free-list links only on occupied metadata pages",
+      "evidence": "evidence/um-memory-compaction-20261127.json"
+    },
+    {
+      "index": 4,
+      "commit": "03cac15475870041772e942d03bca21d19626653",
+      "subject": "Exercise absolute free-link boundaries and force metadata growth",
+      "evidence": "evidence/um-review-fixes-20261127.json"
+    },
+    {
+      "index": 5,
+      "commit": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+      "subject": "Store only immutable theorem handles in scoped sharing index",
+      "evidence": "evidence/um-sharing-handles-20261127.json"
+    },
+    {
+      "index": 6,
+      "commit": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+      "subject": "Clarify expected rehash complexity and read-only kernel queries",
+      "evidence": "evidence/um-sharing-handles-20261127.json"
+    }
+  ],
+  "previous_patch": "Included in the cumulative patch; apply this instead of the earlier separate patches.",
+  "history": "Packaging commit has pinned upstream base as its single parent; tree exactly equals original six-commit source tip. Original tip differs from measured code only in the final design-note clarification.",
+  "bundle_requires_base": true,
+  "new_solver_runs": false,
+  "source_queue": "contrib/patches/micromath/prover-memory-v1",
+  "artifacts": [
+    {
+      "path": "MESSAGE.txt",
+      "bytes": 1165,
+      "sha256": "20d503ba0d396a50e999ffe3c7456881b2fcdd6a366dc94325b25cff323693b8"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4595,
+      "sha256": "c85b7e7cc87976a1320ce77a0dc773858948b5bff1c9639ed93b7715ebf313dd"
+    },
+    {
+      "path": "commits.bundle",
+      "bytes": 14849,
+      "sha256": "e23e432c146728eef0706ea67ad76a42e9d2fc0234270e3277af63ad170729fd"
+    },
+    {
+      "path": "evidence/checker-uart-alias-20261126.json",
+      "bytes": 25845,
+      "sha256": "bb43a5968f1a1f4db78a9ae5c9bc7c54f283cfabf412306e34be178f37bec377"
+    },
+    {
+      "path": "evidence/results-metadata.tar.gz",
+      "bytes": 62810,
+      "sha256": "ab2ddb23474c8a515671629e6e50b16c517f7fb45ec3cd78c596f3dec1fa0b41"
+    },
+    {
+      "path": "evidence/um-efficiency-review-20261127.json",
+      "bytes": 12014,
+      "sha256": "663f186f871aefb41d40fe4ce04b0a12328d4d70cfa76ac454b428057470688f"
+    },
+    {
+      "path": "evidence/um-memory-compaction-20261127.json",
+      "bytes": 63937,
+      "sha256": "3addbec029cfe986ef012a511c62db482ed84dbb35960b324181d5e894c5c294"
+    },
+    {
+      "path": "evidence/um-review-fixes-20261127.json",
+      "bytes": 11455,
+      "sha256": "d84d04d558c36a87828adb499292e517f44b34d9148cacb6c2f05c16613bd09b"
+    },
+    {
+      "path": "evidence/um-sharing-handles-20261127.json",
+      "bytes": 32687,
+      "sha256": "137de1af9cb81dcd4fa7681f79860d4b6cd56186c25a393e1dbd241bbe539eea"
+    },
+    {
+      "path": "uM-prover-memory.patch",
+      "bytes": 71066,
+      "sha256": "999023e7f8f37801d25c8171ea97249a5a039932a1bf454c6ca8747840724845"
+    },
+    {
+      "path": "uart-regression.tar.gz",
+      "bytes": 338294,
+      "sha256": "06db3c26f7233e7615a8aad4ab09ff40bad4a72af55bcf3c4684ca462ee3361b"
+    }
+  ],
+  "verification": {
+    "patch_application": "git am succeeded at pinned upstream base in an independent worktree",
+    "applied_commit": "fa6acf250072168dc54fbf993e50cdb619796eda",
+    "applied_tree": "c05ea59e79f5cfd93ed6a576d3edcbc51ab3068a",
+    "source_tree_match": true,
+    "bundle_verify": "passed in repository containing pinned base",
+    "kernel_and_axiom_files_changed": false,
+    "changed_files": [
+      "prover/core/Sharing.md",
+      "prover/core/cache.c",
+      "prover/core/cache.h",
+      "prover/core/theory.c",
+      "prover/core/theory.h",
+      "sat/Memory-layout.md",
+      "sat/filter-input.c",
+      "sat/filter-replay.c",
+      "sat/lrat-internal.h",
+      "sat/lrat-signed.c",
+      "sat/lrat.c",
+      "smt/linear-normalize.c",
+      "tests/sat/test-lrat-plan.c",
+      "tests/test-proof-cache.c",
+      "tests/test-theory.c"
+    ],
+    "new_solver_runs": false
+  }
+}
