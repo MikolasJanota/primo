@@ -11,11 +11,11 @@ the SAT backend does not inspect core terms.
 
 | Owner | State and lifetime |
 | --- | --- |
-| {parsersource}`Parser <src/smtlib/parser.hpp>` | Owns a copy of string input, or borrows an input stream, plus `InputLanguage` state. The parser cannot be copied. The stream must remain alive while parsing. |
+| {parsersource}`Parser <src/smtlib/parser.hpp>` | Owns a copy of string input, or borrows an input stream, plus `InputLanguage` state and a private framing-capacity owner. The parser cannot be copied. The stream must remain alive while parsing. |
 | {parsersource}`Lexer <src/smtlib/lexer.hpp>` | Borrows input storage or a stream buffer; each returned token owns its text and byte offset. |
 | {parsersource}`SExpr <src/smtlib/ast.hpp>` and {parsersource}`Command <src/smtlib/commands.hpp>` | Own syntax, including lexical category and canonical symbol text. Session journal entries own commands. |
 | {parsersource}`Frontend <src/smt/frontend.hpp>` | Owns the symbol table, term manager, definition bodies, binding environments, and scope trails through its implementation object. |
-| {parsersource}`TermBuilder <src/smt/frontend.cpp#L38>` | Translates syntax during a command using an explicit work stack. Its syntax references do not escape that translation. Results are manager-owned `TermId`s. |
+| {parsersource}`TermBuilder <src/smt/frontend.cpp#L57>` | Translates syntax during a command using an explicit work stack. Its syntax references do not escape that translation. Results are manager-owned `TermId`s. |
 
 Term creation goes through `TermManager`; the [core chapter](core.md) explains
 identity, hash-consing, and storage invalidation. The frontend returns IDs, not
@@ -25,7 +25,7 @@ and different IDs for the same input text.
 
 ## Reading a command from a live stream
 
-{parsersource}`TokenSExprParser::parse_one <src/smtlib/parser.cpp#L24-L67>` keeps
+{parsersource}`TokenSExprParser::parse_one <src/smtlib/parser.cpp#L25-L75>` keeps
 one frame per open parenthesis. Closing a list moves its elements into an
 `SExpr`; closing the outer list returns the command immediately. It does not
 request the next token first. This matters for an interactive client that sends
@@ -66,7 +66,8 @@ the closing parenthesis. It never lexes the next command under the old policy.
 The selected version governs string escaping, reserved vocabulary and metadata
 lists. `next_command()` returns no more commands after `exit` or a parsing error.
 The [version contract](../papers/blazing-smtlib.md) pins the specification hashes
-and the qualification obligations; optimizations remain proposed.
+and the qualification obligations. The resource representation below describes the integrated ordinary tree parser;
+its measured comparison and qualification evidence are linked there.
 
 {parsersource}`Syntax validation <src/smtlib/syntax.cpp>` traverses immutable syntax
 with an explicit task stack before term construction. Its tasks distinguish
@@ -105,7 +106,10 @@ The local lookup above implements these scope and index rules.
 visible. For example, with global `a`, `(let ((a true) (b a)) b)` denotes the
 global `a`, not `true`. In compatibility mode, duplicate names in one `let` use
 the last-binding-wins extension; strict mode rejects them. All their right-hand
-sides use the outer environment. See {parsersource}`dispatch_let <src/smt/frontend.cpp#L780>`.
+sides use the outer environment. Thus `(let ((x 10)) (let ((x 1) (y x)) (+ x y)))`
+denotes 11: the inner `y` uses the outer `x`, while the body uses inner `x = 1`.
+The [version/strict CLI regression](https://github.com/primo-solver/primo/blob/eddb4ebe/tests/smtlib_versions.py#L38)
+checks this in all four versions and both policies. See {parsersource}`dispatch_let <src/smt/frontend.cpp#L780>`.
 
 ### Definition expansion
 
@@ -173,12 +177,77 @@ solver's `unknown` belongs to the [session interface](sessions.md#responses).
 In particular, an `UnsupportedInput` exception during translation is caught as
 a session error; the exception's C++ name is not itself the wire response.
 
+## Parser resources
+
+The ordinary tree parser combines consumed-payload moves, byte membership
+and framing-capacity reuse. The independent comparison and its prescribed
+literal repeat retain all three mechanisms; the joint tree comparison measures
+them together. The [joint production/model result](../../benchmarks/parser-tree-production-20261129.json)
+has the same 142 solved scripts, no required production-stratum regression and
+all 182 SAT models of this profile directly checked. These are modest overall
+solve changes alongside larger command-phase savings on large inputs.
+
+`Parser::next_command` exclusively owns its temporary framing `SExpr`.
+`Parser::parse_command(SExpr&)` moves assertion and definition payloads into
+`Command` after copying the surrounding header fields. Validation then reads
+the command-owned payload. The temporary syntax is consumed once and discarded;
+no reference into it escapes. Journals and parameterized definitions retain
+normal owned syntax, so replay and definition lifetimes do not depend on input
+or parser storage. The removed deep copy costs linear work in subtree nodes
+and bytes; moving the vector/string owners into empty payloads costs constant
+container transfer work, including bounded small-string storage.
+
+The lexer's `symbol_char` indexes an immutable 256-entry membership table by
+`unsigned char`. Strict mode uses the standard alphabet; compatibility mode
+also permits comma. This changes simple-symbol membership only. Version gates,
+reserved-word recognition, owned tokens and interactive stream reads use their
+existing paths. Optional `symbol_classifications` counts these lookups. The
+lifetime fixture and exhaustive 256-byte policy/transport fixture both remain.
+
+`Parser` additionally owns private `Scratch` through `unique_ptr`. Its
+`TokenSExprParser` borrows that parser's live lexer and retains the explicit
+framing vector's capacity between commands. Scratch is declared after the
+lexer, so it is destroyed first. The parser remains non-copyable. Completing a
+command pops every frame; child syntax remains owned by `SExpr`/`Command`, not
+by a scratch arena. A terminal parse/validation error resets scratch and drops
+partial syntax immediately. No frame reference survives a vector mutation.
+`frame_scratch_reuses` counts calls starting with retained capacity, including
+an EOF call when applicable. The dedicated fixture checks multi-command reuse in both transports and
+terminal-stop behavior through the string entrypoint. Each parser adds one heap owner;
+repeated commands can amortize framing allocations, while single-command input
+can pay extra overhead. The declaration boundary still updates the same lexer
+before the next call, with no cached tokens or read ahead.
+
+These are original ordinary C++ ownership/table/resource-reuse adaptations motivated by
+Onderka et al., §§4.1–4.3; the paper's complete byte dispatch, arenas, unrolled
+loop and semantic handlers are not implemented by this integration. In
+particular, it has no event-parser API, preparation lease or backend option.
+Its fresh suite, ASan, fuzz, reference and static checks qualify staged source
+`eddb4ebe`; all 198 runtime, build and probe files match measured `846525f6`.
+The parser unit adds only an explicit `<cstddef>` provider. This source mapping
+keeps measured binary evidence separate from a new commit/version banner.
+The final commit gate and diagnostic closeout are recorded in the run ledger.
+
+See the combined [consuming decoder](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L146) and
+[byte membership table](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/lexer.cpp#L27), with the
+[owned-payload lifetime](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L64) and
+[full-byte alphabet](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L101) regressions. The
+[scratch owner](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L82) and
+[framing loop](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L36) are covered by the
+[reuse/cleanup fixture](https://github.com/primo-solver/primo/blob/b1b24bf2/tests/unit/smtlib_parser_tests.cpp#L146). The
+[whole-source review workflow](https://github.com/primo-solver/primo/blob/b1b24bf2/scripts/slurm_parser_tree_review.sbatch#L1) pins
+this combination. The [staged qualification](../../benchmarks/parser-tree-integration-qualified-20261129.json)
+records fresh checks and the source mapping; the [comparison note](../papers/blazing-smtlib.md)
+records accepted and rejected mechanisms.
+
 ## Sources and implementation status
 
 Barrett, Fontaine and Tinelli, *The SMT-LIB Standard*, version 2.7,
-release March 27, 2026, §§3.1–3.6 and 4.2.3, supplies the lexical and binding
-specification {cite:p}`smtlib2026`. Primo implements the subset and compatibility
-choices above. It does not implement the standard's complete command language,
+base release March 27, 2026, supplies the lexical and binding specification {cite:p}`smtlib2026`. Primo implements the subset and compatibility
+choices above. Version-dependent behavior uses the [contract's pinned dated
+revisions](../papers/blazing-smtlib.md#specification-contract-and-implementation-acceptance-matrix),
+including the 2.7 revision of September 9, 2026; the bibliography identifies the
+base edition. It does not implement the standard's complete command language,
 theories, or annotation semantics.
 
 The {parsersource}`parser tests <tests/unit/smtlib_parser_tests.cpp>` cover lexical

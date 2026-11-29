@@ -1,11 +1,16 @@
 # SMT-LIB parsing: speed and version conformance
 
-**Status: historical source audit and approved implementation contract.**
-The audit below uses Primo revision `fcc274c2`. Version selection and strict
-checking are implemented within the documented fragment. Isolated optimization
-and handler source checkpoints are available for qualification and measurement.
-The independent fixture comparison and remaining
-measurement work are described below. No performance acceptance follows from this note.
+**Status: version contract implemented; ordinary tree resource integration accepted.**
+The [integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
+retains payload transfer, byte membership and framing-capacity reuse after the
+complete independent repeat and joint production/model comparison. Borrowing/
+batching and events are rejected. Final adoption-commit fuzzing and combined
+diagnostic closeout remain completion checks and are recorded separately.
+
+The original audit below describes revision `fcc274c2`. Later sections preserve
+successive qualification/submission checkpoints, including their then-pending
+states; the integration decision governs current behavior. Version/strict
+checking remains limited to Primo's documented supported fragment.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
 Rust and Lean*, arXiv:2611.00185v1 (30 October 2026)
@@ -103,9 +108,10 @@ even without changing the minor number.
 
 ## Specification contract and implementation acceptance matrix
 
-This section is the contract for the approved implementation, not a statement
-that the changes have shipped. The baseline remains `ea147946`. The four PDF
-revisions linked above were retrieved on 2026-11-29; their SHA-256 hashes are:
+This section preserves the approved contract against baseline `ea147946`.
+Implementation, qualification and rollout are recorded in the later sections.
+The four PDF revisions linked above were retrieved on 2026-11-29; their SHA-256
+hashes are:
 
 | Version / revision | SHA-256 of source PDF |
 | --- | --- |
@@ -1150,3 +1156,49 @@ audit, and `476591` all 64 model tasks. All completed with exit zero. The
 ordinary tree combination has its own complete joint comparison and model
 validation; its benefit is not inferred by multiplying independent ratios.
 Final source integration and diagnostic closeout are recorded separately.
+
+
+## Ordinary tree integration and source qualification
+
+The [integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
+retains the three-change ordinary tree implementation measured as `846525f6`.
+All independent primary workloads improve in both original and literal-repeat
+measurements; all required parser and production strata pass. The separate
+joint run confirms target typed ratios 0.88061/0.88582 and production ratio
+0.99071, unchanged 142 solved scripts, and direct validation of all 182 SAT
+models for this profile. These are the recorded measurements of that source,
+not invented timings for a later version banner. Borrow/batch and event
+implementations remain isolated; supported source has no event backend option,
+preparation API or generic event-handler machinery.
+
+The [fresh integration qualification](../../benchmarks/parser-tree-integration-qualified-20261129.json)
+uses staged source `eddb4ebe`: build `477634`, gate `477659` and whole-source
+review `477662` all completed with exit zero. It passes 46 Release C++/CLI,
+331 Python and 47 ASan tests, the manual probe smoke, two counter-enabled tests,
+and a fresh 1,000-case version/policy gate at seed `20261129`, 125 per cell.
+All 135 C++ translation units have configured and advisory scans, 270 processes
+with zero exit. The reference comparison has 117 matches, 15 precisely triaged
+admission differences and zero unresolved differences. Retained baseline and
+provider/test advisories were inspected; zero exit is not a warning-free claim.
+The explicit `<cstddef>` test provider removes its previous include hint.
+Clean-build future-mtime warnings are retained as a cluster-filesystem advisory.
+
+All 198 runtime, build and probe files match measured `846525f6` byte for byte.
+The only additional test change is that direct header include; the review
+wrapper removes an unused Python local. Integrated source matches qualified
+`eddb4ebe` across those files, the parser unit and the review wrapper. The
+[frontend representation](../implementation/frontend.md#parser-resources)
+describes ownership, destruction order, resource costs, counters and the
+ordinary subset motivated by Onderka et al. The lexer still returns owned
+tokens and interactive parsing still stops at the command boundary. Journals
+and definition bodies retain owned syntax. Parallel `let` right-hand sides use
+the outer environment before the body sees the new scope; the numeric nested
+example gives 11 in the version/policy CLI matrix.
+
+The actual adoption commit will receive its own fresh SLURM version/policy
+fuzz execution in a new workspace. Combined counter array `476976` is still
+closing; after all headline timing/model stages ended its concurrency increased
+from eight to sixteen, with input selection, native binaries and per-process
+limits unchanged. Those diagnostics provide mechanism counts and never enter
+speed ratios. Their final coverage, the adoption-commit gate and source-history
+retention closeout remain required before declaring the task complete.

@@ -337,14 +337,17 @@ int run(int argc, char** argv) {
             << ",\"rss_kib\":" << usage.ru_maxrss << ",\"units\":" << result.units
             << ",\"checksum\":" << result.checksum
             << ",\"skipped_queries\":" << result.skipped_queries << ",\"tokens\":" << metrics.tokens
+            << ",\"symbol_classifications\":" << metrics.symbol_classifications
             << ",\"copied_bytes\":" << metrics.copied_bytes
             << ",\"syntax_nodes\":" << metrics.syntax_nodes
             << ",\"syntax_copy_nodes\":" << metrics.syntax_copy_nodes
             << ",\"batches\":" << metrics.batches
             << ",\"borrowed_tokens\":" << metrics.borrowed_tokens
             << ",\"fallback_tokens\":" << metrics.fallback_tokens
-            << ",\"max_nesting\":" << metrics.max_nesting << ",\"new_calls\":" << allocations.calls
-            << ",\"new_bytes\":" << allocations.bytes << "}\n";
+            << ",\"max_nesting\":" << metrics.max_nesting
+            << ",\"frame_scratch_reuses\":" << metrics.frame_scratch_reuses
+            << ",\"new_calls\":" << allocations.calls << ",\"new_bytes\":" << allocations.bytes
+            << "}\n";
   return status == "ok" ? 0 : 2;
 }
 }  // namespace

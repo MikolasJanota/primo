@@ -3,6 +3,249 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-ordinary-tree-integration-decision-and-fresh-source-qualification",
+      "date": "2026-11-29",
+      "kind": "accepted-tree-source-integration-with-explicit-postcommit-closeout",
+      "commit": "qualifiededdb4ebe,measured846525f6,integratingafter3225ac7e",
+      "evidence_status": "ordinary tree resource integration accepted from complete measurements and fresh equivalent-source qualification; final adoption-commit fuzz and combined diagnostic closeout pending",
+      "jobs": {
+        "joint_probes_audit": "476948/476971 allcomplete",
+        "joint_production_audit_models": "476972/476973/476974 allcomplete",
+        "independent_literal_repeat": "476556/476588/476589/476590/476591 allcomplete",
+        "staged_source_build_gate_review": "477634/477659/477662 allcomplete",
+        "joint_counter_diagnostics": "476976 stillclosing,initial8then16concurrentshardsaftertimingandmodels finished; limitsunchanged; never speed evidence"
+      },
+      "accepted_mechanisms": [
+        "consume exclusively owned assertion/definition syntax payloads into Command",
+        "unsigned256-byte simple-symbol membership table",
+        "Parser-private framing-vector capacity reuse"
+      ],
+      "rejected_mechanisms": {
+        "contiguous_borrow_batch": "Repeated primarypreloadworkload losses and26requiredparserguard failures despite allocationreduction",
+        "generic_direct_event_handler": "Complete21targettyped ratios.96124/.96287 fail.9primary bymorethan2points; same-sourceTree context slower and2nativeUFseedtypedguard failures. Full171audited; noeventproduction/modelclaim; allunstartedsecondaryjobs canceled."
+      },
+      "sources": {
+        "measured_native": "846525f6",
+        "measured_code": "b1b24bf2",
+        "fresh_full_qualified_native": "eddb4ebe",
+        "native_and_probe_files_match_measured": 198,
+        "native_probe_parserunit_and_reviewwrapper_files_match_qualified": 200
+      },
+      "performance": {
+        "parser_target": [
+          {
+            "profile": "tree-triple",
+            "mode": "commands",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.668568539426137,
+            "median_ratio": 0.6373319553603427,
+            "min_ratio": 0.5892140127196097,
+            "max_ratio": 0.8200259235255994
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "commands",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.6758075503869031,
+            "median_ratio": 0.6440563820588431,
+            "min_ratio": 0.586235154465862,
+            "max_ratio": 0.8334115458249064
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "lexer",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.891284258704076,
+            "median_ratio": 0.9183912450574693,
+            "min_ratio": 0.6858883650227707,
+            "max_ratio": 0.9842110137053958
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "lexer",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 21,
+            "geomean_ratio": 0.9446524175735463,
+            "median_ratio": 0.9493247883550432,
+            "min_ratio": 0.8445119472591147,
+            "max_ratio": 0.9864870546059563
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "typed",
+            "transport": "preload",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.8806056874962594,
+            "median_ratio": 0.8999380725618741,
+            "min_ratio": 0.8036785039794956,
+            "max_ratio": 0.9437547094631114
+          },
+          {
+            "profile": "tree-triple",
+            "mode": "typed",
+            "transport": "stream",
+            "group": "target",
+            "pairs": 19,
+            "geomean_ratio": 0.8858199397441989,
+            "median_ratio": 0.9035097599643439,
+            "min_ratio": 0.8107806629092861,
+            "max_ratio": 0.9595752870982229
+          }
+        ],
+        "production": [
+          {
+            "profile": "tree-triple",
+            "mode": "solve",
+            "transport": "stream",
+            "group": "all",
+            "pairs": 142,
+            "geomean_ratio": 0.9907117425162699,
+            "median_ratio": 0.993212898560783,
+            "min_ratio": 0.9176026963479483,
+            "max_ratio": 1.0216329035350082
+          }
+        ],
+        "production_counts": {
+          "qualified-tree": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.410226686900586
+          },
+          "tree-triple": {
+            "complete_solved_inputs": 142,
+            "input_count": 171,
+            "par2_seconds": 11.400954491789474
+          },
+          "z3-reference": {
+            "complete_solved_inputs": 141,
+            "input_count": 171,
+            "par2_seconds": 11.246069141216374
+          }
+        },
+        "all_required_parser_and_production_stratum_guards_pass": true,
+        "large_file_details": "benchmarks/parser-tree-probes-complete-20261129.json large_inputs; all31largecommandpairs,20large typedpairs+11deadline exclusions; perinput spread/RSS, noRSSsum"
+      },
+      "correctness": {
+        "fresh_full_qualified_source": "eddb4ebe",
+        "release_cpp_cli": 46,
+        "python": 331,
+        "asan": 47,
+        "diagnostic_tests": 2,
+        "fresh_version_policy_merge_cases": 1000,
+        "whole_cpp_translation_units": 135,
+        "configured_and_advisory_static_scans": 270,
+        "reference_matches": 117,
+        "precisely_triaged_reference_differences": 15,
+        "unresolved_reference_differences": 0,
+        "chosen_profile_complete_sat_input_profiles": 96,
+        "chosen_profile_direct_dolmen_sat_models": 182,
+        "joint_all_native_sat_profiles": 384,
+        "joint_all_native_direct_models": 728,
+        "literal_repeat_all_native_sat_profiles": 576,
+        "literal_repeat_all_native_direct_models": 1092,
+        "scope": "Observed correctness gates; every complete claimed nativeSAT query/profile checked. Not UNSATcertificates, unfinished-script modelvalidation, or complete SMT-LIBconformance."
+      },
+      "fresh_fuzz": {
+        "source_commit": "eddb4ebe",
+        "generator": "generated_alias_cases",
+        "seed": 20261129,
+        "count": 1000,
+        "timeout_seconds": 5.0,
+        "slurm_job": "477659",
+        "tools": {
+          "solver": {
+            "sha256": "456477c2d420c6082cd471fb813fe3efc228a7ba928c0c3154e1704de3115fcc",
+            "version": "primo 0.2.0\ngit: eddb4ebe\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+          },
+          "reference": {
+            "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "version": "Z3 version 5.1.0 - 64 bit\n"
+          }
+        },
+        "solver_command": [
+          "primo",
+          "--quiet",
+          "--max-theory-conflicts=1000",
+          "--smtlib-version=VERSION",
+          "STRICT_IF_SELECTED"
+        ],
+        "reference_command": [
+          "z3",
+          "-smt2",
+          "-in"
+        ],
+        "summary": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "qualification_resources": "build4CPU8GiB3m24,gate4CPU8GiB8m03,review4CPU16GiB11m01;eachphysical56logicalCPUhostexclusive,separatefromheadlinehosts;allcomputeSLURM",
+      "post_integration_checks_pending": [
+        "Build and execute fresh1000version/policy gate for actualadoptioncommit in a newSLURMworkspace",
+        "Finish combined counter collection and summarizeactualcoverage/mechanism counts,withschedulerconcurrencychange recorded",
+        "Retain all cited isolated source histories as Gitancestry without adopting rejectedsource"
+      ],
+      "artifacts": [
+        "benchmarks/parser-tree-integration-decision-20261129.json",
+        "benchmarks/parser-tree-integration-qualified-20261129.json"
+      ],
+      "raw_artifacts": "results/parser-staged-tree-qualification-20261129/{full.tar.gz,results/candidate-qualification,tmp/tracked-files.txt}; isolated staged-tree workspace",
+      "raw_sha256": {
+        "full.tar.gz": "23a6e32fc6581e109400e9c8c5f035a4b6b1f9d926a68f719e5b9e1e2b86c31c"
+      },
+      "limitations": "About0.9%pairedGM production improvement with unchanged142solved; no huge overall speed claim. Large command savings are separate from typed/solve; largest456MB script typedtimesoutbothprofiles. Source-equivalent measured/qualified binaries explicitly distinguished from finalbanner. No eventimplementation/preparationAPI/parserbackendoption in supportedsource; borrowed/batched tokens not adopted. Finalpostcommitchecks andcountercloseout arecompletion requirements, not waived."
+    },
+    {
       "id": "2026-11-29-parser-independent-literal-repeat-complete-decisions",
       "date": "2026-11-29",
       "kind": "complete-prescribed-repeat-with-production-model-validation-and-candidate-decisions",
