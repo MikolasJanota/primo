@@ -3,6 +3,60 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-counter-sweep-and-single-task-wrapper",
+      "date": "2026-11-29",
+      "kind": "parser-diagnostic-and-orchestration-qualification",
+      "evidence_status": "complete counters retained with precise failed-scheduler classification; single-task fix passes fresh integration; no speed claim",
+      "jobs": {
+        "counter_array": "476029 (raw task job IDs476030,476031,476032,476029)",
+        "canceled_before_start": "476036",
+        "single_task_integration": "476037_126"
+      },
+      "sources": {
+        "native_current": "95b9e282 source-equivalent instrumentedfecbf81a plus probe allocator cleanup476022",
+        "driver": "bba97ed3 for counters; f9e0269a failure-stopping runner for integration",
+        "historical_native_in_integration": "f422c9d5 with original driver auxiliaryd6e9a838"
+      },
+      "commands": {
+        "counter": "PRIMO_MEASUREMENT_PHASE=counters PRIMO_MEASUREMENT_SHARDS=4 sbatch scripts/slurm_parser_measurement.sbatch (pre-fix); SHA-pinned qualified-tree counter profile; full frozen171inputs",
+        "integration": "corrected batch script --array=126,SHARDS171,phaseprobes,two nativeprofiles,one frozen577-byte QF_UFLIA input; all3modes/bothtransports,warmup+5",
+        "validation": "fresh preparation-helper --check-only --no-sync immediately before each submission; slurm_validate_sbatch.py; make lint; make docs-site; check_doc_links.py"
+      },
+      "resources": {
+        "counter_requested": "1 CPU per task,8GiB,45min; srun site default launched two controllers because task count omitted",
+        "counter_elapsed": "shards16m06s,12m43s,13m12s,19m03s; step peakRSS464016,981956,536720,1598332KiB",
+        "child_limits": "120s wall,8GiB AS,one affinity-bound child per controller",
+        "integration": "explicit ntasks1/cpus1,8GiB,5min;elapsed9s,stepMaxRSS5568KiB"
+      },
+      "summary": {
+        "inputs": 171,
+        "rows": 1026,
+        "successful_counter_rows": 1002,
+        "typed_timeouts": 24,
+        "other_failures": 0,
+        "all_modes_complete_inputs": 159,
+        "typed_target_completed_per_transport": 19,
+        "typed_target_total": 21,
+        "groups_summarized": 150,
+        "integration_successful_rows": 72
+      },
+      "failure_classification": "All four counter tasks FAILED: srun launched a second controller that failed at args.out.mkdir(exist_ok=False), before any native identity/probe execution. One controller completed each exact row set and summary. Both metadata identities and every input hash were verified; all1026 expected unique input/mode/transport rows exist. These completed counters remain diagnostic evidence, not successful scheduler qualification. Added --ntasks=1 to both SBATCH and srun. Fresh476037_126 completes0:0, one stdout input line and72unique successful rows; no duplicate-controller error.476036 was canceled while pending before any execution.",
+      "counter_limits": "Only successful rows carry counters. Twenty typed rows time out on10required largeincremental QF_LRA scripts; four on two sampled QF_UFLIA targets. Counter times never enter speed ratios; explicit payload/AST-copy counts are not total memory traffic or time fractions. new counts exclude direct malloc/GMP.",
+      "artifact": "benchmarks/parser-counters-20261129.json",
+      "artifact_sha256": "50082e84ef34d7b8c6d24dc2cf0bfc0f46cfaea6231b1ba7fe1db7b461dd18e9",
+      "aggregation": "For every represented group/mode/transport: count all statuses; sum available successful counters and successful input bytes; take maxima for depth/RSS. No timing aggregates. Exact expected1026-row identity set checked independently.",
+      "local_artifacts": [
+        "results/parser-baseline-counters-20261129/",
+        "results/parser-measurement-tool-20261129/slurm_logs/primo-parser-measurement-476029_*.err",
+        "results/parser-one-task-smoke-20261129/{shard-126,scheduler-status.txt}",
+        "results/parser-measurement-bounded-20261129/slurm_logs/primo-parser-one-task-smoke-476037_126.{out,err}"
+      ],
+      "independent_review": "Read-only reviewer accepted all150 group counts/bytes/counters/RSS,24timeouts,target19/21, and resolved CTR-01 after inspecting retained scheduler/error/integration artifacts. Paper9a169b7fa1185e19c62cde0373a249450280796bbaca4f4d8b0cb51fa94e8908; counter artifact50082e84ef34d7b8c6d24dc2cf0bfc0f46cfaea6231b1ba7fe1db7b461dd18e9.",
+      "documentation": "Fresh assembled build/check268pages34596local1156Git0fail;428externalURLsdeferred. Artifact link will pin to accepted source in adjacent commit.",
+      "reviews": "Code/efficiency review:no blocking issue. Batch orchestration only; native C++ unchanged, so prior full Release/ASan/static and fresh1000source-equivalent fuzz apply. Explicit task count verified on actual cluster rather than inferred from syntax checks.",
+      "limitations": "No completed historical/current timing comparison or optimization/default decision yet. Counter typed target coverage19/21; no silently replaced inputs or timeout repetitions counted as passes."
+    },
+    {
       "id": "2026-11-29-parser-failed-trial-stopping-rule",
       "date": "2026-11-29",
       "kind": "benchmark-tooling-qualification",

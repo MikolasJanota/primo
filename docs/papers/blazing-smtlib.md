@@ -506,3 +506,15 @@ PAR2 penalty. The counter-only run exposed large incremental typed timeouts at
 120 seconds; the stopping rule avoids repeatedly running pairs that already
 cannot qualify. It does not change the input manifest, thresholds or successful
 repetition counts.
+
+The initial full counter sweep records 1,002 successful rows and 24 typed
+processing timeouts across all 171 inputs. The typed target has counters for
+19 of its 21 inputs; two QF_UFLIA samples time out in both transports. The
+`benchmarks/parser-counters-20261129.json`
+records coverage, resource limits and per-stratum counts. The four scheduler tasks failed because `srun` launched duplicate controllers:
+one completed each row set, while the other hit the fresh-directory guard before
+executing any native probe. The completed counters are retained as diagnostic
+evidence. The array wrapper now fixes both the allocation and `srun` task count
+to one; a separate one-input, two-profile integration check completed all 72
+rows with a successful scheduler exit. Counter timings remain outside speed
+comparisons.
