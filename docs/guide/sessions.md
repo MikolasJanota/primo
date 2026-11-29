@@ -29,8 +29,10 @@ Primo also accepts this file on stdin, or commands typed one at a time:
 ```
 
 Each completed command is processed without waiting for EOF. `exit` ends the
-session. Successful declarations and assertions are silent by default;
-`(set-option :print-success true)` enables acknowledgments.
+session; bytes after `exit` are not read. Successful declarations and assertions
+are silent by default in the pinned 2.6/2.7 revisions. The 2.0/2.5 default prints
+`success`. `(set-option :print-success true)` enables acknowledgments immediately;
+`false` suppresses them, including the response to that option command.
 
 ## Scope rules
 
@@ -44,6 +46,8 @@ base-level declarations/definitions too, returning the assertion depth to zero.
 It retains the selected logic and session options. `reset` also clears the logic
 and restores SMT-LIB model/acknowledgment options to their defaults; choose a
 logic again afterwards. Command-line settings remain process settings.
+The input language survives both resets; `reset` restores the selected version's
+success-printing default. It does not permit another version declaration.
 
 An assertion, declaration, scope operation or reset invalidates the previous
 query's model. Obtain a fresh `sat` result before calling `get-model` again.
@@ -69,7 +73,7 @@ custom CaDiCaL options and assertion-dependent preprocessing. QF_UF additionally
 requires incremental EUF, auto/online/conflict propagation,
 and no experimental Ackermann modes. Forced pure-theory filtering is rejected;
 `auto` resolves it to off. These restrictions protect the retained state and
-are checked by {source}`src/smt/smt_session.cpp`.
+are checked by {parsersource}`src/smt/smt_session.cpp`.
 
 Assumptions mode is not promised to be faster for every input. Historical
 qualification and timing limits are recorded separately for
@@ -79,8 +83,8 @@ starting point unless your workload calls for the opt-in route.
 
 ## Implementation and evidence
 
-The session's public boundary is {source}`src/smt/smt_session.hpp`; the command
-loop is in {source}`src/main.cpp`. The existing
+The session's public boundary is {parsersource}`src/smt/smt_session.hpp`; the command
+loop is in {parsersource}`src/main.cpp`. The existing
 [implementation chapter](../implementation/sessions.md) records replay, lifetime and
 scope invariants. Its historical gates apply to the revisions they measured,
 not automatically to every subsequent checkout.

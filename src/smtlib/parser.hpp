@@ -24,22 +24,27 @@ class ParseError : public std::runtime_error {
 
 class Parser {
  public:
-  explicit Parser(std::string_view input);
-  explicit Parser(std::istream& input);
+  explicit Parser(std::string_view input, ParserOptions options = {});
+  explicit Parser(std::istream& input, ParserOptions options = {});
+  Parser(std::string_view input, InputLanguage language);
   Parser(const Parser&) = delete;
   Parser& operator=(const Parser&) = delete;
 
   // Single-pass; no token lookahead after the command's outer ')'.
   std::optional<Command> next_command();
   std::vector<Command> parse_commands();
+  LanguagePolicy policy() const;
 
  private:
   Command parse_command(const SExpr& expr) const;
   std::string require_atom(const SExpr& expr, std::string_view context) const;
   std::string require_symbol(const SExpr& expr, std::string_view context) const;
+  std::string require_sort(const SExpr& expr, std::string_view context, bool& supported) const;
 
   std::string input_;
+  InputLanguage language_;
   Lexer lexer_;
+  bool stopped_ = false;
 };
 
 }  // namespace primo::smtlib

@@ -1,8 +1,9 @@
 # SMT-LIB parsing: speed and version conformance
 
-**Status: paper and source audit; version selection and the optimizations below
-are proposals.** No parser behavior changes or new measurements accompany this
-note. The audit uses Primo revision `fcc274c2`.
+**Status: historical source audit and approved implementation contract.**
+The audit below uses Primo revision `fcc274c2`. Version selection and strict
+checking are now under implementation/qualification; the optimization candidates
+remain proposals. No performance acceptance follows from this note.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
 Rust and Lean*, arXiv:2611.00185v1 (30 October 2026)
@@ -193,12 +194,12 @@ failures. Repeat borderline measurements once. Failed candidates leave only
 their reproducibility evidence; event promotion additionally needs the approved
 3,000-case matrix, solver fuzzing, seed mutation and separate SAT-model checks.
 
-## Proposed CLI and ownership contract
+## Approved CLI and ownership contract
 
-Introduce `--smtlib-version=auto|2.0|2.5|2.6|2.7`, with `auto` as the proposed
-default. This is a language selector, separate from binary `--version` and solver
-profiles. The spelling and policy below are a design recommendation, not an
-available option or a promise of complete support for any listed version.
+The implementation under qualification adds
+`--smtlib-version=auto|2.0|2.5|2.6|2.7`, defaulting to `auto`. This selects the
+language, separately from binary `--version` and solver profiles. The approved
+contract below does not promise complete support for any listed version.
 
 1. In `auto`, start with the documented 2.7 lexical rules for an unversioned
    stream, and honor an initial `(set-info :smt-lib-version <decimal>)` before
@@ -312,8 +313,9 @@ follow-up work; the source findings above do not depend on those experiments.
 The paper supplies implementation ideas and syntax-proof boundaries; the four
 official specification revisions supply conformance requirements. Primo's
 command streaming, explicit syntax/translation stacks and owned replay journal
-are already implemented independently. Batched zero-copy dispatch, version
-selection, a strict conformance profile and direct syntax handlers are **not
-implemented** by this note. A Rust FFI replacement and a Lean port are deferred:
+are already implemented independently. Version selection and strict checking
+are being implemented from the contract above;
+batched dispatch and direct syntax handlers remain **unimplemented proposals**.
+A Rust FFI replacement and a Lean port are deferred:
 first measure the C++ frontend and repair its version contract within the
 existing layer boundaries.
