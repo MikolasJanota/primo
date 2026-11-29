@@ -226,7 +226,10 @@ Its fresh suite, ASan, fuzz, reference and static checks qualify staged source
 `eddb4ebe`; all 198 runtime, build and probe files match measured `846525f6`.
 The parser unit adds only an explicit `<cstddef>` provider. This source mapping
 keeps measured binary evidence separate from a new commit/version banner.
-The final commit gate and diagnostic closeout are recorded in the run ledger.
+Native `55daf321` also passes its own [fresh 1,000-case gate](../../benchmarks/parser-adopted-tree-fuzz-20261129.json).
+The [complete combined counters](../../benchmarks/parser-tree-counters-complete-20261129.json)
+and [integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
+close the recorded evaluation and source-history requirements.
 
 See the combined [consuming decoder](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/parser.cpp#L146) and
 [byte membership table](https://github.com/primo-solver/primo/blob/b1b24bf2/src/smtlib/lexer.cpp#L27), with the

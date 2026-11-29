@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2026-11-29",
-  "status": "ordinary tree resource integration accepted from complete measurements and fresh equivalent-source qualification; final adoption-commit fuzz and combined diagnostic closeout pending",
+  "status": "complete accepted ordinary tree integration; source, timing, production/model, repeat, diagnostic, fresh adoption-commit fuzz and source-history requirements satisfied",
   "language_contract": {
     "versions": [
       "2.0",
@@ -831,7 +831,8 @@
         "file": "scripts/slurm_parser_tree_review.sbatch",
         "sha256": "fbdbc0f88985871c51fc4476177b3d4c7f3567a17b48278be47ef9a7a312be4a"
       }
-    ]
+    ],
+    "adoption_commit": "55daf321"
   },
   "accepted_profile": "tree-triple",
   "performance": {
@@ -961,7 +962,9 @@
     "joint_production_audit_models": "476972/476973/476974 allcomplete",
     "independent_literal_repeat": "476556/476588/476589/476590/476591 allcomplete",
     "staged_source_build_gate_review": "477634/477659/477662 allcomplete",
-    "joint_counter_diagnostics": "476976 stillclosing,initial8then16concurrentshardsaftertimingandmodels finished; limitsunchanged; never speed evidence"
+    "joint_counter_diagnostics": "476976 all171COMPLETED0:0,initial8then16concurrentshards;diagnostictimesexcluded",
+    "adoption_commit_build": "478272 COMPLETED2m21zero",
+    "adoption_commit_fresh_fuzz": "478289 COMPLETED17szero"
   },
   "artifacts": [
     "benchmarks/parser-tree-probes-complete-20261129.json",
@@ -969,12 +972,48 @@
     "benchmarks/parser-independent-repeat-probes-20261129.json",
     "benchmarks/parser-independent-repeat-production-20261129.json",
     "benchmarks/parser-tree-integration-qualified-20261129.json",
-    "benchmarks/parser-events-rejected-complete-20261129.json"
+    "benchmarks/parser-events-rejected-complete-20261129.json",
+    "benchmarks/parser-adopted-tree-fuzz-20261129.json",
+    "benchmarks/parser-tree-counters-complete-20261129.json"
   ],
-  "post_integration_checks_pending": [
-    "Build and execute fresh1000version/policy gate for actualadoptioncommit in a newSLURMworkspace",
-    "Finish combined counter collection and summarizeactualcoverage/mechanism counts,withschedulerconcurrencychange recorded",
-    "Retain all cited isolated source histories as Gitancestry without adopting rejectedsource"
-  ],
-  "limitations": "About0.9%pairedGM production improvement with unchanged142solved; no huge overall speed claim. Large command savings are separate from typed/solve; largest456MB script typedtimesoutbothprofiles. Source-equivalent measured/qualified binaries explicitly distinguished from finalbanner. No eventimplementation/preparationAPI/parserbackendoption in supportedsource; borrowed/batched tokens not adopted. Finalpostcommitchecks andcountercloseout arecompletion requirements, not waived."
+  "post_integration_checks_pending": [],
+  "limitations": "About0.9%pairedGM production improvement with unchanged142solved; no hugeoverall speed claim. Largest456MB script commandparsing benefits but typedtimesoutbothprofiles. Frozenparser/solve failure/exclusion cohorts retained; no UNSATcertificate or unfinished-script modelclaim. Source-equivalent measured846525f6, qualifiededdb4ebe and freshnative55daf321 binaries explicitly distinguished. No eventimplementation/preparationAPI/backendoption or borrowed/batched tokens in supportedsource. Static scans retain reviewed nonblocking advisories. Commits remain local; no push performed.",
+  "adoption_commit_fuzz_artifact": "benchmarks/parser-adopted-tree-fuzz-20261129.json",
+  "combined_counter_artifact": "benchmarks/parser-tree-counters-complete-20261129.json",
+  "source_history_retention": {
+    "archival_commit": "a94ec10368cfe6aa897bffa5bb170214ff5508b2",
+    "isolated_heads_retained": 19,
+    "all_required_source_refs_are_ancestors": true,
+    "verified_source_commits": [
+      "08484bc2f7eebc90ef161bc257ae22f82e7085d5",
+      "108c3536e615391fe3a983aa4709af7e593833df",
+      "20934089317743fe499a5926513e851a5b8d6ff1",
+      "2ce6aa90cb7c90d5e488c2f29e6404272cf48026",
+      "2fb22a8f6d5f4c5098b7f44e0413ec926ce24e90",
+      "3228e254b7abe3d8c8b341d8bcd412aac33888ee",
+      "3ba18f9bd71acbbd1d8eacb7a0b5b04c48c52bf0",
+      "455f2f3a2a865f41918163a50fa4c11a9eac0be8",
+      "52de6a57c82439f6d2ce8448b4fdbec78bfab85b",
+      "55daf32110da8d02857a25f807030b32ea6e1547",
+      "5d6ef453d86c22ab5063b344ea1616b19e2e135f",
+      "5dd1fe416b998ce5985ea27700c284faf7fd0963",
+      "8392a9e2aa9bf82727ffe1e08e2bd618b69444c0",
+      "846525f63a688fb935148a96dac51515e34aac19",
+      "a622336a2f2e3c3278ae207ad738065ba739a2c6",
+      "b5949b4d4713fc334647fcf6895910cde5674d00",
+      "bba97ed3a8170d3949eaa8c10132a23a7cb1c64a",
+      "d3bae30fbfe48ecccd7acf7cef1150ce2d9fe9df",
+      "d6e9a83819bafb12974ca7fb8913438be20f6823",
+      "eddb4ebec1fa1841d7ca12368f2d710c96bf33ce",
+      "ef9683119662fdaa27c4acaf951b7000cada1d9d",
+      "f9e0269a42d329748c3c7cb3e819a208f47ac0d1",
+      "fe41eb53c96adab14925f887f05b4d9ced8e39a6",
+      "fecbf81aa5d794bd53edaf1d68a6124829dbafd1"
+    ],
+    "adopted_working_tree_unchanged": true,
+    "git_tree_object": "c16cfd65f8961026586958744b6fe41af90b65b5",
+    "same_tree_as_adoption_commit": "55daf321",
+    "method": "ours-strategy archival merge; no source/option/test/documentation content adopted from rejected or superseded variants"
+  },
+  "tree_pair_disposition": "Measured/qualified control and adopted subset: payload moves+byte membership are retained inside triple. Triple selected because measured additional framing reuse improves all38incrementalcommand inputs by2.19%preload/2.31%stream geometricmean without parser/production guard failure. No undecided candidate remains."
 }

@@ -4,8 +4,9 @@
 The [integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
 retains payload transfer, byte membership and framing-capacity reuse after the
 complete independent repeat and joint production/model comparison. Borrowing/
-batching and events are rejected. Final adoption-commit fuzzing and combined
-diagnostic closeout remain completion checks and are recorded separately.
+batching and events are rejected. The adopted commit passes its fresh gate, combined diagnostics are complete,
+and all cited isolated source histories are retained without adopting rejected
+content. The final closeout below records those checks.
 
 The original audit below describes revision `fcc274c2`. Later sections preserve
 successive qualification/submission checkpoints, including their then-pending
@@ -1202,3 +1203,55 @@ from eight to sixteen, with input selection, native binaries and per-process
 limits unchanged. Those diagnostics provide mechanism counts and never enter
 speed ratios. Their final coverage, the adoption-commit gate and source-history
 retention closeout remain required before declaring the task complete.
+
+
+## Final verification and archival closeout
+
+The [adoption-commit gate](../../benchmarks/parser-adopted-tree-fuzz-20261129.json)
+qualifies native `55daf321` itself. Required-helper SLURM build `478272`
+completes in 2 minutes 21 seconds, with Release `-O3 -DNDEBUG`, parser metrics
+off and pinned CaDiCaL. Job `478289` then passes 1,000 fresh generated
+version/policy cases at seed `20261129`, 125 per cell, against pinned Z3.
+Wrong answers, crashes, parser/type errors, timeouts, unsupported outcomes,
+process errors, unknowns and reference disagreements are all zero. The actual
+native hash, version preflight, command templates, build settings and case CSV
+are retained. This closes the pending adoption-commit check; the earlier full
+suite/ASan/static/reference results describe byte-identical staged code.
+
+The [combined diagnostic closeout](../../benchmarks/parser-tree-counters-complete-20261129.json)
+contains all 171 inputs and three Release-ON profiles: 3,078 actual one-trial
+rows, 3,006 successes and 72 typed timeouts, with 450 group summaries. The
+successful/excluded input sets match across profiles for every phase and
+transport. Lexer and command phases complete on all inputs; typed processing
+has the same 159 successes and 12 deadline exclusions. The standard-library
+counter reader validates identities, coverage and successful work before
+summarizing. Missing older instrumentation stays unmeasured/null.
+
+On all 21 targets in preloaded command parsing, qualified/triple deep-copy
+nodes change from 9,401,381 to zero, scoped C++ allocation calls from 25,567,794
+to 12,916,515, and cumulative requested bytes from 3,815,326,790 to
+1,897,247,374. On the 19 successful preloaded typed targets, triple still has
+576,617 deep-copy nodes: durable journal and definition syntax remains owned.
+The triple records 25,058,138 symbol-membership lookups in preloaded lexer
+runs on all 21 targets. Its command framing reuse count on all 38 incremental
+inputs is 445,596 in each transport separately, including applicable EOF calls.
+These are mechanism counts, not all malloc/GMP activity, peak live heap or a
+replacement for the frozen speed measurements. Process peak RSS and nesting
+use maxima, never sums.
+
+Diagnostic concurrency increases from eight to sixteen after all headline
+timing/model jobs end. The pre-update controller snapshot gives local time
+22:06:07 from active start time plus runtime, after the latest predecessor end
+at 22:05:23. Source, inputs, per-process CPU/memory/timeout limits and completed
+rows remain unchanged. No diagnostic time enters parser or solve ratios.
+
+Archival merge `a94ec103` retains 19 isolated source heads, including rejected
+and superseded prototypes. Its Git tree is exactly the tree of `55daf321`:
+no rejected implementation, option, test or documentation content is adopted.
+All required measured, qualified and cited isolated source commits are now
+ancestors. Later changes only record documentation and evidence. The
+[integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
+has no pending acceptance criterion: the three ordinary tree mechanisms are
+retained, borrowing/batching and events are rejected, and the qualified pair
+is the retained two-mechanism subset of the selected triple. Commits remain
+local; no push was performed.
