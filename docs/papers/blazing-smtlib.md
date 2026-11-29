@@ -59,7 +59,8 @@ the 2.6 declaration to be ignored. Accepting that metadata is not version suppor
 The official [language index](https://smt-lib.org/language.shtml) distinguishes
 minor versions from dated revisions. The following is a targeted change map,
 not a full conformance inventory. Sources are the linked specifications' §3.1
-and change logs, plus §3.11.3/§4.2.9 in 2.6 and 2.7.
+and change logs, plus benchmark metadata in 2.6 §3.9.3 / 2.7 §3.11.3 and
+version reporting in §4.2.9.
 
 | Minor version and inspected revision | Distinction to preserve | Present Primo gap |
 | --- | --- | --- |
@@ -96,6 +97,101 @@ historical implementation provenance; this audit additionally reads September
 record the specification release date and content hash with the corpus/tool
 versions. In particular, the 2021 and 2024 changes within 2.6 affect conformance
 even without changing the minor number.
+
+## Specification contract and implementation acceptance matrix
+
+This section is the contract for the approved implementation, not a statement
+that the changes have shipped. The baseline remains `ea147946`. The four PDF
+revisions linked above were retrieved on 2026-11-29; their SHA-256 hashes are:
+
+| Version / revision | SHA-256 of source PDF |
+| --- | --- |
+| 2.0 / 2012-09-09 | `95eea80d0340e463598e3587119e3849eb50f61e6acd1c982f1b21cf26a430ba` |
+| 2.5 / 2015-06-28 | `2ce40d6dcb7ad16b05461c498aa549e9a6b8ff3151ea67bf70c071cc911291eb` |
+| 2.6 / 2024-09-20 | `d26111c0e49f0c655952d78d15ffab3d80c6160963da7411472ab884c5b5675b` |
+| 2.7 / 2026-09-09 | `c01167d7eb9241a02ceb8c93cd37e4854cb8a38529157e0b72b1cdc8ecb4a8fc` |
+
+The paper's pinned v1 PDF has SHA-256
+`291b48db33f67aba756187cdcb186643eafb05a033b7500f712b99db21c95969`.
+These are content identities, not external-tool qualification. Read the
+specifications' lexicon, S-expression, identifier, attribute, sort, term and
+command sections, plus binding, response, option and reset semantics. In 2.0
+through 2.6 the command grammar is §3.9; in 2.7 it is §3.11.
+
+The following requirements distinguish three outcomes: **invalid** syntax or
+session use returns an error; **unsupported** denotes valid language outside
+Primo's admitted fragment; **extension** denotes a documented compatibility
+choice disabled by strict mode. Unknown commands retain the existing
+unsupported response in compatibility mode; strict mode must distinguish them
+from standard commands whose implementation is unavailable. This matrix covers
+the currently admitted commands and term forms, with explicit boundaries for
+the rest of the language. It is not a promise to implement new theories.
+
+| Requirement and specification basis | Implementation owner / baseline gap | Required original fixtures and classification |
+| --- | --- | --- |
+| Lexical categories, §3.1 of each revision | {source}`Lexer <src/smtlib/lexer.cpp>` currently has one lexicon. | All categories, delimiter adjacency, comments, leading-zero errors, decimal fractions, empty binary/hexadecimal literals, malformed EOF, and each byte boundary through string and stream entrypoints. Illegal bytes are invalid; a valid literal of an unsupported theory remains unsupported. |
+| Legacy strings, 2.0 §3.1; modern strings, 2.5–2.7 §3.1 | `Lexer` and {source}`response printer <src/cli/response_printer.cpp>` need explicit language policy. | In 2.0 only quote/backslash escape pairs consume a following character; other backslash sequences remain literal. Modern doubled quotes and literal backslashes must round-trip. Check error text with both quote and backslash, and the revisions' permitted string bytes. |
+| Symbols and keywords, §3.1 | `Lexer` and {source}`symbol printing <src/smtlib/printer.cpp>` currently share an unversioned reserved list. | Strict simple symbols exclude comma; strict quoted names exclude backslash and forbidden bytes. Canonical quoted/unquoted names remain equal. Include digit-initial keyword suffixes such as `:56` and quoted reserved names. In 2.5–2.7 the keyword production and the digit-initial examples conflict; Primo follows the explicit examples. Existing comma and quoted-byte acceptance are compatibility extensions. |
+| Reserved vocabulary, §3.1 and command grammar | `is_reserved_word` needs a version argument independent of strictness. | `BINARY`/`HEXADECIMAL` enter the basic list in 2.5, `match` in 2.6, `lambda` in 2.7; test each boundary as a name and a construct. Commands require unquoted spelling. `@` and `->` have theory meaning in 2.7, not reserved-word status. Include `define-const` among 2.7 commands. |
+| Metadata, §§3.2/3.4 | {source}`attribute checks <src/smtlib/attributes.cpp>` currently accept every list without examining descendants. | Reserved tokens within metadata lists are admitted in the pinned 2.6/2.7 revisions, but absent from the older grammar. Check nested lists without mistaking their contents for terms. A bare reserved attribute value remains invalid. Missing official benchmark headers do not make a general script invalid. |
+| Supported commands, command grammar | {source}`Parser::parse_command <src/smtlib/parser.cpp>` frames commands but has no version gates. | Check arity/categories for metadata, logic, options, zero-arity sort declarations, function declarations/definitions, assert, check-sat, model request, scopes, resets and exit. Test 2.5 additions against 2.0. Keep valid positive-arity sorts, structured sorts, recursive definitions, datatype/map commands and unavailable queries explicitly unsupported. Version selection does not enable them. |
+| User declaration names, Scripts restrictions in each revision | The language/frontend boundary must check canonical names; `require_symbol` alone does not enforce this. | Strict mode rejects declared/defined sort or function names beginning `@` or `.`, including quoted equivalents. Cover declare-sort, declare-const, declare-fun and define-fun. Compatibility preserves current acceptance as an extension. This does not ban those names as lexical symbols or internal model values. |
+| Supported term grammar, §§3.3–3.6 | `Parser` must check syntax before {source}`TermBuilder <src/smt/frontend.cpp>` translates it. | Atomic terms, nonempty applications, nonempty binder lists and annotation sequences need syntax checks. Indexed/qualified identifiers are syntactically distinct from malformed lists; 2.0 indices are numerals, later indices may be symbols. Valid forms outside frontend capabilities remain unsupported. Metadata lists must not undergo term validation. |
+| Binding semantics, §3.6 | `TermBuilder::dispatch_let`, quantifier translation and definition expansion already own semantic scope. | Strict mode rejects duplicate parallel-let names, including `x` versus `\|x\|`; compatibility retains last-binding-wins. Test all RHSs in the outer environment, nested shadowing, legal repeated quantifier names, duplicate function parameters, unused malformed definitions and caller-local capture. Syntax checks must also cover retained definition bodies. |
+| Output and defaults, response/option/reset sections | {source}`SmtSession <src/smt/smt_session.cpp>` and printers currently assume modern escaping and false success printing. | Initial success printing is true for pinned 2.0/2.5, false for pinned 2.6/2.7. A declaration updates defaults before its response; an explicit subsequent option takes effect immediately, including its own response. Reset restores the selected language's solver defaults. Model identifiers must be representable under that language and policy. |
+
+### State, operations and proof obligations
+
+The implementation should introduce `SmtLibVersion`, `ParserOptions` and a
+small input-language state in `smtlib/`, separate from `CheckSatOptions`.
+An optional pinned version distinguishes `auto` from explicit 2.7. State records
+the selected version, whether a command has been consumed, whether the initial
+declaration occurred, strictness, and terminal exit/error status. Both parser
+constructors and successive `SmtSession::execute(string)` calls must enforce
+the same declaration position. Comments and whitespace do not advance it.
+The approved first-command restriction is Primo policy; official-benchmark
+metadata requirements are not general-script requirements.
+
+A complete, typed version declaration is validated before changing lexical
+state. No token from the next command may have been consumed. Exact spellings
+are compared without floating-point conversion; malformed, unknown, repeated,
+late or conflicting declarations fail. A declaration does not enter the solver
+journal. Push/pop and either reset preserve input-language state; a new input
+file creates fresh state. Traversal stops at `exit` even when trailing bytes are
+malformed. These operations use constant-size language state; lexical scanning
+and supported syntax validation should be linear in the consumed bytes/nodes,
+with explicit stacks proportional to nesting depth.
+
+Pass language-dependent semantic and output policy to the frontend/session and
+printers explicitly. Keep the owned `Command` journal and definition bodies
+through every optimization. A proposed event handler's semantic values belong
+to its handler, not to `smtlib/`; core/SAT/theory types must not enter the parser
+interface. Before committing translated IDs, the session must validate command
+legality and the active frontend generation. Rebuild/replay invalidates the old
+generation's IDs. This is an implementation obligation, not a claim that a
+generation-checking interface already exists.
+
+Qualification must cross versions, strictness and string/stream/session/CLI
+entrypoints. Include guarded interactive input, split tokens, deep nesting,
+allocation boundaries under ASan, reset, scopes, definition replay and
+independent files. Compare normalized tokens and syntax events with pinned
+external parsers and well-formedness with Dolmen; triage disagreements from the
+specifications. The existing S-expression tree is only a framing baseline,
+so command-count agreement alone cannot establish grammar equivalence.
+
+Before optimizing, freeze a hashed manifest combining the repository's
+{source}`parser/session sample <benchmarks/incremental-parser-real-25.json>`
+and native incremental manifests with a deterministic stratified 2025 sample.
+The predeclared target is typed processing of supported large non-incremental
+inputs; retain tiny, incremental, long-token and deep-nesting strata and record
+missing strata. Measure lexer, syntax, typed processing without solving and
+production solving separately. Use one warm-up and five timed repetitions,
+medians, spread, paired geometric means and RSS. A candidate needs at least
+10% typed improvement on the target and at most 5% regression in every other
+required stratum or production solving, with zero unresolved correctness
+failures. Repeat borderline measurements once. Failed candidates leave only
+their reproducibility evidence; event promotion additionally needs the approved
+3,000-case matrix, solver fuzzing, seed mutation and separate SAT-model checks.
 
 ## Proposed CLI and ownership contract
 
