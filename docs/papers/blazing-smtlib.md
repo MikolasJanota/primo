@@ -547,3 +547,32 @@ postprocessing job recovered flat and call-graph reports from the retained
 `gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
 The reproducible batch script uses those corrected report options. No profiled
 or counter-enabled timing enters the acceptance comparisons.
+
+## Complete probe baseline (29 November 2026)
+
+SLURM array `476039` completed all 64 shards over the frozen 171-script
+manifest. The [baseline artifact](../../benchmarks/parser-baseline-probes-20261129.json)
+retains per-input medians, median absolute deviations, min/max spread, maximum
+process RSS, paired geometric means and raw-row hashes. Each usable pair has
+one successful warm-up and five actual successful timed repetitions, with
+metrics disabled in Release builds. Production solves and model replay are
+separate stages and remain pending.
+
+Lexer and command processing completed on all 171 scripts in both transports.
+Typed processing completed on 159 scripts, including 19 of the 21 frozen target
+scripts. Both source baselines time out on the same twelve typed inputs in each
+transport: ten required large incremental QF_LRA scripts and two sampled
+QF_UFLIA targets. The 12,312 rows contain 12,024 successes, 48 first timeouts
+and 240 explicitly skipped repetitions after those failures. There are no
+parser errors, crashes or cheap work-check differences. The two missing target
+pairs remain exclusions; no replacement input or successful timing is imputed.
+
+Historical/qualified geometric-mean ratios over complete pairs are 0.9065 and
+0.9089 for lexing, 0.9129 and 0.9148 for commands, and 0.9452 and 0.9482 for
+typed processing (preloaded and streamed input respectively). Thus the
+qualified version-aware pipeline has measurable overhead. Historical commands
+do not perform the new supported-term grammar validation, and the cheap
+work checks do not establish identical grammar work. These numbers establish
+the comparison baseline; they are neither an optimization result nor evidence
+for promoting a parser path. Production answers and SAT-model coverage must
+still be checked before a full correctness-qualified evaluation is claimed.

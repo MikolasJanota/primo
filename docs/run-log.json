@@ -3,6 +3,54 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-full-baseline-probes",
+      "date": "2026-11-29",
+      "kind": "parser-baseline-five-trial-comparison",
+      "commit": "bcea582e (recording only); measured native accepted95b9e282/historicalf422c9d5; auxiliarybba97ed3/d6e9a838; driverf9e0269a",
+      "evidence_status": "complete probe baseline; production/model stages pending; no optimization accepted",
+      "jobs": {
+        "array": "476039",
+        "shards": "64/64 COMPLETED0:0"
+      },
+      "environment": "CPU SLURM; one task/CPU,8GiB per shard; Release-O3-NDEBUG metricsOFF; affinity-bound one child; child120s8GiB; controller45min initial tasks,pending70min",
+      "manifest": {
+        "file": "benchmarks/parser-performance-2025.json",
+        "sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+        "inputs": 171,
+        "typed_target_inputs": 21
+      },
+      "commands": {
+        "prepare": "slurm_prepare_benchmark_workspace.py --check-only --no-sync on prepared bounded workspace immediately before submission",
+        "run": "PRIMO_MEASUREMENT_PHASE=probes PRIMO_MEASUREMENT_SHARDS=64 sbatch --array=0-63%4 scripts/slurm_parser_measurement.sbatch; private SHA-pinned two-profile config",
+        "analyze": "python3 scripts/benchmark_parser.py analyze --baseline qualified-tree --out results/parser-baseline-probes-20261129/analysis.json results/parser-baseline-probes-20261129/shard-*"
+      },
+      "summary": {
+        "rows": 12312,
+        "row_statuses": {
+          "ok": 12024,
+          "timeout": 48,
+          "not-run-after-failure": 240
+        },
+        "lexer_command_successful_pairs_per_transport": 171,
+        "typed_successful_pairs_per_transport": 159,
+        "typed_target_successful_pairs_per_transport": 19,
+        "work_check_differences": 0,
+        "failure_classification": "12same typed inputs time out in both profiles/transports; tenrequiredlargeincrementalQFLRA and two sampletargetQFUFLIA;48actualtimeouts,240skipped rows; no parser errors or crashes",
+        "historical_over_qualified_all_geomean": {
+          "commands/preload": 0.9128810116726351,
+          "commands/stream": 0.9148434984601698,
+          "lexer/preload": 0.9065072020702748,
+          "lexer/stream": 0.9088538605438623,
+          "typed/preload": 0.9452369309351665,
+          "typed/stream": 0.9482380984606275
+        }
+      },
+      "artifact": "benchmarks/parser-baseline-probes-20261129.json",
+      "raw_artifacts": "results/parser-baseline-probes-20261129/{shard-0..63,analysis.json,scheduler-status.txt}; full raw directories retained in prepared bounded workspace/results/parser-baseline-probes-v2",
+      "limitations": "Ratios are historical/qualified: <1 means historical was faster. Historical parser lacks current grammar checks; identical cheap token/command counts do not establish identical syntax work. All171 command/lexer pairs complete;159typed pairs per transport,19of21target complete. The same12typed inputs timeout for both profiles/transports (48 first failures;240 explicit skipped trial rows); no parser errors/crashes. These are baseline pipeline costs, not an optimization or model-qualified production claim.",
+      "verification": "Analyzer validated all64shards,12312rows,onewarmup+fiveactualsuccessfultrials for every included pair; identical manifests/config/native/driver identities. Every shard schedulerCOMPLETED. No new native source or solver run outsideSLURM. make lint/docs/review recorded with commit."
+    },
+    {
       "id": "2026-11-29-parser-preoptimization-gprof",
       "date": "2026-11-29",
       "kind": "parser-profile-diagnostic",
