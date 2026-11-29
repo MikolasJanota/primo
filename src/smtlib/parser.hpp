@@ -36,7 +36,7 @@ class Parser {
   LanguagePolicy policy() const;
 
  private:
-  Command parse_command(const SExpr& expr) const;
+  Command parse_command(SExpr& expr) const;
   std::string require_atom(const SExpr& expr, std::string_view context) const;
   std::string require_symbol(const SExpr& expr, std::string_view context) const;
   std::string require_sort(const SExpr& expr, std::string_view context, bool& supported) const;

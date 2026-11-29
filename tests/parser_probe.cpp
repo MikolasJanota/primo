@@ -337,6 +337,7 @@ int run(int argc, char** argv) {
             << ",\"rss_kib\":" << usage.ru_maxrss << ",\"units\":" << result.units
             << ",\"checksum\":" << result.checksum
             << ",\"skipped_queries\":" << result.skipped_queries << ",\"tokens\":" << metrics.tokens
+            << ",\"symbol_classifications\":" << metrics.symbol_classifications
             << ",\"copied_bytes\":" << metrics.copied_bytes
             << ",\"syntax_nodes\":" << metrics.syntax_nodes
             << ",\"syntax_copy_nodes\":" << metrics.syntax_copy_nodes

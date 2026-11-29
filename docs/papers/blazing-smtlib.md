@@ -848,3 +848,29 @@ selects every complete native SAT query/profile, with the original backend
 flags. These queued/running jobs provide no full comparison result yet. The
 owned replay journal and definition bodies remain present in both timed paths.
 Main's accepted C++ implementation and default parser remain unchanged.
+
+
+## Pure tree combination before rollout
+
+An isolated integration combines the consumed assertion/definition payload
+moves and unsigned-byte simple-symbol table described in the independent
+candidate table above. `Parser::parse_command(SExpr&)` transfers exclusively
+owned temporary payloads to durable `Command` owners, then existing syntax
+validation traverses the command-owned payload. `Lexer::symbol_char` reads a
+constant 256-entry table, with the compatibility comma extension handled
+explicitly. The lexer owns no new mutable state. These operations have no
+shared mutable resource: header copying and payload consumption happen only
+after framing has completed. Their individual counter/lifetime/alphabet
+regressions are retained together.
+
+The design basis remains the original Primo adaptations motivated by paper
+§§4.1–4.3, not a full implementation of its dispatch loop, arenas or handlers.
+No term/SAT/theory types enter the parser. No event machinery, backend flag,
+preparation token or generation tracking is included. The existing owned
+journals, definition bodies, parser version boundary and incremental streaming
+contract remain required. The combined source needs its own build, full suite,
+ASan, fresh merge fuzz, static/reference checks, frozen paired probe/production
+comparison and independent coverage of every claimed SAT query/profile.
+Individual wins do not establish a combined win, and the same-source tree arm
+of the event prototype is a different implementation. This source is prepared
+for measurement, not an accepted/default result.

@@ -1,6 +1,7 @@
 #include "smtlib/lexer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <istream>
 #include <string>
@@ -21,11 +22,20 @@ void record_token(TokenKind kind, std::string_view text) {
   }
 }
 bool digit(char ch) { return ch >= '0' && ch <= '9'; }
-bool letter(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
+// ASCII membership from pinned SMT-LIB Section 3.1; original standalone
+// table experiment described in docs/papers/blazing-smtlib.md.
+constexpr auto kSymbolBytes = [] {
+  std::array<bool, 256> bytes{};
+  for (unsigned byte = 'a'; byte <= 'z'; ++byte) bytes[byte] = true;
+  for (unsigned byte = 'A'; byte <= 'Z'; ++byte) bytes[byte] = true;
+  for (unsigned byte = '0'; byte <= '9'; ++byte) bytes[byte] = true;
+  for (const char byte : std::string_view("~!@$%^&*_-+=<>.?/"))
+    bytes[static_cast<unsigned char>(byte)] = true;
+  return bytes;
+}();
 bool symbol_char(char ch, bool strict) {
-  return letter(ch) || digit(ch) ||
-         std::string_view("~!@$%^&*_-+=<>.?/").find(ch) != std::string_view::npos ||
-         (!strict && ch == ',');
+  count_parser_metric(&ParserMetrics::symbol_classifications);
+  return kSymbolBytes[static_cast<unsigned char>(ch)] || (!strict && ch == ',');
 }
 bool symbol_body(std::string_view text, bool strict) {
   return !text.empty() && !digit(text.front()) &&
