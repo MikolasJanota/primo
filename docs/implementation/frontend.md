@@ -11,7 +11,7 @@ the SAT backend does not inspect core terms.
 
 | Owner | State and lifetime |
 | --- | --- |
-| {source}`Parser <src/smtlib/parser.hpp>` | Owns a copy of string input, or borrows an input stream. The parser cannot be copied. The stream must remain alive while parsing. |
+| {source}`Parser <src/smtlib/parser.hpp>` | Owns a copy of string input, or borrows an input stream, plus `InputLanguage` state. The parser cannot be copied. The stream must remain alive while parsing. |
 | {source}`Lexer <src/smtlib/lexer.hpp>` | Borrows input storage or a stream buffer; each returned token owns its text and byte offset. |
 | {source}`SExpr <src/smtlib/ast.hpp>` and {source}`Command <src/smtlib/commands.hpp>` | Own syntax, including lexical category and canonical symbol text. Session journal entries own commands. |
 | {source}`Frontend <src/smt/frontend.hpp>` | Owns the symbol table, term manager, definition bodies, binding environments, and scope trails through its implementation object. |
@@ -58,12 +58,26 @@ and recognizes TAB, LF, CR, and space as whitespace. Comments end at LF or CR.
 These choices are explicit extensions or restrictions, not a claim of complete
 SMT-LIB conformance. UTF-8 well-formedness is not separately checked.
 
-There is no selected SMT-LIB minor version: `set-info :smt-lib-version` is
-validated as generic metadata and discarded, so a 2.0 or 2.6 declaration does
-not change the lexer, grammar or session behavior. The reserved-word list is
-also shared across all inputs. The [version and performance audit
-](../papers/blazing-smtlib.md) records concrete consequences and a proposed
-language-selection contract; its CLI option is not implemented.
+{source}`ParserOptions, LanguagePolicy and InputLanguage <src/smtlib/language.hpp>`
+separate input policy from solver tuning. An absent pinned version means auto,
+initially 2.7. The parser preserves a typed `SetVersion` command, validates its
+position and exact decimal spelling, then updates lexer policy after consuming
+the closing parenthesis. It never lexes the next command under the old policy.
+The selected version governs string escaping, reserved vocabulary and metadata
+lists. `next_command()` returns no more commands after `exit` or a parsing error.
+The [version contract](../papers/blazing-smtlib.md) pins the specification hashes
+and the qualification obligations; optimizations remain proposed.
+
+{source}`Syntax validation <src/smtlib/syntax.cpp>` traverses immutable syntax
+with an explicit task stack before term construction. Its tasks distinguish
+terms, sorts, identifiers and qualified identifiers. It checks binder and
+annotation shape and identifies valid unsupported structured/indexed forms.
+Strict policy additionally checks canonical declaration names and duplicate
+parallel-let bindings. Metadata-list traversal is separate from term traversal.
+The parser and frontend retain owned syntax; validation constructs no core terms.
+Version/strict behavior is under qualification, not evidence of complete
+SMT-LIB support. In particular, the frontend still does not implement maps,
+datatypes, structured sorts or recursive definitions.
 
 {source}`Attribute validation <src/smtlib/attributes.hpp>` checks the generic
 keyword/value grammar for metadata and annotations. Accepting an annotation's

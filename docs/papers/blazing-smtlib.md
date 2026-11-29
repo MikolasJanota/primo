@@ -1,8 +1,9 @@
 # SMT-LIB parsing: speed and version conformance
 
-**Status: paper and source audit; version selection and the optimizations below
-are proposals.** No parser behavior changes or new measurements accompany this
-note. The audit uses Primo revision `fcc274c2`.
+**Status: historical source audit and approved implementation contract.**
+The audit below uses Primo revision `fcc274c2`. Version selection and strict
+checking are now under implementation/qualification; the optimization candidates
+remain proposals. No performance acceptance follows from this note.
 
 Jan Onderka, Armin Biere and Henrik Böving, *Blazing-Fast SMT-LIB Parsing for
 Rust and Lean*, arXiv:2611.00185v1 (30 October 2026)
@@ -312,8 +313,9 @@ follow-up work; the source findings above do not depend on those experiments.
 The paper supplies implementation ideas and syntax-proof boundaries; the four
 official specification revisions supply conformance requirements. Primo's
 command streaming, explicit syntax/translation stacks and owned replay journal
-are already implemented independently. Batched zero-copy dispatch, version
-selection, a strict conformance profile and direct syntax handlers are **not
-implemented** by this note. A Rust FFI replacement and a Lean port are deferred:
+are already implemented independently. Version selection and strict checking
+are being implemented from the contract above;
+batched dispatch and direct syntax handlers remain **unimplemented proposals**.
+A Rust FFI replacement and a Lean port are deferred:
 first measure the C++ frontend and repair its version contract within the
 existing layer boundaries.

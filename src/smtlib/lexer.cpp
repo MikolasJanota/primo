@@ -13,18 +13,36 @@ namespace primo::smtlib {
 namespace {
 bool digit(char ch) { return ch >= '0' && ch <= '9'; }
 bool letter(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
-bool symbol_char(char ch) {
+bool symbol_char(char ch, bool strict = false) {
   return letter(ch) || digit(ch) ||
-         std::string_view("~!@$%^&*_-+=<>.?/,").find(ch) != std::string_view::npos;
+         std::string_view("~!@$%^&*_-+=<>.?/").find(ch) != std::string_view::npos ||
+         (!strict && ch == ',');
 }
-bool symbol_body(std::string_view text) {
-  return !text.empty() && !digit(text.front()) && std::ranges::all_of(text, symbol_char);
+bool symbol_body(std::string_view text, bool strict) {
+  return !text.empty() && !digit(text.front()) &&
+         std::ranges::all_of(text, [strict](char ch) { return symbol_char(ch, strict); });
+}
+bool quoted_byte(char ch, SmtLibVersion version) {
+  const auto byte = static_cast<unsigned char>(ch);
+  return (byte >= 32 && byte <= 126) || is_smt_space(ch) ||
+         (version != SmtLibVersion::V2_0 && byte >= 128);
 }
 }  // namespace
 
 bool is_smt_space(char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'; }
 
-bool is_reserved_word(std::string_view text) {
+bool is_reserved_word(std::string_view text, SmtLibVersion version) {
+  // Command and basic vocabulary additions follow the pinned specifications,
+  // not the set of theories implemented by the frontend.
+  if (text == "lambda" || text == "declare-sort-parameter" || text == "define-const")
+    return version >= SmtLibVersion::V2_7;
+  if (text == "match" || text == "declare-datatype" || text == "declare-datatypes")
+    return version >= SmtLibVersion::V2_6;
+  if (text == "BINARY" || text == "HEXADECIMAL" || text == "check-sat-assuming" ||
+      text == "declare-const" || text == "define-fun-rec" || text == "define-funs-rec" ||
+      text == "echo" || text == "get-model" || text == "get-unsat-assumptions" || text == "reset" ||
+      text == "reset-assertions")
+    return version >= SmtLibVersion::V2_5;
   // Section 3.1 plus Section 3.11 command vocabulary, shared with printing.
   static constexpr std::string_view words[] = {"!",
                                                "BINARY",
@@ -74,14 +92,16 @@ bool is_reserved_word(std::string_view text) {
   return std::ranges::binary_search(words, text);
 }
 
-bool is_simple_symbol(std::string_view text) {
-  return symbol_body(text) && !is_reserved_word(text);
+bool is_simple_symbol(std::string_view text, LanguagePolicy policy) {
+  return symbol_body(text, policy.strict) && !is_reserved_word(text, policy.version);
 }
 
-Lexer::Lexer(std::string_view input) : input_(input) {}
-Lexer::Lexer(std::istream& input) : buffer_(input.rdbuf()) {
+Lexer::Lexer(std::string_view input, LanguagePolicy policy) : input_(input), policy_(policy) {}
+Lexer::Lexer(std::istream& input, LanguagePolicy policy) : buffer_(input.rdbuf()), policy_(policy) {
   if (buffer_ == nullptr || !input.good()) throw ParseError("unreadable input stream", 0);
 }
+
+void Lexer::set_policy(LanguagePolicy policy) { policy_ = policy; }
 
 Token Lexer::next() {
   skip_space_and_comments();
@@ -95,8 +115,17 @@ Token Lexer::next() {
     while (!at_end()) {
       const char ch = advance();
       text.push_back(ch);
+      if (policy_.strict && (!quoted_byte(ch, policy_.version) || (current == '|' && ch == '\\') ||
+                             (current == '"' && policy_.version == SmtLibVersion::V2_0 &&
+                              is_smt_space(ch) && ch != ' ')))
+        throw ParseError("forbidden byte in quoted token", offset_ - 1);
+      if (current == '"' && policy_.version == SmtLibVersion::V2_0 && ch == '\\' && !at_end() &&
+          (peek() == '"' || peek() == '\\')) {
+        text.push_back(advance());
+        continue;
+      }
       if (ch != current) continue;
-      if (current == '"' && !at_end() && peek() == '"') {
+      if (current == '"' && policy_.version != SmtLibVersion::V2_0 && !at_end() && peek() == '"') {
         text.push_back(advance());
         continue;
       }
@@ -137,11 +166,14 @@ Token Lexer::next() {
     }
     kind = binary ? TokenKind::Binary : TokenKind::Hexadecimal;
   } else if (current == ':') {
-    if (!symbol_body(view.substr(1))) throw ParseError("invalid keyword", start);
+    if (view.size() == 1 || !std::ranges::all_of(view.substr(1), [this](char ch) {
+          return symbol_char(ch, policy_.strict);
+        }))
+      throw ParseError("invalid keyword", start);
     kind = TokenKind::Keyword;
   } else {
-    if (!symbol_body(view)) throw ParseError("invalid symbol character", start);
-    if (is_reserved_word(view)) kind = TokenKind::Reserved;
+    if (!symbol_body(view, policy_.strict)) throw ParseError("invalid symbol character", start);
+    if (is_reserved_word(view, policy_.version)) kind = TokenKind::Reserved;
   }
   return {kind, std::move(text), start};
 }

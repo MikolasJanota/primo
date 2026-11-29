@@ -13,6 +13,7 @@
 #include "smtlib/ast.hpp"
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
+#include "smtlib/language.hpp"
 #include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
 
@@ -206,7 +207,7 @@ void parses_benchmark_metadata_and_quoted_symbols() {
   )");
   const auto commands = parser.parse_commands();
   assert(commands.size() == 11);
-  assert(commands[0].kind == CommandKind::Ignored);
+  assert(commands[0].kind == CommandKind::SetVersion);
   assert(commands[1].kind == CommandKind::Ignored);
   assert(commands[2].kind == CommandKind::Ignored);
   assert(commands[3].kind == CommandKind::SetOption);
@@ -265,7 +266,7 @@ void parses_model_commands() {
 void parses_and_copies_pathologically_deep_nesting() {
   constexpr int kDepth = 200000;
   std::string input = "(assert ";
-  input.append(kDepth, '(');
+  for (int level = 0; level < kDepth; ++level) input += "(f ";
   input += "a";
   input.append(kDepth, ')');
   input += ")";
@@ -319,7 +320,7 @@ void rejects_malformed_or_unsupported_input() {
   expect_parse_error([] { Parser("(set-option)").parse_commands(); });
   expect_parse_error([] { Parser("(check-sat extra)").parse_commands(); });
   expect_parse_error([] { Parser("(get-model extra)").parse_commands(); });
-  expect_parse_error([] { Parser("(declare-sort A 1)").parse_commands(); });
+  assert(!Parser("(declare-sort A 1)").next_command()->supported_syntax);
   expect_parse_error([] { Parser("(define-fun f (x A) Bool true)").parse_commands(); });
   expect_parse_error([] { Parser("(push -1)").parse_commands(); });
   expect_parse_error([] { Parser("(assert (= a b)").parse_commands(); });
@@ -383,9 +384,90 @@ void lexical_categories_and_policy() {
     assert(literals.next().kind == kind);
 }
 
+void version_selection_and_strict_syntax() {
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  using primo::smtlib::TokenKind;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      const ParserOptions options{version, strict};
+      const std::string declaration =
+          "(set-info :smt-lib-version " + std::string(primo::smtlib::version_text(version)) + ")";
+      const std::string script = "; header\n" + declaration + "(assert true)(exit)\001(";
+      const auto commands = Parser(script, options).parse_commands();
+      assert(commands.size() == 3 && commands[0].kind == CommandKind::SetVersion);
+      assert(commands[0].version == version);
+      std::istringstream stream(script);
+      Parser parser(stream, options);
+      assert(parser.next_command()->version == version);
+      assert(parser.policy().version == version);
+      assert(parser.next_command()->kind == CommandKind::Assert);
+      assert(parser.next_command()->kind == CommandKind::Exit);
+      assert(!parser.next_command());
+      GuardedBuffer boundary(declaration);
+      std::istream interactive(&boundary);
+      assert(Parser(interactive, options).next_command()->version == version);
+      assert(Parser("(set-info :56 valid)", options).next_command());
+      for (const std::string extension :
+           {"(declare-fun x,y () Bool)", "(declare-fun |x\\y| () Bool)",
+            "(declare-fun |x\001y| () Bool)", "(declare-fun |@x| () Bool)", "(declare-sort .S 0)",
+            "(assert (let ((x true) (|x| false)) x))"}) {
+        if (strict) {
+          expect_parse_error([&] { Parser(extension, options).parse_commands(); });
+        } else {
+          assert(Parser(extension, options).parse_commands().size() == 1);
+        }
+      }
+      assert(Parser("(assert (let ((x true)) (let ((x false)) x)))", options).next_command());
+      assert(Parser("(assert (forall ((x Bool) (x Bool)) x))", options).next_command());
+      const auto token = [&](const std::string& name) {
+        return primo::smtlib::Lexer(name, {version, strict}).next().kind;
+      };
+      assert((token("match") == TokenKind::Reserved) == (version >= SmtLibVersion::V2_6));
+      assert((token("lambda") == TokenKind::Reserved) == (version >= SmtLibVersion::V2_7));
+      assert((token("BINARY") == TokenKind::Reserved) == (version >= SmtLibVersion::V2_5));
+      const std::string metadata = "(set-info :custom ((let assert)))";
+      if (version < SmtLibVersion::V2_6) {
+        expect_parse_error([&] { Parser(metadata, options).parse_commands(); });
+      } else {
+        assert(Parser(metadata, options).next_command());
+      }
+    }
+  }
+  for (const std::string script :
+       {"(set-info :smt-lib-version)", "(set-info :smt-lib-version 2.8)",
+        "(set-info :smt-lib-version 2.60)", "(set-info :smt-lib-version \"2.6\")",
+        "(set-info :smt-lib-version |2.6|)", "(set-info :smt-lib-version (2.6))",
+        "(set-info :smt-lib-version 2.6)(set-info :smt-lib-version 2.6)",
+        "(set-info :custom x)(set-info :smt-lib-version 2.6)",
+        "(reset)(set-info :smt-lib-version 2.6)"}) {
+    expect_parse_error([&] { Parser(script).parse_commands(); });
+  }
+  expect_parse_error([] {
+    Parser("(set-info :smt-lib-version 2.6)", ParserOptions{SmtLibVersion::V2_7, false})
+        .parse_commands();
+  });
+  const auto legacy = Parser(R"((set-info :smt-lib-version 2.0)
+    (set-info :source "quote: \" slash: \\ literal: \n")(exit)garbage)")
+                          .parse_commands();
+  assert(legacy.size() == 3);
+  assert(Parser(R"((set-info :smt-lib-version 2.5)(set-info :source "a""b\c"))")
+             .parse_commands()
+             .size() == 2);
+  assert(Parser("(set-info :smt-lib-version 2.6)(declare-const lambda Bool)")
+             .parse_commands()
+             .back()
+             .name == "lambda");
+  for (const std::string invalid : {"(assert ())", "(assert (let () true))",
+                                    "(assert (! true bogus))", "(assert (forall () true))"})
+    expect_parse_error([&] { Parser(invalid, ParserOptions{{}, true}).parse_commands(); });
+}
+
 }  // namespace
 
 int main() {
+  version_selection_and_strict_syntax();
   validates_single_command_attributes();
   streams_without_command_lookahead();
   memory_and_stream_tokens_agree();

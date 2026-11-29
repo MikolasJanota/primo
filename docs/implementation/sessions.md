@@ -30,7 +30,7 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 | `check-sat` | Runs a query over the active context and replaces the latest outcome. |
 | `get-model` | Requires `:produce-models true` and a current SAT outcome with a typed model. |
 | `reset-assertions` | Clears all journal entries, including user declarations and definitions, and releases translated/engine state; retains the logic and SMT-LIB option settings. |
-| `reset` | Also clears the logic and restores `:produce-models` and `:print-success` to false. CLI configuration remains the session's supplied configuration. |
+| `reset` | Also clears the logic, restores `:produce-models` to false and `:print-success` to the selected revision's default (true in 2.0/2.5, false in 2.6/2.7). CLI configuration remains the session's supplied configuration. |
 | `exit` | Stops command processing. |
 
 `:produce-models` and `:global-declarations` are start-mode options.
@@ -38,6 +38,17 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 `:print-success` can change immediately. `check-sat-assuming`, `get-value`,
 proofs, unsat cores, and output redirection are not implemented. The internal
 assumptions engine does not expose the `check-sat-assuming` command.
+
+{source}`InputLanguage <src/smtlib/language.hpp>` is stored outside the solver
+options, assertion journal and frontend generation. `SmtSession` consumes typed
+version declarations before ordinary dispatch and passes `LanguagePolicy` to
+each frontend, definition-validation frontend and response. Success-printing
+defaults are applied before acknowledging the declaration. The declaration
+must be the first command and is not journaled; `push`, `pop` and resets do not
+restore declaration eligibility. Successive `execute(string)` calls parse with
+a copy of the current input state, then the session consumes the single typed
+command. The CLI's independent streaming parser and session start with the same
+`ParserOptions`; each enforces the declaration contract at its boundary.
 
 ## Default engine: replay the active journal
 

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -11,18 +12,18 @@
 
 #include "core/model.hpp"
 #include "core/symbol_table.hpp"
-#include "smtlib/lexer.hpp"
+#include "smtlib/term_printer.hpp"
 #include "util/rational.hpp"
 
 namespace primo::smtlib {
 namespace {
 
-std::string identifier(const std::string& name) {
-  if (is_simple_symbol(name) && name != "true" && name != "false") return name;
-  if (name.find('|') != std::string::npos) {
-    throw core::ModelError("identifier cannot be represented in SMT-LIB");
+std::string identifier(const std::string& name, LanguagePolicy policy) {
+  try {
+    return symbol_text(name, policy);
+  } catch (const std::invalid_argument& error) {
+    throw core::ModelError(error.what());
   }
-  return "|" + name + "|";
 }
 
 std::string numeral(const util::Rational& value) {
@@ -36,17 +37,18 @@ std::string numeral(const util::Rational& value) {
   return negative ? "(- " + quotient + ")" : quotient;
 }
 
-std::string value_text(const core::Model& model, const core::ModelValue& value) {
+std::string value_text(const core::Model& model, const core::ModelValue& value,
+                       LanguagePolicy policy) {
   if (const auto* boolean = std::get_if<bool>(&value.payload)) return *boolean ? "true" : "false";
   if (const auto* rational = std::get_if<util::Rational>(&value.payload)) return numeral(*rational);
   return "(as @uc_" + std::to_string(value.sort) + "_" +
          std::to_string(std::get<core::DomainValue>(value.payload).index) + " " +
-         identifier(model.sorts().at(value.sort).name) + ")";
+         identifier(model.sorts().at(value.sort).name, policy) + ")";
 }
 
 }  // namespace
 
-std::string print_model(const core::Model& model) {
+std::string print_model(const core::Model& model, LanguagePolicy policy) {
   // Original read-only serialization contract: docs/model-interpretation.md.
   std::ostringstream out;
   out << "(model\n";
@@ -63,7 +65,7 @@ std::string print_model(const core::Model& model) {
     const auto& symbol = model.symbols().at(interpretation->symbol);
     if (symbol.internal) continue;
     std::vector<std::string> parameters;
-    out << "  (define-fun " << identifier(symbol.name) << " (";
+    out << "  (define-fun " << identifier(symbol.name, policy) << " (";
     for (std::size_t index = 0; index < symbol.arg_sorts.size(); ++index) {
       std::string parameter = "x" + std::to_string(index);
       if (names.contains(parameter)) {
@@ -72,10 +74,10 @@ std::string print_model(const core::Model& model) {
       }
       parameters.push_back(parameter);
       if (index != 0) out << " ";
-      out << "(" << parameter << " " << identifier(model.sorts().at(symbol.arg_sorts[index]).name)
-          << ")";
+      out << "(" << parameter << " "
+          << identifier(model.sorts().at(symbol.arg_sorts[index]).name, policy) << ")";
     }
-    out << ") " << identifier(model.sorts().at(symbol.result_sort).name) << " ";
+    out << ") " << identifier(model.sorts().at(symbol.result_sort).name, policy) << " ";
     struct Row {
       std::vector<std::string> args;
       std::string result;
@@ -85,8 +87,8 @@ std::string print_model(const core::Model& model) {
       if (row.result == interpretation->default_value) continue;
       Row printed;
       for (const auto& argument : row.arguments)
-        printed.args.push_back(value_text(model, argument));
-      printed.result = value_text(model, row.result);
+        printed.args.push_back(value_text(model, argument, policy));
+      printed.result = value_text(model, row.result, policy);
       rows.push_back(std::move(printed));
     }
     std::ranges::sort(rows, {}, &Row::args);
@@ -101,7 +103,7 @@ std::string print_model(const core::Model& model) {
       if (row.args.size() > 1) out << ")";
       out << " " << row.result << " ";
     }
-    out << value_text(model, interpretation->default_value);
+    out << value_text(model, interpretation->default_value, policy);
     for (std::size_t index = 0; index < rows.size(); ++index) out << ")";
     out << ")\n";
   }

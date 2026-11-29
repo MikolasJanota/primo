@@ -4,6 +4,7 @@
 
 #include "smt/check_sat.hpp"
 #include "smt/smt_session.hpp"
+#include "smtlib/language.hpp"
 
 namespace primo::cli {
 
@@ -19,7 +20,11 @@ void print_response(std::ostream& output, const smt::CommandResponse& response) 
     case smt::ResponseKind::Error:
       output << "(error \"";
       for (const char c : response.message) {
-        if (c == '"') output << '"';
+        if (response.language.version == smtlib::SmtLibVersion::V2_0) {
+          if (c == '"' || c == '\\') output << '\\';
+        } else if (c == '"') {
+          output << '"';
+        }
         output << c;
       }
       output << "\")\n";
