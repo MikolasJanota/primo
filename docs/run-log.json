@@ -3,6 +3,53 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-independent-dependent-pipeline",
+      "date": "2026-11-29",
+      "kind": "queued-production-model-and-counter-followups",
+      "commit": "recording61bbfca1; native/source identities fixed as measurement-start artifact",
+      "evidence_status": "queued dependency pipeline; no complete candidate comparison or rollout decision",
+      "jobs": {
+        "probe_audit": "476299 afterok476271",
+        "production": "476300 afterok476299;171shards%8,7profiles",
+        "answer_audit": "476301 afterok476300",
+        "scoped_models": "476302 afterok476301;64shards%8",
+        "counter_diagnostics": "476303 afterok476301;171shards%8,5profiles"
+      },
+      "commands": {
+        "probe_audit": "sbatch --dependency=afterok:476271 scripts/slurm_parser_comparison_audit.sbatch; baselinequalified-tree; all171originalsharddirectories",
+        "production": "sbatch --dependency=afterok:476299 --array=0-170%8 scripts/slurm_parser_candidate_measurement.sbatch; phase=solve, SHA-pinned7profiles",
+        "answer_audit": "sbatch --dependency=afterok:476300 scripts/slurm_parser_answer_audit.sbatch; exactqualified validationtools84bf9a79",
+        "models": "sbatch --dependency=afterok:476301 --array=0-63%8 scripts/slurm_parser_models.sbatch; scopedallnativeSATprofiles/queries",
+        "counters": "sbatch --dependency=afterok:476301 --array=0-170%8 scripts/slurm_parser_candidate_measurement.sbatch; phase=counters,5profiles"
+      },
+      "resources": {
+        "production": "Original two natives, four independent candidates and pinnedZ3 reference; native arguments--quiet; reference-smt2; onewarmup+5actualtrials per successful script;30s child8GiB; oneinput per allocation; request1CPU8GiB3h, scheduler2logicalCPUs/single1CPUchild; deterministic targetfirstschedule; up to8pairedshards.",
+        "models": "Every complete native SAT input/profile and actualquery selected by qualified scoped driver, originalbinaryandparent/inputhashes; --check-model plusactualsame-session get-model; directDolmen0.10,strictfalse,size1G;60sresponse60svalidator; 64shards%8, request1CPU8GiB70min. Full join and original-byte hashes checked after collection. No model time enters parenttimings.",
+        "counters": "qualified baseline diagnostic binary plus4candidateReleaseONprobes; one counter-enabled diagnostic trial each mode/transport/input; no counters in speedratios. After production/answer audit, may overlap separate modelchecks because headline timing is over."
+      },
+      "artifact": "benchmarks/parser-candidate-pipeline-20261129.json",
+      "artifacts": "prepared boundedworkspace/results/parser-independent-{probes,production,models,counters}-v1; localresults/parser-independent-probes-20261129/pipeline-scheduler-status.txt",
+      "verification": "Each sbatch validated locally and fresh preparationhelper--check-only--no-sync immediatelybeforeevery submission; no workspace/source/binary overwritten; production/model jobs remain pending on dependencies.",
+      "audit_smoke": {
+        "type": "local read-only baseline resultanalysis, no solverprocess",
+        "rows": 12312,
+        "row_statuses": {
+          "ok": 12024,
+          "timeout": 48,
+          "not-run-after-failure": 240
+        },
+        "work_differences": 0,
+        "unstable_successful_work": 0,
+        "analysis_sha256": "9d87993043c2a3eb4144e175d069e628a0070508b2f9fe384cbed6156fcc59ed"
+      },
+      "limitations": "All followupjobs pending; no headline or model coverage claim from scheduling. Generic-handler prototype still deferred during timings.",
+      "profile_config_hashes": {
+        "production": "ce84f4a80bbe76023eba8bf2ebdcb6d21c7df02088bb5d66e064ca26a71b6223",
+        "counters": "da2bb347b58a3c6ba4b1f6c96050d8df068c82d240e079b425a479e3c3291d72"
+      },
+      "counter_baseline_identity": "Diagnostic baseline SHA d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419 reports instrumented fecbf81a, qualified native-source-equivalent to95b9e282 with probe allocator cleanup476022; see parser-counters-20261129.json. Timing baseline remains immutable bba97ed3 probe SHA4bcfb368\u2026 metricsOFF."
+    },
+    {
       "id": "2026-11-29-parser-independent-measurement-start",
       "date": "2026-11-29",
       "kind": "six-profile-paired-parser-timing-workflow",

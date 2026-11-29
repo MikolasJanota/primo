@@ -716,3 +716,17 @@ validation of every claimed
 SAT query/profile and workload counter diagnostics follow the probe timings.
 The direct-handler prototype's build and qualification are deferred while
 headline measurements occupy the nodes.
+
+The [dependent follow-up pipeline](../../benchmarks/parser-candidate-pipeline-20261129.json)
+queues production timing after a full probe audit, then a query/answer audit
+before scoped model replay. The new
+[probe audit wrapper](../../scripts/slurm_parser_comparison_audit.sbatch)
+requires complete shard/configuration identities and stable successful work;
+unexpected row statuses or work differences block production. Timeouts and
+explicit skipped rows remain exclusions. Its workflow smoke reanalyzed the
+12,312 retained baseline rows locally without running a solver.
+Production uses the same six native profiles plus pinned Z3, with the original
+30-second child limit. Every complete native SAT query/profile is selected
+for separate live-session Dolmen replay after production and answer auditing.
+Counter-enabled diagnostics also wait for production to finish and never enter
+speed ratios. These jobs are queued, not completed evidence.

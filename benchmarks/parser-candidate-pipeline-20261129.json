@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "status": "queued dependency pipeline; no complete candidate comparison or rollout decision",
+  "jobs": {
+    "probe_audit": "476299 afterok476271",
+    "production": "476300 afterok476299;171shards%8,7profiles",
+    "answer_audit": "476301 afterok476300",
+    "scoped_models": "476302 afterok476301;64shards%8",
+    "counter_diagnostics": "476303 afterok476301;171shards%8,5profiles"
+  },
+  "probes": "Existing six immutable profiles and171frozeninputs; original f9e0269a measurement driver, manifest and success-trial counts unchanged.",
+  "preproduction_audit": "scripts/slurm_parser_comparison_audit.sbatch uses full-shard validator and aggregation, blocks unexpected row statuses, varying work among successful trials and cross-profile work differences. Timeouts/skipped rows remain explicit exclusions. Validated locally by read-only reanalysis of all12312priorbaseline rows; no local solver execution.",
+  "production": "Original two natives, four independent candidates and pinnedZ3 reference; native arguments--quiet; reference-smt2; onewarmup+5actualtrials per successful script;30s child8GiB; oneinput per allocation; request1CPU8GiB3h, scheduler2logicalCPUs/single1CPUchild; deterministic targetfirstschedule; up to8pairedshards.",
+  "answer_audit": "Original qualified scripts/slurm_parser_answer_audit.sbatch with exact check_parser_production.py84bf9a79 toolcopy and independent command scanner; validates originalinputSHAs, all completeprofiles querycounts and observed rawstdout decisiveprefixes beforemodelreplay.",
+  "models": "Every complete native SAT input/profile and actualquery selected by qualified scoped driver, originalbinaryandparent/inputhashes; --check-model plusactualsame-session get-model; directDolmen0.10,strictfalse,size1G;60sresponse60svalidator; 64shards%8, request1CPU8GiB70min. Full join and original-byte hashes checked after collection. No model time enters parenttimings.",
+  "counters": "qualified baseline diagnostic binary plus4candidateReleaseONprobes; one counter-enabled diagnostic trial each mode/transport/input; no counters in speedratios. After production/answer audit, may overlap separate modelchecks because headline timing is over.",
+  "artifacts": "prepared boundedworkspace/results/parser-independent-{probes,production,models,counters}-v1; localresults/parser-independent-probes-20261129/pipeline-scheduler-status.txt",
+  "verification": "Each sbatch validated locally and fresh preparationhelper--check-only--no-sync immediatelybeforeevery submission; no workspace/source/binary overwritten; production/model jobs remain pending on dependencies.",
+  "submitted_profiles": {
+    "production": {
+      "config_sha256": "ce84f4a80bbe76023eba8bf2ebdcb6d21c7df02088bb5d66e064ca26a71b6223",
+      "profiles": [
+        {
+          "id": "historical-tree",
+          "source_git": "f422c9d5",
+          "auxiliary_snapshot": "d6e9a838",
+          "solver_sha256": "6f89250cba0d0ac2d0e0b3b91b9c9397277b1b1ec6260305d6069764366cc61c",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "qualified-tree",
+          "source_git": "95b9e282",
+          "auxiliary_snapshot": "bba97ed3",
+          "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-subtree",
+          "source_git": "8392a9e2",
+          "auxiliary_snapshot": "f848114b",
+          "solver_sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89",
+          "counter_probe_sha256": "057e46addbf6edfe10c60f5080287a230b5fb1b71b86175634d4d1c5253984d6",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-byteclass",
+          "source_git": "ef968311",
+          "auxiliary_snapshot": "932975db",
+          "solver_sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b",
+          "counter_probe_sha256": "cbcaf164d98d68053655e32a701289cf857f8caf36c3ebe74b3a00c94c7f61b5",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-scratch",
+          "source_git": "52de6a57",
+          "auxiliary_snapshot": "a622336a",
+          "solver_sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d",
+          "counter_probe_sha256": "cc0b6a634c577bfcca9b849e4a7aa4f396929028aa7c45fbbfdbcd1023db1e21",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-borrow",
+          "source_git": "108c3536",
+          "auxiliary_snapshot": "2fb22a8f",
+          "solver_sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c",
+          "counter_probe_sha256": "15be5bfa73887a87d68659fa321cbeac04ff318fe9f703ee7938de86cb5b1d6b",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "z3-reference",
+          "source_git": "external pinned Z3; exact installed version/hash in run metadata",
+          "solver_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "solver_args": [
+            "-smt2"
+          ],
+          "reference": true
+        }
+      ]
+    },
+    "counters": {
+      "config_sha256": "da2bb347b58a3c6ba4b1f6c96050d8df068c82d240e079b425a479e3c3291d72",
+      "profiles": [
+        {
+          "id": "qualified-tree",
+          "source_git": "95b9e282",
+          "auxiliary_snapshot": "bba97ed3",
+          "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525",
+          "counter_probe_sha256": "d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-subtree",
+          "source_git": "8392a9e2",
+          "auxiliary_snapshot": "f848114b",
+          "solver_sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89",
+          "counter_probe_sha256": "057e46addbf6edfe10c60f5080287a230b5fb1b71b86175634d4d1c5253984d6",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-byteclass",
+          "source_git": "ef968311",
+          "auxiliary_snapshot": "932975db",
+          "solver_sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b",
+          "counter_probe_sha256": "cbcaf164d98d68053655e32a701289cf857f8caf36c3ebe74b3a00c94c7f61b5",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-scratch",
+          "source_git": "52de6a57",
+          "auxiliary_snapshot": "a622336a",
+          "solver_sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d",
+          "counter_probe_sha256": "cc0b6a634c577bfcca9b849e4a7aa4f396929028aa7c45fbbfdbcd1023db1e21",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        },
+        {
+          "id": "candidate-borrow",
+          "source_git": "108c3536",
+          "auxiliary_snapshot": "2fb22a8f",
+          "solver_sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c",
+          "counter_probe_sha256": "15be5bfa73887a87d68659fa321cbeac04ff318fe9f703ee7938de86cb5b1d6b",
+          "solver_args": [
+            "--quiet"
+          ],
+          "version": "auto",
+          "policy": "compat"
+        }
+      ]
+    }
+  },
+  "counter_baseline_identity": "Diagnostic baseline SHA d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419 reports instrumented fecbf81a, qualified native-source-equivalent to95b9e282 with probe allocator cleanup476022; see parser-counters-20261129.json. Timing baseline remains immutable bba97ed3 probe SHA4bcfb368\u2026 metricsOFF."
+}
