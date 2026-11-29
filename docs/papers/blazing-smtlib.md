@@ -566,9 +566,11 @@ stream refill machinery or speculative re-lexing across mode switches.
 | Fallback semantics | All string tokens reuse the owned version-aware scanner; production stream parsing continues one token at a time | Full version/policy matrix, malformed-token diagnostics and stream split cases |
 | Work and complexity | Linear byte/token scanning, amortized descriptor growth bounded at 64; one materialization per borrowed syntax atom, no extra retained syntax | Tokens, batches, borrowed/fallback counts, copy bytes, allocations, depth and RSS; separate preload/stream ratios |
 
-Compared with the paper's speculative batch replay (§4.3), stopping before the
+Compared with the paper's speculative batch replay (§4.3), stopping at each
 command boundary trades possible cross-command batching for simpler policy and
 interactive-input invariants. The comparison baseline retains exactly its
 original tree grammar, owned syntax, journals and definition bodies. Five-trial
 measurements and the independent correctness gates decide acceptance; this
 prototype is outside the accepted main implementation until that decision.
+
+Candidate navigation: [token owner and batch API](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.hpp#L43), [boundary-aware scanner](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.cpp#L265), [tree materialization](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/parser.cpp#L34), [raw lexer probe](https://github.com/primo-solver/primo/blob/108c3536/tests/parser_probe.cpp#L159), [ownership and boundary regressions](https://github.com/primo-solver/primo/blob/108c3536/tests/unit/smtlib_parser_tests.cpp#L64).

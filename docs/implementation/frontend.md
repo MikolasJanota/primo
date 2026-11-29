@@ -191,18 +191,18 @@ this rewrite does not rerun or extend their qualification.
 ## Isolated contiguous token-batch candidate
 
 This candidate is **unqualified and unevaluated**, based on the accepted tree
-parser. It introduces `smtlib::TokenView`, whose payload variant owns a string
+parser. It introduces [`smtlib::TokenView`](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.hpp#L43), whose payload variant owns a string
 or borrows a slice of immutable contiguous input. `text()` obtains a view from
 the current variant object; it does not cache a pointer into a movable short
 string. Moving an owned payload therefore preserves its value even when small
 string optimization stores characters inside the string object.
 
-`Lexer::next_batch(depth, command_boundary)` owns a reusable vector of at most
+[`Lexer::next_batch(depth, command_boundary)`](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.cpp#L265) owns a reusable vector of at most
 64 token descriptors. Its returned span expires on the next batch call. With
 command framing enabled, lexing stops at the outer closing parenthesis (or an
 invalid bare token at depth zero), before another command's version or `exit`
 policy can matter. Quoted symbols borrow their interior; strings always use
-the established owned escape path. `TokenView::into_text()` materializes each
+the established owned escape path. [`TokenView::into_text()`](https://github.com/primo-solver/primo/blob/108c3536/src/smtlib/lexer.cpp#L216) materializes each
 borrowed atom before `TokenSExprParser` puts it in an owned `SExpr`. Commands,
 journals and definition bodies retain their original owned representation.
 
@@ -216,7 +216,7 @@ journals. Counters distinguish borrowed and fallback tokens, copied payload
 bytes and nonempty batches; materializing syntax remains counted as a copy.
 
 The original design checklist in the parser paper note states the lifetime and
-boundary proof obligations. New regressions compare borrowed batches to owned
+boundary proof obligations. New [regressions](https://github.com/primo-solver/primo/blob/108c3536/tests/unit/smtlib_parser_tests.cpp#L64) compare borrowed batches to owned
 tokens (including offsets, versions, policies and malformed input), force moves
 and growth of owned small/large fallback values, destroy parser/input owners
 before inspecting durable commands, and demonstrate multi-token batches with
