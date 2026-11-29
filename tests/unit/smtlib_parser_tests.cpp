@@ -9,6 +9,7 @@
 #include <streambuf>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "smtlib/ast.hpp"
 #include "smtlib/attributes.hpp"
@@ -58,6 +59,128 @@ void optional_metrics_are_scoped() {
   assert(outer.tokens == 0 && inner.tokens == 0);
   assert(inner.syntax_nodes == 0 && inner.max_nesting == 0);
 #endif
+}
+
+void consumed_command_payloads_outlive_the_parser() {
+  const std::string parameter(160, 'a');
+  for (const bool streaming : {false, true}) {
+    primo::smtlib::ParserMetrics metrics;
+    std::vector<primo::smtlib::Command> commands;
+    {
+      const primo::smtlib::ParserMetricsScope scope(metrics);
+      const std::string source =
+          "(set-logic QF_UF)(define-fun f ((x Bool) (|" + parameter + "| Bool)) Bool (and x |" +
+          parameter + "|))(assert (f true false))(assert true)(define-fun g () Bool false)";
+      if (streaming) {
+        std::istringstream input(source);
+        Parser parser(input);
+        commands = parser.parse_commands();
+      } else {
+        Parser parser(source);
+        commands = parser.parse_commands();
+      }
+    }
+    // Both the source and the parser-owned framing/input storage are gone.
+    assert(commands.size() == 5);
+    assert(commands[1].kind == CommandKind::DefineFun);
+    assert(commands[1].parameters.size() == 2);
+    assert(commands[1].parameters[1].name == parameter);
+    assert(commands[1].body.list.size() == 3);
+    assert(commands[1].body.list[2].is_atom(parameter));
+    assert(commands[2].assertion.list.size() == 3);
+    assert(commands[2].assertion.list[0].is_atom("f"));
+    assert(commands[3].assertion.is_atom("true"));
+    assert(commands[4].body.is_atom("false"));
+#if PRIMO_PARSER_METRICS
+    // Command decoding consumes the framing payload instead of duplicating it.
+    assert(metrics.syntax_copy_nodes == 0);
+#endif
+  }
+}
+
+void symbol_alphabet_covers_every_byte() {
+  using primo::smtlib::Lexer;
+  using primo::smtlib::SmtLibVersion;
+  using primo::smtlib::TokenKind;
+  // The simple-symbol alphabet in Section 3.1 of the pinned specifications.
+  const std::string standard =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789~!@$%^&*_-+=<>.?/";
+  primo::smtlib::ParserMetrics metrics;
+  const primo::smtlib::ParserMetricsScope scope(metrics);
+  for (const bool strict : {false, true}) {
+    for (const bool streaming : {false, true}) {
+      for (unsigned byte = 0; byte < 256; ++byte) {
+        const char character = static_cast<char>(byte);
+        const bool expected =
+            standard.find(character) != std::string::npos || (!strict && character == ',');
+        std::string word = "a";
+        word.push_back(character);
+        word.push_back('z');
+        const auto single_symbol = [&](Lexer& lexer) {
+          const auto token = lexer.next();
+          return token.kind == TokenKind::Symbol && token.text == word &&
+                 lexer.next().kind == TokenKind::End;
+        };
+        bool accepted = false;
+        try {
+          if (streaming) {
+            std::istringstream input(word);
+            Lexer lexer(input, {SmtLibVersion::V2_7, strict});
+            accepted = single_symbol(lexer);
+          } else {
+            Lexer lexer(word, {SmtLibVersion::V2_7, strict});
+            accepted = single_symbol(lexer);
+          }
+        } catch (const ParseError&) {
+          // Rejected bytes may terminate a token or make that token invalid.
+        }
+        assert(accepted == expected);
+      }
+    }
+  }
+#if PRIMO_PARSER_METRICS
+  assert(metrics.symbol_classifications > 0);
+#endif
+}
+
+void framing_storage_is_reused_between_complete_commands() {
+  constexpr std::size_t queries = 1000;
+  std::string source = "(set-logic QF_UF)";
+  for (std::size_t i = 0; i < queries; ++i) source += "(check-sat)";
+  source += "(exit)unread garbage(";
+  for (const bool streaming : {false, true}) {
+    primo::smtlib::ParserMetrics metrics;
+    const primo::smtlib::ParserMetricsScope scope(metrics);
+    const auto verify = [&](Parser& parser) {
+      const auto commands = parser.parse_commands();
+      assert(commands.size() == queries + 2);
+      assert(commands.front().kind == CommandKind::SetLogic);
+      for (std::size_t i = 1; i <= queries; ++i) assert(commands[i].kind == CommandKind::CheckSat);
+      assert(commands.back().kind == CommandKind::Exit);
+      assert(!parser.next_command());
+    };
+    if (streaming) {
+      std::istringstream input(source);
+      Parser parser(input);
+      verify(parser);
+    } else {
+      Parser parser(source);
+      verify(parser);
+    }
+#if PRIMO_PARSER_METRICS
+    assert(metrics.frame_scratch_reuses >= queries);
+#else
+    assert(metrics.frame_scratch_reuses == 0);
+#endif
+  }
+  Parser malformed("(assert (and true)");
+  bool rejected = false;
+  try {
+    malformed.next_command();
+  } catch (const ParseError&) {
+    rejected = true;
+  }
+  assert(rejected && !malformed.next_command());
 }
 
 void legacy_comment_alphabet_follows_the_selected_policy() {
@@ -543,6 +666,9 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  framing_storage_is_reused_between_complete_commands();
+  symbol_alphabet_covers_every_byte();
+  consumed_command_payloads_outlive_the_parser();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();

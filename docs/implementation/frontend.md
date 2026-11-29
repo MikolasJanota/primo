@@ -173,6 +173,50 @@ solver's `unknown` belongs to the [session interface](sessions.md#responses).
 In particular, an `UnsupportedInput` exception during translation is caught as
 a session error; the exception's C++ name is not itself the wire response.
 
+## Experimental tree integration
+
+This isolated candidate combines three independently measured changes. It is
+prepared for fresh qualification and comparison; the main default has not
+accepted the combination.
+
+`Parser::next_command` exclusively owns its temporary framing `SExpr`.
+`Parser::parse_command(SExpr&)` moves assertion and definition payloads into
+`Command` after copying the surrounding header fields. Validation then reads
+the command-owned payload. The temporary syntax is consumed once and discarded;
+no reference into it escapes. Journals and parameterized definitions retain
+normal owned syntax, so replay and definition lifetimes do not depend on input
+or parser storage. The removed deep copy costs linear work in subtree nodes
+and bytes; moving the vector/string owners into empty payloads costs constant
+container transfer work, including bounded small-string storage.
+
+The lexer's `symbol_char` indexes an immutable 256-entry membership table by
+`unsigned char`. Strict mode uses the standard alphabet; compatibility mode
+also permits comma. This changes simple-symbol membership only. Version gates,
+reserved-word recognition, owned tokens and interactive stream reads use their
+existing paths. Optional `symbol_classifications` counts these lookups. The
+lifetime fixture and exhaustive 256-byte policy/transport fixture both remain.
+
+`Parser` additionally owns private `Scratch` through `unique_ptr`. Its
+`TokenSExprParser` borrows that parser's live lexer and retains the explicit
+framing vector's capacity between commands. Scratch is declared after the
+lexer, so it is destroyed first. The parser remains non-copyable. Completing a
+command pops every frame; child syntax remains owned by `SExpr`/`Command`, not
+by a scratch arena. A terminal parse/validation error resets scratch and drops
+partial syntax immediately. No frame reference survives a vector mutation.
+`frame_scratch_reuses` counts calls starting with retained capacity, including
+an EOF call when applicable. The dedicated fixture checks multi-command reuse in both transports and
+terminal-error cleanup through the string entrypoint. Each parser adds one heap owner;
+repeated commands can amortize framing allocations, while single-command input
+can pay extra overhead. The declaration boundary still updates the same lexer
+before the next call, with no cached tokens or read ahead.
+
+These are original ordinary C++ ownership/table/resource-reuse adaptations motivated by
+Onderka et al., §§4.1–4.3; the paper's complete byte dispatch, arenas, unrolled
+loop and semantic handlers are not implemented by this integration. In
+particular, it has no event-parser API, preparation lease or backend option.
+Its fresh suite, ASan, fuzz, reference, static, corpus and model gates are
+separate from both independent-candidate evidence and the event prototype.
+
 ## Sources and implementation status
 
 Barrett, Fontaine and Tinelli, *The SMT-LIB Standard*, version 2.7,
