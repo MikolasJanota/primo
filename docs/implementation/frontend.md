@@ -86,11 +86,12 @@ syntax does not implement its semantics: named assertions do not provide an
 unsat-core service. Quantifier patterns have the limited role described in
 [quantifiers](quantifiers.md).
 
-The independent symbol-byte experiment replaces only the lexer's ASCII
-simple-symbol membership predicate with an immutable 256-entry table indexed
+The independent symbol-byte experiment replaces only the lexer's
+[ASCII membership predicate](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/lexer.cpp#L36) with an immutable 256-entry table indexed
 by unsigned byte. Comma acceptance remains a compatibility policy branch.
 Token ownership, stream reads, version selection and term construction are
-unchanged. Its optional `ParserMetrics::symbol_classifications` counter counts
+unchanged. Its optional
+[`ParserMetrics::symbol_classifications`](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/parser_metrics.hpp#L19) counter counts
 calls to that predicate. The experiment is still under qualification.
 
 ## Binding and definition expansion

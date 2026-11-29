@@ -577,3 +577,7 @@ Implementation checklist:
   stratum/production profile. Full checks, ASan, a fresh 1,000-case gate and
   independent model coverage remain required before acceptance. This local
   preparation does not change the fixed binaries in the running baseline.
+
+The [experimental table/predicate](https://github.com/primo-solver/primo/blob/ef968311/src/smtlib/lexer.cpp#L27) and
+[exhaustive whole-symbol fixture](https://github.com/primo-solver/primo/blob/ef968311/tests/unit/smtlib_parser_tests.cpp#L63)
+identify this isolated candidate; runtime qualification is still pending.
