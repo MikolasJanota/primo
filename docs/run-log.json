@@ -3,6 +3,31 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-isolated-build-node-tool",
+      "date": "2026-11-29",
+      "kind": "qualification-placement-helper-correctness",
+      "commit": "recording43228283; script-only change, all native sources unchanged",
+      "evidence_status": "seven helper unit tests passed; first real pinned-node build pending",
+      "job": "476304 COMPLETED1s0:0,exclusive separate node,56allocatedlogicalCPUs; no solverprocess",
+      "commands": {
+        "qualification": "validated private toolgate sbatch --exclusive --nodelist=PRIVATE_QUALIFICATION_NODE; python3-munittestdiscover exactsubmittedhelper/testsnapshots",
+        "new_build_interface": "slurm_prepare_benchmark_workspace.py --build-via-slurm --build-node NODE; one literalnode, exclusivebuildallocation; no placement change for omittedoption or check-only"
+      },
+      "resources": "one requestedCPU2GiB5min, exclusivelyreserved56CPU-node separate from activeheadlineallocation; tooltests0.041s",
+      "source_sha256": {
+        "scripts/slurm_prepare_benchmark_workspace.py": "03cdbc23e43125e9d74dd574204944b05fd425f078d0797d824e89ca9f0a4ffe",
+        "tests/python/test_slurm_prepare_benchmark_workspace.py": "7f8660e048632c1db55343f5e82a1a2b01fb1e05660ade0e575ab17d84d56012"
+      },
+      "summary": {
+        "tests": 7,
+        "passed": 7,
+        "errors": 0,
+        "failures": 0
+      },
+      "artifacts": "results/parser-build-node-tool-20261129/{raw.tar.gz,scheduler-status.txt}; preparedboundedworkspace/tmp/build-node-tool/results",
+      "limitations": "This tests shell construction, revision/target behavior and rejection of nonliteral or non-SLURM placement. The option reserves only the build allocation; subsequent qualificationjobs require their own exclusive node request. No parser performance/default change. Existing whole-tree native qualification/static baseline retained; no C++ changed."
+    },
+    {
       "id": "2026-11-29-parser-independent-dependent-pipeline",
       "date": "2026-11-29",
       "kind": "queued-production-model-and-counter-followups",

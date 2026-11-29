@@ -714,8 +714,9 @@ These completed inputs are not the full target set, and there is no complete
 comparison or candidate decision yet. Production comparisons, separate
 validation of every claimed
 SAT query/profile and workload counter diagnostics follow the probe timings.
-The direct-handler prototype's build and qualification are deferred while
-headline measurements occupy the nodes.
+Direct-handler build and qualification during these timings must reserve a
+separate node exclusively, using the preparation helper's `--build-node`
+option for the build and explicit exclusive placement for later jobs.
 
 The [dependent follow-up pipeline](../../benchmarks/parser-candidate-pipeline-20261129.json)
 queues production timing after a full probe audit, then a query/answer audit

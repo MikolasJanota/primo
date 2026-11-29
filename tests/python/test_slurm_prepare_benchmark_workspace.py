@@ -100,6 +100,7 @@ class SshDiagnosticsTest(unittest.TestCase):
         words = shlex.split(command)
         self.assertIn("--cpus-per-task=2", words)
         self.assertIn("--ntasks=1", words)
+        self.assertNotIn("--exclusive", words)
         self.assertEqual(words[-3:-1], ["bash", "-c"])
         self.assertIn("cd '/cluster/work space'", words[-1])
         self.assertIn("--target primo -j2", words[-1])
@@ -113,6 +114,44 @@ class SshDiagnosticsTest(unittest.TestCase):
         self.assertIn("cd '/cluster/work space'", login_command)
         commands = [call.args[2] for call in ssh.call_args_list]
         self.assertLess(commands.index(login_command), commands.index(command))
+
+    def test_build_node_reserves_only_the_selected_slurm_node(self) -> None:
+        with (
+            mock.patch.object(sys, "argv", [
+                str(SCRIPT), "--ssh-config", str(SCRIPT), "--build-via-slurm",
+                "--build-node", "compute-2", "--no-sync", "--allow-active-jobs",
+            ]),
+            mock.patch.object(MODULE, "run", side_effect=[
+                subprocess.CompletedProcess([], 0, "abc123\n", ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ]),
+            mock.patch.object(MODULE, "ssh") as ssh,
+        ):
+            self.assertEqual(MODULE.main(), 0)
+        command = next(call.args[2] for call in ssh.call_args_list
+                       if call.args[2].startswith("srun "))
+        MODULE.shell_syntax_check(command)
+        words = shlex.split(command)
+        self.assertIn("--exclusive", words)
+        self.assertIn("--nodelist=compute-2", words)
+        self.assertIn("PRIMO_GIT_REVISION_OVERRIDE=abc123", words[-1])
+        self.assertNotIn("compute-2", words[-1])
+
+    def test_build_node_rejects_non_slurm_or_nonliteral_placement(self) -> None:
+        for options in (["--build-node", "compute-2"],
+                        ["--build-via-slurm", "--build-node", "compute[1-2]"],
+                        ["--build-via-slurm", "--build-node", "compute-1,compute-2"],
+                        ["--build-via-slurm", "--build-node", "compute;false"]):
+            with (
+                self.subTest(options=options),
+                mock.patch.object(sys, "argv", [str(SCRIPT), *options]),
+                mock.patch.object(MODULE, "run") as run,
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit) as error,
+            ):
+                MODULE.main()
+            self.assertEqual(error.exception.code, 2)
+            run.assert_not_called()
 
     def test_failure_is_printed_before_it_is_raised(self) -> None:
         failed = subprocess.CompletedProcess(
