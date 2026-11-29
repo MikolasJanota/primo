@@ -977,3 +977,25 @@ The standard-library [counter reader](../../scripts/summarize_parser_counters.py
 validates complete shard/configuration identities and one-trial coverage before
 forming these summaries. Its output reproduces all 750 retained group records
 byte for byte; it reads result files and launches no solver.
+
+
+## Event primary target outcome
+
+The [complete primary-target result](../../benchmarks/parser-events-primary-decision-20261129.json)
+contains all 21 predeclared target inputs from array `476486`. Nineteen have
+complete successful warm-up/five-trial typed pairs in both transports; the same
+two QF_UFLIA inputs time out in candidate and controls and remain exclusions.
+Event/qualified-tree geometric-mean ratios are 0.96124 preloaded and 0.96287
+streamed. Both fail the frozen 0.90 threshold by more than two percentage
+points, so this is not a borderline event result requiring another comparison.
+The context comparison against the same-source tree path gives 1.06315/1.06524;
+that control ratio is not a redefinition of the frozen primary baseline.
+
+The completed primary condition rules out event promotion, regardless of
+remaining secondary guards. Production array `476541` is held while the full
+171-input probe run and audit `476524` finish unchanged. No event production
+SAT result or real-corpus model coverage is claimed. Its structured-logic and
+real-seed campaigns are pre-promotion requirements, not evidence needed to
+reject this source on the failed primary gate. The supported tree remains the default. The final full-probe outcome,
+secondary-job closeout and archival of the isolated implementation follow
+separately; the independent repeat and tree-only integration pipelines continue.

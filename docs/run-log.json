@@ -3,6 +3,104 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-event-complete-primary-target-fails-promotion",
+      "date": "2026-11-29",
+      "kind": "complete-predeclared-primary-target-and-held-secondary-work",
+      "commit": "native3ba18f9b,recordingafter389cc940",
+      "evidence_status": "complete predeclared primary target rejects event promotion; remaining full-manifest probe audit still running, no final default integration yet",
+      "jobs": {
+        "probes": "476486 remainingnon-targetinputs running",
+        "secondary_production": "476541 held",
+        "query_models_counters": "476543/476544/476592 dependent,notrun",
+        "full_probe_audit": "476524 stilldependent"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "protocol": "benchmarks/parser-performance-protocol-20261129.json, fixed0.9typed ratio inbothtransports;within2percentagepoints repeatonce; no replacement/exclusionimputation",
+      "results": {
+        "target_inputs": 21,
+        "complete_typed_pairs": 19,
+        "common_deadline_exclusions": {
+          "qualified-tree/preload": [
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+          ],
+          "qualified-tree/stream": [
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+          ],
+          "prototype-tree/preload": [
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+          ],
+          "prototype-tree/stream": [
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+            "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+          ]
+        },
+        "comparisons": [
+          {
+            "candidate": "prototype-events",
+            "baseline": "qualified-tree",
+            "mode": "typed",
+            "transport": "preload",
+            "pairs": 19,
+            "predeclared_inputs": 21,
+            "geomean_ratio": 0.9612388886754863,
+            "required_ratio_at_most": 0.9,
+            "primary_gate_pass": false,
+            "predeclared_primary_baseline": true
+          },
+          {
+            "candidate": "prototype-events",
+            "baseline": "qualified-tree",
+            "mode": "typed",
+            "transport": "stream",
+            "pairs": 19,
+            "predeclared_inputs": 21,
+            "geomean_ratio": 0.9628724264493613,
+            "required_ratio_at_most": 0.9,
+            "primary_gate_pass": false,
+            "predeclared_primary_baseline": true
+          },
+          {
+            "candidate": "prototype-events",
+            "baseline": "prototype-tree",
+            "mode": "typed",
+            "transport": "preload",
+            "pairs": 19,
+            "predeclared_inputs": 21,
+            "geomean_ratio": 1.063151707700189,
+            "predeclared_primary_baseline": false
+          },
+          {
+            "candidate": "prototype-events",
+            "baseline": "prototype-tree",
+            "mode": "typed",
+            "transport": "stream",
+            "pairs": 19,
+            "predeclared_inputs": 21,
+            "geomean_ratio": 1.0652441109019126,
+            "predeclared_primary_baseline": false
+          }
+        ],
+        "target_rows": 6048,
+        "row_statuses": {
+          "ok": 5856,
+          "timeout": 32,
+          "not-run-after-failure": 160
+        }
+      },
+      "decision": "Event source fails both hard10% primary thresholds, bymorethan2points, so itcannotpromote and noborderlineeventrepeat isrequired. Itisalso slowerthanits same-source treecontrol. Complete all171probeinputs unchanged forfull evidence; holdpendingsecondaryproduction541 whilecloseoutauditfinishes. No event/prototype SAT corpus performance/modelclaim. The pre-promotion structuredlogic/real-seed campaigns are notneeded toreject.",
+      "artifact": "benchmarks/parser-events-primary-decision-20261129.json",
+      "raw_artifacts": "results/parser-events-comparison-20261129/{closed-snapshot-2.tar.gz,last-target.tar.gz,shard-*,production-hold.txt}; immutablev3workspace/results/events-comparison-probes-v1",
+      "raw_sha256": {
+        "closed-snapshot-2.tar.gz": "38538db91ff05bb2f3a2319c2d24fa72f10200b6f2073de9df9e80e6166533f0",
+        "last-target.tar.gz": "49e226812831a2a53958a78ed886e34f61794587d7d4a6f8c353461b01efeed5",
+        "production-hold.txt": "45c2432d066128ee045da87be5debb7c358c62a2662e612872741639c08d7ee7"
+      },
+      "limitations": "This is the whole predeclared target, not the whole171-input corpus. Cheapworkchecks are notsemanticproof; source3ba separateRelease/ASan/reference/1000merge/3000versionmatrix gatesandrealmechanismcounters areindependent. No assertionthatallpromotioncorrectness/model/productionguardspassed. Independentliteralrepeat andtree-onlyintegration pipelinescontinue, no defaultacceptedfromthisresult."
+    },
+    {
       "id": "2026-11-29-parser-independent-full-mechanism-counters",
       "date": "2026-11-29",
       "kind": "complete-five-profile-release-on-diagnostics",
