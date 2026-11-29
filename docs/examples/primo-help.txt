@@ -1,7 +1,7 @@
 Primo SMT solver scaffold
 
 
-primo [OPTIONS] [files...]
+/home/janotmik/primo-parser-20261129/build-slurm-rel/primo [OPTIONS] [files...]
 
 
 POSITIONALS:
@@ -22,6 +22,10 @@ Procedural options:
                               Seconds SIGTERM or SIGINT waits for the cooperative cancellation
                               path, which reports statistics, before answering unknown and
                               exiting
+          --smtlib-version TEXT:{auto,2.0,2.5,2.6,2.7} [auto]
+                              Input language: auto, 2.0, 2.5, 2.6 or 2.7 (pinned revisions)
+          --smtlib-strict [default: off]
+                              Enforce the selected language within the supported fragment
           --version           Display program version information and exit
 
 Experimental tactic options:

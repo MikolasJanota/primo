@@ -49,19 +49,27 @@ const char* operator_name(core::TermKind kind) {
 
 }  // namespace
 
-std::string symbol_text(const std::string& name) {
-  if (is_simple_symbol(name) && name != "true" && name != "false") return name;
+std::string symbol_text(const std::string& name, LanguagePolicy policy) {
+  if (is_simple_symbol(name, policy) && name != "true" && name != "false") return name;
   if (name.find('|') != std::string::npos) {
     throw std::invalid_argument("symbol cannot be represented in SMT-LIB: " + name);
+  }
+  if (policy.strict) {
+    for (const char ch : name) {
+      const auto byte = static_cast<unsigned char>(ch);
+      if (ch == '\\' || (byte < 32 && !is_smt_space(ch)) || byte == 127 ||
+          (policy.version == SmtLibVersion::V2_0 && byte >= 128))
+        throw std::invalid_argument("symbol cannot be represented in selected SMT-LIB language");
+    }
   }
   return "|" + name + "|";
 }
 
-std::string print_sort(const core::SymbolTable& symbols, core::SortId sort) {
-  return symbol_text(symbols.get_sort(sort).name);
+std::string print_sort(const core::SymbolTable& symbols, core::SortId sort, LanguagePolicy policy) {
+  return symbol_text(symbols.get_sort(sort).name, policy);
 }
 
-std::string print_term(const core::TermManager& terms, core::TermId root) {
+std::string print_term(const core::TermManager& terms, core::TermId root, LanguagePolicy policy) {
   std::string out;
   // Names of the enclosing bound variables, innermost last.
   std::vector<std::string> names;
@@ -106,7 +114,7 @@ std::string print_term(const core::TermManager& terms, core::TermId root) {
         out += node.bool_value ? "true" : "false";
         continue;
       case core::TermKind::Constant:
-        out += symbol_text(terms.symbols().get_symbol(node.symbol).name);
+        out += symbol_text(terms.symbols().get_symbol(node.symbol).name, policy);
         continue;
       case core::TermKind::BoundVariable: {
         const std::size_t index = node.symbol;
@@ -135,7 +143,7 @@ std::string print_term(const core::TermManager& terms, core::TermId root) {
       for (std::size_t position = 0; position < sorts.size(); ++position) {
         std::string name = fresh_name();
         out += (position == 0 ? "(" : " (") + name + " " +
-               print_sort(terms.symbols(), sorts[position]) + ")";
+               print_sort(terms.symbols(), sorts[position], policy) + ")";
         names.push_back(std::move(name));
       }
       out += ") ";
@@ -144,7 +152,7 @@ std::string print_term(const core::TermManager& terms, core::TermId root) {
       continue;
     }
     if (node.kind == core::TermKind::Application) {
-      out += "(" + symbol_text(terms.symbols().get_symbol(node.symbol).name);
+      out += "(" + symbol_text(terms.symbols().get_symbol(node.symbol).name, policy);
     } else if (const char* name = operator_name(node.kind)) {
       out += std::string("(") + name;
     } else {

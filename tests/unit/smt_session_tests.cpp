@@ -527,6 +527,64 @@ void quoting_and_responses() {
   assert(!response.print_success);
 }
 
+void versioned_sessions_and_responses() {
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      SmtSession selected({}, ParserOptions{version, strict});
+      const bool success_default = version < SmtLibVersion::V2_6;
+      auto response = selected.execute("(set-info :smt-lib-version " +
+                                       std::string(primo::smtlib::version_text(version)) + ")");
+      assert(response.kind == ResponseKind::Success);
+      assert(response.print_success == success_default);
+      assert(selected.language_policy().version == version);
+      accept(selected, "(set-option :print-success false)");
+      accept(selected, "(set-logic QF_UF)");
+      accept(selected, "(declare-fun lambda-name () Bool)");
+      accept(selected, "(assert lambda-name)");
+      accept(selected, "(push 1)");
+      accept(selected, "(pop 1)");
+      if (version >= SmtLibVersion::V2_5) {
+        response = selected.execute("(reset-assertions)");
+        assert(response.kind == ResponseKind::Success && !response.print_success);
+        response = selected.execute("(reset)");
+        assert(response.kind == ResponseKind::Success);
+        assert(response.print_success == success_default);
+        assert(selected.language_policy().version == version);
+        assert(selected.execute("(set-info :smt-lib-version 2.7)").kind == ResponseKind::Error);
+      }
+      SmtSession automatic({}, ParserOptions{{}, strict});
+      response = automatic.execute("(set-info :smt-lib-version " +
+                                   std::string(primo::smtlib::version_text(version)) + ")");
+      assert(response.kind == ResponseKind::Success && response.print_success == success_default);
+      assert(automatic.language_policy().version == version);
+      if (version == SmtLibVersion::V2_6) {
+        accept(automatic, "(set-logic QF_UF)");
+        accept(automatic, "(declare-const lambda Bool)");
+        accept(automatic, "(assert lambda)");
+      }
+      SmtSession bad({}, ParserOptions{version, strict});
+      accept(bad, "(set-logic QF_UF)");
+      response = bad.execute("(declare-fun |a\"\\b| () Missing)");
+      assert(response.kind == ResponseKind::Error);
+      std::ostringstream encoded;
+      response.message = "a\"\\b";
+      primo::cli::print_response(encoded, response);
+      assert(encoded.str() == (version == SmtLibVersion::V2_0 ? "(error \"a\\\"\\\\b\")\n"
+                                                              : "(error \"a\"\"\\b\")\n"));
+    }
+  }
+  SmtSession first;
+  accept(first, "(set-info :smt-lib-version 2.0)");
+  SmtSession fresh;
+  assert(!fresh.execute("(set-info :source \"modern\")").print_success);
+  SmtSession strict({}, ParserOptions{{}, true});
+  accept(strict, "(set-logic QF_UF)");
+  assert(strict.execute("(assert (let ((x true) (|x| false)) x))").kind == ResponseKind::Error);
+}
+
 void annotation_attribute_grammar() {
   for (const std::string attributes :
        {":flag", ":first :second", ":first 0 :second :third |let|", ":custom ()",
@@ -791,6 +849,7 @@ void conflict_runtime_keeps_query_consumption_and_ignores_diagnostics() {
 }  // namespace
 
 int main() {
+  versioned_sessions_and_responses();
   automatic_lra_heuristics_do_not_leak_across_reset_or_assumptions();
   conflict_runtime_keeps_query_consumption_and_ignores_diagnostics();
   uniform_conflict_limits_cover_ground_and_quantified_routes();

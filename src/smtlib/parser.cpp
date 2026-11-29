@@ -9,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -16,6 +17,7 @@
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#include "smtlib/syntax.hpp"
 
 namespace primo::smtlib {
 
@@ -76,13 +78,40 @@ ParseError::ParseError(std::string message, std::size_t offset)
 
 std::size_t ParseError::offset() const { return offset_; }
 
-Parser::Parser(std::string_view input) : input_(input), lexer_(std::string_view(input_)) {}
-Parser::Parser(std::istream& input) : lexer_(input) {}
+Parser::Parser(std::string_view input, ParserOptions options)
+    : Parser(input, InputLanguage(options)) {}
+Parser::Parser(std::string_view input, InputLanguage language)
+    : input_(input), language_(language), lexer_(std::string_view(input_), language_.policy()) {}
+Parser::Parser(std::istream& input, ParserOptions options)
+    : language_(options), lexer_(input, language_.policy()) {}
+
+LanguagePolicy Parser::policy() const { return language_.policy(); }
 
 std::optional<Command> Parser::next_command() {
-  auto expr = TokenSExprParser(lexer_).parse_one();
-  if (!expr) return std::nullopt;
-  return parse_command(*expr);
+  if (stopped_) return std::nullopt;
+  try {
+    auto expr = TokenSExprParser(lexer_).parse_one();
+    if (!expr) return std::nullopt;
+    auto command = parse_command(*expr);
+    validate_declaration_name(command, policy());
+    if (command.kind == CommandKind::Assert)
+      command.supported_syntax = validate_term_syntax(command.assertion, policy());
+    if (command.kind == CommandKind::DefineFun) {
+      const bool supported = validate_term_syntax(command.body, policy());
+      command.supported_syntax = command.supported_syntax && supported;
+    }
+    try {
+      language_.consume_command(command.version);
+    } catch (const std::invalid_argument& error) {
+      throw ParseError(error.what(), 0);
+    }
+    lexer_.set_policy(language_.policy());
+    stopped_ = command.kind == CommandKind::Exit;
+    return command;
+  } catch (...) {
+    stopped_ = true;
+    throw;
+  }
 }
 
 std::vector<Command> Parser::parse_commands() {
@@ -99,8 +128,10 @@ Command Parser::parse_command(const SExpr& expr) const {
   if (expr.list[0].atom_kind != TokenKind::Reserved) {
     // Unknown ordinary command names still receive the unsupported response;
     // quoted spellings of known command words are not command syntax.
-    if (!expr.list[0].is_symbol() || is_reserved_word(head))
+    if (!expr.list[0].is_symbol() || is_reserved_word(head, policy().version))
       throw ParseError("expected unquoted command name", 0);
+    if (policy().strict)
+      throw ParseError("unknown command in selected SMT-LIB version: " + head, 0);
     Command command;
     command.kind = CommandKind::Unsupported;
     command.name = head;
@@ -134,9 +165,18 @@ Command Parser::parse_command(const SExpr& expr) const {
   if (head == "set-info") {
     if (expr.list.size() < 2 || expr.list.size() > 3 || expr.list[1].kind != SExpr::Kind::Atom ||
         expr.list[1].atom_kind != TokenKind::Keyword ||
-        (expr.list.size() == 3 && !is_attribute_value(expr.list[2])))
+        (expr.list.size() == 3 && !is_attribute_value(expr.list[2], policy())))
       throw ParseError("set-info expects an attribute keyword and optional value", 0);
     Command command;
+    if (expr.list[1].atom == ":smt-lib-version") {
+      if (expr.list.size() != 3 || expr.list[2].atom_kind != TokenKind::Decimal ||
+          expr.list[2].kind != SExpr::Kind::Atom)
+        throw ParseError("smt-lib-version expects an exact version decimal", 0);
+      command.version = parse_version(expr.list[2].atom);
+      if (!command.version) throw ParseError("unsupported SMT-LIB version", 0);
+      command.kind = CommandKind::SetVersion;
+      return command;
+    }
     command.kind = CommandKind::Ignored;
     return command;
   }
@@ -159,7 +199,7 @@ Command Parser::parse_command(const SExpr& expr) const {
     command.option = require_atom(expr.list[1], "option keyword");
     if (expr.list[1].atom_kind != TokenKind::Keyword)
       throw ParseError("set-option expects an option keyword", 0);
-    if (expr.list.size() == 3 && !is_attribute_value(expr.list[2]))
+    if (expr.list.size() == 3 && !is_attribute_value(expr.list[2], policy()))
       throw ParseError("set-option expects an attribute value", 0);
     if (expr.list.size() == 3 && expr.list[2].kind == SExpr::Kind::Atom) {
       // Strings/numerals must not masquerade as a Boolean option value.
@@ -181,13 +221,14 @@ Command Parser::parse_command(const SExpr& expr) const {
   }
 
   if (head == "declare-sort") {
-    if (expr.list.size() != 3 || !expr.list[2].is_atom("0") ||
+    if (expr.list.size() != 3 || expr.list[2].kind != SExpr::Kind::Atom ||
         expr.list[2].atom_kind != TokenKind::Numeral) {
-      throw ParseError("declare-sort expects a name and arity 0", 0);
+      throw ParseError("declare-sort expects a name and numeral arity", 0);
     }
     Command command;
     command.kind = CommandKind::DeclareSort;
     command.name = require_symbol(expr.list[1], "sort name");
+    command.supported_syntax = expr.list[2].atom == "0";
     return command;
   }
 
@@ -198,7 +239,7 @@ Command Parser::parse_command(const SExpr& expr) const {
     Command command;
     command.kind = CommandKind::DeclareFun;
     command.name = require_symbol(expr.list[1], "constant name");
-    command.result_sort = require_symbol(expr.list[2], "result sort");
+    command.result_sort = require_sort(expr.list[2], "result sort", command.supported_syntax);
     return command;
   }
 
@@ -210,9 +251,10 @@ Command Parser::parse_command(const SExpr& expr) const {
     command.kind = CommandKind::DeclareFun;
     command.name = require_symbol(expr.list[1], "function name");
     for (const SExpr& arg_sort : expr.list[2].list) {
-      command.arg_sorts.push_back(require_symbol(arg_sort, "argument sort"));
+      command.arg_sorts.push_back(
+          require_sort(arg_sort, "argument sort", command.supported_syntax));
     }
-    command.result_sort = require_symbol(expr.list[3], "result sort");
+    command.result_sort = require_sort(expr.list[3], "result sort", command.supported_syntax);
     return command;
   }
 
@@ -223,14 +265,19 @@ Command Parser::parse_command(const SExpr& expr) const {
     Command command;
     command.kind = CommandKind::DefineFun;
     command.name = require_symbol(expr.list[1], "function name");
+    std::unordered_set<std::string> names;
     for (const SExpr& parameter : expr.list[2].list) {
       if (parameter.kind != SExpr::Kind::List || parameter.list.size() != 2) {
         throw ParseError("define-fun parameter must be a sorted variable", 0);
       }
-      command.parameters.push_back(SortedVar{require_symbol(parameter.list[0], "parameter name"),
-                                             require_symbol(parameter.list[1], "parameter sort")});
+      auto name = require_symbol(parameter.list[0], "parameter name");
+      if (policy().strict && !names.insert(name).second)
+        throw ParseError("duplicate function parameter: " + name, 0);
+      command.parameters.push_back(
+          SortedVar{std::move(name),
+                    require_sort(parameter.list[1], "parameter sort", command.supported_syntax)});
     }
-    command.result_sort = require_symbol(expr.list[3], "result sort");
+    command.result_sort = require_sort(expr.list[3], "result sort", command.supported_syntax);
     command.body = expr.list[4];
     return command;
   }
@@ -281,6 +328,16 @@ std::string Parser::require_atom(const SExpr& expr, std::string_view context) co
 std::string Parser::require_symbol(const SExpr& expr, std::string_view context) const {
   if (!expr.is_symbol()) throw ParseError(std::string(context) + " must be a symbol", 0);
   return expr.atom;
+}
+
+std::string Parser::require_sort(const SExpr& expr, std::string_view context,
+                                 bool& supported) const {
+  if (expr.is_symbol()) return expr.atom;
+  if (!validate_sort_syntax(expr, policy())) {
+    supported = false;
+    return {};
+  }
+  throw ParseError(std::string(context) + " must be a sort", 0);
 }
 
 }  // namespace primo::smtlib

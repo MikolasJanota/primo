@@ -6,7 +6,7 @@ assertions and declarations; a model is available only for the current SAT query
 
 ## Representation and ownership
 
-{source}`SmtSession::Implementation <src/smt/smt_session.cpp#L44-L79>` owns
+{source}`SmtSession::Implementation <src/smt/smt_session.cpp#L45>` owns
 the selected logic, an original-command journal with scope depths, active roots,
 and the latest immutable `CheckSatOutcome`. It may also own a `Frontend` and an
 `IncrementalEngine`. The engine borrows the frontend's term manager and is
@@ -19,7 +19,7 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 
 ## Command state and scope
 
-{source}`Command dispatch <src/smt/smt_session.cpp#L233-L369>` implements:
+{source}`Command dispatch <src/smt/smt_session.cpp#L238>` implements:
 
 | Command | Effect |
 | --- | --- |
@@ -30,7 +30,7 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 | `check-sat` | Runs a query over the active context and replaces the latest outcome. |
 | `get-model` | Requires `:produce-models true` and a current SAT outcome with a typed model. |
 | `reset-assertions` | Clears all journal entries, including user declarations and definitions, and releases translated/engine state; retains the logic and SMT-LIB option settings. |
-| `reset` | Also clears the logic and restores `:produce-models` and `:print-success` to false. CLI configuration remains the session's supplied configuration. |
+| `reset` | Also clears the logic, restores `:produce-models` to false and `:print-success` to the selected revision's default (true in 2.0/2.5, false in 2.6/2.7). CLI configuration remains the session's supplied configuration. |
 | `exit` | Stops command processing. |
 
 `:produce-models` and `:global-declarations` are start-mode options.
@@ -39,9 +39,20 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 proofs, unsat cores, and output redirection are not implemented. The internal
 assumptions engine does not expose the `check-sat-assuming` command.
 
+{source}`InputLanguage <src/smtlib/language.hpp>` is stored outside the solver
+options, assertion journal and frontend generation. `SmtSession` consumes typed
+version declarations before ordinary dispatch and passes `LanguagePolicy` to
+each frontend, definition-validation frontend and response. Success-printing
+defaults are applied before acknowledging the declaration. The declaration
+must be the first command and is not journaled; `push`, `pop` and resets do not
+restore declaration eligibility. Successive `execute(string)` calls parse with
+a copy of the current input state, then the session consumes the single typed
+command. The CLI's independent streaming parser and session start with the same
+`ParserOptions`; each enforces the declaration contract at its boundary.
+
 ## Default engine: replay the active journal
 
-{source}`ensure_frontend <src/smt/smt_session.cpp#L87-L101>` creates a new
+{source}`ensure_frontend <src/smt/smt_session.cpp#L89>` creates a new
 frontend when none is available, applies the logic, and replays surviving
 journal commands in order. A query transfers that frontend and its assertion
 roots to the one-query solver. Consequently the next query needs a new
@@ -76,7 +87,7 @@ After pop, $\neg s$ disables the second requirement, and $a$ is SAT again.
 Any retained clause derived from the scoped assertion must retain the relevant
 assumption dependency; treating $\neg a$ as permanent would be unsound.
 
-{source}`Frontend scope trails <src/smt/frontend.cpp#L240-L262>` remove
+{source}`Frontend scope trails <src/smt/frontend.cpp#L256>` remove
 name bindings, definitions, numeric-declaration lists, and side-assertion
 emission records. Stored term/symbol identities remain allocated. Redeclaring
 a popped name creates a fresh identity. UF model construction uses active
@@ -106,7 +117,7 @@ Likewise, dropping `x >= 0` because `x` has no upper bound is unsafe if a later
 assertion adds `x < 0`. A backward model-conversion record alone cannot make
 those future queries sound.
 
-{source}`Option validation <src/smt/smt_session.cpp#L105-L130>` permits
+{source}`Option validation <src/smt/smt_session.cpp#L111>` permits
 only preprocessing `auto` or `off`. Auto runs audited simplification and Boolean
 normalization; both modes run required extended-term transformations, and LRA
 normalizes arithmetic/equalities. The result must remain one conjunction.
@@ -137,7 +148,7 @@ C++ outcome/model objects remain snapshots; they do not authorize a new
 (responses)=
 ## Responses
 
-{source}`CommandResponse <src/smt/smt_session.hpp#L12-L19>` separates
+{source}`CommandResponse <src/smt/smt_session.hpp#L14>` separates
 success, query answer, model, error, unsupported command, and exit.
 Recognized unsupported commands/options leave the session context intact,
 although the CLI remembers exit status 2. Translation, type, syntax, or protocol
