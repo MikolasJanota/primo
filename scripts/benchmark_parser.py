@@ -242,6 +242,7 @@ def run(args):
         "phase": args.phase,
         "repeats": 1 if args.phase == "counters" else args.repeats,
         "warmups": 0 if args.phase == "counters" else 1,
+        "failure_policy": "skip remaining trials for the same input/profile/mode/transport after first non-ok result; retain explicit skipped rows",
         "timeout_seconds": args.timeout,
         "memory_bytes": args.memory_bytes,
         "manifest_sha256": sha256(args.manifest),
@@ -324,6 +325,7 @@ def run(args):
                     trials = (
                         [0] if args.phase == "counters" else range(-1, args.repeats)
                     )
+                    failures = {}
                     for trial in trials:
                         offset = (seed + trial) % len(profiles)
                         order = profiles[offset:] + profiles[:offset]
@@ -341,8 +343,19 @@ def run(args):
                                     profile.get("policy", "compat"),
                                     str(path),
                                 ]
-                            result = execute(
-                                command, args.timeout, args.memory_bytes, cpu
+                            skipped = failures.get(profile["id"])
+                            result = (
+                                execute(command, args.timeout, args.memory_bytes, cpu)
+                                if skipped is None
+                                else {
+                                    "stdout": "",
+                                    "stderr": "Not run after failure: " + skipped,
+                                    "exit": None,
+                                    "timeout": False,
+                                    "wall_seconds": None,
+                                    "launcher_wall_seconds": None,
+                                    "rss_kib": None,
+                                }
                             )
                             row = {
                                 "file": entry["file"],
@@ -362,7 +375,11 @@ def run(args):
                                 "timeout": result["timeout"],
                                 "rss_kib": result["rss_kib"],
                             }
-                            if args.phase == "solve":
+                            if skipped is not None:
+                                row["status"] = "not-run-after-failure"
+                                row["seconds"] = None
+                                row["failure_artifact"] = skipped
+                            elif args.phase == "solve":
                                 row["status"], row["answers"] = answer_status(result)
                                 row["seconds"] = result["wall_seconds"]
                             else:
@@ -399,6 +416,8 @@ def run(args):
                                 result["stderr"]
                             )
                             row["artifact"] = artifact
+                            if row["status"] != "ok" and profile["id"] not in failures:
+                                failures[profile["id"]] = artifact
                             output.write(json.dumps(row) + "\n")
                             output.flush()
                             os.fsync(output.fileno())

@@ -3,6 +3,48 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-failed-trial-stopping-rule",
+      "date": "2026-11-29",
+      "kind": "benchmark-tooling-qualification",
+      "evidence_status": "failure stopping policy qualified before any counter-disabled corpus timing; no speed claim",
+      "measured_snapshot": "f9e0269a",
+      "native_source_equivalence": "All196 src paths unchanged from accepted95b9e282 and bba97ed3; existing native Release/ASan/static/fresh1000 evidence applies. Only measurement script,tests and protocol changed.",
+      "jobs": {
+        "build": "476033",
+        "tool_smoke": "476034",
+        "triggering_counter_diagnostics": "476029 (four shards, still collecting; initial typed timeouts observed)"
+      },
+      "resources": {
+        "build": "4 CPUs,8GiB,30min;elapsed2m26s,MaxRSS981800KiB",
+        "tool_smoke": "1 CPU,4GiB,10min;elapsed50s,MaxRSS21112KiB"
+      },
+      "commands": [
+        "preparation helper --build-via-slurm --reuse-dependencies with pinned GCC11 headers",
+        "fresh --check-only --no-sync --require-tool .venv/bin/python --require-tool build-slurm-rel/primo_parser_probe --require-tool build-parser-diag/primo_parser_probe",
+        "PRIMO_MEASUREMENT_OUT=FRESH_OUT sbatch scripts/slurm_parser_measurement_smoke.sbatch",
+        "make lint; make docs-site; check_doc_links.py docs/_build/site"
+      ],
+      "change": "After first non-ok warmup/trial, remaining executions for the same input/profile/mode/transport are replaced by explicit not-run-after-failure rows with null timing/exit and first-failure artifact reference. Successful pairs still require actual successful warmup and five stable timed trials; skipped rows never enter ratios or actual timeout counts. Failed production scripts keep2*timeout PAR2 penalty. Input/target selection and thresholds unchanged.",
+      "premeasurement_trigger": "Initial counter-only diagnostic rows for two required large incremental QF_LRA scripts showed typed preload timing out at120s while lexer and command processing completed. Repeating failed cases five additional times yields no usable pair. This policy was fixed before any real-corpus counter-disabled timings; diagnostic times are not speed evidence.",
+      "summary": {
+        "python_pass": 324,
+        "measurement_regression_methods": 9,
+        "paired_probe_smoke_rows_pass": 144,
+        "production_smoke_rows_pass": 24,
+        "diagnostic_smoke_rows_pass": 24,
+        "failure_fixture": "simulated process printsSAT then exits1: one actual failed execution, five explicit skipped rows, no usable timing pair; full row-set integrity check passes"
+      },
+      "hashes": {
+        "scripts/benchmark_parser.py": "6db40ddecebb4d025493ebcb71f5e49ad375bf75eecc5e584dc833a622ec8df2",
+        "tests/python/test_benchmark_parser.py": "a3910a9338f8d20a9dd54e9278ac22ffb2039c5b390c4824b3d34693ba3b1566",
+        "benchmarks/parser-performance-protocol-20261129.json": "65d000dd2c7a3f376b4a0947f2a4789f42a92657f8f203530b5d20537d4efb6b"
+      },
+      "documentation": "Independent reviewer accepted paper955ce2fbef8e943da2e5a743273a78c4a0c6f4beb91d17a806f6317069255f1f and protocol65d000dd2c7a3f376b4a0947f2a4789f42a92657f8f203530b5d20537d4efb6b. No required findings. Fresh assembled-site check268pages34596local1155Git0fail;428externalURLsdeferred. Runner/protocol links advance in adjacent commit after accepted source commit.",
+      "reviews": "Tool-only code/efficiency review: no blocking issue. Cache scope is per input/mode/transport and profile ID; first failure and skipped rows retained, nonzero status overrides answers, all successful timings still measured. No solver/core change.",
+      "artifacts": "prepared bounded measurement workspace/results/bounded-smoke-v1 and slurm_logs; local results/parser-measurement-bounded-20261129/ (collected after gate); counter rows results/parser-baseline-counters-20261129/",
+      "limitations": "Counter diagnostics still collecting at this milestone; no baseline speed result,optimization or direct-handler/default decision."
+    },
+    {
       "id": "2026-11-29-parser-measurement-runner-qualification",
       "date": "2026-11-29",
       "kind": "benchmark-tooling-qualification",

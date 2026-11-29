@@ -493,3 +493,16 @@ Counter runs are diagnostic records and cannot enter this timing analysis.
 No automatic promotion follows from the report. The protocol requires a
 separate repeated comparison near a decision boundary, all correctness gates,
 and model coverage before an event-parser default decision.
+
+
+Before the first corpus timing run, the protocol adds a failure stopping rule:
+a non-OK warm-up or trial ends further executions of that same
+input/profile/mode/transport. The remaining rows are explicitly
+`not-run-after-failure`, with no timing or exit status and a link to the first
+failure artifact. Successful pairs still need their successful warm-up and all
+five measured trials. Skipped rows stay separate from actual timeouts/errors;
+they cannot enter runtime ratios, and a failed production script retains its
+PAR2 penalty. The counter-only run exposed large incremental typed timeouts at
+120 seconds; the stopping rule avoids repeatedly running pairs that already
+cannot qualify. It does not change the input manifest, thresholds or successful
+repetition counts.
