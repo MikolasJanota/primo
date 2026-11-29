@@ -118,8 +118,8 @@ or publishing changes.
    Independent acceptance applies only to that material, not the whole manual
    or the user's final reader acceptance.
 
-Use `python3 scripts/check_doc_links.py docs/_build/site` after an incremental
-build; use `make docs-check-links` for a full strict build and link check.
+Use `make docs-site` before `python3 scripts/check_doc_links.py docs/_build/site`
+for an incremental check: `make docs` alone does not reassemble that directory; use `make docs-check-links` for a full strict build and link check.
 Missing reviewer tools or primary evidence must be reported explicitly. Continue
 authorized, useful work, but do not label an incomplete review as passed.
 

@@ -16,6 +16,7 @@
 #include "smtlib/language.hpp"
 #include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 using primo::smtlib::CommandKind;
 using primo::smtlib::ParseError;
@@ -23,6 +24,79 @@ using primo::smtlib::Parser;
 using primo::smtlib::SExpr;
 
 namespace {
+
+void optional_metrics_are_scoped() {
+  using primo::smtlib::Lexer;
+  using primo::smtlib::ParserMetrics;
+  using primo::smtlib::ParserMetricsScope;
+  ParserMetrics outer;
+  ParserMetrics inner;
+  {
+    const ParserMetricsScope outer_scope(outer);
+    Lexer before("x");
+    before.next();
+    {
+      const ParserMetricsScope inner_scope(inner);
+      Parser parser("(assert (and true false))");
+      const auto commands = parser.parse_commands();
+      assert(commands.size() == 1);
+      const SExpr copied = commands.front().assertion;
+      assert(copied.list.size() == 3);
+    }
+    Lexer after("y");
+    after.next();
+  }
+  Lexer outside("z");
+  outside.next();
+#if PRIMO_PARSER_METRICS
+  assert(outer.tokens == 2);
+  assert(inner.tokens == 8);
+  assert(inner.max_nesting == 2);
+  assert(inner.syntax_copy_nodes > 0);
+  assert(inner.copied_bytes >= 24);
+#else
+  assert(outer.tokens == 0 && inner.tokens == 0);
+  assert(inner.syntax_nodes == 0 && inner.max_nesting == 0);
+#endif
+}
+
+void legacy_comment_alphabet_follows_the_selected_policy() {
+  using primo::smtlib::Lexer;
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    Lexer compatible("; non-ASCII: é\nx", {version, false});
+    assert(compatible.next().text == "x");
+    Lexer strict("; non-ASCII: é\nx", {version, true});
+    if (version == SmtLibVersion::V2_0) {
+      bool rejected = false;
+      try {
+        strict.next();
+      } catch (const ParseError&) {
+        rejected = true;
+      }
+      assert(rejected);
+    } else {
+      assert(strict.next().text == "x");
+    }
+  }
+  const std::string script = "(set-info :smt-lib-version 2.0); é\n(set-logic QF_UF)";
+  Parser memory(script, ParserOptions{{}, true});
+  assert(memory.next_command()->kind == CommandKind::SetVersion);
+  std::istringstream input(script);
+  Parser stream(input, ParserOptions{{}, true});
+  assert(stream.next_command()->kind == CommandKind::SetVersion);
+  for (Parser* parser : {&memory, &stream}) {
+    bool rejected = false;
+    try {
+      parser->next_command();
+    } catch (const ParseError&) {
+      rejected = true;
+    }
+    assert(rejected && !parser->next_command());
+  }
+}
 
 template <typename Fn>
 void expect_parse_error(Fn fn) {
@@ -468,6 +542,8 @@ void version_selection_and_strict_syntax() {
 }  // namespace
 
 int main() {
+  optional_metrics_are_scoped();
+  legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();
   streams_without_command_lookahead();

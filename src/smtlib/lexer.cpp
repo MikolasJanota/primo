@@ -8,9 +8,18 @@
 #include <utility>
 
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 namespace primo::smtlib {
 namespace {
+void record_token(TokenKind kind, std::string_view text) {
+  if (kind != TokenKind::End) {
+    count_parser_metric(&ParserMetrics::tokens);
+    count_parser_metric(&ParserMetrics::copied_bytes, text.size());
+    count_parser_metric(&ParserMetrics::batches);
+    count_parser_metric(&ParserMetrics::fallback_tokens);
+  }
+}
 bool digit(char ch) { return ch >= '0' && ch <= '9'; }
 bool letter(char ch) { return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z'); }
 bool symbol_char(char ch, bool strict) {
@@ -108,8 +117,14 @@ Token Lexer::next() {
   const std::size_t start = offset_;
   if (at_end()) return {TokenKind::End, "", start};
   const char current = advance();
-  if (current == '(') return {TokenKind::LParen, "(", start};
-  if (current == ')') return {TokenKind::RParen, ")", start};
+  if (current == '(') {
+    record_token(TokenKind::LParen, "(");
+    return {TokenKind::LParen, "(", start};
+  }
+  if (current == ')') {
+    record_token(TokenKind::RParen, ")");
+    return {TokenKind::RParen, ")", start};
+  }
   std::string text(1, current);
   if (current == '|' || current == '"') {
     while (!at_end()) {
@@ -131,7 +146,12 @@ Token Lexer::next() {
       }
       // Selected compatibility policy: backslash/control bytes in quoted names
       // are literal; a backslash never escapes a closing pipe.
-      if (current == '|') return {TokenKind::Symbol, text.substr(1, text.size() - 2), start};
+      if (current == '|') {
+        count_parser_metric(&ParserMetrics::copied_bytes, text.size());
+        record_token(TokenKind::Symbol, std::string_view(text).substr(1, text.size() - 2));
+        return {TokenKind::Symbol, text.substr(1, text.size() - 2), start};
+      }
+      record_token(TokenKind::String, text);
       return {TokenKind::String, std::move(text), start};
     }
     throw ParseError("unterminated quoted token", start);
@@ -175,6 +195,7 @@ Token Lexer::next() {
     if (!symbol_body(view, policy_.strict)) throw ParseError("invalid symbol character", start);
     if (is_reserved_word(view, policy_.version)) kind = TokenKind::Reserved;
   }
+  record_token(kind, text);
   return {kind, std::move(text), start};
 }
 
@@ -183,7 +204,15 @@ void Lexer::skip_space_and_comments() {
     if (is_smt_space(peek())) {
       advance();
     } else if (peek() == ';') {
-      while (!at_end() && peek() != '\n' && peek() != '\r') advance();
+      // The pinned 2.0 Section 3.1 limits source to ASCII, including comments.
+      if (policy_.strict && policy_.version == SmtLibVersion::V2_0) {
+        while (!at_end() && peek() != '\n' && peek() != '\r') {
+          if (static_cast<unsigned char>(advance()) >= 128)
+            throw ParseError("non-ASCII byte in SMT-LIB 2.0 comment", offset_ - 1);
+        }
+      } else {
+        while (!at_end() && peek() != '\n' && peek() != '\r') advance();
+      }
     } else {
       break;
     }

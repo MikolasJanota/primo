@@ -56,7 +56,8 @@ names, metadata and supported term syntax against the selected revision.
 It rejects comma-containing simple names, forbidden quoted-name bytes,
 solver-reserved declaration prefixes (`@` or `.`), and duplicate parallel
 `let` names; quoting a name does not exempt it from the latter checks.
-Compatibility mode retains those extensions. Nested shadowing and repeated
+Strict 2.0 also requires ASCII comments after language selection; compatibility
+mode retains byte comments and the extensions above. Nested shadowing and repeated
 quantifier names remain legal. Unsupported syntax or theories do not become
 implemented in strict mode; official benchmark header requirements are separate
 from general script validity.
