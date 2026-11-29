@@ -306,8 +306,9 @@ disagreement or broken streaming behavior. Reject a speed optimization if it
 does not improve its predeclared workload after accounting for frontend/replay
 cost, or materially regresses another required stratum. The original source
 audit had no SLURM route and made no experimental claims. The subsequent
-language qualification is recorded in `docs/run-log.json`; parser timings and
-optimization ranking remain pending.
+language qualification and completed parser/production baselines are recorded
+in `docs/run-log.json` and the result sections below. Optimization ranking
+remains pending.
 
 ## Frozen performance input manifest
 
@@ -555,8 +556,8 @@ manifest. The [baseline artifact](../../benchmarks/parser-baseline-probes-202611
 retains per-input medians, median absolute deviations, min/max spread, maximum
 process RSS, paired geometric means and raw-row hashes. Each usable pair has
 one successful warm-up and five actual successful timed repetitions, with
-metrics disabled in Release builds. Production solves and model replay are
-separate stages and remain pending.
+metrics disabled in Release builds. Separate production solves and model
+replay are complete in the production-baseline section below.
 
 Lexer and command processing completed on all 171 scripts in both transports.
 Typed processing completed on 159 scripts, including 19 of the 21 frozen target
@@ -574,8 +575,8 @@ qualified version-aware pipeline has measurable overhead. Historical commands
 do not perform the new supported-term grammar validation, and the cheap
 work checks do not establish identical grammar work. These numbers establish
 the comparison baseline; they are neither an optimization result nor evidence
-for promoting a parser path. Production answers and SAT-model coverage must
-still be checked before a full correctness-qualified evaluation is claimed.
+for promoting a parser path. Separate production-answer and SAT-model
+qualification is recorded below; it does not validate a new parser candidate.
 
 ### Separate production correctness driver
 
@@ -604,5 +605,41 @@ limits are separate from the original production limit; none of this work
 enters production medians or PAR2. Unsupported validator commands, timeouts,
 changed answers and invalid models remain explicit blockers or incomplete
 coverage. SLURM job `476132` passed 324 existing Python tests and five new
-audit/selection regressions. Full model replay is running separately; tooling
-qualification alone is not model-validation evidence.
+audit/selection regressions. The separate full model replay is recorded below;
+tooling qualification alone is not model-validation evidence.
+
+## Production baseline and independent correctness
+
+The [production baseline artifact](../../benchmarks/parser-baseline-production-20261129.json)
+records all 171 frozen scripts, with one warm-up and five timed repetitions
+at a 30-second child limit, independently of the parser probes. SLURM array
+`476109` completed all 64 shards. Historical and qualified Primo each complete
+the same 142 scripts; Z3 completes 141. Mean PAR2 is 11.36176, 11.36396 and
+11.23897 seconds respectively. Failed and unknown scripts count at twice the
+limit, with explicit skipped repetitions retained rather than counted as runs.
+The 3,078 rows contain 2,551 successes, 84 actual timeouts, four unknowns and
+439 skipped repetitions; there are no crashes or parser errors.
+
+Historical/qualified production geometric mean is 0.99456 on 142 mutually
+complete scripts. Z3/qualified is 0.62579 on 133 mutually complete scripts.
+These ratios describe their paired successful subsets; solved count and PAR2
+retain the failures. Per-input medians, median absolute deviations, min/max
+spread and maximum process RSS are in the artifact. This establishes baseline
+costs and does not accept any optimization or parser default change.
+
+A separate [query audit workflow](../../scripts/slurm_parser_answer_audit.sbatch)
+(job `476258`) checks original input hashes and independently counts queries
+before `exit`. All 425 complete input/profile pairs, including all-UNSAT and
+reference profiles, match their expected query counts: 150 unique scripts and
+1,004 query answers. The raw-stdout audit finds no observed decisive answer
+disagreement, including complete response prefixes before later failure.
+Unfinished or ambiguous output remains outside that prefix claim.
+
+Separate model array `476151` completed all 64 shards after timing and tooling
+qualification. Every selected native SAT input/profile pair was replayed:
+192 pairs (96 per native profile) and 364 SAT queries. Each actual live-session
+model passed direct Dolmen checking against its scoped context; final solver
+exit succeeded. Coverage was joined to the exact parent input, binary and row
+hashes, with no missing/duplicate profiles, invalid models, changed answers,
+unsupported inputs or solver/validator timeouts. Model work does not enter the
+production timings or PAR2, and these checks do not certify UNSAT answers.

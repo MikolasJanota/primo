@@ -3,6 +3,73 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-full-production-baseline",
+      "date": "2026-11-29",
+      "kind": "five-trial-production-reference-comparison-and-separate-correctness",
+      "commit": "recording15bf3e48; measured native95b9e282 andf422c9d5 in auxiliarybba97ed3/d6e9a838, driverf9e0269a",
+      "evidence_status": "complete baseline comparison, independent query audit and complete direct-Dolmen SAT coverage; no optimization accepted",
+      "jobs": {
+        "production": "476109 64/64 COMPLETED0:0",
+        "model_gate": "476132 COMPLETED0:0",
+        "scoped_models": "476151 64/64 COMPLETED0:0",
+        "query_count_answer_audit": "476258 COMPLETED0:0"
+      },
+      "manifest": "benchmarks/parser-performance-2025.json SHAa0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33;171fullscripts; frozen before timing",
+      "commands": {
+        "timing": "PRIMO_MEASUREMENT_PHASE=solve PRIMO_MEASUREMENT_SHARDS=64 sbatch --array=0-63%4 --time=01:10:00 scripts/slurm_parser_measurement.sbatch with private SHA-pinned historical/qualified/Z3profiles",
+        "analysis": "python3 scripts/benchmark_parser.py analyze --baseline qualified-tree --out results/parser-baseline-production-20261129/analysis.json results/parser-baseline-production-20261129/shard-*",
+        "models": "scripts/slurm_parser_models.sbatch after timing/toolgate; original nativeprofiles plus--check-model andactual scoped session get-model, Dolmen--check-model=true --strict=false --size=1G",
+        "query_audit": "scripts/slurm_parser_answer_audit.sbatch; original independent command scanner counts every complete profile actualquery inclallUNSATandreference; rawstdoutdecisiveprefix audit"
+      },
+      "resources": "Production1task/CPU8GiB70min/shard,30schild,ReleaseO3NDEBUG metricsOFF,onewarmup+5timed; modelsseparate1CPU8GiB70min/shard,response60s,Dolmen60s size1G; queryaudit1CPU8GiB10min. No model validation concurrent with headline timing.",
+      "summary": {
+        "rows": 3078,
+        "row_statuses": {
+          "ok": 2551,
+          "timeout": 84,
+          "unknown": 4,
+          "not-run-after-failure": 439
+        },
+        "historical": {
+          "solved": 142,
+          "total": 171,
+          "par2_seconds": 11.361759413321638
+        },
+        "qualified": {
+          "solved": 142,
+          "total": 171,
+          "par2_seconds": 11.363962580076024
+        },
+        "z3": {
+          "solved": 141,
+          "total": 171,
+          "par2_seconds": 11.238971591339181
+        },
+        "historical_over_qualified_geomean": 0.994557379400799,
+        "z3_over_qualified_geomean": 0.6257872904934787,
+        "native_mutual_pairs": 142,
+        "z3_mutual_pairs": 133,
+        "observed_query_answer_disagreements": 0,
+        "work_check_differences": 0,
+        "query_count_complete_profiles": 425,
+        "query_count_unique_inputs": 150,
+        "query_count_verified_queries": 1004,
+        "query_count_errors": 0,
+        "native_SAT_profiles_selected": 192,
+        "native_SAT_profiles_Dolmen_complete": 192,
+        "actual_SAT_models_expected": 364,
+        "actual_SAT_models_Dolmen_pass": 364,
+        "invalid_models": 0,
+        "changed_answers": 0,
+        "missing_models": 0,
+        "model_solver_or_validator_timeouts": 0,
+        "model_unsupported": 0
+      },
+      "artifact": "benchmarks/parser-baseline-production-20261129.json",
+      "raw_artifacts": "results/parser-baseline-production-20261129/{shard-0..63,analysis.json,answer-audit.json,query-count-audit.json,scheduler-status.txt,model-scheduler-status.txt}; results/parser-baseline-models-20261129/{shard-0..63,coverage-joined.json}; remote prepared bounded workspace/results/parser-baseline-{production,models,answer-audit}-v1",
+      "verification": "Analyzer requires allshards/3078rows andstable actualfive-trial answers. Localread-only join matched every192expectedprofile and364SATquery exactly, zero duplicates/missing, successful final exits, everyquerypass; all64correctnessshards parentrow/metadata hashes match. Queryaudit425completeprofiles independentlymatches1004queryanswers. No localsolver/batchcompute. Baselineonly; UNSATnotcertified andhistoricalgrammarworkdifferent. Python tooling gate324+5tests andnativequalification sourceequivalence retained. Documentation review/build and lint recorded with commit."
+    },
+    {
       "id": "2026-11-29-parser-production-correctness-tool",
       "date": "2026-11-29",
       "kind": "separate-production-answer-and-model-audit-tooling",
