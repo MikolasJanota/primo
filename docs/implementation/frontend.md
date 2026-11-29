@@ -108,7 +108,9 @@ sides use the outer environment. See {parsersource}`dispatch_let <src/smt/fronte
 
 ### Definition expansion
 
-A parameterized `define-fun` stores its body syntax and parameter sorts.
+A parameterized `define-fun` stores its body syntax and parameter sorts. Primo
+requires unique formal names in both policies as a retained restriction of this
+macro fragment; this is separate from legal repeated quantified variables.
 Arguments are translated in the caller's environment, then the definition body
 is translated with only its own parameters and body-local bindings visible.
 {parsersource}`Definition expansion <src/smt/frontend.cpp#L1156>` records a

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "smtlib/lexer.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 namespace primo::smtlib {
 
@@ -16,6 +17,8 @@ namespace {
 // smtlib::parser.cpp's iterative parse_one().
 SExpr deep_copy(const SExpr& root) {
   if (root.kind == SExpr::Kind::Atom) {
+    count_parser_metric(&ParserMetrics::syntax_copy_nodes);
+    count_parser_metric(&ParserMetrics::copied_bytes, root.atom.size());
     return SExpr::make_atom(root.atom, root.atom_kind);
   }
   struct Frame {
@@ -31,12 +34,15 @@ SExpr deep_copy(const SExpr& root) {
       const SExpr& child = frame.source->list[frame.next_child];
       ++frame.next_child;
       if (child.kind == SExpr::Kind::Atom) {
+        count_parser_metric(&ParserMetrics::syntax_copy_nodes);
+        count_parser_metric(&ParserMetrics::copied_bytes, child.atom.size());
         frame.built.push_back(SExpr::make_atom(child.atom, child.atom_kind));
       } else {
         stack.push_back(Frame{&child, {}, 0});
       }
       continue;
     }
+    count_parser_metric(&ParserMetrics::syntax_copy_nodes);
     SExpr built_list = SExpr::make_list(std::move(frame.built));
     stack.pop_back();
     if (stack.empty()) {
@@ -82,6 +88,7 @@ SExpr::~SExpr() {
 }
 
 SExpr SExpr::make_atom(std::string value, TokenKind category) {
+  count_parser_metric(&ParserMetrics::syntax_nodes);
   SExpr expr;
   expr.kind = Kind::Atom;
   expr.atom_kind = category;
@@ -90,6 +97,7 @@ SExpr SExpr::make_atom(std::string value, TokenKind category) {
 }
 
 SExpr SExpr::make_list(std::vector<SExpr> elements) {
+  count_parser_metric(&ParserMetrics::syntax_nodes);
   SExpr expr;
   expr.kind = Kind::List;
   expr.list = std::move(elements);

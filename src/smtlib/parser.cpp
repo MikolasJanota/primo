@@ -17,6 +17,7 @@
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#include "smtlib/parser_metrics.hpp"
 #include "smtlib/syntax.hpp"
 
 namespace primo::smtlib {
@@ -42,6 +43,7 @@ class TokenSExprParser {
       }
       if (token.kind == TokenKind::LParen) {
         stack.push_back(Frame{{}, token.offset});
+        max_parser_metric(&ParserMetrics::max_nesting, stack.size());
         continue;
       }
       if (token.kind == TokenKind::RParen) {
@@ -81,7 +83,9 @@ std::size_t ParseError::offset() const { return offset_; }
 Parser::Parser(std::string_view input, ParserOptions options)
     : Parser(input, InputLanguage(options)) {}
 Parser::Parser(std::string_view input, InputLanguage language)
-    : input_(input), language_(language), lexer_(std::string_view(input_), language_.policy()) {}
+    : input_(input), language_(language), lexer_(std::string_view(input_), language_.policy()) {
+  count_parser_metric(&ParserMetrics::copied_bytes, input.size());
+}
 Parser::Parser(std::istream& input, ParserOptions options)
     : language_(options), lexer_(input, language_.policy()) {}
 
