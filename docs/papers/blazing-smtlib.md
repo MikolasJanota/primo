@@ -455,9 +455,9 @@ existing layer boundaries.
 ## Measurement protocol and runner
 
 The frozen decision protocol is
-`benchmarks/parser-performance-protocol-20261129.json`; its target remains the
+[`benchmarks/parser-performance-protocol-20261129.json`](https://github.com/primo-solver/primo/blob/013aaa7c/benchmarks/parser-performance-protocol-20261129.json); its target remains the
 21 sampled medium/large non-incremental inputs identified before timing.
-`scripts/benchmark_parser.py run` requires SLURM, verifies input and binary
+[`scripts/benchmark_parser.py run`](https://github.com/primo-solver/primo/blob/013aaa7c/scripts/benchmark_parser.py) requires SLURM, verifies input and binary
 hashes, records the build configuration, and runs one warm-up followed by five
 trials per input/profile/mode. Profiles are rotated deterministically to reduce
 order bias. A separate counter phase accepts only counter-enabled probes;
