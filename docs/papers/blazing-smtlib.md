@@ -576,3 +576,33 @@ work checks do not establish identical grammar work. These numbers establish
 the comparison baseline; they are neither an optimization result nor evidence
 for promoting a parser path. Production answers and SAT-model coverage must
 still be checked before a full correctness-qualified evaluation is claimed.
+
+### Separate production correctness driver
+
+The original `scripts/check_parser_production.py` consumes a complete solve
+measurement, validates its shard/row identities, and compares every observed
+SAT/UNSAT answer by input and query index. For failed processes it recovers
+complete, delimited response prefixes from retained raw stdout before a later
+timeout or truncated response; it stops before output that makes subsequent
+query indexing ambiguous. Timing failure status is unchanged. It selects every complete five-trial native profile containing
+a SAT query; reference profiles are excluded from model replay. Missing, failed
+or unstable profiles remain outside successful timing and model claims.
+
+Before replay it checks each measured native binary and input content hash and
+independently counts the script's `check-sat` commands. The existing
+`validate_incremental.validate` interpreter then requests each actual live
+session model with `--check-model`, preserves the query's scoped context, and
+requires direct Dolmen acceptance. A changed answer or nonzero final exit
+invalidates the replay. The driver writes parent-row hashes, tool identities,
+per-profile/query outcomes and expected-versus-completed coverage in a fresh
+correctness directory. Each shard stops at its first model failure and retains
+that artifact; partial coverage is never complete qualification.
+
+`scripts/slurm_parser_models.sbatch` runs this stage in bounded SLURM shards,
+after timing has finished. Its 60-second per-response and independent Dolmen
+limits are separate from the original production limit; none of this work
+enters production medians or PAR2. Unsupported validator commands, timeouts,
+changed answers and invalid models remain explicit blockers or incomplete
+coverage. SLURM job `476132` passed 324 existing Python tests and five new
+audit/selection regressions. Full model replay is running separately; tooling
+qualification alone is not model-validation evidence.

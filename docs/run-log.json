@@ -3,6 +3,50 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-29-parser-production-correctness-tool",
+      "date": "2026-11-29",
+      "kind": "separate-production-answer-and-model-audit-tooling",
+      "commit": "e9d36cae + Python tooling only; native source unchanged95b9e282/f422c9d5",
+      "evidence_status": "tool gate passed; model replay running and incomplete",
+      "jobs": {
+        "tool_gate": "476132 COMPLETED0:0 elapsed23s",
+        "parent_timing": "476109 completed64shards; separate summary follows",
+        "model_replay": "476151 dependent after tool gate;64shards%4"
+      },
+      "commands": {
+        "gate": "prepared unchangedf9 workspace python3 -m unittest discover -s tests/python; fresh isolated tool inventory python3 tests/python/test_parser_production.py",
+        "models": "scripts/slurm_parser_models.sbatch using frozen parent solve results, root, SHA-pinned native profiles and Dolmen; fresh helper check-only/no-sync before submission"
+      },
+      "resources": {
+        "tool": "1task/CPU,2GiB,3min",
+        "models": "1task/CPU,8GiB,70min per shard;60s solver-response and60s independent Dolmen; no concurrent parent timing"
+      },
+      "summary": {
+        "existing_python_tests": 324,
+        "new_tests": 5,
+        "existing_test_seconds": 22.13,
+        "new_test_seconds": 0.004,
+        "all_tests_passed": true,
+        "full_model_coverage": "pending; no claim from unit tests"
+      },
+      "new_tests": [
+        "real timeout answer_status loses prefix; recover delimiter-complete SAT/UNSAT from retained raw stdout before truncated tail without changing timing failure",
+        "whitespace error response stops indexing before subsequent answers",
+        "actual shard IDs0,1,10,2 preserved under lexical directory ordering",
+        "per-input/query/profile disagreements include recovered prefixes",
+        "all complete SAT native profiles selected; reference/failed/unstable/missing groups excluded"
+      ],
+      "source_sha256": {
+        "measurement_reader": "2863954c5339788a3af972170be21a59f9efd636ddb02241bd34b32b4daaa4c0",
+        "production_driver": "84bf9a79afc4b3c6902fe9305ec0eae3b963bc8aa672155acf29628afc60d591",
+        "scoped_driver": "b7b34ba4f1b138612f6efac58496018b460b3bba8b51b693fda2b99826da09ed",
+        "model_helpers": "a557eb58f95afb27ed4ca82a09456ef81554c4d73fd73269a78724a1f7c966a1",
+        "new_tests": "7623e7ab7f83fe259ba9418afeebeed86d31a66810bbdd277e8adccff43fc270"
+      },
+      "artifacts": "results/parser-production-tool-20261129/{existing-tests.log,new-tests.log,tool-sha256.txt,slurm-job.txt}; prepared bounded workspace/results/parser-production-tool-gate-v1; model outputs separate results/parser-baseline-models-v1",
+      "review": "Independent read-only reviewer identified and rechecked PCD01 lost timeout-prefix overclaim, PCD02 lexicographic shard labeling, PCD03 whitespace error head; all resolved. Accepted driver84bf9a79/tests7623e7ab; documentation status update recheck follows. Whole-tree prior review/static native baseline unchanged; code/efficiency self-review no blocking issue. Local lint/syntax/bash validation pass, docs updated with same implementation. No C++ change; qualified native check/ASan/fuzz map unchanged, no new native gate required for Python-only audit."
+    },
+    {
       "id": "2026-11-29-parser-full-baseline-probes",
       "date": "2026-11-29",
       "kind": "parser-baseline-five-trial-comparison",
