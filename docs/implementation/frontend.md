@@ -203,6 +203,13 @@ particular, it has no event-parser API, preparation lease or backend option.
 Its fresh suite, ASan, fuzz, reference, static, corpus and model gates are
 separate from both independent-candidate evidence and the event prototype.
 
+See the combined [consuming decoder](https://github.com/primo-solver/primo/blob/17d74f6d/src/smtlib/parser.cpp#L129) and
+[byte membership table](https://github.com/primo-solver/primo/blob/17d74f6d/src/smtlib/lexer.cpp#L27), with the
+[owned-payload lifetime](https://github.com/primo-solver/primo/blob/17d74f6d/tests/unit/smtlib_parser_tests.cpp#L64) and
+[full-byte alphabet](https://github.com/primo-solver/primo/blob/17d74f6d/tests/unit/smtlib_parser_tests.cpp#L101) regressions. The
+[whole-source review workflow](https://github.com/primo-solver/primo/blob/17d74f6d/scripts/slurm_parser_tree_review.sbatch#L1) pins
+this combination, not its runtime acceptance.
+
 ## Sources and implementation status
 
 Barrett, Fontaine and Tinelli, *The SMT-LIB Standard*, version 2.7,
