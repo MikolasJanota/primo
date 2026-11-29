@@ -86,6 +86,16 @@ syntax does not implement its semantics: named assertions do not provide an
 unsat-core service. Quantifier patterns have the limited role described in
 [quantifiers](quantifiers.md).
 
+The independent framing-stack experiment adds private `Parser::Scratch`,
+which owns one `TokenSExprParser` borrowing the parser's live lexer. That
+framer retains only its explicit frame-vector capacity between completed
+commands. Child syntax vectors still belong to the returned AST and durable
+commands. Scratch is constructed after and destroyed before the lexer; any
+parse/validation exception stops the parser and destroys partial scratch.
+The optional `ParserMetrics::frame_scratch_reuses` counts invocations that start
+with allocated frame capacity. This resource-reuse subset is unqualified; it
+does not provide the paper's typed arenas or semantic-value storage.
+
 ## Binding and definition expansion
 
 {parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible

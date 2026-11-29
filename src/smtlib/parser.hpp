@@ -1,6 +1,7 @@
 #pragma once
 
 #include <istream>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -27,6 +28,7 @@ class Parser {
   explicit Parser(std::string_view input, ParserOptions options = {});
   explicit Parser(std::istream& input, ParserOptions options = {});
   Parser(std::string_view input, InputLanguage language);
+  ~Parser();
   Parser(const Parser&) = delete;
   Parser& operator=(const Parser&) = delete;
 
@@ -36,6 +38,7 @@ class Parser {
   LanguagePolicy policy() const;
 
  private:
+  struct Scratch;
   Command parse_command(const SExpr& expr) const;
   std::string require_atom(const SExpr& expr, std::string_view context) const;
   std::string require_symbol(const SExpr& expr, std::string_view context) const;
@@ -44,6 +47,7 @@ class Parser {
   std::string input_;
   InputLanguage language_;
   Lexer lexer_;
+  std::unique_ptr<Scratch> scratch_;
   bool stopped_ = false;
 };
 

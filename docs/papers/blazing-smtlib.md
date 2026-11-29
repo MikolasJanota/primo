@@ -547,3 +547,35 @@ postprocessing job recovered flat and call-graph reports from the retained
 `gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
 The reproducible batch script uses those corrected report options. No profiled
 or counter-enabled timing enters the acceptance comparisons.
+
+## Independent framing-stack reuse experiment
+
+The paper's §4.2 reusable parser resources motivate a narrow original Primo
+adaptation: retain only the explicit framing vector's capacity between
+commands. This candidate does not implement the paper's typed arenas or reusable
+semantic-value storage. It is independent of the subtree and byte-table changes
+and remains under qualification.
+
+Implementation checklist:
+
+- Private `Parser::Scratch`, owned by `Parser` through `unique_ptr`, contains
+  one `TokenSExprParser` borrowing that parser's `Lexer`. The scratch owner is
+  destroyed before the lexer; the parser remains non-copyable.
+- `TokenSExprParser` owns `vector<Frame>` for currently unclosed lists. Successful
+  completion pops every frame while retaining vector capacity. Owned child
+  vectors still move into the returned `SExpr`; they are not scratch arenas.
+  No frame reference survives a push, pop or vector growth operation.
+- Lexing still ends at the command's closing parenthesis. A retained framer
+  borrows the same live lexer and observes its updated version policy at the
+  next call. It does not cache tokens or change input buffering.
+- On any parse/validation error, `Parser` becomes terminal and destroys its
+  scratch object, including partial syntax. It does not keep a failed partial
+  tree alive until parser destruction.
+- The additional per-parser heap owner can cost time on one-command inputs;
+  repeated commands amortize framing-vector allocation. Optional
+  `frame_scratch_reuses` counts framer invocations that start with allocated
+  capacity, including an EOF invocation when applicable.
+- A multi-command regression checks both transports, reuse-counter activity,
+  terminal exit and preserved command results. Existing guarded-stream,
+  malformed/deep-input and version-switch regressions remain required. Accept
+  only after the full correctness and frozen performance gates.

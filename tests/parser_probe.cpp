@@ -343,8 +343,10 @@ int run(int argc, char** argv) {
             << ",\"batches\":" << metrics.batches
             << ",\"borrowed_tokens\":" << metrics.borrowed_tokens
             << ",\"fallback_tokens\":" << metrics.fallback_tokens
-            << ",\"max_nesting\":" << metrics.max_nesting << ",\"new_calls\":" << allocations.calls
-            << ",\"new_bytes\":" << allocations.bytes << "}\n";
+            << ",\"max_nesting\":" << metrics.max_nesting
+            << ",\"frame_scratch_reuses\":" << metrics.frame_scratch_reuses
+            << ",\"new_calls\":" << allocations.calls << ",\"new_bytes\":" << allocations.bytes
+            << "}\n";
   return status == "ok" ? 0 : 2;
 }
 }  // namespace

@@ -23,6 +23,7 @@ struct ParserMetrics {
   std::size_t borrowed_tokens = 0;
   std::size_t fallback_tokens = 0;
   std::size_t max_nesting = 0;
+  std::size_t frame_scratch_reuses = 0;
 };
 using ParserMetricField = std::size_t ParserMetrics::*;
 

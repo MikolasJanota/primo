@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cstddef>
 #include <istream>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -33,34 +34,34 @@ class TokenSExprParser {
   // so deeply-nested input (fuzzer-generated QF_LRA in particular tends
   // to nest deeply, e.g. long chains of `let`) can't stack-overflow this.
   std::optional<SExpr> parse_one() {
-    std::vector<Frame> stack;
+    if (stack_.capacity() != 0) count_parser_metric(&ParserMetrics::frame_scratch_reuses);
 
     for (;;) {
       Token token = lexer_.next();
       if (token.kind == TokenKind::End) {
-        if (stack.empty()) return std::nullopt;
-        throw ParseError("unexpected end of input in list", stack.back().open_offset);
+        if (stack_.empty()) return std::nullopt;
+        throw ParseError("unexpected end of input in list", stack_.back().open_offset);
       }
       if (token.kind == TokenKind::LParen) {
-        stack.push_back(Frame{{}, token.offset});
-        max_parser_metric(&ParserMetrics::max_nesting, stack.size());
+        stack_.push_back(Frame{{}, token.offset});
+        max_parser_metric(&ParserMetrics::max_nesting, stack_.size());
         continue;
       }
       if (token.kind == TokenKind::RParen) {
-        if (stack.empty()) {
+        if (stack_.empty()) {
           throw ParseError("unexpected closing parenthesis", token.offset);
         }
-        Frame frame = std::move(stack.back());
-        stack.pop_back();
+        Frame frame = std::move(stack_.back());
+        stack_.pop_back();
         auto result = SExpr::make_list(std::move(frame.elements));
         // Never fetch a token here: an interactive client may be waiting for
         // this command's response before supplying any more bytes.
-        if (stack.empty()) return result;
-        stack.back().elements.push_back(std::move(result));
+        if (stack_.empty()) return result;
+        stack_.back().elements.push_back(std::move(result));
         continue;
       }
-      if (stack.empty()) throw ParseError("command must start with '('", token.offset);
-      stack.back().elements.push_back(SExpr::make_atom(std::move(token.text), token.kind));
+      if (stack_.empty()) throw ParseError("command must start with '('", token.offset);
+      stack_.back().elements.push_back(SExpr::make_atom(std::move(token.text), token.kind));
     }
   }
 
@@ -71,9 +72,19 @@ class TokenSExprParser {
   };
 
   Lexer& lexer_;
+  std::vector<Frame> stack_;
 };
 
 }  // namespace
+
+// Original framing-resource subset in docs/papers/blazing-smtlib.md. Lexer
+// construction precedes this owner, and the lexer outlives it.
+struct Parser::Scratch {
+  explicit Scratch(Lexer& lexer) : framer(lexer) {}
+  TokenSExprParser framer;
+};
+
+Parser::~Parser() = default;
 
 ParseError::ParseError(std::string message, std::size_t offset)
     : std::runtime_error(std::move(message)), offset_(offset) {}
@@ -83,18 +94,23 @@ std::size_t ParseError::offset() const { return offset_; }
 Parser::Parser(std::string_view input, ParserOptions options)
     : Parser(input, InputLanguage(options)) {}
 Parser::Parser(std::string_view input, InputLanguage language)
-    : input_(input), language_(language), lexer_(std::string_view(input_), language_.policy()) {
+    : input_(input),
+      language_(language),
+      lexer_(std::string_view(input_), language_.policy()),
+      scratch_(std::make_unique<Scratch>(lexer_)) {
   count_parser_metric(&ParserMetrics::copied_bytes, input.size());
 }
 Parser::Parser(std::istream& input, ParserOptions options)
-    : language_(options), lexer_(input, language_.policy()) {}
+    : language_(options),
+      lexer_(input, language_.policy()),
+      scratch_(std::make_unique<Scratch>(lexer_)) {}
 
 LanguagePolicy Parser::policy() const { return language_.policy(); }
 
 std::optional<Command> Parser::next_command() {
   if (stopped_) return std::nullopt;
   try {
-    auto expr = TokenSExprParser(lexer_).parse_one();
+    auto expr = scratch_->framer.parse_one();
     if (!expr) return std::nullopt;
     auto command = parse_command(*expr);
     validate_declaration_name(command, policy());
@@ -114,6 +130,7 @@ std::optional<Command> Parser::next_command() {
     return command;
   } catch (...) {
     stopped_ = true;
+    scratch_.reset();
     throw;
   }
 }

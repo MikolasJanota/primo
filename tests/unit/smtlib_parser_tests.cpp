@@ -60,6 +60,46 @@ void optional_metrics_are_scoped() {
 #endif
 }
 
+void framing_storage_is_reused_between_complete_commands() {
+  constexpr std::size_t queries = 1000;
+  std::string source = "(set-logic QF_UF)";
+  for (std::size_t i = 0; i < queries; ++i) source += "(check-sat)";
+  source += "(exit)unread garbage(";
+  for (const bool streaming : {false, true}) {
+    primo::smtlib::ParserMetrics metrics;
+    const primo::smtlib::ParserMetricsScope scope(metrics);
+    const auto verify = [&](Parser& parser) {
+      const auto commands = parser.parse_commands();
+      assert(commands.size() == queries + 2);
+      assert(commands.front().kind == CommandKind::SetLogic);
+      for (std::size_t i = 1; i <= queries; ++i) assert(commands[i].kind == CommandKind::CheckSat);
+      assert(commands.back().kind == CommandKind::Exit);
+      assert(!parser.next_command());
+    };
+    if (streaming) {
+      std::istringstream input(source);
+      Parser parser(input);
+      verify(parser);
+    } else {
+      Parser parser(source);
+      verify(parser);
+    }
+#if PRIMO_PARSER_METRICS
+    assert(metrics.frame_scratch_reuses >= queries);
+#else
+    assert(metrics.frame_scratch_reuses == 0);
+#endif
+  }
+  Parser malformed("(assert (and true)");
+  bool rejected = false;
+  try {
+    malformed.next_command();
+  } catch (const ParseError&) {
+    rejected = true;
+  }
+  assert(rejected && !malformed.next_command());
+}
+
 void legacy_comment_alphabet_follows_the_selected_policy() {
   using primo::smtlib::Lexer;
   using primo::smtlib::ParserOptions;
@@ -543,6 +583,7 @@ void version_selection_and_strict_syntax() {
 
 int main() {
   optional_metrics_are_scoped();
+  framing_storage_is_reused_between_complete_commands();
   legacy_comment_alphabet_follows_the_selected_policy();
   version_selection_and_strict_syntax();
   validates_single_command_attributes();
