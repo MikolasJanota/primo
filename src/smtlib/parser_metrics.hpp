@@ -16,6 +16,7 @@ namespace primo::smtlib {
 // counts describe explicit copies, not allocator-internal capacity growth.
 struct ParserMetrics {
   std::size_t tokens = 0;
+  std::size_t symbol_classifications = 0;
   std::size_t copied_bytes = 0;
   std::size_t syntax_nodes = 0;
   std::size_t syntax_copy_nodes = 0;

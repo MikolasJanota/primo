@@ -547,3 +547,33 @@ postprocessing job recovered flat and call-graph reports from the retained
 `gmon` files with `--flat-profile --graph --demangle`; raw reports remain intact.
 The reproducible batch script uses those corrected report options. No profiled
 or counter-enabled timing enters the acceptance comparisons.
+
+## Independent symbol-byte table experiment
+
+This candidate applies a standalone membership table to the existing owned-token
+lexer. SMT-LIB §3.1 supplies the ASCII simple-symbol alphabet; the discussion of
+256-entry run/category tables in the paper's §4.1 motivates this experiment.
+Only the symbol-membership predicate changes. This is not the paper's eager
+zero-copy loop, full category dispatch, batching or unrolling, and the candidate
+remains under qualification.
+
+Implementation checklist:
+
+- An immutable compile-time `std::array<bool, 256>` in `smtlib/lexer.cpp` marks
+  ASCII letters, digits and standard simple-symbol punctuation. Compatibility
+  comma acceptance remains an explicit policy branch. The private lookup casts
+  its `char` to `unsigned char` before indexing.
+- Token ownership, scanning order, numeric recognition, quoted literals,
+  comments, language/version switching and command/stream boundaries are
+  unchanged. No input storage or term-manager access is introduced.
+- Both old and new predicates have constant alphabet cost; the intended gain
+  is reduced scalar classification work, not a new asymptotic bound. Cache and
+  branch effects can also lose performance and must be measured.
+- Optional `symbol_classifications` counts calls to the table-backed membership
+  predicate. Exhaustive
+  byte fixtures use the specification's alphabet to check whole-symbol
+  admission across all 256 bytes, both policies and both input transports.
+- Evaluate lexer processing on the frozen target and guard every required
+  stratum/production profile. Full checks, ASan, a fresh 1,000-case gate and
+  independent model coverage remain required before acceptance. This local
+  preparation does not change the fixed binaries in the running baseline.

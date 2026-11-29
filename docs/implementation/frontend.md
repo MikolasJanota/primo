@@ -86,6 +86,13 @@ syntax does not implement its semantics: named assertions do not provide an
 unsat-core service. Quantifier patterns have the limited role described in
 [quantifiers](quantifiers.md).
 
+The independent symbol-byte experiment replaces only the lexer's ASCII
+simple-symbol membership predicate with an immutable 256-entry table indexed
+by unsigned byte. Comma acceptance remains a compatibility policy branch.
+Token ownership, stream reads, version selection and term construction are
+unchanged. Its optional `ParserMetrics::symbol_classifications` counter counts
+calls to that predicate. The experiment is still under qualification.
+
 ## Binding and definition expansion
 
 {parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible
