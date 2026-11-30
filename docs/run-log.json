@@ -3,6 +3,265 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-30-broad-nonincremental-fork-qualification",
+      "date": "2026-11-30",
+      "kind": "full-available-nonincremental-fork-qualification",
+      "commit": "5943c58f",
+      "baseline": "fcc274c23ff5b146cc43d80b1b0317faf91c7f08",
+      "evidence_status": "running; census array 479775; independent model validation pending",
+      "scope": {
+        "files": 32095,
+        "logics": {
+          "QF_UF": 7503,
+          "QF_LRA": 1753,
+          "QF_LIA": 13306,
+          "QF_UFLRA": 1284,
+          "QF_UFLIA": 659,
+          "UF": 7590
+        },
+        "oversized_inputs_included": 159,
+        "incremental": false,
+        "archive_catalog": "benchmarks/parser-performance-2025.json",
+        "bytes": 13957078014
+      },
+      "method": {
+        "census_passes": 1,
+        "warmups": 0,
+        "timeout_seconds": 30,
+        "address_space_gib": 8,
+        "profiles": [
+          "baseline",
+          "candidate",
+          "z3",
+          "cvc5"
+        ],
+        "native_args": [
+          "--quiet"
+        ],
+        "shards": 64,
+        "max_concurrent_jobs": 4,
+        "workers_per_job": 16,
+        "cpus_per_job": 16,
+        "memory_gib_per_job": 160,
+        "slurm_wall_hours": 2,
+        "repeat_policy": "Significant timing changes require a separate five-trial run after a warm-up; single-pass census timing is provisional.",
+        "model_validation": "All successful candidate SAT inputs, separately with preserved binary/assertions and direct Dolmen checking; exact coverage required.",
+        "submission": "sbatch --array=0-63%4 --exclusive --hint=nomultithread --nodelist=node-[04-07] scripts/slurm_broad_smtlib_census.sbatch",
+        "native_source_unchanged_since": "a53f1aa8"
+      },
+      "jobs": [
+        {
+          "name": "baseline-build",
+          "job": "479712"
+        },
+        {
+          "name": "candidate-build",
+          "job": "479713"
+        },
+        {
+          "name": "preflight",
+          "job": "479743"
+        },
+        {
+          "name": "freeze",
+          "job": "479744"
+        },
+        {
+          "name": "pilot-v2",
+          "job": "479763"
+        },
+        {
+          "name": "freeze-v2",
+          "job": "479764"
+        },
+        {
+          "name": "pilot-v3",
+          "job": "479773"
+        },
+        {
+          "name": "full-census",
+          "job": "479775"
+        }
+      ],
+      "preflight": {
+        "versions": {
+          "count": 1000,
+          "seed": 202611301,
+          "timeout": 5,
+          "status": "pass"
+        },
+        "qfuf_generated": {
+          "count": 3000,
+          "seed": 202611304,
+          "timeout": 5,
+          "reference": "z3",
+          "native_args": [
+            "--quiet",
+            "--check-model"
+          ],
+          "status": "pass"
+        },
+        "harness_v1": {
+          "tests": 4,
+          "status": "pass"
+        },
+        "six_logic_pilot_v1": {
+          "job": "479749",
+          "inputs": 6,
+          "profiles": 4,
+          "outcomes_per_profile": {
+            "ok": 5,
+            "timeout": 1
+          },
+          "stop": false
+        },
+        "latest_harness": {
+          "tests": 6,
+          "job": "479773",
+          "status": "pass"
+        },
+        "six_logic_pilot_v3": {
+          "job": "479773",
+          "inputs": 6,
+          "profiles": 4,
+          "outcomes_per_profile": {
+            "ok": 5,
+            "timeout": 1
+          },
+          "stop": false
+        }
+      },
+      "discarded_preparation": {
+        "job": "479744",
+        "status": "canceled",
+        "reason": "Full Python formula tokenization made metadata-only staging unnecessarily slow. Original bytes remain preserved in a partial directory; not accepted as a frozen corpus. Replacement scans leading commands, retaining full byte hashes and no size cutoff."
+      },
+      "artifact": "benchmarks/broad-fork-qualification-20261130.json",
+      "artifact_sha256": "a07ac20ab03fa216787fbca1afdc70a898270a8bfee543848cde822d82382a9b",
+      "manifest": {
+        "sha256": "b02f4047f4c905e9a79859853da1501726d5bd7a39a325be77db93e3aca0589d",
+        "files": 32095,
+        "metadata_errors": 0,
+        "declared_statuses": {
+          "unknown": 4133,
+          "sat": 14221,
+          "unsat": 13741
+        },
+        "archive_identities": [
+          {
+            "logic": "QF_LIA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 687461035,
+            "md5": "6b78b5c578394cf7a72b22087279f34f",
+            "file": "archives/non-incremental-QF_LIA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_LIA.tar.zst/content",
+            "sha256": "1dc927e829d8135b012513a9b28260079a013ac306b35e3b469640972ad0b4c1"
+          },
+          {
+            "logic": "QF_LRA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 181483353,
+            "md5": "20d2d2e032fa8f7c9ea741e08f59ece1",
+            "file": "archives/non-incremental-QF_LRA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_LRA.tar.zst/content",
+            "sha256": "91a1c814932f18327fd385ccac175ca85fce847c690fdcb4ba02c344096710c6"
+          },
+          {
+            "logic": "QF_UF",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 54182823,
+            "md5": "e185bc80a80116bcfea116df190f87d2",
+            "file": "archives/non-incremental-QF_UF.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UF.tar.zst/content",
+            "sha256": "c5cec6881390d2bda18482526b84127f5c13cc7881b02944a7ef5dd1525b46ad"
+          },
+          {
+            "logic": "QF_UFLIA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 18861334,
+            "md5": "b249e93c33bc333196acb36ad7d524d4",
+            "file": "archives/non-incremental-QF_UFLIA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UFLIA.tar.zst/content",
+            "sha256": "ae14e65e575652b02b7bbac91784726fb70f2b2000acbec2c33f6aaa68ed5c1b"
+          },
+          {
+            "logic": "QF_UFLRA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 162321601,
+            "md5": "c2e4f57f584e5b7ad820c054c8d14c68",
+            "file": "archives/non-incremental-QF_UFLRA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UFLRA.tar.zst/content",
+            "sha256": "5e812ff0acca9430d8666c7464266375cdfc3609541ff460d47f14096ce5b712"
+          },
+          {
+            "logic": "UF",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 51586187,
+            "md5": "df86e8d8dcfdd7777e2fab94ed4a5d5f",
+            "file": "archives/non-incremental-UF.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/UF.tar.zst/content",
+            "sha256": "2f6e2561fa9cbf3ea7ff577852976a3add5fb7076343b852c65788909ee322dd"
+          }
+        ],
+        "catalog_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+        "freeze_job": "479764",
+        "preparation_provenance_note": "Freeze script self-hash was captured at completion, after unrelated unused census-classifier/progress code was updated on disk. Freeze/header/copy operations and their helpers were unchanged during the running process. This self-hash does not establish byte identity of the complete initially loaded script. Timing uses a separately named immutable reporting script from 734b7dc1."
+      },
+      "profiles": [
+        {
+          "id": "baseline",
+          "solver": "baseline/build-slurm-rel/primo",
+          "sha256": "dfa2e67e2268655061b2639af53755bf525117b8df7d80fc76ffa4cacd95c46e",
+          "args": [
+            "--quiet"
+          ]
+        },
+        {
+          "id": "candidate",
+          "solver": "candidate/build-slurm-rel/primo",
+          "sha256": "28e3c9f7f94cb7a2717c4833cfa1a49e6eb32060c9e512f7fd990e70ed5a3dae",
+          "args": [
+            "--quiet"
+          ]
+        },
+        {
+          "id": "z3",
+          "solver": "contrib/local/bin/z3",
+          "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "args": []
+        },
+        {
+          "id": "cvc5",
+          "solver": "contrib/local/bin/cvc5",
+          "sha256": "4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+          "args": []
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "results/broad-fork-qualification-20261130/preflight.tar.gz",
+          "sha256": "a991f63258d475667101d6eea3039d6861c94ee9d304ec8f0355b3b660f14f00"
+        },
+        {
+          "path": "results/broad-fork-qualification-20261130/manifest.json.gz",
+          "sha256": "71e351f83c12de19e15ad939c857adc209456d1eaa4968cab689e81df9eca429"
+        }
+      ],
+      "pending": [
+        "Complete or triage all 128380 expected census rows",
+        "Independently validate every successful candidate SAT input",
+        "Repeat significant timing changes after warm-up",
+        "Summarize comparisons and commit final evidence"
+      ],
+      "reporting_commit": "734b7dc16a3d18b78094ee73abdda12eddc02199"
+    },
+    {
       "id": "2026-11-30-indexed-lexical-bindings",
       "date": "2026-11-30",
       "kind": "indexed-lexical-binding-optimization",
