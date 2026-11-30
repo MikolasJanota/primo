@@ -30,6 +30,7 @@
 #include "smt/theory_combination.hpp"
 #include "smt/typed_model_builder.hpp"
 #include "smtlib/commands.hpp"
+#include "smtlib/language.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/printer.hpp"
 #include "util/statistics.hpp"

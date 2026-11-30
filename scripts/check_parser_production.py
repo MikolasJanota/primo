@@ -180,6 +180,7 @@ def replay(args):
             raise ValueError("recorded input was replaced")
         # CR and LF are token content inside quoted symbols, not just layout.
         text = source.decode("utf-8")
+        del source  # Do not retain a second full input buffer during model replay.
         query_count = sum(
             head[0] == "check-sat" for _, _, head in scoped.command_spans(text)
         )

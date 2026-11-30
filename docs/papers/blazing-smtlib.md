@@ -466,7 +466,7 @@ existing layer boundaries.
 The frozen decision protocol is
 [`benchmarks/parser-performance-protocol-20261129.json`](https://github.com/primo-solver/primo/blob/dfde828f/benchmarks/parser-performance-protocol-20261129.json); its target remains the
 21 sampled medium/large non-incremental inputs identified before timing.
-[`scripts/benchmark_parser.py run`](https://github.com/primo-solver/primo/blob/dfde828f/scripts/benchmark_parser.py) requires SLURM, verifies input and binary
+[`scripts/benchmark_parser.py run`](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/scripts/benchmark_parser.py) requires SLURM, verifies input and binary
 hashes, records the build configuration, and runs one warm-up followed by five
 trials per input/profile/mode. Profiles are rotated deterministically to reduce
 order bias. A separate counter phase accepts only counter-enabled probes;
@@ -482,8 +482,10 @@ affinity mask. The process wrapper records the exec boundary, the timestamp
 immediately after child `wait4`, and child peak RSS. Production wall time spans
 exec through child reaping; it excludes usage-report serialization and Python
 supervisor shutdown. Launcher time retains the complete wrapper lifetime.
-A killed supervisor cannot report a completion timestamp; timeout rows use the
-observed launcher deadline and remain outside speed ratios. Historical runs
+When no completion report is available, wall time falls back to observed
+launcher termination after timeout cleanup. A report received before a later
+supervisor timeout still supplies the child completion timestamp; all timeout
+rows remain outside speed ratios. Historical runs
 with the earlier driver included supervisor teardown in production wall time;
 they are not measurements of this corrected boundary. Probe comparisons use their
 internal timer, with the input/destruction boundaries described above. Timeout
@@ -612,16 +614,17 @@ per-profile/query outcomes and expected-versus-completed coverage in a fresh
 correctness directory. Each shard stops at its first model failure and retains
 that artifact; partial coverage is never complete qualification.
 
-The current replay driver hashes one raw input-byte snapshot and decodes UTF-8
-without universal-newline conversion. `validate_incremental` preserves those
+The [current replay driver](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/scripts/check_parser_production.py) hashes one raw input-byte snapshot and decodes UTF-8
+without universal-newline conversion. [`validate_incremental`](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/scripts/validate_incremental.py) preserves those
 characters in the retained original, commands sent to the live solver, scoped
 contexts, and saved model responses. Its invocation hash therefore identifies
 the measured original even with CRLF layout. In particular, CR, LF, and CRLF
-inside quoted names must not collapse (SMT-LIB §3.1). The file-only replay
-regression checks byte/hash identity and both distinct quoted names.
-`scripts/check_smtlib_newlines.py` separately exercises all three layout styles,
-the four pinned versions, both policies and both session engines; it retains
-reference-solver observations and performs direct live-model checks with Dolmen.
+inside quoted names must not collapse (SMT-LIB §3.1). The [file-only replay
+regression](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/tests/python/test_parser_production.py) checks byte/hash identity and both distinct quoted names.
+[`scripts/check_smtlib_newlines.py`](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/scripts/check_smtlib_newlines.py) separately exercises all three layout styles,
+the four pinned versions, both policies and both session engines. It retains
+reference-solver observations separately. Direct Dolmen checks cover live models
+with CRLF layout, default version 2.7, strict policy, and both session engines.
 
 The [SLURM model workflow](https://github.com/primo-solver/primo/blob/7d6d24ca/scripts/slurm_parser_models.sbatch) runs this stage in bounded SLURM shards,
 after timing has finished. Its 60-second per-response and independent Dolmen
@@ -1265,9 +1268,48 @@ Archival merge `a94ec103` retains 19 isolated source heads, including rejected
 and superseded prototypes. Its Git tree is exactly the tree of `55daf321`:
 no rejected implementation, option, test or documentation content is adopted.
 All required measured, qualified and cited isolated source commits are now
-ancestors. Later changes only record documentation and evidence. The
+ancestors. The closeout that followed only recorded documentation and evidence. The
 [integration decision](../../benchmarks/parser-tree-integration-decision-20261129.json)
 has no pending acceptance criterion: the three ordinary tree mechanisms are
 retained, borrowing/batching and events are rejected, and the qualified pair
 is the retained two-mechanism subset of the selected triple. Commits remain
 local; no push was performed.
+
+## Review corrections and newline regression
+
+The [review-correction artifact](../../benchmarks/parser-review-fixes-20261130.json)
+records source `4ef2fb90`: replay preserves raw CR/LF input contents, session
+dispatch keeps the model string produced by the single timed serializer, and
+production timing ends at child reaping rather than supervisor shutdown. The
+native lexer required no correction. A regression fails against the former
+Python replay driver because its universal-newline conversion merges quoted
+names; the corrected driver preserves the original bytes and hash.
+A debugger call-count probe compares native `55daf321` with `4ef2fb90`:
+model serialization falls from two calls to one per SAT query in both session
+engines. This is a count of work, not a runtime comparison.
+
+SLURM qualification passes 46 Release C++ tests, 336 Python tests, 47 ASan tests,
+two diagnostic tests, and a fresh 1,000-case version/policy fuzz gate against
+pinned Z3. Each of the eight version/policy cells passes 125 cases; wrong
+answers, crashes, parser/type errors, timeouts, unsupported cases and reference
+disagreements are all zero. All 270 static scans across 135 translation units
+finish successfully. Comparing advisory signatures against the previous
+whole-tree review finds one new direct-include warning; the follow-up adds
+the required header. Both strict syntax checks pass and the preprocessed
+solver code is identical before and after that include-only cleanup. Other
+advisories remain recorded rather than being described as a warning-free tree.
+
+The newline fixture passes all 48 native combinations: three layout styles,
+four revisions, two policies and two session engines. Its query sequence is
+SAT, UNSAT in a pushed contradictory scope, then SAT after pop. Four actual SAT
+models from strict 2.7 rebuild/assumptions replay pass direct Dolmen checking;
+retained originals, scoped contexts and responses preserve the quoted names.
+These checks cover the corner case, not a new full-corpus model evaluation.
+
+Pinned Z3 5.1.0 and cvc5 1.3.4 pass all three layouts. OpenSMT 2.9.2 passes
+the quoted-name fixture with LF layout but rejects CRLF and CR layout. A minimal
+two-command script without quoted names reproduces both rejections at the
+first CR; the artifact classifies them as reference parser limitations rather
+than native failures. All three tools accept the LF-layout fixture containing
+literal CR, LF and CRLF in quoted names. No new production runtime, PAR2 or
+throughput improvement is claimed from these correctness checks.

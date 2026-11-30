@@ -55,8 +55,8 @@ CR, LF, and CRLF inside a quoted name remain distinct character sequences;
 the lexer removes only the enclosing pipes. SMT-LIB §3.1 permits these
 characters in quoted symbols and, since 2.5, string literals. Whitespace
 outside quoted tokens separates tokens; it does not justify normalizing their
-contents. The parser regression checks memory and stream input under every
-pinned version and policy. Session tests give the three names different Boolean
+contents. The [parser regression](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/tests/unit/smtlib_parser_tests.cpp) checks memory and stream input under every
+pinned version and policy. [Session tests](https://github.com/primo-solver/primo/blob/4ef2fb909b932ce8f1d30572ad7988d6b50e0634/tests/unit/smt_session_tests.cpp) give the three names different Boolean
 constraints and check SAT, a scoped contradiction, and SAT after pop.
 
 The implemented compatibility policy accepts commas in simple names and literal
