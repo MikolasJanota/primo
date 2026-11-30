@@ -143,11 +143,12 @@
     "reviewer": "review_um_full_sweep_docs",
     "initial_verdict": "ready;no required findings",
     "optional_S1_S2": "clarified complete certificate/CNF/SAT identities and compact-audit missing historical digests",
-    "recheck": "passed including actual launch archive and optional clarifications",
+    "recheck": "passed;immutable3255c1cc source links and all12 frozen source hashes verified",
     "initial_page_sha256": "09b3445ff60c5f2395cadcfb1b6b03bb71bb2bd500c1f1ef84974983a350f6fe",
     "verdict": "ready for method and launch evidence",
     "accepted_page_sha256": "6ed9a1aa516e9750f2314f591dec1b4a06320a4c0c66ce155065e4edb55d2e98",
-    "unchecked": "Terminal full-sweep results and immutable source pin; rendering/publication verified separately"
+    "unchecked": "Terminal full-sweep results",
+    "immutable_source_pin": "3255c1cc847915501827a57a457b8d0c9b66b3ee"
   },
   "validation": {
     "commands": [
@@ -164,7 +165,8 @@
       "unique_git_links": 1324,
       "failures": 0
     },
-    "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run."
+    "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run.",
+    "rendered_method_and_counts_inspected": true
   },
   "workflow_files_sha256": {
     "scripts/certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392",
@@ -179,5 +181,6 @@
     "scripts/stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
     "tests/python/test_checker_full_sweep.py": "28678c625a29491827fab4df1d122f061efc29db5b7014923b479a785a908a82",
     "tests/python/test_checker_update.py": "b906b7e794d5f34e60ef7a1c2d63a3747ffcd6435b5efd767b57eb971b5715f7"
-  }
+  },
+  "workflow_record_git": "3255c1cc847915501827a57a457b8d0c9b66b3ee"
 }

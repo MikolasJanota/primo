@@ -36,7 +36,7 @@ sphinx:
     bibtex_reference_style: label
     extlinks:
       umfullsource:
-        - "https://github.com/MikolasJanota/primo/blob/docs/qf-uf-conflict-format/%s"
+        - "https://github.com/MikolasJanota/primo/blob/3255c1cc847915501827a57a457b8d0c9b66b3ee/%s"
         - "%s"
       umcoveragesource:
         - "https://github.com/MikolasJanota/primo/blob/2ba301a1307071438c833b62812d8f3f136c34bc/%s"

@@ -85,11 +85,12 @@
         "reviewer": "review_um_full_sweep_docs",
         "initial_verdict": "ready;no required findings",
         "optional_S1_S2": "clarified complete certificate/CNF/SAT identities and compact-audit missing historical digests",
-        "recheck": "passed including actual launch archive and optional clarifications",
+        "recheck": "passed;immutable3255c1cc source links and all12 frozen source hashes verified",
         "initial_page_sha256": "09b3445ff60c5f2395cadcfb1b6b03bb71bb2bd500c1f1ef84974983a350f6fe",
         "verdict": "ready for method and launch evidence",
         "accepted_page_sha256": "6ed9a1aa516e9750f2314f591dec1b4a06320a4c0c66ce155065e4edb55d2e98",
-        "unchecked": "Terminal full-sweep results and immutable source pin; rendering/publication verified separately"
+        "unchecked": "Terminal full-sweep results",
+        "immutable_source_pin": "3255c1cc847915501827a57a457b8d0c9b66b3ee"
       },
       "validation": {
         "commands": [
@@ -106,8 +107,10 @@
           "unique_git_links": 1324,
           "failures": 0
         },
-        "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run."
-      }
+        "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run.",
+        "rendered_method_and_counts_inspected": true
+      },
+      "workflow_record_git": "3255c1cc847915501827a57a457b8d0c9b66b3ee"
     },
     {
       "date": "2026-11-30",
