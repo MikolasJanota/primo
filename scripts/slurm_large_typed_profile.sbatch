@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Bounded parser/frontend diagnosis. No SAT query or model request is executed.
+# PRIMO_PROFILE_FILE selects an exact frozen path; unset selects the largest input.
 #SBATCH --job-name=primo-large-typed-profile
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
@@ -29,7 +30,13 @@ out.mkdir(parents=True, exist_ok=False)
 root = Path(os.environ['PRIMO_CORPUS_ROOT']).resolve()
 manifest = Path('benchmarks/parser-performance-2025.json')
 entries = json.loads(manifest.read_text())['entries']
-entry = max(entries, key=lambda item: item['bytes'])
+selected = os.environ.get('PRIMO_PROFILE_FILE')
+if selected:
+    matches = [entry for entry in entries if entry['file'] == selected]
+    assert len(matches) == 1, 'target must be an exact path in the frozen manifest'
+    entry = matches[0]
+else:
+    entry = max(entries, key=lambda item: item['bytes'])
 source = (root / entry['file']).resolve()
 source.relative_to(root)
 assert source.stat().st_size == entry['bytes']
