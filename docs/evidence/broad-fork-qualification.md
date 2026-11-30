@@ -47,7 +47,10 @@ selected for separate five-trial measurements after one warm-up.
 
 The {broadsource}`census wrapper <scripts/slurm_broad_smtlib_census.sbatch>`
 defaults to `--array=0-63%4`: 64 shards and at most four concurrent
-jobs. The actual submission command is retained with the run record. For example:
+jobs. This campaign expanded to nine concurrent jobs after tasks 0–3 began,
+using the nine idle CPU nodes. Worker counts and per-process budgets were
+unchanged. Both the original submission and scheduling updates are recorded in
+the campaign artifact. A default submission is:
 
 ```bash
 sbatch --array=0-63%4 scripts/slurm_broad_smtlib_census.sbatch
@@ -86,6 +89,10 @@ complete shard coverage, projects candidate rows into `answers.csv`, and writes
 `provenance.json` tied to the original census journals and metadata. The existing
 {broadsource}`benchmark/replay adapter <scripts/benchmark_model_replay.py>` then consumes those preserved parent identities; timing
 rows remain immutable. Regression tests qualify the projection; full-corpus replay remains pending.
+Export job `479788` depends on the entire census array; model array `479789`
+depends on that export. Model shards request one CPU and 16 GiB, with a
+120-second solve/model budget and a 60-second timeout per Dolmen invocation;
+additional input probes or fallback classification can extend total validation time.
 Every successful candidate SAT input must be replayed with the same candidate
 binary and original assertions, adding model production and internal model
 checking. Dolmen acceptance is required separately from the timing pass.
@@ -98,6 +105,17 @@ UNSAT answers are checked against declared status and decisive reference
 answers. Model validation does not certify UNSAT. A disagreement or invalid model
 blocks an acceptance claim until it is fixed or precisely triaged. Evaluation
 work does not authorize an unrelated solver redesign.
+
+The {broadreportsource}`reporting helper <scripts/summarize_broad_smtlib_census.py>`
+and its {broadreportsource}`regressions <tests/python/test_broad_smtlib_summary.py>` check journal
+coverage and identities, then group outcomes and PAR2 by profile, logic and
+family. A solved row requires successful termination and exactly one decisive
+answer. An incomplete snapshot requires an explicit triage flag; its PAR2
+denominator includes only observed rows and cannot qualify the full corpus.
+Reference comparisons use paired inputs; runtime ratios use successful pairs
+where the answers agree and at least one run took a second, and remain
+provisional. Opposite decisive answers are listed separately. Profile identities,
+shard-metadata hashes and discarded fragment sizes are retained in the report.
 
 ## Qualification status
 

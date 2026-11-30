@@ -38,6 +38,9 @@ sphinx:
       broadsource:
         - "https://github.com/primo-solver/primo/blob/734b7dc16a3d18b78094ee73abdda12eddc02199/%s"
         - "%s"
+      broadreportsource:
+        - "https://github.com/primo-solver/primo/blob/76d12cdc4de80be724fd4c9ada2fb560dcb60588/%s"
+        - "%s"
       bindingsource:
         - "https://github.com/primo-solver/primo/blob/a53f1aa80b972e3f3686240f5821159171b1209f/%s"
         - "%s"

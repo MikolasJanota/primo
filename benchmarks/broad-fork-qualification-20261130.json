@@ -36,7 +36,7 @@
       "--quiet"
     ],
     "shards": 64,
-    "max_concurrent_jobs": 4,
+    "max_concurrent_jobs": 9,
     "workers_per_job": 16,
     "cpus_per_job": 16,
     "memory_gib_per_job": 160,
@@ -44,7 +44,17 @@
     "repeat_policy": "Significant timing changes require a separate five-trial run after a warm-up; single-pass census timing is provisional.",
     "model_validation": "All successful candidate SAT inputs, separately with preserved binary/assertions and direct Dolmen checking; exact coverage required.",
     "submission": "sbatch --array=0-63%4 --exclusive --hint=nomultithread --nodelist=node-[04-07] scripts/slurm_broad_smtlib_census.sbatch",
-    "native_source_unchanged_since": "a53f1aa8"
+    "native_source_unchanged_since": "a53f1aa8",
+    "scheduling_adjustment": {
+      "initial_jobs": 4,
+      "expanded_jobs": 9,
+      "initial_tasks": "0-3",
+      "reason": "Timeout-heavy census; nine CPU nodes idle. Per-process budgets, workers, affinity and timing method unchanged.",
+      "commands": [
+        "scontrol update JobId=479775_<task> ReqNodeList=node-[01-09] for tasks4-63",
+        "scontrol update JobId=479775 ArrayTaskThrottle=9"
+      ]
+    }
   },
   "jobs": [
     {
@@ -78,6 +88,24 @@
     {
       "name": "full-census",
       "job": "479775"
+    },
+    {
+      "name": "export-after-census",
+      "job": "479788",
+      "dependency": "afterok:479775"
+    },
+    {
+      "name": "models-after-export",
+      "job": "479789",
+      "dependency": "afterok:479788"
+    },
+    {
+      "name": "summary-tests",
+      "job": "479849"
+    },
+    {
+      "name": "summary-tests-v2",
+      "job": "479851"
     }
   ],
   "preflight": {
@@ -126,6 +154,11 @@
         "timeout": 1
       },
       "stop": false
+    },
+    "summary_tests": {
+      "job": "479851",
+      "tests": 5,
+      "status": "pass"
     }
   },
   "discarded_preparation": {
@@ -254,5 +287,20 @@
     "Independently validate every successful candidate SAT input",
     "Repeat significant timing changes after warm-up",
     "Summarize comparisons and commit final evidence"
-  ]
+  ],
+  "model_resources": {
+    "shards": 64,
+    "max_concurrent_jobs": 16,
+    "cpus_per_job": 1,
+    "memory_gib_per_job": 16,
+    "wall_hours": 2,
+    "solver_timeout_seconds": 120,
+    "dolmen_timeout_seconds": 60,
+    "dolmen_size": "8G",
+    "dolmen_args": [
+      "--strict=false"
+    ],
+    "dolmen_timeout_scope": "Per Dolmen invocation; additional probes/fallback classification may extend total validation time."
+  },
+  "summary_commit": "76d12cdc4de80be724fd4c9ada2fb560dcb60588"
 }
