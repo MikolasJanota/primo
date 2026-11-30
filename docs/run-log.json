@@ -4,7 +4,7 @@
   "entries": [
     {
       "date": "2026-11-30",
-      "status": "running",
+      "status": "completed",
       "scope": "Every checker-eligible historical arithmetic UNSAT case;110 historical native failures excluded",
       "workflow_base_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
       "jobs": {
@@ -55,11 +55,12 @@
       "commands": {
         "plan": "python3 scripts/prepare_checker_full_sweep.py --inventory docs/coverage/full-arithmetic-certificates-20261108.json --previous-audit-tar benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz --saved-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/saved-pairs.json --workspace-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/workspace-pairs.json --shards 64 --out NEW_SELECTION_DIRECTORY",
         "qualification": "sbatch scripts/slurm_qualify_checker_full_sweep.sbatch (custom selection and two private artifact roots supplied externally)",
-        "sweep": "sbatch --array=0-63%64 scripts/slurm_checker_full_sweep.sbatch (frozen workflow,qualified revisions and private roots supplied externally)"
+        "sweep": "sbatch --array=0-63%64 scripts/slurm_checker_full_sweep.sbatch (frozen workflow,qualified revisions and private roots supplied externally)",
+        "analysis": "Extract analysis.py from terminal-metadata.tar.gz to a temporary file;run python3 TEMP_ANALYSIS.py from repository root"
       },
       "ledger": "docs/coverage/checker-upstream-full-20261130.json",
       "evidence": "docs/evidence/checker-upstream-full-20261130.md",
-      "evidence_status": "active full checker-eligible regression sweep;not a completed qualification result",
+      "evidence_status": "completed full checker-eligible regression comparison;110native failures excluded;8producer failures untriaged",
       "initial_snapshot": {
         "job": 479346,
         "total": 3739,
@@ -103,14 +104,259 @@
         ],
         "local_git_link_check": {
           "pages": 296,
-          "local_links": 42763,
+          "local_links": 42773,
           "unique_git_links": 1324,
           "failures": 0
         },
         "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run.",
-        "rendered_method_and_counts_inspected": true
+        "rendered_method_and_counts_inspected": true,
+        "archived_recipe_reproduces_result_files": true,
+        "all_terminal_receipt_and_frozen_workflow_assertions_pass": 3739,
+        "final_results_rendered_inspected": true
       },
-      "workflow_record_git": "3255c1cc847915501827a57a457b8d0c9b66b3ee"
+      "workflow_record_git": "3255c1cc847915501827a57a457b8d0c9b66b3ee",
+      "finished": true,
+      "observed_utc": "2026-11-30T16:51:02.157224+00:00",
+      "final_result": {
+        "job": 479346,
+        "finished": true,
+        "selected": 3739,
+        "terminal_cases": 3739,
+        "finished_workers": 64,
+        "counts": {
+          "verified": 3434,
+          "workflow_error": 202,
+          "challenge_error": 36,
+          "process_error": 32,
+          "proof_error": 35
+        },
+        "by_logic": {
+          "QF_LRA": {
+            "verified": 605
+          },
+          "QF_LIA": {
+            "verified": 2829,
+            "workflow_error": 202,
+            "challenge_error": 36,
+            "process_error": 32,
+            "proof_error": 35
+          }
+        },
+        "cohorts": {
+          "saved": {
+            "cases": 3352,
+            "counts": {
+              "verified": 3344,
+              "proof_error": 8
+            }
+          },
+          "workspace-results": {
+            "cases": 63,
+            "counts": {
+              "challenge_error": 36,
+              "proof_error": 27
+            }
+          },
+          "stream": {
+            "cases": 324,
+            "counts": {
+              "workflow_error": 202,
+              "process_error": 32,
+              "verified": 90
+            }
+          }
+        },
+        "baseline_verified": 3394,
+        "verified": 3434,
+        "regressions": [],
+        "gain_subfamilies": {
+          "nec-smt/large/getoption_directories": 19,
+          "nec-smt/med/int_from_list": 18,
+          "nec-smt/med/checkpass_pwd": 3
+        },
+        "failure_diagnostics": {
+          "Definition: term index allocation": 105,
+          "LRA challenge:0: out of memory": 132,
+          "Logic failure: SAT allocation": 10,
+          "Logic failure: definition index allocation": 6,
+          "Logic failure: free-run link page allocation": 6,
+          "LRAT: no empty clause or global contradiction was proved": 4,
+          "LRA challenge:0: Boolean selection allocation": 26,
+          "Logic failure: shared theorem allocation": 1,
+          "Logic failure: Boolean memo allocation": 1,
+          "Logic failure: SAT vector allocation": 1,
+          "Logic failure: signed SAT SUB1": 2,
+          "Logic failure: node page allocation": 1,
+          "Logic failure: shared instances allocation": 1,
+          "Logic failure: recipe term instance": 1,
+          "Logic failure: identity": 1,
+          "Logic failure: slot ownership allocation": 7
+        },
+        "failure_stages": {
+          "challenge": 105,
+          "producer": 200
+        },
+        "failure_kinds": {
+          "allocation diagnostic": 297,
+          "untriaged producer/proof failure": 8
+        },
+        "matched_stream_hash_gains": [
+          1411,
+          1436,
+          1511,
+          1636,
+          1790
+        ],
+        "excluded_native_cases": 110,
+        "source_to_cnf_verified": false,
+        "sat_model_validation": "inapplicable: UNSAT cohort",
+        "interpretation": "Compared with35d18f0 full sweep, not a full paired comparison against05cda86; matching certificate-stream hashes alone do not establish independently matched external-CNF identities.",
+        "gained_full_sweep_indexes": [
+          96,
+          121,
+          391,
+          416,
+          466,
+          496,
+          741,
+          789,
+          813,
+          837,
+          861,
+          1136,
+          1161,
+          1186,
+          1211,
+          1236,
+          1261,
+          1286,
+          1311,
+          1411,
+          1436,
+          1440,
+          1465,
+          1490,
+          1511,
+          1515,
+          1540,
+          1565,
+          1636,
+          1640,
+          1715,
+          1740,
+          1765,
+          1790,
+          1815,
+          1840,
+          1865,
+          3165,
+          3185,
+          3190
+        ],
+        "matched_complete_stream_certificate_count": 122,
+        "untriaged_producer_failures": [
+          {
+            "selected_index": "427",
+            "full_sweep_index": "446",
+            "file": "nec-smt/large/getoption_directories/prp-11-49.smt2",
+            "diagnostic": "LRAT: no empty clause or global contradiction was proved",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1139",
+            "full_sweep_index": "1191",
+            "file": "nec-smt/large/getoption_directories/prp-10-50.smt2",
+            "diagnostic": "Logic failure: signed SAT SUB1",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1163",
+            "full_sweep_index": "1216",
+            "file": "nec-smt/large/getoption_directories/prp-11-50.smt2",
+            "diagnostic": "Logic failure: signed SAT SUB1",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1394",
+            "full_sweep_index": "1461",
+            "file": "nec-smt/med/checkpass_pwd/prp-29-32.smt2",
+            "diagnostic": "LRAT: no empty clause or global contradiction was proved",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1489",
+            "full_sweep_index": "1561",
+            "file": "nec-smt/med/checkpass_pwd/prp-24-32.smt2",
+            "diagnostic": "LRAT: no empty clause or global contradiction was proved",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1513",
+            "full_sweep_index": "1586",
+            "file": "nec-smt/med/checkpass_pwd/prp-22-32.smt2",
+            "diagnostic": "LRAT: no empty clause or global contradiction was proved",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1586",
+            "full_sweep_index": "1661",
+            "file": "nec-smt/med/int_from_list/prp-33-40.smt2",
+            "diagnostic": "Logic failure: recipe term instance",
+            "previous_status": "process_error"
+          },
+          {
+            "selected_index": "1609",
+            "full_sweep_index": "1686",
+            "file": "nec-smt/med/int_from_list/prp-26-40.smt2",
+            "diagnostic": "Logic failure: identity",
+            "previous_status": "process_error"
+          }
+        ],
+        "scheduler": {
+          "tasks_and_batch_steps": 128,
+          "state": "COMPLETED",
+          "exit_code": "0:0",
+          "worker_elapsed_min": "00:41:47",
+          "worker_elapsed_max": "01:24:08"
+        }
+      },
+      "artifacts": {
+        "results": "<qualified-workspace>/results/checker-upstream-full-479346/case-SELECTED_INDEX/summary.json",
+        "completion": "<qualified-workspace>/results/checker-upstream-full-479346/worker-SHARD.completed.tsv",
+        "worker_receipt": "<qualified-workspace>/results/checker-upstream-full-479346/worker-SHARD.machine.json",
+        "qualification": "<qualified-workspace>/results/checker-full-qualification-479345",
+        "additional_preparation": "<qualified-workspace>/results/um-retry-inputs-479339",
+        "launch_metadata": {
+          "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/launch-metadata.tar.gz",
+          "bytes": 28858,
+          "sha256": "efc7f1ca46466f787b537ef3ab4bb92d182929cc3b61dfd239ce50ca07679e9e"
+        },
+        "terminal_metadata": {
+          "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/terminal-metadata.tar.gz",
+          "bytes": 9806396,
+          "sha256": "02e737ee4d4dbe0a833ac053c286982b58f77b9e0e205e2de854898e99ab6dcb"
+        },
+        "result_index": {
+          "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/results.csv",
+          "bytes": 1252508,
+          "sha256": "f8346966564e0bc602bab27725b6f842359d1ff1a84cc5013fb85143ecf16921"
+        },
+        "result_summary": {
+          "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/results.json",
+          "bytes": 33104,
+          "sha256": "ac426a1a3a95f71ebfbc6d61969cc4caa7d30d4322c8cdedad0ea9c470dfc2db"
+        }
+      },
+      "results_review": {
+        "baseline_git": "8100e11cd36f7a0d7d3ccffe48506e81b2669a34",
+        "reviewer": "review_um_full_results",
+        "verdict": "ready;no open findings",
+        "page_sha256": "0e1a68e5ccb1436bff183ad462b8cac2a302b9a45015ee6ff360d315971bda50",
+        "README_sha256": "ef6b271ac8f90eb4ed4180ac8d1e5edbc3fd0e90d8bc8de1074a3b2244311cf6",
+        "scope": "All3739receipts/raw acceptance exits,64worker/128scheduler completions,logic/cohort/gain/failure counts,eight case/messages,artifact/selection/frozen-source hashes and byte-identical result reproduction",
+        "optional_S1": "resolved:README spacing",
+        "unchecked": "Rendering/commit/push handled separately;unrelated LIA edits excluded"
+      }
     },
     {
       "date": "2026-11-30",

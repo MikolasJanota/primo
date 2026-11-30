@@ -1,11 +1,83 @@
 # Full uM regression sweep, 30 November
 
-Array **479346** is running the complete checker-eligible arithmetic cohort
+Array **479346** completed the checker-eligible arithmetic cohort
 against upstream uM `e43fd815e257b2405b234774fa4fa02ae89c8d3d`.
 It contains **3,739 cases**: all 3,394 successes and 345 checker failures from
 the [completed earlier sweep](um-coverage-20261130.md#completed-earlier-sweep).
 The 110 recorded native failures are listed separately and are not rerun.
-This is a fresh regression evaluation, not a completed coverage claim.
+All 3,739 cases and 64 workers have terminal receipts. **3,434 cases verify**,
+with **40 gains and no regressions** against the earlier full sweep.
+
+## Results
+
+| Logic | Tested | Verified | Failed |
+| --- | ---: | ---: | ---: |
+| QF_LRA | 605 | 605 | 0 |
+| QF_LIA | 3,134 | 2,829 | 305 |
+| Total | 3,739 | 3,434 | 305 |
+
+All 3,394 previously verified cases still verify. The 40 recoveries are in
+NEC: 19 `large/getoption_directories`, 18 `med/int_from_list` and three
+`med/checkpass_pwd`. Of these, 35 use recovered saved certificate/CNF pairs
+and five use regenerated native streams. Every regenerated gain has the same
+complete mapped-certificate hash as its original run. External-CNF identities
+were not independently hash-matched for those streams, so the comparison
+retains the attribution limits described below.
+
+| Input route | Verified | Failed |
+| --- | ---: | ---: |
+| Complete saved pairs | 3,344 | 8 |
+| Empty-theory adapters | 0 | 63 |
+| Native streams | 90 | 234 |
+
+The baseline is `35d18f0`, before the cumulative storage changes. This full
+result does not isolate Mirek's latest additions from our immediately previous
+`05cda86` candidate. The [focused paired comparison](um-coverage-20261130.md)
+found the same 31/39 successes on those two versions.
+
+The {download}`case index <../../benchmarks/checker-regressions/checker-upstream-full-20261130/results.csv>`
+records every selected/original index, input identity, route, status, elapsed
+time and failure diagnostic. The
+{download}`summary <../../benchmarks/checker-regressions/checker-upstream-full-20261130/results.json>`
+lists all recoveries and cohort counts. The
+{download}`terminal receipts <../../benchmarks/checker-regressions/checker-upstream-full-20261130/terminal-metadata.tar.gz>`
+include all case summaries, raw kernel acceptance output, bounded log tails,
+worker completion/machine receipts, original stream receipts and final scheduler
+accounting. Its `analysis.py` reproduces both result files when run from the
+repository root. All 3,434 successes require the raw kernel acceptance marker
+and successful process exits, rather than just trusting the stored status.
+
+## Remaining failures
+
+All 305 failures are NEC LIA cases. **297 have explicit allocation
+diagnostics**; **eight producer/proof failures remain untriaged**.
+
+| Stage | Explicit allocation diagnostic | Untriaged producer/proof failure |
+| --- | ---: | ---: |
+| Challenge construction | 105 | 0 |
+| Producer | 192 | 8 |
+
+The most frequent producer messages are `LRA challenge:0: out of memory`
+(132) and `LRA challenge:0: Boolean selection allocation` (26). The other
+34 explicit producer allocation failures name SAT storage, definition indices,
+free-run links, sharing, node pages or slot ownership.
+
+The eight untriaged cases all had producer and kernel exits of one, with
+`invalid solution` from the kernel. Their cause is not established. In
+particular, a logic-failure label alone does not prove either an allocation
+failure or an incorrect theory witness.
+
+| Producer message | NEC case (`.smt2` omitted) |
+| --- | --- |
+| LRAT ended without an empty clause/global contradiction | `large/getoption_directories/prp-11-49` |
+| Same LRAT message | `med/checkpass_pwd/prp-29-32`, `prp-24-32`, `prp-22-32` |
+| `signed SAT SUB1` | `large/getoption_directories/prp-10-50`, `prp-11-50` |
+| `recipe term instance` | `med/int_from_list/prp-33-40` |
+| `identity` | `med/int_from_list/prp-26-40` |
+
+These eight were also failures in the previous full sweep; none was a
+previously verified case. The 110 excluded native failures remain outside
+this run, so this result does not resolve all 3,849 historical inputs.
 
 ## Selection and input reuse
 
@@ -20,7 +92,7 @@ The saved pairs comprise the original 3,309 plus 43 whose previously incomplete
 CNF conversions have now been completed. Preparation **479339** derives the
 last four CNFs from intact, hash-checked native certificates; it invokes no
 SMT/SAT solver. These four use the same conversion workflow as the earlier
-39-case preparation. Every selected native certificate and CNF now has an
+39-case preparation. Every saved certificate/CNF pair has an
 expected size and hash.
 
 The 63 empty-theory inputs retain the
@@ -130,8 +202,8 @@ verification boundary.
 
 The [ledger](../coverage/checker-upstream-full-20261130.json) and
 [run log](../run-log.json) record jobs, exact revisions, frozen-source provenance,
-input selectors, limits and current state. The
+input selectors, limits and final state. The
 {download}`launch receipts <../../benchmarks/checker-regressions/checker-upstream-full-20261130/launch-metadata.tar.gz>`
 preserve the terminal preparation/qualification logs and frozen workflow, plus
-an initial progress snapshot. Results remain provisional until
-all 64 workers and 3,739 selected cases have terminal receipts.
+an initial progress snapshot, retained as historical launch evidence. The
+terminal archive and final summary supersede that snapshot.

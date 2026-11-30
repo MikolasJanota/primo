@@ -21,4 +21,13 @@ The full selection partitions the earlier 3,849 cases into 3,739 scheduled and
 110 excluded identities. Paths inside records are relative to one of the two
 externally supplied artifact roots. Large native certificates, CNFs and
 challenges remain on the cluster; frozen workflow and result receipts preserve
-provenance. Array 479346 is active; no final coverage result is claimed yet.
+provenance. Array 479346 finished all 3,739 cases and 64 workers:
+3,434 verified, 305 failed; 40 gains, no regressions against the earlier full sweep.
+
+`results.csv` records every case and diagnostic; `results.json` summarizes
+cohorts, recoveries and remaining failure classes. `terminal-metadata.tar.gz`
+preserves all primary case receipts, raw kernel output, bounded log tails,
+original stream receipts, completion/machine data, scheduler accounting and
+the metadata-only `analysis.py` recipe. Extract that member to a temporary file
+and run it from the repository root to reproduce both result files. The launch
+archive remains an initial snapshot, not the final result.
