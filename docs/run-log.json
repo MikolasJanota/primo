@@ -3,6 +3,108 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-30-nonincremental-frontend-gprof",
+      "date": "2026-11-30",
+      "kind": "optimized-gprof-frontend-diagnosis",
+      "commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+      "evidence_status": "Native profile completed; flat profile and call graph available; no optimization implemented.",
+      "jobs": {
+        "build_attempt": "479457",
+        "native_profile_and_function_reports": "479458",
+        "source_line_report_retry": "479459"
+      },
+      "commands": {
+        "native": "<workdir>/build-frontend-gprof/primo_parser_probe typed preload auto compat <corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "flat": "gprof --brief --demangle --flat-profile --no-graph <probe> <gmon>",
+        "call_graph": "gprof --brief --demangle --graph --no-flat-profile <probe> <gmon>",
+        "lines": "gprof --brief --demangle --line --inline-file-names --flat-profile --no-graph <probe> <gmon>",
+        "workflow": "scripts/slurm_frontend_gprof.sbatch"
+      },
+      "resources": {
+        "node": "node-09",
+        "architecture": "x86_64",
+        "kernel": "5.14.0-427.35.1.el9_4.x86_64",
+        "exclusive": true,
+        "allocated_cpus": 56,
+        "build_requested_cpus": 4,
+        "build_memory_gib": 16,
+        "native_pinned_cpus": 1,
+        "native_address_space_gib": 8,
+        "native_timeout_seconds": 300,
+        "batch_wall_minutes": 20,
+        "report_only_memory_gib": 8,
+        "report_only_wall_minutes": 10
+      },
+      "results": {
+        "native_exit": 0,
+        "native_timeouts": 0,
+        "profiled_inputs": 1,
+        "input": {
+          "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 3774187,
+          "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+          "size": "large",
+          "structure": "binder",
+          "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LIA/large/binder"
+        },
+        "units": 11323,
+        "checksum": 14699430642033091107,
+        "skipped_queries": 1,
+        "executable_sample_seconds": 44.26,
+        "dispatch_self_seconds": 43.04,
+        "dispatch_recorded_sample_percent": 97.24,
+        "dispatch_calls": 377368,
+        "usage": {
+          "user_seconds": 55.809599,
+          "system_seconds": 0.09081499999999999,
+          "scope": "Completed native process and Python exec supervisor; includes wrapper CPU."
+        },
+        "source_line_report": "Unavailable: gprof --line --inline-file-names exceeded both 60 and 300 second report limits; do not infer source-line or exact inlining attribution."
+      },
+      "attempts": [
+        {
+          "job": "479457",
+          "result": "FAILED",
+          "stage": "native launch",
+          "reason": "/usr/bin/time absent on compute node; optimized -pg build succeeded but target did not execute. Replaced optional wrapper with resource.getrusage accounting."
+        },
+        {
+          "job": "479458",
+          "result": "FAILED",
+          "stage": "optional source-line report",
+          "reason": "Native run exited 0, gmon was flushed, flat and call-graph reports succeeded. gprof --line report timed out after 60 seconds."
+        },
+        {
+          "job": "479459",
+          "result": "FAILED",
+          "stage": "source-line report only",
+          "reason": "Report-only gprof --line retry timed out after 300 seconds. Flat/call-graph reports regenerated successfully; saved native workload was not rerun."
+        }
+      ],
+      "artifact": "benchmarks/frontend-gprof-20261130.json",
+      "artifact_sha256": "1c640c1c6787c3645a25f627c238cf330fbca4feec16f19045a8b7a4132beaa7",
+      "raw_artifacts": "results/frontend-gprof-20261130/raw.tar.gz",
+      "raw_artifacts_sha256": "e2d1405afc3a6f9dec9f8bccc4f139fde1ecc69aa749d99d862a8493252cf408",
+      "limitations": [
+        "The flat report does not isolate lookup from other dispatch work or establish how the compiler inlined it.",
+        "No solver optimization, fresh full-solver comparison, production speedup, or corpus-wide effect is measured.",
+        "Typed probe skips check-sat and model queries; this is frontend profiling, not solver/model qualification."
+      ],
+      "verification": {
+        "batch_validator": "passed",
+        "bash_syntax": "passed",
+        "embedded_python_syntax": "passed",
+        "make_lint": "passed",
+        "native_work_equivalence": "11323 units; checksum 14699430642033091107; one skipped query; metrics OFF; same as unprofiled baseline.",
+        "native_regression_gates": "Not repeated: profiling workflow and documentation only, native source/build inputs byte-identical to qualified 9799b1ec. No behavioral or default promotion claim.",
+        "review_scope": "Independent documentation/evidence review of the added frontend paragraph and this artifact; native tests, fuzz, ASan and clang-tidy not repeated for diagnostic script/docs-only changes."
+      }
+    },
+    {
       "id": "2026-11-30-nonincremental-large-inventory-and-let-lookup",
       "date": "2026-11-30",
       "kind": "non-incremental-size-inventory-and-frontend-diagnosis",

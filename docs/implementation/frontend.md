@@ -293,6 +293,23 @@ real-input before/after result is claimed. An indexed binding environment would
 still need to preserve parallel RHS evaluation, shadowing, macro visibility,
 and binder-depth shifts.
 
+An [optimized gprof follow-up](../../benchmarks/frontend-gprof-20261130.json)
+profiles the same input with `-O3 -pg -g -gdwarf-4`, with parser metrics disabled.
+The typed run exits normally after the same 11,323 commands, one skipped query,
+and checksum as the uninstrumented baseline. Of 44.26 seconds of CPU samples
+recorded by gprof, {parsersource}`TermBuilder::dispatch <src/smt/frontend.cpp#L608>`
+accounts for 43.04 seconds (97.24%), with 377,368 recorded calls. Its source
+calls the reverse binding-map search; the function report has no separate
+attribution for that lookup and does not isolate its cost from the other
+operations in `dispatch`. Together with the controlled global-name versus
+nearest-local probe, this identifies lexical lookup as the next focused
+optimization experiment. The process and its Python exec supervisor consume
+55.81 user-CPU seconds; shared-library work is not fully represented by the
+executable's sample histogram. Instrumented durations are diagnostic and do
+not establish a production speedup. GNU gprof 2.35.2 produced the flat profile
+and call graph, but its optional source-line report exceeded both the 60-second
+and 300-second reporting limits; no source-line attribution is available.
+
 The [bounded profiling workflow](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_large_typed_profile.sbatch)
 accepts `PRIMO_PROFILE_FILE` as an exact frozen path. Native source remains
 byte-identical to `9799b1ec`; the new work adds diagnostics only. Subsequent
