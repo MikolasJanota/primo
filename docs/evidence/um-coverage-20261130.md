@@ -2,9 +2,52 @@
 
 This experiment compares Mirek's upstream `e43fd81` with our previously measured
 patched checker `05cda86`. It replays saved arithmetic inputs at the same
-5 GiB per-process address limit. Primo is not rerun. The paired allocation
-replays and six slow controls are still running; this page records the method
-and the completed earlier sweep that defines the selection.
+5 GiB per-process address limit. All trials are complete, and Primo was not
+rerun. Both versions verify the same **31 of 39 saved certificates**; the other
+eight still fail allocation. There are **no gained or lost cases** between
+these two versions on this selection.
+
+## Completed retry
+
+The {download}`result index <../../benchmarks/checker-regressions/um-coverage-20261130/results.json>`
+contains detailed saved-pair and empty-theory results with input hashes,
+outcomes, stage measurements and failure diagnostics, plus paired summaries
+of the slow controls. The
+{download}`sanitized receipts <../../benchmarks/checker-regressions/um-coverage-20261130/results-metadata.tar.gz>`
+preserve all **153 terminal replays**, including **74 independent kernel
+acceptances**, frozen workflows, regression logs and terminal scheduler
+accounting. No proof payloads are stored in the archive.
+
+| Selection | Previous patched `05cda86` | Upstream `e43fd81` |
+| --- | ---: | ---: |
+| 39 complete saved certificates | 31 verified, 8 failed | 31 verified, 8 failed |
+| 6 previously slow successes | 6 verified | 6 verified |
+| 63 empty-theory adapter trials | Not rerun | 0 verified, 63 failed |
+
+The eight saved-certificate failures are all in NEC
+`large/getoption_directories`. Their upstream allocation messages are:
+
+| Allocation diagnostic | Cases (`.smt2` suffix omitted) |
+| --- | --- |
+| Free-run link page | `prp-5-50`, `prp-13-49`, `prp-6-49`, `prp-5-49` |
+| Definition index | `prp-7-50`, `prp-5-48` |
+| Node page | `prp-12-50` |
+| Shared theorem | `prp-12-49` |
+
+The empty-theory trials fail in challenge construction on **36 cases**
+(`Definition: term index allocation`) and in the producer on **27 cases**:
+14 Boolean-selection allocations, 11 `LRA challenge:0: out of memory`
+messages and two SAT allocations. These are allocation diagnostics, not
+successful proofs or newly established logical errors. This cohort was not
+paired against `05cda86`, so phase movement cannot be attributed to the newest
+changes alone.
+
+The cumulative storage work preserves successful verification of 31 saved
+certificates corresponding to failures in the older `35d18f0` full sweep.
+The fresh comparison finds no additional recovery from Mirek's latest changes
+over our already patched checker. The saved and historical fallback
+certificates differ; this is not a same-certificate comparison with `35d18f0`
+or a new complete sweep of `e43fd81`.
 
 ## Completed earlier sweep
 
@@ -61,8 +104,8 @@ records which statements needed conversion; the
 {download}`ready selection <../../benchmarks/checker-regressions/um-coverage-20261130/allocation-ready.json>`
 contains both hashes. The fresh baseline array **479094** runs all 39. Upstream
 pilot **479042** supplies four results and array **479095** the remaining 35.
-The pilot's actual statement hashes must match the ready selection before its
-results are combined. The historical fallback exporter and the saved original
+The pilot's actual statement hashes were checked against the ready selection
+before combining its results. The historical fallback exporter and the saved original
 exporter differ, so gains against the old full sweep alone cannot be attributed
 to the newest uM changes. The fresh pair isolates the checker version on the
 same saved certificate, CNF and SAT backend.
@@ -97,6 +140,24 @@ uses successful historical cases from MIPLIB, blending, CIRC multipliers,
 Calypto, incremental scheduling and LassoRanker. Their previous producer times
 range from roughly 70 to 832 seconds. Array **479047** runs one trial of each
 checker on each saved pair, alternating which version goes first by case.
+
+All six pairs verify. Producer wall times in seconds are:
+
+| Control | `05cda86` | `e43fd81` | Change |
+| --- | ---: | ---: | ---: |
+| MIPLIB `vpm2-10` (LRA) | 838.18 | 891.73 | +6.39% |
+| Blending `10` (LRA) | 546.48 | 563.34 | +3.09% |
+| CIRC `MULTIPLIER_7` (LIA) | 308.45 | 307.90 | −0.18% |
+| Calypto `problem-006045` (LIA) | 136.23 | 138.86 | +1.93% |
+| Incremental scheduling `064` (LIA) | 92.70 | 92.96 | +0.28% |
+| LassoRanker `heidy7` (LRA) | 66.64 | 67.81 | +1.76% |
+
+The descriptive geometric mean is 2.19% slower for upstream. Producer peak
+RSS differs by at most 1.4 MiB on these controls. Proof-step counts differ and
+are retained by variant in the result index. The allocation arrays overlapped
+the control run; with one trial per version this is not an isolated throughput
+measurement or evidence of a repeatable runtime regression. It does not show
+a speedup.
 
 The {umcoveragesource}`paired wrapper <scripts/slurm_compare_um_sharing.sbatch>`
 now accepts a selection, repetition count, candidate label and output prefix;
@@ -140,6 +201,16 @@ historical UNSAT cohort; source-to-CNF correctness remains outside the check.
 
 The [retry ledger](../coverage/um-coverage-20261130.json) records exact revisions,
 commands, selections, limits, jobs and result state. Workflow regression job
-**479146** checks saved-input preparation, comparison summarization and the
-existing replay/build guards. Lint and batch syntax validation run locally;
-solver and checker execution remains on SLURM.
+**479146** passes all **26 tests** for saved-input preparation, comparison
+summarization and existing replay/build guards. Lint, batch syntax validation,
+documentation builds and local/Git link checks pass locally; solver and checker
+execution remains on SLURM.
+
+The receipts include `analysis.py`, a metadata-only recipe. From the repository
+root, extract that member to a temporary file and run it with Python to
+rebuild `results.json`; it uses the recorded workflow's
+{umcoveragesource}`summary script <scripts/summarize_um_efficiency.py>`.
+The recipe requires all 153 finished receipts, checks revisions, input pairs,
+resource limits and kernel acceptance, then reports each unmatched outcome.
+No PAR2 applies without a deadline. The [run log](../run-log.json) records the
+analysis and qualification evidence separately from the historical full sweep.

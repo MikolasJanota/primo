@@ -1,7 +1,7 @@
 {
   "date": "2026-11-30",
-  "status": "running",
-  "finished": false,
+  "status": "completed",
+  "finished": true,
   "workflow_base_git": "bac1390d",
   "baseline_checker_git": "05cda8633283fc2fd82a47807817a5e2979d60c2",
   "upstream_checker_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
@@ -87,7 +87,8 @@
     "prepare": "sbatch --array=0-38%16 scripts/slurm_prepare_um_retry.sbatch (private environment supplied externally)",
     "replay": "sbatch --array=INDEXES%16 scripts/slurm_replay_um_selection.sbatch (pinned selection,checker,build and saved-root supplied externally)",
     "slow": "UM_REPLAY_REPETITIONS=1 UM_REPLAY_CANDIDATE_NAME=upstream sbatch --array=0-5%6 scripts/slurm_compare_um_sharing.sbatch (private environment supplied externally)",
-    "regressions": "sbatch scripts/slurm_test_um_review.sbatch (frozen workflow supplied externally)"
+    "regressions": "sbatch scripts/slurm_test_um_review.sbatch (frozen workflow supplied externally)",
+    "analysis": "Extract analysis.py from results-metadata.tar.gz to a temporary file, then python3 TEMP_ANALYSIS.py from repository root"
   },
   "artifacts": {
     "results": "<qualified-workspace>/results/um-selected-replay-ARRAY/case-INDEX/summary.json",
@@ -97,7 +98,18 @@
       "path": "benchmarks/checker-regressions/um-coverage-20261130/launch-and-preparation.tar.gz",
       "bytes": 209545,
       "sha256": "717d32cfef26a6b74c1436aed7e32ff24fe678ab3818397327278ad2ddb7647b"
-    }
+    },
+    "result_index": {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/results.json",
+      "bytes": 243101,
+      "sha256": "89ea3517763ee65d8893f2a68d2adccff306ca0eb4a66233bf66bd9153aa7b6c"
+    },
+    "terminal_metadata": {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/results-metadata.tar.gz",
+      "bytes": 1953011,
+      "sha256": "c975326968799b44c43b3c3fbf4ef75a56bbf14dee8691aec813659a34921dcf"
+    },
+    "analysis_recipe_sha256": "bd9e9916d02e423953e1c8e122f6f7db44410953596ec242f7f629b42a51cea5"
   },
   "limitations": [
     "Not a new full sweep or a source-to-CNF correctness result",
@@ -119,11 +131,11 @@
     "finished": true,
     "native_cxx_checks_rerun": false,
     "clang_tidy_rerun": false,
-    "reason": "Only Python workflows, batch wrappers and evidence change; unchanged checker binaries already qualified by 479030-479038"
+    "reason": "Only Python workflows, batch wrappers and evidence change; unchanged checker binaries already qualified by 479030-479038",
+    "receipt_selection_and_frozen_source_hashes_verified": 153
   },
   "documentation_review": {
     "baseline_git": "bac1390d",
-    "page_blob": "92b90ef8bc250a28ddd2426def358a3ed1271168",
     "reviewer": "review_um_coverage_docs",
     "verdict": "ready for method milestone",
     "required_findings": {
@@ -133,6 +145,321 @@
       "UC-04": "resolved: source links and definition anchors",
       "UC-05": "resolved: sbatch option ordering"
     },
-    "unchecked": "Final numerical trial results, immutable source role pin, rendering and final publication"
+    "results_recheck": "passed",
+    "method_page_blob": "92b90ef8bc250a28ddd2426def358a3ed1271168",
+    "final_review": {
+      "baseline_git": "2ba301a1307071438c833b62812d8f3f136c34bc",
+      "page_blob": "88e7878cb6da02bcd898474a63c41b0f629184c2",
+      "reviewed_ledger_blob": "80ca75ea8302d5c8eb417350e558638e2bb06e16",
+      "reviewer": "review_um_coverage_docs",
+      "verdict": "ready",
+      "required_findings": "UC-01 through UC-06 resolved",
+      "scope": "Assigned method/results, primary receipts, reproduced analysis and immutable source references; unrelated LIA edits excluded"
+    },
+    "method_review_unchecked_at_time": "Final numerical trial results, immutable source role pin, rendering and final publication",
+    "final_unchecked": "Unrelated LIA edits and live external URL checking; rendering and publication handled separately"
+  },
+  "observed_utc": "2026-11-30T09:28:18.948452+00:00",
+  "results": {
+    "terminal_replays": 153,
+    "independent_kernel_acceptances": 74,
+    "saved_pairs": {
+      "logical_cases": 39,
+      "baseline_counts": {
+        "proof_error": 8,
+        "verified": 31
+      },
+      "upstream_counts": {
+        "verified": 31,
+        "proof_error": 8
+      },
+      "gained_full_sweep_indexes": [],
+      "lost_full_sweep_indexes": [],
+      "upstream_failure_diagnostics": {
+        "Logic failure: definition index allocation": 2,
+        "Logic failure: free-run link page allocation": 4,
+        "Logic failure: shared theorem allocation": 1,
+        "Logic failure: node page allocation": 1
+      }
+    },
+    "empty_theory": {
+      "logical_cases": 63,
+      "counts": {
+        "proof_error": 27,
+        "challenge_error": 36
+      },
+      "failure_diagnostics": {
+        "Definition: term index allocation": 36,
+        "LRA challenge:0: out of memory": 11,
+        "LRA challenge:0: Boolean selection allocation": 14,
+        "Logic failure: SAT allocation": 2
+      }
+    },
+    "slow_controls": {
+      "verified_replays": 12,
+      "cases": [
+        {
+          "index": 0,
+          "file": "miplib/vpm2-10.smt2",
+          "logic": "QF_LRA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 838.1833672220819,
+              "producer_cpu_seconds": 833.557458,
+              "producer_peak_rss_kib": 2198124,
+              "trial_seconds": [
+                838.1833672220819
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 891.7297464588191,
+              "producer_cpu_seconds": 885.5743,
+              "producer_peak_rss_kib": 2198736,
+              "trial_seconds": [
+                891.7297464588191
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                1684583866,
+                1684583866
+              ]
+            ],
+            "upstream": [
+              [
+                1684332151,
+                1684332151
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": 6.388384848795248
+        },
+        {
+          "index": 1,
+          "file": "2019-ezsmt/blending/10.smt2",
+          "logic": "QF_LRA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 546.4770572569687,
+              "producer_cpu_seconds": 542.378456,
+              "producer_peak_rss_kib": 761264,
+              "trial_seconds": [
+                546.4770572569687
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 563.3373365411535,
+              "producer_cpu_seconds": 560.263196,
+              "producer_peak_rss_kib": 761976,
+              "trial_seconds": [
+                563.3373365411535
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                1097916347,
+                1097916347
+              ]
+            ],
+            "upstream": [
+              [
+                1097916074,
+                1097916074
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": 3.0852675442249344
+        },
+        {
+          "index": 2,
+          "file": "CIRC/multiplier/MULTIPLIER_7.msat.smt2",
+          "logic": "QF_LIA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 308.4458870640956,
+              "producer_cpu_seconds": 306.604196,
+              "producer_peak_rss_kib": 1732864,
+              "trial_seconds": [
+                308.4458870640956
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 307.89529805700295,
+              "producer_cpu_seconds": 305.97024600000003,
+              "producer_peak_rss_kib": 1732864,
+              "trial_seconds": [
+                307.89529805700295
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                658453764,
+                658453764
+              ]
+            ],
+            "upstream": [
+              [
+                658459831,
+                658459831
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": -0.17850424667138487
+        },
+        {
+          "index": 3,
+          "file": "calypto/problem-006045.cvc.1.smt2",
+          "logic": "QF_LIA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 136.229011524003,
+              "producer_cpu_seconds": 135.46119199999998,
+              "producer_peak_rss_kib": 306432,
+              "trial_seconds": [
+                136.229011524003
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 138.86143345502205,
+              "producer_cpu_seconds": 137.851784,
+              "producer_peak_rss_kib": 307776,
+              "trial_seconds": [
+                138.86143345502205
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                322526999,
+                322526999
+              ]
+            ],
+            "upstream": [
+              [
+                322528072,
+                322528072
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": 1.9323504601332475
+        },
+        {
+          "index": 4,
+          "file": "2019-ezsmt/incrementalScheduling/064-incremental_scheduling-15092-0.smt2",
+          "logic": "QF_LIA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 92.70309590990655,
+              "producer_cpu_seconds": 92.11918399999999,
+              "producer_peak_rss_kib": 775512,
+              "trial_seconds": [
+                92.70309590990655
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 92.96484468108974,
+              "producer_cpu_seconds": 92.388294,
+              "producer_peak_rss_kib": 775332,
+              "trial_seconds": [
+                92.96484468108974
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                197954491,
+                197954491
+              ]
+            ],
+            "upstream": [
+              [
+                197873523,
+                197873523
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": 0.282351704238204
+        },
+        {
+          "index": 5,
+          "file": "LassoRanker/CooperatingT2/heidy7.t2.c_Iteration2_Lasso_4-pieceTemplate.smt2",
+          "logic": "QF_LRA",
+          "medians": {
+            "baseline": {
+              "producer_seconds": 66.6371751059778,
+              "producer_cpu_seconds": 65.668378,
+              "producer_peak_rss_kib": 240428,
+              "trial_seconds": [
+                66.6371751059778
+              ]
+            },
+            "upstream": {
+              "producer_seconds": 67.8093066920992,
+              "producer_cpu_seconds": 67.393973,
+              "producer_peak_rss_kib": 241300,
+              "trial_seconds": [
+                67.8093066920992
+              ]
+            }
+          },
+          "proof_steps_by_variant": {
+            "baseline": [
+              [
+                139544492,
+                139544492
+              ]
+            ],
+            "upstream": [
+              [
+                139529177,
+                139529177
+              ]
+            ]
+          },
+          "upstream_vs_baseline_percent": 1.7589755031741205
+        }
+      ],
+      "checker_revisions": {
+        "baseline": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+        "upstream": "e43fd815e257b2405b234774fa4fa02ae89c8d3d"
+      },
+      "upstream_geomean_ratio": 1.0218897138283696
+    },
+    "scheduler_states": {
+      "COMPLETED": 374
+    },
+    "scheduler_state_scope": "187 array tasks/jobs plus 187 batch steps; replay status, not shell exit alone, determines verification",
+    "new_native_cxx_or_checker_changes": false,
+    "assessment": "Same 31/39 saved certificate successes, same eight failures; no gains/losses versus prior patched checker. All six slow controls verified; one paired trial does not establish a runtime speedup. All 63 empty-theory trials still fail allocation. No new full sweep."
+  },
+  "workflow_record_git": "2ba301a1307071438c833b62812d8f3f136c34bc",
+  "workflow_record_scope": "Committed workflow/manifests; earlier frozen preparation and batch-wrapper copies are retained in metadata, with actual replay module hashes verified for all153 receipts",
+  "local_validation": {
+    "commands": [
+      "make lint",
+      "python3 scripts/slurm_validate_sbatch.py scripts/slurm_replay_um_selection.sbatch scripts/slurm_prepare_um_retry.sbatch scripts/slurm_compare_um_sharing.sbatch scripts/slurm_test_um_review.sbatch",
+      "make docs",
+      "python3 scripts/assemble_docs.py",
+      "python3 scripts/check_doc_links.py docs/_build/site",
+      "git diff --check"
+    ],
+    "local_git_links": {
+      "pages": 295,
+      "local_links": 42455,
+      "unique_git_links": 1324,
+      "failures": 0
+    },
+    "analysis_recipe_reproduces_index": true,
+    "receipt_selection_and_source_hashes_checked": 153,
+    "local_solver_processes_started": 0,
+    "rendered_results_and_source_links_inspected": true
   }
 }

@@ -21,3 +21,11 @@ relative to the artifact root supplied to the worker; the zero-theory cohort
 uses the qualified workspace's result root, whereas native-certificate cases
 use the original saved-artifact root. Do not substitute partial original CNFs
 or restage an active frozen workflow directory.
+
+`results.json` is the complete case index and paired-control summary.
+`results-metadata.tar.gz` contains all 153 terminal replay receipts, stage logs,
+frozen workflow/test sources, terminal scheduler accounting and `analysis.py`.
+Run the extracted analysis recipe from the repository root to regenerate the
+index using the recorded workflow. `launch-and-preparation.tar.gz` preserves
+the initial preparation and regression evidence. Both archives omit proof/CNF
+payloads and replace private installation roots with placeholders.
