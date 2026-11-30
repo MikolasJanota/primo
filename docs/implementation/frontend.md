@@ -102,6 +102,14 @@ binding scopes before global declarations. Each binding records its term or
 binder level. Quantified variables become the indexed representation described
 in [quantifiers](quantifiers.md#what-a-de-bruijn-index-means).
 
+`Frontend::Implementation::let_scopes_` owns a vector of per-scope
+`unordered_map`s. Lookup walks them from the innermost scope to the active
+definition-visibility boundary. A reference at visible lexical depth $d$ can
+therefore require $d$ map probes, including a global name that misses every
+local map. This is a scope-chain baseline; it has no constant-time index over
+all active bindings. The [non-incremental diagnosis](#large-non-incremental-inputs)
+below measures the cost of deep lexical nesting.
+
 ### Let bindings
 
 `let` is resolved during term construction; it does not introduce a core term
@@ -250,6 +258,46 @@ See the combined [consuming decoder](https://github.com/primo-solver/primo/blob/
 this combination. The [staged qualification](../../benchmarks/parser-tree-integration-qualified-20261129.json)
 records fresh checks and the source mapping; the [comparison note](../papers/blazing-smtlib.md)
 records accepted and rejected mechanisms.
+
+## Large non-incremental inputs
+
+The [non-incremental inventory and profile](../../benchmarks/nonincremental-frontend-20261130.json)
+covers the six already available 2025 logic archives. Of 32,095 input members,
+1,192 are at least 1 MiB and 159 are at least 16 MiB; the largest is about
+162 MB. The frozen performance sample contains 15 large non-incremental inputs;
+its sampling limit excluded the 159 oversized inputs. The
+[inventory workflow](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_nonincremental_inventory.sbatch)
+checks archive hashes and reads member sizes, without extracting or solving
+those oversized inputs.
+
+A tractable target is the 3.8 MB QF_LIA
+`cggmp2005_variant-O0.smt2`. A fresh command pass takes 0.188 probe seconds and
+typed translation takes 55.963 seconds. The historical pinned-Z3 solve median
+is 0.472 seconds for the same input hash; these are separate runs, not a paired
+speedup measurement. The completed GDB profile captures 110 stacks, all in
+`TermBuilder`, with no session-replay frame. Its five assertions contain 28,605
+`let` expressions, with maximum syntactic `let` nesting of 25,909, and no
+`push`/`pop`. The scanner counts syntax, including outer `let` forms whose
+bindings are not yet installed while their right-hand sides are translated;
+it does not measure the runtime depth of the binding maps.
+
+The [controlled let probe](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_let_lookup_probe.sbatch)
+compares references to a global name with references to the nearest bound name.
+For nested singleton lets, the former traverses an increasing number of local
+maps. Doubling nesting from 2,000 to 4,000 to 8,000 gives diagnostic typed times
+of 0.052, 0.203 and 0.804 seconds; the nearest-local controls take 0.0045, 0.0092
+and 0.0183 seconds. Both patterns denote the same global Boolean value, although
+their spellings differ. This supports lexical lookup as a non-incremental
+optimization target. Each timing is one trial; no optimized implementation or
+real-input before/after result is claimed. An indexed binding environment would
+still need to preserve parallel RHS evaluation, shadowing, macro visibility,
+and binder-depth shifts.
+
+The [bounded profiling workflow](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_large_typed_profile.sbatch)
+accepts `PRIMO_PROFILE_FILE` as an exact frozen path. Native source remains
+byte-identical to `9799b1ec`; the new work adds diagnostics only. Subsequent
+performance work prioritizes non-incremental cases with successful reference
+runs; the earlier incremental observation below remains a separate lead.
 
 ## Cost of the typed probe on incremental input
 

@@ -3,6 +3,88 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-30-nonincremental-large-inventory-and-let-lookup",
+      "date": "2026-11-30",
+      "kind": "non-incremental-size-inventory-and-frontend-diagnosis",
+      "commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+      "workflow_commit": "b4c23a26fe8dcc6e374ca53171e7022d7f6c0b2a",
+      "evidence_status": "non-incremental targets identified; tractable frontend bottleneck reproduced; no solver optimization implemented",
+      "jobs": {
+        "profile": "479413",
+        "inventory": "479415",
+        "let_lookup_probe": "479416",
+        "reused_native_build": "479344"
+      },
+      "commands": [
+        "scripts/slurm_nonincremental_inventory.sbatch",
+        "PRIMO_PROFILE_FILE=non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2 scripts/slurm_large_typed_profile.sbatch",
+        "scripts/slurm_let_lookup_probe.sbatch"
+      ],
+      "resources": {
+        "profile": {
+          "cpus": 1,
+          "SLURM_memory_gib": 16,
+          "address_space_gib": 8,
+          "wall_minutes": 10,
+          "per_process_timeout_seconds": 120
+        },
+        "inventory": {
+          "cpus": 2,
+          "memory_gib": 4,
+          "wall_minutes": 5
+        },
+        "let_probe": {
+          "cpus": 1,
+          "memory_gib": 2,
+          "wall_minutes": 2,
+          "per_timing_address_space_gib": 1,
+          "per_timing_timeout_seconds": 10
+        }
+      },
+      "results": {
+        "nonincremental_files": 32095,
+        "at_least_1mib": 1192,
+        "at_least_16mib": 159,
+        "largest_bytes": 161851431,
+        "target": {
+          "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 3774187,
+          "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+          "size": "large",
+          "structure": "binder",
+          "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LIA/large/binder"
+        },
+        "fresh_command_seconds": 0.187898,
+        "fresh_typed_seconds": 55.9628,
+        "historical_z3_solve_median_seconds": 0.472308813,
+        "sample_count": 110,
+        "term_builder_samples": 110,
+        "session_replay_samples": 0,
+        "let_expressions": 28605,
+        "maximum_syntactic_let_nesting": 25909,
+        "controlled_cases": 8
+      },
+      "decision": "Prioritize non-incremental frontend lookup work using cggmp2005_variant-O0.smt2 as a fast-reference target, then verify any eventual change on other tractable large non-incremental inputs. Keep the earlier incremental replay finding separate.",
+      "solver_change": false,
+      "artifact": "benchmarks/nonincremental-frontend-20261130.json",
+      "raw_artifacts": {
+        "directory": "results/nonincremental-frontend-20261130",
+        "profile_inventory_archive_sha256": "e670d0b2ef14eeab819f7460544ac070c617d3f750d808454e4786a46e086745",
+        "let_lookup_archive_sha256": "3739c218804e122b0855587c3324f6306a3098e8cb7ada275e84bed26fe4e70a",
+        "retention": "Ignored local raw archives plus remote SLURM artifacts; committed normalized report and exact workflows."
+      },
+      "limits": [
+        "Only one real non-incremental input was freshly profiled.",
+        "Oversized inputs were inventoried, not extracted or benchmarked.",
+        "The reference runtime is historical and explicitly identifies its source artifact; no cross-run ratio is claimed.",
+        "Synthetic timings are one diagnostic trial each, with different source spellings/reference patterns; no performance-profile promotion follows."
+      ]
+    },
+    {
       "id": "2026-11-30-large-incremental-typed-replay-diagnosis",
       "date": "2026-11-30",
       "kind": "bounded-frontend-profiling-and-controlled-replay",
