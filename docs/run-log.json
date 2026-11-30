@@ -3,6 +3,88 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-30-large-incremental-typed-replay-diagnosis",
+      "date": "2026-11-30",
+      "kind": "bounded-frontend-profiling-and-controlled-replay",
+      "commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+      "script_commit": "b4b9993c7fefe37b32c8ef04aa2727fad25edff9",
+      "evidence_status": "diagnosed repeated replay; optimization deferred pending impact on ordinary solvable large inputs",
+      "jobs": {
+        "build": "479344",
+        "large_profile": "479410",
+        "controlled_replay": "479412",
+        "initial_build": "479343 canceled pending before compute to use an available allocation"
+      },
+      "input": {
+        "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+        "logic": "QF_LRA",
+        "kind": "incremental",
+        "bytes": 456430472,
+        "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+        "size": "large",
+        "structure": "binder",
+        "rank": "13317344fece09778983409dc14d2e970d590f3930b5e915f4f156b1cfb2a227",
+        "sources": [
+          "native-incremental-qf-lra.json"
+        ]
+      },
+      "probe": {
+        "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+        "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+        "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+      },
+      "command": "scripts/slurm_large_typed_profile.sbatch: parser_probe commands/typed preload auto compat with120second bound; profile_gdb_samples.py --timeout 120 --interval 0.5 --seed 20261130; scripts/slurm_frontend_replay_probe.sbatch for scope scaling and frontend call counts",
+      "resource_limits": {
+        "SLURM_profile": {
+          "cpus": 1,
+          "memory_gib": 16,
+          "wall_minutes": 10
+        },
+        "native_and_GDB_address_space_gib": 8,
+        "process_timeout_seconds": 120,
+        "SLURM_micro": {
+          "cpus": 1,
+          "memory_gib": 2,
+          "wall_minutes": 2
+        },
+        "micro_timing_address_space_gib": 1,
+        "micro_timing_timeout_seconds": 10
+      },
+      "results": {
+        "command_inner_seconds": 17.4318,
+        "command_outer_seconds": 19.050619398,
+        "typed_status": "timeout",
+        "typed_wall_seconds": 120.007734399,
+        "samples": 239,
+        "inclusive_replay_samples": 201,
+        "controlled_calls": {
+          "N": 8,
+          "M": 4,
+          "repeated": 40,
+          "nested": 13
+        },
+        "historical_partial_answers": {
+          "z3": 23,
+          "native": 7,
+          "full_script_status": "both timeout at 30 seconds"
+        }
+      },
+      "decision": "Keep the diagnostic and general replay-cost finding; do not change parser, type checker or solver defaults. Prioritize optimization only after profiling solvable large workloads demonstrates material replay overhead.",
+      "artifact": "benchmarks/large-typed-profile-20261130.json",
+      "artifacts": {
+        "raw_archive": "results/large-typed-profile-20261130/raw.tar.gz",
+        "raw_archive_sha256": "44fff169ad9051b11c3e578586ea900bfaf80ee662d63c70b5f57deca2226b5e",
+        "raw_directory": "results/large-typed-profile-20261130/raw",
+        "retention": "ignored local raw copy plus remote SLURM artifacts; normalized report and exact diagnostic workflows committed"
+      },
+      "limits": [
+        "No optimization or new whole-corpus performance claim.",
+        "The largest typed workload remains incomplete at 120 seconds, with no model/solver answer claim.",
+        "The GDB deadline is intentional; failed sampler status is retained rather than misreported as completion.",
+        "No broad impact on solvable large files has been quantified."
+      ]
+    },
+    {
       "id": "2026-11-30-parser-review-fixes-newline-replay-model-timer",
       "date": "2026-11-30",
       "kind": "correctness-and-measurement-harness-review-fixes",

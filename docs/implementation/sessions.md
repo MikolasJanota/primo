@@ -73,6 +73,13 @@ This gives fresh SAT and theory state and permits the ordinary whole-query
 preprocessing pipeline. Its cost includes translating and preprocessing the
 active context repeatedly; it is not persistent SAT learning across queries.
 
+This reconstruction also appears in the diagnostic typed probe: it executes
+scope commands while skipping solver queries. The
+[large-input profile](frontend.md#cost-of-the-typed-probe-on-incremental-input)
+and controlled call counts distinguish this session cost from a single pass
+over the input. They establish a replay mechanism; its importance on ordinary
+solvable large workloads remains to be measured.
+
 ## Assumptions engine: retain meanings, guard assertions
 
 `--incremental-mode assumptions` is opt-in for `QF_UF` and `QF_LRA`.

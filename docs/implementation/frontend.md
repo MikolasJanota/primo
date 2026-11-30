@@ -251,6 +251,45 @@ this combination. The [staged qualification](../../benchmarks/parser-tree-integr
 records fresh checks and the source mapping; the [comparison note](../papers/blazing-smtlib.md)
 records accepted and rejected mechanisms.
 
+## Cost of the typed probe on incremental input
+
+The [bounded large-input diagnosis](../../benchmarks/large-typed-profile-20261130.json)
+examines the 456 MB `fisher_ring_20_3.inter.ind_k100.smt2` script on native
+`9799b1ec`. One unprofiled command pass takes 17.43 seconds inside the probe;
+typed translation reaches the 120-second process deadline. The
+[typed probe](https://github.com/primo-solver/primo/blob/9799b1ec/tests/parser_probe.cpp#L191)
+passes commands through the default session while skipping `check-sat` and
+`get-model`. Its workload includes session translation and context reconstruction.
+
+In a separate, deliberately interrupted GDB run, 201 of 239 stack observations
+include [`ensure_frontend`](https://github.com/primo-solver/primo/blob/9799b1ec/src/smt/smt_session.cpp#L89),
+and 235 include `TermBuilder`. These observations locate the main sampled cost
+in journal replay and term translation. They cover the first 120 profiled
+seconds; GDB perturbs execution and these shares are not exact CPU percentages
+or completed-script throughput. The
+[profiling workflow](https://github.com/primo-solver/primo/blob/b4b9993c/scripts/slurm_large_typed_profile.sbatch)
+retains the deadline-limited sampler status and raw stacks.
+
+A positive `pop` in the [rebuild session](sessions.md#default-engine-replay-the-active-journal)
+discards its translated frontend. The next frontend command reconstructs the
+surviving journal, including assertions already translated earlier. A
+[controlled scope probe](https://github.com/primo-solver/primo/blob/b4b9993c/scripts/slurm_frontend_replay_probe.sbatch)
+uses $N$ base assertions and $M$ `push`/assert/`pop` rounds. It performs
+$M(N+2)$ calls to `Frontend::process_command`: the initial logic and base
+assertions, $M$ scoped assertions, and $M-1$ replays of the logic and base.
+Nesting all scopes and popping once performs $N+M+1$ calls. Both shapes end
+at the same base context; their command counts differ, so their timings are a
+scaling diagnostic. With $N=8$, $M=4$, debugger counts are 40 versus 13.
+
+Earlier 30-second solve records contain 23 Z3 query answers and seven selected
+native answers before both full scripts time out. This is partial progress,
+not successful full-script coverage. Historical typed probes on two solvable
+large incremental UF examples take about 0.27–0.36 seconds; those examples have
+not been sampled for replay here. Optimization remains deferred until profiling
+solvable large workloads shows material replay overhead. A reuse change must
+preserve declaration scopes, lexical definitions, and original assertions;
+removing frontend invalidation alone would leave stale scope state.
+
 ## Sources and implementation status
 
 Barrett, Fontaine and Tinelli, *The SMT-LIB Standard*, version 2.7,
