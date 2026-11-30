@@ -65,7 +65,11 @@ class QueryJournal:
     def snapshot(self):
         return "\n".join(
             [
-                *([self.language, "(set-option :print-success false)"] if self.language else []),
+                *(
+                    [self.language, "(set-option :print-success false)"]
+                    if self.language
+                    else []
+                ),
                 self.logic,
                 *(item for frame in self.frames for item in frame),
                 "(check-sat)",
@@ -77,7 +81,7 @@ class Client:
     def __init__(self, command, out: Path, timeout: float, chunk_bytes: int = 0):
         self.stderr = (out / "solver.stderr").open("wb")
         self.transcript = (out / "solver.stdout").open("wb")
-        self.sent = (out / "solver.smt2").open("w")
+        self.sent = (out / "solver.smt2").open("w", encoding="utf-8", newline="")
         self.process = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr
         )
@@ -173,7 +177,7 @@ def validate(text, directory, args, expected_answers=None):
     ):
         raise ValueError("expected answers must be a nonempty SAT/UNSAT sequence")
     directory.mkdir(parents=True, exist_ok=False)
-    (directory / "original.smt2").write_text(text)
+    (directory / "original.smt2").write_bytes(text.encode("utf-8"))
     command = [args.solver, *args.solver_arg, "--check-model"]
     write_json(
         directory / "invocation.json",
@@ -228,7 +232,7 @@ def validate(text, directory, args, expected_answers=None):
             query = directory / f"query-{len(rows):04d}"
             query.mkdir()
             snapshot = query / "context.smt2"
-            snapshot.write_text(journal.snapshot() + "\n")
+            snapshot.write_bytes((journal.snapshot() + "\n").encode("utf-8"))
             row = {
                 "query": len(rows),
                 "answer": answer,
@@ -261,7 +265,7 @@ def validate(text, directory, args, expected_answers=None):
                 if not model.startswith("(") or model.startswith("(error"):
                     raise ValueError(f"missing model: {model}")
                 response = query / "model.rsmt2"
-                response.write_text("sat\n" + model + "\n")
+                response.write_bytes(("sat\n" + model + "\n").encode("utf-8"))
                 dolmen_command = [
                     args.dolmen,
                     "--check-model=true",
@@ -391,7 +395,7 @@ def main():
         },
     )
     results = []
-    inputs = ((str(path), path.read_text()) for path in args.files)
+    inputs = ((str(path), path.read_bytes().decode("utf-8")) for path in args.files)
     generated = (
         (f"seed-{seed}", generated_session(seed))
         for seed in range(args.seed, args.seed + args.count)

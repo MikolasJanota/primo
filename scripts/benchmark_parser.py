@@ -42,8 +42,8 @@ def identity(path):
 
 def execute(command, timeout, memory_bytes, cpu):
     # Apply limits in an exec wrapper, avoiding unsafe preexec_fn callbacks.
-    # A small pipe timestamps the exec boundary so Python startup is excluded
-    # from production wall time; launcher duration remains separately visible.
+    # Pipes timestamp exec and wait4 boundaries, excluding Python startup and
+    # supervisor teardown; launcher duration remains separately visible.
     read_fd, write_fd = os.pipe()
     usage_read, usage_write = os.pipe()
     wrapper = [
@@ -88,14 +88,18 @@ def execute(command, timeout, memory_bytes, cpu):
             timestamp = os.read(read_fd, 128).strip()
             started = int(timestamp) if timestamp else begin
             usage = os.read(usage_read, 4096).strip()
+            usage = json.loads(usage) if usage else None
+            # A killed supervisor cannot report child completion. Timeout rows
+            # retain the observed launcher deadline and never enter speed ratios.
+            finished = usage["finished_ns"] if usage else end
             return {
                 "exit": process.returncode,
                 "timeout": timed_out,
                 "stdout": output.decode(errors="replace"),
                 "stderr": error.decode(errors="replace"),
-                "wall_seconds": (end - started) / 1e9,
+                "wall_seconds": (finished - started) / 1e9,
                 "launcher_wall_seconds": (end - begin) / 1e9,
-                "rss_kib": json.loads(usage)["rss_kib"] if usage else None,
+                "rss_kib": usage["rss_kib"] if usage else None,
             }
     finally:
         os.close(read_fd)
@@ -702,7 +706,16 @@ def main():
             os.execv(command[0], command)
         os.close(args.start_fd)
         _, status, usage = os.wait4(pid, 0)
-        os.write(args.usage_fd, json.dumps({"rss_kib": usage.ru_maxrss}).encode())
+        finished = time.monotonic_ns()
+        os.write(
+            args.usage_fd,
+            json.dumps(
+                {
+                    "rss_kib": usage.ru_maxrss,
+                    "finished_ns": finished,
+                }
+            ).encode(),
+        )
         os.close(args.usage_fd)
         code = os.waitstatus_to_exitcode(status)
         if code < 0:

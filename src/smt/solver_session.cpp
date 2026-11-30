@@ -345,7 +345,8 @@ namespace {
 
 CheckSatOutcome run_query(std::string_view input, CheckSatOptions options,
                           std::unique_ptr<Frontend> owned_frontend,
-                          std::vector<core::TermId> assertions) {
+                          std::vector<core::TermId> assertions,
+                          smtlib::LanguagePolicy output_policy = {}) {
   const PhaseClock::time_point total_start = PhaseClock::now();
   util::Statistics statistics;
   statistics = util::Statistics{};
@@ -675,7 +676,7 @@ CheckSatOutcome run_query(std::string_view input, CheckSatOptions options,
         statistics.set(":time.model.check-us", elapsed_microseconds(start, PhaseClock::now()));
       }
       const auto start = PhaseClock::now();
-      outcome.model = smtlib::print_model(*outcome.typed_model);
+      outcome.model = smtlib::print_model(*outcome.typed_model, output_policy);
       statistics.set(":time.model.serialization-us",
                      elapsed_microseconds(start, PhaseClock::now()));
     };
@@ -814,9 +815,11 @@ CheckSatOutcome check_sat_smtlib_once(std::string_view input, CheckSatOptions op
 
 CheckSatOutcome check_sat_frontend_once(std::unique_ptr<Frontend> frontend,
                                         std::vector<core::TermId> assertions,
-                                        CheckSatOptions options) {
+                                        CheckSatOptions options,
+                                        smtlib::LanguagePolicy output_policy) {
   if (!frontend) throw std::invalid_argument("query frontend must not be null");
-  return run_query({}, std::move(options), std::move(frontend), std::move(assertions));
+  return run_query({}, std::move(options), std::move(frontend), std::move(assertions),
+                   output_policy);
 }
 
 }  // namespace primo::smt

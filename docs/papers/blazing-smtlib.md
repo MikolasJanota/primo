@@ -478,9 +478,14 @@ the runner does not infer them from an arbitrary solver executable.
 The runner retains each stdout/stderr artifact and flushes every result row.
 
 Each child receives the memory limit and one CPU from the allocation's current
-affinity mask. The process wrapper records the exec boundary and child peak RSS
-with `wait4`; production wall time includes process execution and wrapper
-reaping, while launcher time is also retained. Probe comparisons use their
+affinity mask. The process wrapper records the exec boundary, the timestamp
+immediately after child `wait4`, and child peak RSS. Production wall time spans
+exec through child reaping; it excludes usage-report serialization and Python
+supervisor shutdown. Launcher time retains the complete wrapper lifetime.
+A killed supervisor cannot report a completion timestamp; timeout rows use the
+observed launcher deadline and remain outside speed ratios. Historical runs
+with the earlier driver included supervisor teardown in production wall time;
+they are not measurements of this corrected boundary. Probe comparisons use their
 internal timer, with the input/destruction boundaries described above. Timeout
 handling kills the process group. Nonzero exits and signals override printed
 answers. An original output framer counts only top-level answer atoms; words
@@ -606,6 +611,17 @@ invalidates the replay. The driver writes parent-row hashes, tool identities,
 per-profile/query outcomes and expected-versus-completed coverage in a fresh
 correctness directory. Each shard stops at its first model failure and retains
 that artifact; partial coverage is never complete qualification.
+
+The current replay driver hashes one raw input-byte snapshot and decodes UTF-8
+without universal-newline conversion. `validate_incremental` preserves those
+characters in the retained original, commands sent to the live solver, scoped
+contexts, and saved model responses. Its invocation hash therefore identifies
+the measured original even with CRLF layout. In particular, CR, LF, and CRLF
+inside quoted names must not collapse (SMT-LIB §3.1). The file-only replay
+regression checks byte/hash identity and both distinct quoted names.
+`scripts/check_smtlib_newlines.py` separately exercises all three layout styles,
+the four pinned versions, both policies and both session engines; it retains
+reference-solver observations and performs direct live-model checks with Dolmen.
 
 The [SLURM model workflow](https://github.com/primo-solver/primo/blob/7d6d24ca/scripts/slurm_parser_models.sbatch) runs this stage in bounded SLURM shards,
 after timing has finished. Its 60-second per-response and independent Dolmen

@@ -1,16 +1,116 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import check_parser_production as gate
 
 
 class ParserProductionTests(unittest.TestCase):
+    def test_replay_preserves_newlines_in_input_and_provenance(self):
+        source = (
+            b"(set-logic QF_UF)\r\n"
+            b"(declare-fun |p\r\nq| () Bool)\r\n"
+            b"(declare-fun |p\nq| () Bool)\r\n"
+            b"(assert (distinct |p\r\nq| |p\nq|))\r\n(check-sat)\r\n"
+        )
+        digest = hashlib.sha256(source).hexdigest()
+        args = SimpleNamespace(
+            solver="fixture",
+            solver_arg=[],
+            ref="unused",
+            ref_arg=[],
+            dolmen="fixture-dolmen",
+            timeout=1,
+            dolmen_timeout=1,
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            path = root / "case.smt2"
+            path.write_bytes(source)
+            metadata = {
+                "profiles": [
+                    {
+                        "id": "native",
+                        "binary": {
+                            "path": "fixture",
+                            "sha256": "binary",
+                        },
+                    }
+                ],
+                "entries": [{"file": path.name, "sha256": digest}],
+                "manifest_sha256": "manifest",
+                "driver_sha256": "driver",
+            }
+            replay_args = SimpleNamespace(
+                inputs=[],
+                root=root,
+                out=root / "replay",
+                shards=1,
+                shard=0,
+                timeout=1,
+                dolmen_timeout=1,
+                dolmen=Path("fixture-dolmen"),
+            )
+            # Use the real scoped writer, scanner and hash bookkeeping, while
+            # keeping this a file-only test with no solver processes.
+            with (
+                patch.dict(gate.os.environ, {"SLURM_JOB_ID": "fixture"}),
+                patch.object(gate, "load_runs", return_value=(metadata, [])),
+                patch.object(
+                    gate,
+                    "select_sat_profiles",
+                    return_value=[
+                        (path.name, "native", ("sat",)),
+                    ],
+                ),
+                patch.object(
+                    gate.measurement, "identity", return_value={"sha256": "binary"}
+                ),
+                patch.object(gate.scoped, "Client") as client,
+                patch.object(
+                    gate.scoped, "run_command", return_value=("done", 0, "", "", 0)
+                ),
+            ):
+                client.return_value.response.side_effect = [
+                    "sat",
+                    (
+                        "(model (define-fun |p\r\nq| () Bool true) "
+                        "(define-fun |p\nq| () Bool false))"
+                    ),
+                ]
+                scoped_validate = gate.scoped.validate
+
+                def validate(text, directory, options, expected_answers):
+                    self.assertEqual(text.encode("utf-8"), source)
+                    return scoped_validate(text, directory, args, expected_answers)
+
+                with patch.object(gate.scoped, "validate", side_effect=validate):
+                    self.assertEqual(gate.replay(replay_args), 0)
+                profile = replay_args.out / "profile-0000"
+                self.assertEqual((profile / "original.smt2").read_bytes(), source)
+                invocation = json.loads((profile / "invocation.json").read_text())
+                self.assertEqual(invocation["input_sha256"], digest)
+                sent = "\n".join(
+                    call.args[0] for call in client.return_value.send.call_args_list
+                )
+                for name in ("|p\r\nq|", "|p\nq|"):
+                    self.assertIn(name, sent)
+                    self.assertIn(
+                        name.encode(),
+                        (profile / "query-0000/context.smt2").read_bytes(),
+                    )
+                    self.assertIn(
+                        name.encode(), (profile / "query-0000/model.rsmt2").read_bytes()
+                    )
+
     def test_timeout_prefix_recovered_from_raw_stdout_after_upstream_drops_it(self):
         text = 'sat\n(model (define-fun |unsat\nname| () Bool true))\nunsat\n(error "unfinished'
         status, answers = gate.measurement.answer_status(

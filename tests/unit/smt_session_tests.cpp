@@ -529,6 +529,47 @@ void quoting_and_responses() {
   assert(!response.print_success);
 }
 
+void newline_names_and_model_policy() {
+  using primo::smtlib::SmtLibVersion;
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      for (const auto mode :
+           {primo::smt::IncrementalMode::Rebuild, primo::smt::IncrementalMode::Assumptions}) {
+        primo::smt::CheckSatOptions options;
+        options.incremental_mode = mode;
+        options.produce_model = true;
+        options.check_model = true;
+        SmtSession session(options, {version, strict});
+        accept(session, "(set-logic QF_UF)");
+        accept(session, "(declare-fun |p\rq| () Bool)");
+        accept(session, "(declare-fun |p\nq| () Bool)");
+        accept(session, "(declare-fun |p\r\nq| () Bool)");
+        accept(session, "(declare-fun |lambda| () Bool)");
+        accept(session, "(assert (and |p\rq| (not |p\nq|) |p\r\nq| |lambda|))");
+        const auto checked = session.execute("(check-sat)");
+        assert(checked.kind == ResponseKind::CheckSat);
+        assert(checked.outcome->result == CheckSatResult::Sat);
+        const std::string& model = checked.outcome->model;
+        assert(model.starts_with(strict ? "(\n" : "(model\n"));
+        for (const auto* name : {"|p\rq|", "|p\nq|", "|p\r\nq|"})
+          assert(model.find(std::string("(define-fun ") + name + " () Bool ") != std::string::npos);
+        const std::string lambda = version == SmtLibVersion::V2_7 ? "|lambda|" : "lambda";
+        assert(model.find("(define-fun " + lambda + " () Bool true)") != std::string::npos);
+        const auto& stats = checked.outcome->statistics;
+        assert(stats.get(":time.total-us") >= stats.get(mode == primo::smt::IncrementalMode::Rebuild
+                                                            ? ":time.model.serialization-us"
+                                                            : ":time.model.check-and-print-us"));
+        accept(session, "(push 1)");
+        accept(session, "(assert |p\nq|)");
+        expect(session, CheckSatResult::Unsat);
+        accept(session, "(pop 1)");
+        expect(session, CheckSatResult::Sat);
+      }
+    }
+  }
+}
+
 void versioned_sessions_and_responses() {
   using primo::smtlib::ParserOptions;
   using primo::smtlib::SmtLibVersion;
@@ -875,6 +916,7 @@ void conflict_runtime_keeps_query_consumption_and_ignores_diagnostics() {
 }  // namespace
 
 int main() {
+  newline_names_and_model_policy();
   versioned_sessions_and_responses();
   automatic_lra_heuristics_do_not_leak_across_reset_or_assumptions();
   conflict_runtime_keeps_query_consumption_and_ignores_diagnostics();

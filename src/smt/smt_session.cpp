@@ -178,7 +178,7 @@ struct SmtSession::Implementation final : SessionExecutor {
             throw core::ModelError("active incremental assertion is false");
         }
       }
-      outcome.model = smtlib::print_model(*outcome.typed_model);
+      outcome.model = smtlib::print_model(*outcome.typed_model, language.policy());
       outcome.statistics.set(":time.model.check-and-print-us", micros(start));
     }
     outcome.statistics.set(":session.engine-builds", engine_builds);
@@ -232,7 +232,8 @@ struct SmtSession::Implementation final : SessionExecutor {
     ensure_frontend();
     auto roots = std::move(assertions);
     assertions.clear();
-    return check_sat_frontend_once(std::move(frontend), std::move(roots), std::move(selected));
+    return check_sat_frontend_once(std::move(frontend), std::move(roots), std::move(selected),
+                                   language.policy());
   }
 
   CommandResponse apply(Command command) {
@@ -361,8 +362,6 @@ struct SmtSession::Implementation final : SessionExecutor {
                              outcome.statistics.get(":time.total-us") + parse_us + frontend_us);
       parse_us = 0;
       frontend_us = 0;
-      if (outcome.typed_model)
-        outcome.model = smtlib::print_model(*outcome.typed_model, language.policy());
       last = std::make_shared<CheckSatOutcome>(std::move(outcome));
       return {ResponseKind::CheckSat, print_success, last->message, last, language.policy()};
     }

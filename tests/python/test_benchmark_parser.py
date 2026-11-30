@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from benchmark_parser import (
@@ -66,6 +67,44 @@ def metadata():
 
 
 class ParserBenchmarkTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
+    )
+    def test_native_timer_excludes_supervisor_teardown(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            # Delay only the Python supervisor's exit, after child wait4.
+            (Path(temporary) / "sitecustomize.py").write_text(
+                "import atexit, time\natexit.register(time.sleep, 0.4)\n"
+            )
+            with patch.dict(os.environ, {"PYTHONPATH": temporary}):
+                observed = execute(
+                    ["/bin/true"], 5, 1024**3, min(os.sched_getaffinity(0))
+                )
+        self.assertEqual(observed["exit"], 0)
+        self.assertFalse(observed["timeout"])
+        self.assertGreaterEqual(observed["wall_seconds"], 0)
+        self.assertGreater(
+            observed["launcher_wall_seconds"] - observed["wall_seconds"], 0.35
+        )
+
+    @unittest.skipUnless(
+        os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
+    )
+    def test_timeout_without_usage_keeps_bounded_fallback(self):
+        observed = execute(
+            [sys.executable, "-c", "import time; time.sleep(10)"],
+            0.3,
+            1024**3,
+            min(os.sched_getaffinity(0)),
+        )
+        self.assertTrue(observed["timeout"])
+        self.assertEqual(answer_status(observed)[0], "timeout")
+        self.assertIsNone(observed["rss_kib"])
+        self.assertGreaterEqual(observed["wall_seconds"], 0)
+        self.assertGreaterEqual(
+            observed["launcher_wall_seconds"], observed["wall_seconds"]
+        )
+
     @unittest.skipUnless(
         os.environ.get("SLURM_JOB_ID"), "execution checks require SLURM"
     )

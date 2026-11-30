@@ -9,6 +9,7 @@ returned by the same live session, rather than replacing it with fresh solves.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -174,9 +175,11 @@ def replay(args):
             )
         path = (args.root / file).resolve()
         path.relative_to(args.root.resolve())
-        if measurement.sha256(path) != entries[file]["sha256"]:
+        source = path.read_bytes()
+        if hashlib.sha256(source).hexdigest() != entries[file]["sha256"]:
             raise ValueError("recorded input was replaced")
-        text = path.read_text()
+        # CR and LF are token content inside quoted symbols, not just layout.
+        text = source.decode("utf-8")
         query_count = sum(
             head[0] == "check-sat" for _, _, head in scoped.command_spans(text)
         )

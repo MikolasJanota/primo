@@ -27,6 +27,36 @@ using primo::smtlib::SExpr;
 
 namespace {
 
+void quoted_token_newlines_are_content() {
+  using primo::smtlib::ParserOptions;
+  using primo::smtlib::SmtLibVersion;
+  // SMT-LIB 2.7, section 3.1: layout whitespace is outside quoted tokens.
+  for (const auto version :
+       {SmtLibVersion::V2_0, SmtLibVersion::V2_5, SmtLibVersion::V2_6, SmtLibVersion::V2_7}) {
+    for (const bool strict : {false, true}) {
+      const ParserOptions options{version, strict};
+      const std::vector<std::string> names{"p\rq", "p\nq", "p\r\nq"};
+      std::string source;
+      for (const auto& name : names) source += "(declare-fun |" + name + "| () Bool)\r\n";
+      for (const bool streaming : {false, true}) {
+        std::istringstream input(source);
+        const auto commands = streaming ? Parser(input, options).parse_commands()
+                                        : Parser(source, options).parse_commands();
+        assert(commands.size() == names.size());
+        for (std::size_t i = 0; i < names.size(); ++i) assert(commands[i].name == names[i]);
+      }
+      if (version == SmtLibVersion::V2_0) continue;  // Its string alphabet excludes CR/LF.
+      const std::string contents = "p\rq\np\r\nq";
+      const std::string literal = "\"" + contents + "\"";
+      std::istringstream input(literal);
+      primo::smtlib::Lexer memory(literal, {version, strict});
+      primo::smtlib::Lexer stream(input, {version, strict});
+      assert(memory.next().text == literal);
+      assert(stream.next().text == literal);
+    }
+  }
+}
+
 void optional_metrics_are_scoped() {
   using primo::smtlib::Lexer;
   using primo::smtlib::ParserMetrics;
@@ -666,6 +696,7 @@ void version_selection_and_strict_syntax() {
 }  // namespace
 
 int main() {
+  quoted_token_newlines_are_content();
   optional_metrics_are_scoped();
   framing_storage_is_reused_between_complete_commands();
   symbol_alphabet_covers_every_byte();

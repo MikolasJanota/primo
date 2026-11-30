@@ -50,6 +50,14 @@ a copy of the current input state, then the session consumes the single typed
 command. The CLI's independent streaming parser and session start with the same
 `ParserOptions`; each enforces the declaration contract at its boundary.
 
+The session also passes its `LanguagePolicy` to the single model serialization
+owned by `check_sat_frontend_once` in rebuild/portfolio queries, or by
+`check_incremental` in assumptions queries. The returned `CheckSatOutcome` owns
+both the typed interpretation and its serialized string. The existing model
+serialization/check-and-print timer and total query timer include this work;
+dispatch retains that string rather than printing the interpretation again.
+The one-shot API keeps its default output policy.
+
 ## Default engine: replay the active journal
 
 {parsersource}`ensure_frontend <src/smt/smt_session.cpp#L89>` creates a new

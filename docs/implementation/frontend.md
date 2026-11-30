@@ -51,6 +51,14 @@ name, not the binding construct. Symbol lookup must use both the grammatical
 role and the canonical name; removing delimiters without preserving category
 would conflate these cases.
 
+CR, LF, and CRLF inside a quoted name remain distinct character sequences;
+the lexer removes only the enclosing pipes. SMT-LIB §3.1 permits these
+characters in quoted symbols and, since 2.5, string literals. Whitespace
+outside quoted tokens separates tokens; it does not justify normalizing their
+contents. The parser regression checks memory and stream input under every
+pinned version and policy. Session tests give the three names different Boolean
+constraints and check SAT, a scoped contradiction, and SAT after pop.
+
 The implemented compatibility policy accepts commas in simple names and literal
 backslashes/control bytes inside quoted names. A backslash does not escape a
 closing pipe. It rejects leading-zero numerals and decimal integer parts,
