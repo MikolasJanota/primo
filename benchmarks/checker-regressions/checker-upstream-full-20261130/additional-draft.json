@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "name": "upstream-full-96",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-48.smt2",
+      "input_sha256": "5287145b46b31152002c6f3490b215efa7cd39be26a4927e5bd9dcdd3862b66d",
+      "full_sweep_index": 96,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-100/run/021/native.sexp",
+        "bytes": 217380065,
+        "sha256": "82a5f47e51ac6388663726ccb059e4d744568e9d1317aa1f7c9da9c5d03f97f6"
+      },
+      "derive_statement": true
+    },
+    {
+      "name": "upstream-full-121",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-48.smt2",
+      "input_sha256": "fdf7b6f6fcef61dec196b8aef7e7732b3af5fb35b2e487b7fbc635f26a9efc64",
+      "full_sweep_index": 121,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-101/run/021/native.sexp",
+        "bytes": 217305388,
+        "sha256": "9621d94849f03b1cf58aa7b861e646ae0c0cf1b77f42d017997f5dc808adeb33"
+      },
+      "derive_statement": true
+    },
+    {
+      "name": "upstream-full-3165",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-13-48.smt2",
+      "input_sha256": "8b41c101b47263389ed98145cc022224f0100a5e58c86f8d086bfb890ca2b8e2",
+      "full_sweep_index": 3165,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-96/run/021/native.sexp",
+        "bytes": 217369856,
+        "sha256": "6fdec6390006dc0cb82b497ee3fa7b8e19eece8e605a76cf8df6c391ad62c8d8"
+      },
+      "derive_statement": true
+    },
+    {
+      "name": "upstream-full-3190",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-6-48.smt2",
+      "input_sha256": "d807fee5af6f93b82af3c0733e7a1b1e95b177a9396fda28d8a20a4888a8aad3",
+      "full_sweep_index": 3190,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-97/run/021/native.sexp",
+        "bytes": 217297508,
+        "sha256": "ca45eb72a1756de265075da9d2fe80ecded31818b230697b74dcaf8e61194bd8"
+      },
+      "derive_statement": true
+    }
+  ],
+  "scope": "Four intact native certificates excluded from earlier39-case retry; derive complete CNFs without solving"
+}

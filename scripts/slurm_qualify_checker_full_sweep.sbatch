@@ -13,19 +13,28 @@ out="$PRIMO_WORKDIR/results/checker-full-qualification-$SLURM_JOB_ID"
 mkdir "$out"
 python3 -m unittest discover -s "$CHECKER_FULL_WORKFLOW/tests/python" \
   -p 'test_checker*.py' > "$out/tests.out" 2> "$out/tests.err"
-python3 - "$CHECKER_FULL_WORKFLOW" "$CHECKER_FULL_ARTIFACTS" > "$out/inputs.json" <<'PY'
+python3 - "$CHECKER_FULL_WORKFLOW" "$CHECKER_FULL_ARTIFACTS" \
+  "${CHECKER_FULL_SELECTION:-$CHECKER_FULL_WORKFLOW/benchmarks/checker-regressions/checker-full-20261126}" \
+  "${CHECKER_FULL_WORKSPACE_ARTIFACTS:-}" > "$out/inputs.json" <<'PY'
 import json,sys
 from pathlib import Path
-workflow,saved=map(Path,sys.argv[1:])
-root=workflow/'benchmarks/checker-regressions/checker-full-20261126'
+workflow,saved,root=map(Path,sys.argv[1:4])
+workspace=Path(sys.argv[4]) if sys.argv[4] else None
 selection=json.loads((root/'selection.json').read_text())
 fallback=json.loads((root/'fallback.json').read_text())['rows']
 plan=json.loads((root/'plan.json').read_text())['workers']
 assert sorted(i for shard in plan for i in shard)==list(range(len(selection['cases'])))
 for case in selection['cases']:
     if case['mode']=='proof':
+        artifacts=saved
+        if case.get('artifact_set','saved')=='workspace-results':
+            assert workspace is not None,'missing workspace artifact root'
+            artifacts=workspace
+        else:
+            assert case.get('artifact_set','saved')=='saved','unknown artifact set'
         for kind in ('native','statement'):
-            record=case[kind]; path=saved/record['path']
+            record=case[kind]; path=(artifacts/record['path']).resolve()
+            assert path.is_relative_to(artifacts.resolve()),case['name']
             assert path.is_file() and path.stat().st_size==record['bytes'],case['name']
     else:
         row=fallback[case['fallback_index']]

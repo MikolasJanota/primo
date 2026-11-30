@@ -1,0 +1,183 @@
+{
+  "date": "2026-11-30",
+  "status": "running",
+  "finished": false,
+  "scope": "Every checker-eligible historical arithmetic UNSAT case;110 historical native failures excluded",
+  "workflow_base_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
+  "workflow_record_scope": "Frozen working-tree modules/batch scripts and exact hashes will be archived; base revision is not a claim of a byte-identical tracked tree",
+  "checker_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "checker_build_job": 479030,
+  "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+  "native_binary_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+  "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+  "baseline_checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+  "baseline_job": 473646,
+  "jobs": {
+    "additional_CNF_preparation": 479339,
+    "workflow_qualification": 479345,
+    "sweep_array": 479346
+  },
+  "selection": {
+    "original": 3849,
+    "scheduled": 3739,
+    "QF_LRA": 605,
+    "QF_LIA": 3134,
+    "saved_complete_pairs": 3352,
+    "saved_CNF_empty_theory_adapters": 63,
+    "native_streams": 324,
+    "native_streams_previous_verified": 85,
+    "native_streams_previous_checker_failure": 239,
+    "excluded_native_failures": 110,
+    "previous_verified": 3394,
+    "previous_checker_failure": 345
+  },
+  "limits": {
+    "child_address_bytes": 5368709120,
+    "slurm_memory_gib_per_worker": 5,
+    "cpus_per_worker": 2,
+    "workers": 64,
+    "max_concurrent_workers": 64,
+    "external_stage_seconds": null,
+    "file_bytes": null,
+    "slurm_wall_time": "unlimited subject to scheduler policy",
+    "strict_aggregate_pipeline_cap": false,
+    "native_reconstruction_guards": "unchanged",
+    "reference_solver_rerun": false
+  },
+  "qualification": {
+    "job_id": 479345,
+    "tests": 13,
+    "new_tests": 9,
+    "test_result": "passed",
+    "selected_input_paths_and_sizes": "all present and matching in the appropriate artifact root",
+    "plan": "all3739 selected indices assigned exactly once",
+    "native_cpp_or_checker_changes": false,
+    "full_native_suites_sanitizers_fuzz_clang_tidy_rerun": false,
+    "reason": "Workflow selection/wrappers only; unchanged native and uM binaries retain their separate qualification"
+  },
+  "selection_files": [
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/additional-draft.json",
+      "bytes": 2329,
+      "sha256": "8d8155923b64d2fa40be81f10c6773587e80497bd910bca3cfe1d9fabda07efa"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/saved-pairs.json",
+      "bytes": 51341,
+      "sha256": "3039beb175209cc22d8720f0bfd4450bf612ffc4c26e26bb783ff55ab829fbad"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/selection/empty-replay.json",
+      "bytes": 17,
+      "sha256": "fb2989323b717f2e869a06272d8ee4b35b4e516d6a555f4ce3d19f9ee3606ff0"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/selection/excluded.json",
+      "bytes": 51178,
+      "sha256": "102f6fb8363b2794dda76f1e35ab770c671beb0be643dc519d3a2f94333c179b"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/selection/fallback.json",
+      "bytes": 354496,
+      "sha256": "e18f6c4272f340e89c10d6f6087f200dd8b8498035465a876b79fa79754213d4"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/selection/plan.json",
+      "bytes": 46042,
+      "sha256": "8d3005c891bc345f6cc18355be4fc50f0b3b2a7ebda2b785d08c54d7c522de31"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/selection/selection.json",
+      "bytes": 3271323,
+      "sha256": "f7de7ef766aac251b7d483fde1a0ea2d324463bfe71f9a0c1647c7336e210872"
+    },
+    {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/workspace-pairs.json",
+      "bytes": 73861,
+      "sha256": "4a6629bb7b945308f9c11a6deb519cbd7c451b1e308334a3af108c0252d9e750"
+    }
+  ],
+  "commands": {
+    "plan": "python3 scripts/prepare_checker_full_sweep.py --inventory docs/coverage/full-arithmetic-certificates-20261108.json --previous-audit-tar benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz --saved-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/saved-pairs.json --workspace-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/workspace-pairs.json --shards 64 --out NEW_SELECTION_DIRECTORY",
+    "qualification": "sbatch scripts/slurm_qualify_checker_full_sweep.sbatch (custom selection and two private artifact roots supplied externally)",
+    "sweep": "sbatch --array=0-63%64 scripts/slurm_checker_full_sweep.sbatch (frozen workflow,qualified revisions and private roots supplied externally)"
+  },
+  "artifacts": {
+    "results": "<qualified-workspace>/results/checker-upstream-full-479346/case-SELECTED_INDEX/summary.json",
+    "completion": "<qualified-workspace>/results/checker-upstream-full-479346/worker-SHARD.completed.tsv",
+    "worker_receipt": "<qualified-workspace>/results/checker-upstream-full-479346/worker-SHARD.machine.json",
+    "qualification": "<qualified-workspace>/results/checker-full-qualification-479345",
+    "additional_preparation": "<qualified-workspace>/results/um-retry-inputs-479339",
+    "launch_metadata": {
+      "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/launch-metadata.tar.gz",
+      "bytes": 28858,
+      "sha256": "efc7f1ca46466f787b537ef3ab4bb92d182929cc3b61dfd239ce50ca07679e9e"
+    }
+  },
+  "source_to_cnf_verified": false,
+  "sat_model_validation": "inapplicable: historical UNSAT cohort only",
+  "limitations": [
+    "No completed coverage result until3739 cases and64 workers are terminal",
+    "43 saved replacements may differ from historical fallback certificates; only matching hashes support checker-only attribution",
+    "Empty-theory adapters are full proof attempts with recent CNF hash anchoring, not recovered standalone native certificates",
+    "Native exports run on324 cases; new native failures remain distinct from checker regressions",
+    "Worker hardware/load can differ; elapsed times are descriptive and no PAR2 applies without deadlines"
+  ],
+  "initial_snapshot": {
+    "job": 479346,
+    "total": 3739,
+    "started": 91,
+    "terminal": 27,
+    "statuses": {
+      "running": 64,
+      "challenge_error": 27
+    },
+    "finished_workers": 0,
+    "provisional_regressions": [],
+    "provisional_gains": [],
+    "suspicious_native_answers": [],
+    "observed_utc": "2026-11-30T13:38:30.630072+00:00"
+  },
+  "documentation_review": {
+    "baseline_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
+    "reviewer": "review_um_full_sweep_docs",
+    "initial_verdict": "ready;no required findings",
+    "optional_S1_S2": "clarified complete certificate/CNF/SAT identities and compact-audit missing historical digests",
+    "recheck": "passed including actual launch archive and optional clarifications",
+    "initial_page_sha256": "09b3445ff60c5f2395cadcfb1b6b03bb71bb2bd500c1f1ef84974983a350f6fe",
+    "verdict": "ready for method and launch evidence",
+    "accepted_page_sha256": "6ed9a1aa516e9750f2314f591dec1b4a06320a4c0c66ce155065e4edb55d2e98",
+    "unchecked": "Terminal full-sweep results and immutable source pin; rendering/publication verified separately"
+  },
+  "validation": {
+    "commands": [
+      "make lint",
+      "python3 scripts/slurm_validate_sbatch.py scripts/slurm_checker_full_sweep.sbatch scripts/slurm_qualify_checker_full_sweep.sbatch",
+      "make docs",
+      "python3 scripts/assemble_docs.py",
+      "python3 scripts/check_doc_links.py docs/_build/site",
+      "git diff --check"
+    ],
+    "local_git_link_check": {
+      "pages": 296,
+      "local_links": 42763,
+      "unique_git_links": 1324,
+      "failures": 0
+    },
+    "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run."
+  },
+  "workflow_files_sha256": {
+    "scripts/certificate_cnf_statement.py": "3284128f292ef30b0aa82405d4a3c444167670d3977950d1436305d8eb959392",
+    "scripts/check_lra_certificate.py": "45006b3c03bb9faa13c9b79627cb0ad534033307be9dd360d25c5eb63e89782a",
+    "scripts/micromath_stress.py": "4bc25d2a41e4cdcb1822b9b91a6bb3063966e365d55143ef9c48560db8b8af6a",
+    "scripts/prepare_checker_full_sweep.py": "b2f9be097ab6e4af4af762fa23654f2620a34532014992e8c0c253d571d057d5",
+    "scripts/replay_checker_handoff.py": "77ab805dcebc41643a1efa7b6c9ca2ef046a5d13b50400811cf3ef58a3e0b0bd",
+    "scripts/replay_checker_update.py": "b614d56247a1e67c2f697b799d1fa5113d6b13ac4e888e74bcba41f7b2cddc8e",
+    "scripts/replay_micromath_lra.py": "ed5f08cacb655f42b4ee940c82796ab369cdd40660e18c20cee5c1e6653e2c04",
+    "scripts/slurm_checker_full_sweep.sbatch": "25bd7158bb9d2967361a6119d9106dbda4b3bc83573a769d1da67d75d2867a6a",
+    "scripts/slurm_qualify_checker_full_sweep.sbatch": "799bcc119413dfddbf6fb1d9eb572006272a6cf5ac4203fee79906e7d19db020",
+    "scripts/stream_arithmetic_certificate.py": "ef19b25bffc6989f14047a5b510a15bb01e8d6319b5da4197dfec2c572afb4cf",
+    "tests/python/test_checker_full_sweep.py": "28678c625a29491827fab4df1d122f061efc29db5b7014923b479a785a908a82",
+    "tests/python/test_checker_update.py": "b906b7e794d5f34e60ef7a1c2d63a3747ffcd6435b5efd767b57eb971b5715f7"
+  }
+}

@@ -4,6 +4,113 @@
   "entries": [
     {
       "date": "2026-11-30",
+      "status": "running",
+      "scope": "Every checker-eligible historical arithmetic UNSAT case;110 historical native failures excluded",
+      "workflow_base_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
+      "jobs": {
+        "additional_CNF_preparation": 479339,
+        "workflow_qualification": 479345,
+        "sweep_array": 479346
+      },
+      "checker_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "selection": {
+        "original": 3849,
+        "scheduled": 3739,
+        "QF_LRA": 605,
+        "QF_LIA": 3134,
+        "saved_complete_pairs": 3352,
+        "saved_CNF_empty_theory_adapters": 63,
+        "native_streams": 324,
+        "native_streams_previous_verified": 85,
+        "native_streams_previous_checker_failure": 239,
+        "excluded_native_failures": 110,
+        "previous_verified": 3394,
+        "previous_checker_failure": 345
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_gib_per_worker": 5,
+        "cpus_per_worker": 2,
+        "workers": 64,
+        "max_concurrent_workers": 64,
+        "external_stage_seconds": null,
+        "file_bytes": null,
+        "slurm_wall_time": "unlimited subject to scheduler policy",
+        "strict_aggregate_pipeline_cap": false,
+        "native_reconstruction_guards": "unchanged",
+        "reference_solver_rerun": false
+      },
+      "qualification": {
+        "job_id": 479345,
+        "tests": 13,
+        "new_tests": 9,
+        "test_result": "passed",
+        "selected_input_paths_and_sizes": "all present and matching in the appropriate artifact root",
+        "plan": "all3739 selected indices assigned exactly once",
+        "native_cpp_or_checker_changes": false,
+        "full_native_suites_sanitizers_fuzz_clang_tidy_rerun": false,
+        "reason": "Workflow selection/wrappers only; unchanged native and uM binaries retain their separate qualification"
+      },
+      "commands": {
+        "plan": "python3 scripts/prepare_checker_full_sweep.py --inventory docs/coverage/full-arithmetic-certificates-20261108.json --previous-audit-tar benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz --saved-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/saved-pairs.json --workspace-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/workspace-pairs.json --shards 64 --out NEW_SELECTION_DIRECTORY",
+        "qualification": "sbatch scripts/slurm_qualify_checker_full_sweep.sbatch (custom selection and two private artifact roots supplied externally)",
+        "sweep": "sbatch --array=0-63%64 scripts/slurm_checker_full_sweep.sbatch (frozen workflow,qualified revisions and private roots supplied externally)"
+      },
+      "ledger": "docs/coverage/checker-upstream-full-20261130.json",
+      "evidence": "docs/evidence/checker-upstream-full-20261130.md",
+      "evidence_status": "active full checker-eligible regression sweep;not a completed qualification result",
+      "initial_snapshot": {
+        "job": 479346,
+        "total": 3739,
+        "started": 91,
+        "terminal": 27,
+        "statuses": {
+          "running": 64,
+          "challenge_error": 27
+        },
+        "finished_workers": 0,
+        "provisional_regressions": [],
+        "provisional_gains": [],
+        "suspicious_native_answers": [],
+        "observed_utc": "2026-11-30T13:38:30.630072+00:00"
+      },
+      "launch_metadata": {
+        "path": "benchmarks/checker-regressions/checker-upstream-full-20261130/launch-metadata.tar.gz",
+        "bytes": 28858,
+        "sha256": "efc7f1ca46466f787b537ef3ab4bb92d182929cc3b61dfd239ce50ca07679e9e"
+      },
+      "documentation_review": {
+        "baseline_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
+        "reviewer": "review_um_full_sweep_docs",
+        "initial_verdict": "ready;no required findings",
+        "optional_S1_S2": "clarified complete certificate/CNF/SAT identities and compact-audit missing historical digests",
+        "recheck": "passed including actual launch archive and optional clarifications",
+        "initial_page_sha256": "09b3445ff60c5f2395cadcfb1b6b03bb71bb2bd500c1f1ef84974983a350f6fe",
+        "verdict": "ready for method and launch evidence",
+        "accepted_page_sha256": "6ed9a1aa516e9750f2314f591dec1b4a06320a4c0c66ce155065e4edb55d2e98",
+        "unchecked": "Terminal full-sweep results and immutable source pin; rendering/publication verified separately"
+      },
+      "validation": {
+        "commands": [
+          "make lint",
+          "python3 scripts/slurm_validate_sbatch.py scripts/slurm_checker_full_sweep.sbatch scripts/slurm_qualify_checker_full_sweep.sbatch",
+          "make docs",
+          "python3 scripts/assemble_docs.py",
+          "python3 scripts/check_doc_links.py docs/_build/site",
+          "git diff --check"
+        ],
+        "local_git_link_check": {
+          "pages": 296,
+          "local_links": 42763,
+          "unique_git_links": 1324,
+          "failures": 0
+        },
+        "code_self_review": "Selection identity/exclusion/pinning invariants, wrapper artifact-root routing, owning callers and full-tree lint reviewed;no blocking issue found. No C++ change or fresh C++ static-analysis run."
+      }
+    },
+    {
+      "date": "2026-11-30",
       "status": "completed",
       "scope": "Saved-input paired uM coverage retry and six slow-success controls; no native reruns",
       "workflow_base_git": "bac1390d",

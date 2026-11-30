@@ -1,0 +1,1290 @@
+{
+  "cases": [
+    {
+      "name": "inventory-171",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-48.smt2",
+      "input_sha256": "d2c3d18d63e037c3cc7f37d69a1cadc4b1d85f8b523eb15a91e6e576d142d645",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-103/run/021/native.sexp",
+        "bytes": 217422216,
+        "sha256": "d52f18a03f4a954e40414be7bad3965df54d0b8c81c8a45cc6132e15e0138c56"
+      },
+      "full_sweep_index": 171,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: projection\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-103/run/021/exported-cnf.smt2",
+        "bytes": 194364180
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 266454,
+        "clauses": 2891844
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-0/exported-cnf.smt2",
+        "bytes": 247658965,
+        "sha256": "aedb90b7e72f67f0b78bd0233a77c0d9f9e6bc364a5d3a92024294e098037d8c"
+      }
+    },
+    {
+      "name": "inventory-391",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-26-37.smt2",
+      "input_sha256": "69c1e46d15f6894d8266e8ad2aa276a590e3f5ff22255c82153f447034cf4561",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-111/run/016/native.sexp",
+        "bytes": 232202196,
+        "sha256": "3d0e30a9432d4c05fefdd4e6c110ba8ade2b9b5d4b63da43a0c41921fb7f8141"
+      },
+      "full_sweep_index": 391,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-111/run/016/exported-cnf.smt2",
+        "bytes": 199592796
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 110345,
+        "clauses": 3197915
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-1/exported-cnf.smt2",
+        "bytes": 266768120,
+        "sha256": "48eea9791dcc5d9f25c6e952f7df39632bf2e6ab558ff921b7629fe38ae7b5b4"
+      }
+    },
+    {
+      "name": "inventory-396",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-13-49.smt2",
+      "input_sha256": "544700f5f703bc7900da27b88430ca6ca376810163698cdeddac449195ea933a",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-111/run/021/native.sexp",
+        "bytes": 225674283,
+        "sha256": "d23e97505c4d262dd4997f70c4530840d9e4c7a3f37fb46bddf3e2264c3f5938"
+      },
+      "full_sweep_index": 396,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-111/run/021/exported-cnf.smt2",
+        "bytes": 198555163
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 280819,
+        "clauses": 2998779
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-2/exported-cnf.smt2",
+        "bytes": 257076566,
+        "sha256": "e9dbd20fc230da3b2c2a7636a51a051daf3f8a0cb38fbff6722e72bdd774d2d4"
+      }
+    },
+    {
+      "name": "inventory-416",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-25-37.smt2",
+      "input_sha256": "f94de3dbf8dabdf180c61dc540b57788f31a7de5762c62a8c9a9a902bcb1876d",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-112/run/016/native.sexp",
+        "bytes": 232197211,
+        "sha256": "5a4ad61ec048794887c9d535e1ea0801fb773129f7ecdecbc314d460d21ad49a"
+      },
+      "full_sweep_index": 416,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-112/run/016/exported-cnf.smt2",
+        "bytes": 198545129
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 110345,
+        "clauses": 3197916
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-3/exported-cnf.smt2",
+        "bytes": 266768164,
+        "sha256": "91c7883110ed44f9f70bf27ee5bc806bdf3642b4a8656d9e917fb9e6653f440e"
+      }
+    },
+    {
+      "name": "inventory-421",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-6-49.smt2",
+      "input_sha256": "e92bf736b1185e3e5c01d78a785efd898d20efa07519b9b4f48c8f3100bb3ed2",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-112/run/021/native.sexp",
+        "bytes": 225624565,
+        "sha256": "66f4466290a53d8cbc850705049c4bb5783837298fda77bf8134e24813b12ce7"
+      },
+      "full_sweep_index": 421,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-112/run/021/exported-cnf.smt2",
+        "bytes": 195935822
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 280819,
+        "clauses": 2998777
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-4/exported-cnf.smt2",
+        "bytes": 257076462,
+        "sha256": "4414315a1eddb1b8fdf8090b74b4f9757f15ac062c6a027ed2b57f8bd10488a8"
+      }
+    },
+    {
+      "name": "inventory-466",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-15-37.smt2",
+      "input_sha256": "fb5a961a30fc3e688709a546fc60774d465cc3271c3c476198970c6974b0544a",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-114/run/016/native.sexp",
+        "bytes": 232197809,
+        "sha256": "854d67d5956198a039cdb75fd18b14e96061022017f0da73bee60c56790e8dac"
+      },
+      "full_sweep_index": 466,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-114/run/016/exported-cnf.smt2",
+        "bytes": 196973615
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 110345,
+        "clauses": 3197919
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-5/exported-cnf.smt2",
+        "bytes": 266768334,
+        "sha256": "4ca446a73122696e802cba926e056b486061c1fb033c63049db39057930e7fcd"
+      }
+    },
+    {
+      "name": "inventory-471",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-49.smt2",
+      "input_sha256": "a9f999935a98daf6e56b9fd3fdbac7eed7aab0cf2e26529cfad50a897518e396",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-114/run/021/native.sexp",
+        "bytes": 225673474,
+        "sha256": "e98001fc143791b2d90e1f0111b884cf5d65bf013e63cce8c1641af77dab6c8e"
+      },
+      "full_sweep_index": 471,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-114/run/021/exported-cnf.smt2",
+        "bytes": 195935822
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 280819,
+        "clauses": 2998780
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-6/exported-cnf.smt2",
+        "bytes": 257076594,
+        "sha256": "470a3d69a53d6e7199e289d5383adb2ad703cb04a967fcac5ccbe1d249dc81a4"
+      }
+    },
+    {
+      "name": "inventory-496",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-49.smt2",
+      "input_sha256": "6a16f243c3fdb7d9b3913967ba21e902c81e32dc7d5315ffbab0968715e63e46",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-115/run/021/native.sexp",
+        "bytes": 225629579,
+        "sha256": "46747e67f863d364d1631e5b8c8583a0a129d7ae29d7d8839cf954bb9b8776ca"
+      },
+      "full_sweep_index": 496,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-115/run/021/exported-cnf.smt2",
+        "bytes": 198555646
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 280819,
+        "clauses": 2998776
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-7/exported-cnf.smt2",
+        "bytes": 257076434,
+        "sha256": "db1ddfaef4918250e5ac53e5cd6202997668775d3106bfca9ac6f250ddd82f8a"
+      }
+    },
+    {
+      "name": "inventory-521",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-49.smt2",
+      "input_sha256": "4daff098505c3efc65d994050e1358fcdc1b316ee4b2623d2b72ac88df5122f3",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-116/run/021/native.sexp",
+        "bytes": 225732060,
+        "sha256": "770919d55bdb051db56202f3f01e9840355191ff18d44c8a44007dec7c1e1efe"
+      },
+      "full_sweep_index": 521,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-116/run/021/exported-cnf.smt2",
+        "bytes": 197507379
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 280819,
+        "clauses": 2998795
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-8/exported-cnf.smt2",
+        "bytes": 257077245,
+        "sha256": "d5f94ba4f2390ab12067ed1a8fa17ac7c65662109ef6fa647bb9f839881eb8e6"
+      }
+    },
+    {
+      "name": "inventory-741",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-32-38.smt2",
+      "input_sha256": "f69ce94b2af712c6f3b0b6e6ce911fba49727786c35da888b2112c18292e71cc",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-124/run/016/native.sexp",
+        "bytes": 240530162,
+        "sha256": "7c84b2a1842f1f33f54f5f70669c3fb4b50eae15ff3641f9d749ce83d8bfb0fc"
+      },
+      "full_sweep_index": 741,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-124/run/016/exported-cnf.smt2",
+        "bytes": 198021594
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 120949,
+        "clauses": 3307449
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-9/exported-cnf.smt2",
+        "bytes": 276240198,
+        "sha256": "4cdddaefedfc9698f3d33a55a1c4793e2e823bedd472cb7da3e3889b8dd1fb88"
+      }
+    },
+    {
+      "name": "inventory-789",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-26-38.smt2",
+      "input_sha256": "96ddd108196ce05389604038d51a7408c4ed696feaed8874cd5ba9141e3c93ef",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-126/run/016/native.sexp",
+        "bytes": 240532877,
+        "sha256": "d9ff42a8677d244f750b82f7228736127c4a1bb9f75ad9e3216d461b77f07e42"
+      },
+      "full_sweep_index": 789,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-126/run/016/exported-cnf.smt2",
+        "bytes": 198021594
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 120949,
+        "clauses": 3307452
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-10/exported-cnf.smt2",
+        "bytes": 276240330,
+        "sha256": "65752a4a2aea375f8837676dc8bd6f2353b06bf244c611641768792238ab2103"
+      }
+    },
+    {
+      "name": "inventory-813",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-27-38.smt2",
+      "input_sha256": "1044d15dc2f54b692f69298585fa818e00f0a1340138510f88f05a131abfc49b",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-127/run/016/native.sexp",
+        "bytes": 240549042,
+        "sha256": "70cef1bba0aba6ed784002ecb7d8afc50351883257aa7d8f2c07d6df27c4a354"
+      },
+      "full_sweep_index": 813,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-127/run/016/exported-cnf.smt2",
+        "bytes": 196973935
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 120949,
+        "clauses": 3307452
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-11/exported-cnf.smt2",
+        "bytes": 276240330,
+        "sha256": "318a3b61a50e6e130c6fc99fd2d86996a008f4eefe7ff24bf634c4b4011438cc"
+      }
+    },
+    {
+      "name": "inventory-837",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-21-38.smt2",
+      "input_sha256": "cb27ce182fd3b590a22ecf167410d89101b3ab3a2dadee83d62c3f86ad0549d1",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-128/run/016/native.sexp",
+        "bytes": 240533724,
+        "sha256": "b448e4eb397ab07ac86980b77da79faa25b6e1bf1bfdb3ce3018333747742b72"
+      },
+      "full_sweep_index": 837,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-128/run/016/exported-cnf.smt2",
+        "bytes": 196450121
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 120949,
+        "clauses": 3307454
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-12/exported-cnf.smt2",
+        "bytes": 276240418,
+        "sha256": "e4e869464e369a96ed05a04dbb68bceef8e44c5a56affe1378bfd680e9182b02"
+      }
+    },
+    {
+      "name": "inventory-861",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-15-38.smt2",
+      "input_sha256": "1e6880f22eb90af66f01c377c5f62982bca8aa3fba01fb95420d0f28cf935876",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-129/run/016/native.sexp",
+        "bytes": 240528076,
+        "sha256": "bc6b792a8920ea203a03aa3396f28639baa16c4e4d392ec81aee544e86311035"
+      },
+      "full_sweep_index": 861,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-129/run/016/exported-cnf.smt2",
+        "bytes": 200116993
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 120949,
+        "clauses": 3307456
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-13/exported-cnf.smt2",
+        "bytes": 276240544,
+        "sha256": "08109cc3e6d4e30ff5e8fdc95984a5225538e4cfa7fcfd11cee431e7917e46d4"
+      }
+    },
+    {
+      "name": "inventory-1136",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-42-39.smt2",
+      "input_sha256": "6e4eb2a500062e3959e2854b5fa17ca1a8ee46c80a74db9cbc0fc39b02d1dcb3",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-22/run/017/native.sexp",
+        "bytes": 262204743,
+        "sha256": "1b4300b980b5ebf6188ca2df2d9084e198ab427c0127b8d0a893dcc11ca373e1"
+      },
+      "full_sweep_index": 1136,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-22/run/017/exported-cnf.smt2",
+        "bytes": 196973749
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595947
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-14/exported-cnf.smt2",
+        "bytes": 301025556,
+        "sha256": "0e54d152cf3380ed496b1fb0f6b8fffb6f56138cb6b15d5889c6e0eabf26bcfe"
+      }
+    },
+    {
+      "name": "inventory-1161",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-41-39.smt2",
+      "input_sha256": "4300526af27583efc3853ab54e477ea43dc9b75301ab2122908f6b7913d2a249",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-23/run/017/native.sexp",
+        "bytes": 262211992,
+        "sha256": "73af925e6e7d52fe77f5a05d5d1dd926c5b5ecead7bb665084115d7d12e9b1a3"
+      },
+      "full_sweep_index": 1161,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-23/run/017/exported-cnf.smt2",
+        "bytes": 198021437
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595948
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-15/exported-cnf.smt2",
+        "bytes": 301025600,
+        "sha256": "640b375eafcbaa0f81bc127418f845c81d77a6a4daa43df9833e574e0f1ca83e"
+      }
+    },
+    {
+      "name": "inventory-1186",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-32-39.smt2",
+      "input_sha256": "0874d40add5d1c709efb02e6af3c5478b84fa9c88214d90075e779edfa9b7091",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-24/run/017/native.sexp",
+        "bytes": 262205598,
+        "sha256": "eb039b1542511e82abc013c42ddd23dfde8a7510d198ec2127eb79553fc74429"
+      },
+      "full_sweep_index": 1186,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-24/run/017/exported-cnf.smt2",
+        "bytes": 198545261
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595951
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-16/exported-cnf.smt2",
+        "bytes": 301025732,
+        "sha256": "e998075b5da0a6d6312fc2e592a4e91f05f64009d49df7d59aa625521863068b"
+      }
+    },
+    {
+      "name": "inventory-1211",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-33-39.smt2",
+      "input_sha256": "519db2baa71d3daec77dd300712c126eeec8728ad23559e04802c3afc7a0b1ba",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-25/run/017/native.sexp",
+        "bytes": 262211070,
+        "sha256": "40305612f4366d32d47bbf89eb670d70af1e216873ad535dfc7fdcde4b3ea207"
+      },
+      "full_sweep_index": 1211,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-25/run/017/exported-cnf.smt2",
+        "bytes": 197497571
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595951
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-17/exported-cnf.smt2",
+        "bytes": 301025732,
+        "sha256": "983ca1075ec59e6572fd30399529fea20fa1a38855b155595f9f80756b09ad55"
+      }
+    },
+    {
+      "name": "inventory-1236",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-26-39.smt2",
+      "input_sha256": "a1a502651b2b8e41e06d581fc947f6b8a5d4b256d0c4926e978650bd3687f477",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-26/run/017/native.sexp",
+        "bytes": 262209980,
+        "sha256": "6a00831bb2b26bb8af42a03ff130ed7d9cb514949824daa1ec0f46caffd98f8d"
+      },
+      "full_sweep_index": 1236,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-26/run/017/exported-cnf.smt2",
+        "bytes": 198545261
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595954
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-18/exported-cnf.smt2",
+        "bytes": 301025864,
+        "sha256": "2564bde0a9848259273e8563592ef42034ae9eed54a19300a56d1eca092bcf39"
+      }
+    },
+    {
+      "name": "inventory-1241",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-50.smt2",
+      "input_sha256": "26468cfbb49f345e8dd78afe964e3c9a7098a7c506505241eec289da837ed603",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-26/run/022/native.sexp",
+        "bytes": 234031308,
+        "sha256": "18230dc9d1d6b9e4fa5091b585f1e54899c32d276c313cc2f36859b883f4e44f"
+      },
+      "full_sweep_index": 1241,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared instances allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-26/run/022/exported-cnf.smt2",
+        "bytes": 197507042
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 295184,
+        "clauses": 3105734
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-19/exported-cnf.smt2",
+        "bytes": 266495139,
+        "sha256": "2389f20426e977449a8992bd6433024b591c87288c365c41ca3220c16996a719"
+      }
+    },
+    {
+      "name": "inventory-1261",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-27-39.smt2",
+      "input_sha256": "61a27ee9aa808bca9b0a6ee9d82d4e0a51b4df89550e2875de7f2b7b60c8a7e5",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-27/run/017/native.sexp",
+        "bytes": 262230104,
+        "sha256": "91031d5c9e5b06ca84d9694e2699b6ffe54554eb56ceee317d740e8c0045af47"
+      },
+      "full_sweep_index": 1261,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-27/run/017/exported-cnf.smt2",
+        "bytes": 197497571
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595954
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-20/exported-cnf.smt2",
+        "bytes": 301025864,
+        "sha256": "daca6db7a0e2db4f0a10b367e22e1c59b411320e7535a4aa0b2ec12753c59815"
+      }
+    },
+    {
+      "name": "nec-224",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-50.smt2",
+      "input_sha256": "7041f68796ebcf089bb8f8d39b36a6e45abd22ce80e43d6f53d67e3a43c6553f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: node page allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-224/exported-cnf.smt2",
+        "bytes": 266494979,
+        "sha256": "0bbf588f58751c5d63cda9e6ba0dcc1dc9f2f492db7c7935fba3f03422cbbac6"
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 224,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-27/run/022/native.sexp",
+        "bytes": 233947942,
+        "sha256": "e572ba4c3dd292e1bab55c6d90643877382686bcd8249559bb745162ae77a5ae"
+      },
+      "retry_group": "saved_allocation_failure",
+      "source_selection_index": 3,
+      "full_sweep_index": 1266,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: Boolean memo allocation\n",
+      "upstream_pilot": true
+    },
+    {
+      "name": "inventory-1286",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-24-39.smt2",
+      "input_sha256": "47ab6f4c9084da31a97fdefa5235e85fe89d65b31bfea0052d2d3a0f3d4a4d44",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-28/run/017/native.sexp",
+        "bytes": 262213003,
+        "sha256": "0d0075cb5884f14ee3c570f7df055e32bb83f0339cddf4bea7b8e1e93f30d8e4"
+      },
+      "full_sweep_index": 1286,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-28/run/017/exported-cnf.smt2",
+        "bytes": 195926081
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595955
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-22/exported-cnf.smt2",
+        "bytes": 301025908,
+        "sha256": "c654f66d4b6d9103f2b71e726b2392674972de447f3cb37b3c81726d9477c3cf"
+      }
+    },
+    {
+      "name": "inventory-1311",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-21-39.smt2",
+      "input_sha256": "491af81dc4fd9061da8d7c74ca9d206679b090608abd1c2b6b03197ad1b5db44",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-29/run/017/native.sexp",
+        "bytes": 262207357,
+        "sha256": "4d766c11908d8dff0090322dd5ec61cce48e897b297869c80079bf4dbe2dfec4"
+      },
+      "full_sweep_index": 1311,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-29/run/017/exported-cnf.smt2",
+        "bytes": 198021437
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 131765,
+        "clauses": 3595956
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-23/exported-cnf.smt2",
+        "bytes": 301025952,
+        "sha256": "8fc678c5cdc1cc3517e29b164ba681cdd6d5ec1421e55295d262f26f7fc4d25e"
+      }
+    },
+    {
+      "name": "nec-234",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-50.smt2",
+      "input_sha256": "406a93b95c8f7ca2f1c56fac95f5b745bf8bfb19b4d1c83d8337d37f81b4449a",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: SAT allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-234/exported-cnf.smt2",
+        "bytes": 266495790,
+        "sha256": "7d1feea902b4952e0c3592dc25148b159cc723a6fbd8f4b9614fcb156fa0e018"
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 234,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-29/run/022/native.sexp",
+        "bytes": 234049787,
+        "sha256": "80858fa1305282d90dcdbe4b3692645c065d4197279756dccb5c5e067e37a076"
+      },
+      "retry_group": "saved_allocation_failure",
+      "source_selection_index": 1,
+      "full_sweep_index": 1316,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT allocation\n",
+      "upstream_pilot": true
+    },
+    {
+      "name": "inventory-1440",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-13-46.smt2",
+      "input_sha256": "e169fd65272b5df9995eb697c3ce595683ad811d88b08c7863e795bb82ada734",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-33/run/021/native.sexp",
+        "bytes": 200685290,
+        "sha256": "0e68c057804ac03d24b38dedc718e8ba7495331bb5650e376bd89a1056986818"
+      },
+      "full_sweep_index": 1440,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-33/run/021/exported-cnf.smt2",
+        "bytes": 197506008
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677935
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-25/exported-cnf.smt2",
+        "bytes": 228822509,
+        "sha256": "ce7c8fa365b825c11afed9dc9297b04e279df21c4abda8f0e42dfa5397a78208"
+      }
+    },
+    {
+      "name": "inventory-1465",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-6-46.smt2",
+      "input_sha256": "6317aae08e8f89fcabc693274edc5fb6c545d885de6f4deeaba2019c4ae01066",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/021/native.sexp",
+        "bytes": 200646356,
+        "sha256": "1cbb893ee2599a4fe77c5c6581caabcd23849ce1d2f87182ddd809a4ff52f6ab"
+      },
+      "full_sweep_index": 1465,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-34/run/021/exported-cnf.smt2",
+        "bytes": 196982134
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677933
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-26/exported-cnf.smt2",
+        "bytes": 228822405,
+        "sha256": "0e5d758fd3fe4fad6bd9ea39cff633eb5da2f1109e033db7d4419dcee65f4de6"
+      }
+    },
+    {
+      "name": "inventory-1490",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-10-46.smt2",
+      "input_sha256": "b48d9f23535035bca02fe2d4ea379d3df2f2f0ebf4683fa2eeb8ca6da048001f",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-35/run/021/native.sexp",
+        "bytes": 200835701,
+        "sha256": "863cc140b93bce3c55264e458b169eee866798888e68e5edc5c9730c9457946a"
+      },
+      "full_sweep_index": 1490,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-35/run/021/exported-cnf.smt2",
+        "bytes": 198030293
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677944
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-27/exported-cnf.smt2",
+        "bytes": 228823291,
+        "sha256": "2dfc282db9ee69bc896cee29a68226b58ff569d7fd2c8302e29f7269c7aaead7"
+      }
+    },
+    {
+      "name": "inventory-1515",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-11-46.smt2",
+      "input_sha256": "40270a064800fee8a81916939332df29c0b538c8441386654afc4858db3300db",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-36/run/021/native.sexp",
+        "bytes": 200787154,
+        "sha256": "ec2b08ca5d86e205c22f99f90ca8305029d033fb9af6ab9845719aa3893bb53b"
+      },
+      "full_sweep_index": 1515,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-36/run/021/exported-cnf.smt2",
+        "bytes": 197506394
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677944
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-28/exported-cnf.smt2",
+        "bytes": 228823291,
+        "sha256": "13f671b7da5819fdb28bd0d7571672e26cdd8121628616aa65ec83fdc7edfb3a"
+      }
+    },
+    {
+      "name": "inventory-1540",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-46.smt2",
+      "input_sha256": "946f83368e960e41be439fc8863586bd3ab840697e19bb13f73f2f6cdde0cabd",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-37/run/021/native.sexp",
+        "bytes": 200672821,
+        "sha256": "667a47a4c8132153d4eff38d21eb40473d550454a3f856e02222b2e215993479"
+      },
+      "full_sweep_index": 1540,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-37/run/021/exported-cnf.smt2",
+        "bytes": 196982134
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677936
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-29/exported-cnf.smt2",
+        "bytes": 228822537,
+        "sha256": "a825e88a719d6fc917acad11feb50f638cd02d6741d81179acdb001a7a8f49b7"
+      }
+    },
+    {
+      "name": "nec-265",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-46.smt2",
+      "input_sha256": "5826a6a74ce3c73a9720a8a1e5490d65c523a9ca47565dffb40ade74ce2a725f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: free-list allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-265/exported-cnf.smt2",
+        "bytes": 228822377,
+        "sha256": "7abe7f32980636c396259b438e06fab57180902533917a5c832533288b9f265d"
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 265,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-38/run/021/native.sexp",
+        "bytes": 200648979,
+        "sha256": "4fe241735bff635ea269e666baf8cd1d923adcf8a0b7390be54b73d4a9812a37"
+      },
+      "retry_group": "saved_allocation_failure",
+      "source_selection_index": 0,
+      "full_sweep_index": 1565,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "upstream_pilot": true
+    },
+    {
+      "name": "inventory-1640",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-46.smt2",
+      "input_sha256": "c2c95c7ef62a44aace5062cb33e265b090c2d241635350676052c2b7e33c9288",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-40/run/021/native.sexp",
+        "bytes": 200715813,
+        "sha256": "01366283ce5dcf3c931e9e50568240825222fd0d5c8ea698640ffab89e00a2bb"
+      },
+      "full_sweep_index": 1640,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-40/run/021/exported-cnf.smt2",
+        "bytes": 196982134
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 237724,
+        "clauses": 2677951
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-31/exported-cnf.smt2",
+        "bytes": 228823188,
+        "sha256": "ae4fd562cb3fb7030eaa606ce603f82a075286111f35af9b15534d4513835f3b"
+      }
+    },
+    {
+      "name": "inventory-1715",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-13-47.smt2",
+      "input_sha256": "b461d36cb1f1176d01fb40440e6cd1768a2dde12cdb3f7f7483a1e1c7adcfd4c",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-43/run/021/native.sexp",
+        "bytes": 209023117,
+        "sha256": "236d1ba18cc5e152a28210f0bf3680be0d8ed2b3d20f856ee0c3d7a4ed08b1a9"
+      },
+      "full_sweep_index": 1715,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-43/run/021/exported-cnf.smt2",
+        "bytes": 192268219
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 252089,
+        "clauses": 2784880
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-32/exported-cnf.smt2",
+        "bytes": 238240267,
+        "sha256": "edf6e59445a3f5873e9ebab1782e64c736328753a581045afcf99e54303ac9ff"
+      }
+    },
+    {
+      "name": "inventory-1740",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-6-47.smt2",
+      "input_sha256": "23b8d89df97d2e5364b634fa5bb5b66a26914bb7fd0b34afc9d506c48e9e7763",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-44/run/021/native.sexp",
+        "bytes": 208976653,
+        "sha256": "e9eb1862a4400edd7451217ef5efa759db426b839e24380a82552104b786bac0"
+      },
+      "full_sweep_index": 1740,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-44/run/021/exported-cnf.smt2",
+        "bytes": 195411437
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 252089,
+        "clauses": 2784878
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-33/exported-cnf.smt2",
+        "bytes": 238240163,
+        "sha256": "525b4185b6b0ac157a00e74c8cfab72063ff307d6652bf77b7d54ba449b261ae"
+      }
+    },
+    {
+      "name": "inventory-1765",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-10-47.smt2",
+      "input_sha256": "21399b261852e604aa13c260694ca02477ee27e966723f5760f8a09226f21f3f",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-45/run/021/native.sexp",
+        "bytes": 209064939,
+        "sha256": "86725f6242771b94a0203328312b72b1330d12094b280855db9c9d175d1d1cf8"
+      },
+      "full_sweep_index": 1765,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: shared theorem allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-45/run/021/exported-cnf.smt2",
+        "bytes": 194362185
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 252089,
+        "clauses": 2784889
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-34/exported-cnf.smt2",
+        "bytes": 238241049,
+        "sha256": "112657ba7d6a908bb3c2fec4978eb0de5c1cad74d81f1a225022f1d982653ad4"
+      }
+    },
+    {
+      "name": "inventory-1815",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-47.smt2",
+      "input_sha256": "adbe155b9b96b198e40abe10c819c84e269b6b7a0305289bea071d5c44018645",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-47/run/021/native.sexp",
+        "bytes": 209031564,
+        "sha256": "122411e90cbfec595b950c568fe2e231f0d5722d896799891ace9ee62985a1e6"
+      },
+      "full_sweep_index": 1815,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-47/run/021/exported-cnf.smt2",
+        "bytes": 194362498
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 252089,
+        "clauses": 2784881
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-35/exported-cnf.smt2",
+        "bytes": 238240295,
+        "sha256": "3a125728550837b3ae3c4754e3ed724517a42b6214c1b82225be8da87010c527"
+      }
+    },
+    {
+      "name": "nec-314",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-47.smt2",
+      "input_sha256": "4cd453e826b321e0f7574c5e0c5959c1222295a5638a9fb24e68949202e44c4e",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: shared theorem allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-314/exported-cnf.smt2",
+        "bytes": 238240135,
+        "sha256": "b3703ace5bda37306158e2954a7e27ead9383c8d0f673c553836c02687360f8a"
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 314,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-48/run/021/native.sexp",
+        "bytes": 208981292,
+        "sha256": "49bbfb258c8603dd97e7c9f27d1b018b2894b46ed218e364d0761b58e3f40de7"
+      },
+      "retry_group": "saved_allocation_failure",
+      "source_selection_index": 2,
+      "full_sweep_index": 1840,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT vector allocation\n",
+      "upstream_pilot": true
+    },
+    {
+      "name": "inventory-1865",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-47.smt2",
+      "input_sha256": "9861f41d2905f1a4fb9dddff1bd029ac9c156fd31ad0f6662abc16dd6e23773a",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-49/run/021/native.sexp",
+        "bytes": 209065617,
+        "sha256": "c3977de990b3b2e202a5d5d8e048ee27595b46e7faea4cd41ac1a71327c113d4"
+      },
+      "full_sweep_index": 1865,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-49/run/021/exported-cnf.smt2",
+        "bytes": 195411437
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 252089,
+        "clauses": 2784896
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-37/exported-cnf.smt2",
+        "bytes": 238240946,
+        "sha256": "d6404bd32d9a9a579c28d0beb97382c071ab467c945a22403f4f8cb1d2636cb6"
+      }
+    },
+    {
+      "name": "inventory-3185",
+      "logic": "QF_LIA",
+      "file": "nec-smt/med/int_from_list/prp-14-36.smt2",
+      "input_sha256": "7844212cc199c6502344c5a043fa145da6ac0b5278a3f836cd318f14733c3948",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-97/run/016/native.sexp",
+        "bytes": 218385478,
+        "sha256": "f0cfe04ead5ff5a3f12146c61a0699f229606995fab61f772314046f141e9aae"
+      },
+      "full_sweep_index": 3185,
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: free-list allocation\n",
+      "retry_group": "saved_allocation_failure",
+      "upstream_pilot": false,
+      "historical_partial_statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-97/run/016/exported-cnf.smt2",
+        "bytes": 195925388
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 98796,
+        "clauses": 3013427
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479046/case-38/exported-cnf.smt2",
+        "bytes": 251000543,
+        "sha256": "266a7053acab80d1d3f6c69825baa59ebb6672a282c9301cfb56e6697e561bce"
+      }
+    },
+    {
+      "name": "upstream-full-96",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-12-48.smt2",
+      "input_sha256": "5287145b46b31152002c6f3490b215efa7cd39be26a4927e5bd9dcdd3862b66d",
+      "full_sweep_index": 96,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-100/run/021/native.sexp",
+        "bytes": 217380065,
+        "sha256": "82a5f47e51ac6388663726ccb059e4d744568e9d1317aa1f7c9da9c5d03f97f6"
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 266454,
+        "clauses": 2891829
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479339/case-0/exported-cnf.smt2",
+        "bytes": 247658314,
+        "sha256": "82d5425bcf23f7ed2fa6262ddc251747b1df63e96349b9ba450abe0696e8ea0d"
+      }
+    },
+    {
+      "name": "upstream-full-121",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-48.smt2",
+      "input_sha256": "fdf7b6f6fcef61dec196b8aef7e7732b3af5fb35b2e487b7fbc635f26a9efc64",
+      "full_sweep_index": 121,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-101/run/021/native.sexp",
+        "bytes": 217305388,
+        "sha256": "9621d94849f03b1cf58aa7b861e646ae0c0cf1b77f42d017997f5dc808adeb33"
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 266454,
+        "clauses": 2891825
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479339/case-1/exported-cnf.smt2",
+        "bytes": 247658154,
+        "sha256": "448c30eb372e0b24998b1d327a396ac26211a7b1873a990ba06e46e4d49dc24b"
+      }
+    },
+    {
+      "name": "upstream-full-3165",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-13-48.smt2",
+      "input_sha256": "8b41c101b47263389ed98145cc022224f0100a5e58c86f8d086bfb890ca2b8e2",
+      "full_sweep_index": 3165,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-96/run/021/native.sexp",
+        "bytes": 217369856,
+        "sha256": "6fdec6390006dc0cb82b497ee3fa7b8e19eece8e605a76cf8df6c391ad62c8d8"
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 266454,
+        "clauses": 2891828
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479339/case-2/exported-cnf.smt2",
+        "bytes": 247658286,
+        "sha256": "26bd951f180f8e9a905bc1f1d78c121d0dfd8f4b596d5d81b254bdb625b15d05"
+      }
+    },
+    {
+      "name": "upstream-full-3190",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-6-48.smt2",
+      "input_sha256": "d807fee5af6f93b82af3c0733e7a1b1e95b177a9396fda28d8a20a4888a8aad3",
+      "full_sweep_index": 3190,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-97/run/021/native.sexp",
+        "bytes": 217297508,
+        "sha256": "ca45eb72a1756de265075da9d2fe80ecded31818b230697b74dcaf8e61194bd8"
+      },
+      "derived_statement": {
+        "logic": "QF_LIA",
+        "declarations": 266454,
+        "clauses": 2891826
+      },
+      "statement": {
+        "path": "um-coverage-prepared-479339/case-3/exported-cnf.smt2",
+        "bytes": 247658182,
+        "sha256": "06e4dc055716be63580e0b86c2e88b5c03694b051de3739084a233774ea09811"
+      }
+    }
+  ],
+  "scope": "43 complete saved native certificates with complete pinned CNFs;39 already prepared plus4 newly derived"
+}

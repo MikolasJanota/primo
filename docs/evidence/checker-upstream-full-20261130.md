@@ -1,0 +1,137 @@
+# Full uM regression sweep, 30 November
+
+Array **479346** is running the complete checker-eligible arithmetic cohort
+against upstream uM `e43fd815e257b2405b234774fa4fa02ae89c8d3d`.
+It contains **3,739 cases**: all 3,394 successes and 345 checker failures from
+the [completed earlier sweep](um-coverage-20261130.md#completed-earlier-sweep).
+The 110 recorded native failures are listed separately and are not rerun.
+This is a fresh regression evaluation, not a completed coverage claim.
+
+## Selection and input reuse
+
+| Input route | Cases | Native SMT solving |
+| --- | ---: | --- |
+| Complete saved certificate and CNF | 3,352 | No |
+| Saved CNF with explicit empty-theory adapter | 63 | No |
+| Native export streamed into uM | 324 | Yes |
+| Excluded historical native failures | 110 | Not scheduled |
+
+The saved pairs comprise the original 3,309 plus 43 whose previously incomplete
+CNF conversions have now been completed. Preparation **479339** derives the
+last four CNFs from intact, hash-checked native certificates; it invokes no
+SMT/SAT solver. These four use the same conversion workflow as the earlier
+39-case preparation. Every selected native certificate and CNF now has an
+expected size and hash.
+
+The 63 empty-theory inputs retain the
+[adapter boundary](um-coverage-20261130.md#which-failures-can-be-replayed-without-rerunning-primo):
+the saved external CNF is authoritative; the small envelope supplies no theory
+lemmas. Its empty signature and duplicated CNF sections are accepted by the
+uM adapter. Existing transport maps native version 3 to uM version 2. These are
+full proof attempts, not loading probes. Their CNF hashes are pinned to the
+recent completed retry, not to a hash recorded at original export time.
+
+The 324 missing-input cases comprise 85 earlier successes and 239 checker
+failures. They use the unchanged qualified native executable
+`0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b` with CORE lemma reduction. The
+certificate goes through a pipe; only its CNF prefix is temporarily spooled.
+The complete certificate is not retained in RAM. The exported CNF and challenge
+remain case artifacts. Native reconstruction guards remain unchanged. A fresh
+native failure remains distinct from a uM regression.
+
+The {download}`selection directory's case list <../../benchmarks/checker-regressions/checker-upstream-full-20261130/selection/selection.json>`
+and {download}`excluded list <../../benchmarks/checker-regressions/checker-upstream-full-20261130/selection/excluded.json>`
+partition the original 3,849 identities exactly. Each scheduled case retains
+`full_sweep_index` for comparison with its earlier result. The new selected
+index names the current case directory; it must not be mistaken for the
+original inventory index.
+
+The {umfullsource}`selection builder <scripts/prepare_checker_full_sweep.py>`
+adds an optional retry mode. It requires a complete terminal audit of the same
+inventory and both replacement lists. It rejects duplicate or changed input
+identities, attempts to replace an excluded native failure, non-proof probes,
+and replacements without both hashes. It copies the input metadata, reindexes
+remaining stream fallbacks and assigns each selected case to one worker by
+historical wall time. This is ordinary deterministic scheduling, not a solver
+algorithm. The old builder invocation and output defaults remain supported.
+
+```sh
+python3 scripts/prepare_checker_full_sweep.py \
+  --inventory docs/coverage/full-arithmetic-certificates-20261108.json \
+  --previous-audit-tar benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz \
+  --saved-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/saved-pairs.json \
+  --workspace-pairs benchmarks/checker-regressions/checker-upstream-full-20261130/workspace-pairs.json \
+  --shards 64 --out NEW_SELECTION_DIRECTORY
+```
+
+`NEW_SELECTION_DIRECTORY` must not exist. The three retry-input options must
+be supplied together. Paths inside saved pairs are relative to the original
+artifact root; empty-theory inputs use the qualified workspace's result root.
+The builder fixes these as the `saved` and `workspace-results` artifact sets,
+respectively. Private installation roots are supplied externally, not embedded
+in the manifest.
+
+## Execution and qualification
+
+The {umfullsource}`full-sweep wrapper <scripts/slurm_checker_full_sweep.sbatch>`
+accepts an optional `CHECKER_FULL_SELECTION`, `CHECKER_FULL_RUN_NAME` and
+`CHECKER_FULL_WORKSPACE_ARTIFACTS`. Defaults preserve the earlier workflow.
+Each worker checks the native executable hash, clean uM revision, qualified
+checker executable hashes and pinned CaDiCaL. It runs cases serially, recording
+each result and completion line before proceeding. A CPU/memory allocation
+receipt is saved for each worker. The 64-worker plan covers every selected
+index once.
+
+Qualification **479345** passes **13 focused Python tests**, including nine new
+selection tests, and confirms all selected input paths and recorded sizes.
+The {umfullsource}`qualification wrapper <scripts/slurm_qualify_checker_full_sweep.sbatch>`
+checks containment in the correct artifact root. Actual content hashes are
+checked when the replay worker opens each pair; streamed exports hash the
+original input snapshot before invoking Primo. The earlier unchanged upstream
+[release, sanitizer and generated-CNF gates](um-upstream-20261130.md)
+remain the executable qualification. No native C++ or uM implementation changes
+are part of this sweep.
+
+Every replay requests two CPUs and 5 GiB of SLURM memory, with **5 GiB of
+virtual address space per child**, rather than a strict aggregate limit on the
+pipe. Up to 64 workers may run concurrently. There are no added per-case stage
+deadlines, file-size caps or Yices calls. The scheduler allocation has unlimited
+wall time subject to site policy. Qualification has its own five-minute job
+budget; it does not constrain the benchmark cases.
+
+Saved pairs use the existing
+{umcoveragesource}`strict replay worker <scripts/replay_checker_update.py#L114>`.
+Native streams use the existing
+{umcoveragesource}`streaming worker <scripts/stream_arithmetic_certificate.py#L100>`.
+Both pipe `--raw` producer output into the independent kernel. Verification
+requires producer/kernel exits zero, `challenge proven`, and no
+`Inconsistency proven!` marker; native streams additionally require a successful
+native `unsat` result. A scheduler exit of zero alone is not proof acceptance.
+
+## Comparison and limits
+
+The reference is the full `35d18f0` sweep **473646**, not the sparse recent
+sample. Compare each logical input's result and separate saved-pair replays,
+empty-theory adapters and regenerated exports. For original saved pairs the
+certificate identities match. The 43 newly recovered saved pairs can differ
+from the earlier fallback's native export. Regenerated cases also need matching
+complete certificate and CNF identities, with the same SAT backend, before a
+change can be attributed solely to the checker. The compact `final-audit.json`
+does not retain historical stream certificate digests. Where matching
+identities cannot be recovered from the original receipts, report a pipeline
+outcome change with that limit.
+
+The worker receipts record CPU models and hosts. Hardware and load can differ
+from the older run, so raw wall-time differences are descriptive, not an
+isolated speed comparison. No PAR2 applies without a deadline. The cohort is
+historically UNSAT: SAT-model validation is inapplicable, and the implication
+from the original SMT-LIB formula to the exported CNF remains outside uM's
+verification boundary.
+
+The [ledger](../coverage/checker-upstream-full-20261130.json) and
+[run log](../run-log.json) record jobs, exact revisions, frozen-source provenance,
+input selectors, limits and current state. The
+{download}`launch receipts <../../benchmarks/checker-regressions/checker-upstream-full-20261130/launch-metadata.tar.gz>`
+preserve the terminal preparation/qualification logs and frozen workflow, plus
+an initial progress snapshot. Results remain provisional until
+all 64 workers and 3,739 selected cases have terminal receipts.

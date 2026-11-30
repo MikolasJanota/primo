@@ -4,10 +4,26 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
+import tarfile
 from collections import Counter
 from pathlib import Path
+
+
+def schedule(cases: list[dict], shards: int) -> dict:
+    if shards < 1:
+        raise ValueError("positive shard count required")
+    workers: list[list[int]] = [[] for _ in range(shards)]
+    loads = [0.0] * shards
+    for index in sorted(
+        range(len(cases)), key=lambda i: (-cases[i]["estimated_seconds"], i)
+    ):
+        worker = min(range(shards), key=lambda i: (loads[i], i))
+        workers[worker].append(index)
+        loads[worker] += cases[index]["estimated_seconds"]
+    return {"workers": workers, "estimated_seconds": loads}
 
 
 def prepare(inventory: dict, shards: int) -> tuple[dict, dict, dict]:
@@ -55,19 +71,71 @@ def prepare(inventory: dict, shards: int) -> tuple[dict, dict, dict]:
             row.get("historical_seconds", 0),
         )
         cases.append(case)
-    workers: list[list[int]] = [[] for _ in range(shards)]
-    loads = [0.0] * shards
-    for index in sorted(
-        range(len(cases)), key=lambda i: (-cases[i]["estimated_seconds"], i)
-    ):
-        worker = min(range(shards), key=lambda i: (loads[i], i))
-        workers[worker].append(index)
-        loads[worker] += cases[index]["estimated_seconds"]
     return (
         {"cases": cases, "counts": dict(Counter(c["mode"] for c in cases))},
         {"rows": fallback},
-        {"workers": workers, "estimated_seconds": loads},
+        schedule(cases, shards),
     )
+
+
+def prepare_upstream(inventory: dict, audit: dict, saved: dict, workspace: dict,
+                     shards: int) -> tuple[dict, dict, dict, dict]:
+    """Reuse pinned pairs; exclude only terminal native failures from the same inventory.
+
+    This is deterministic experiment selection, not a solver algorithm. Historical
+    stream comparisons may involve a different certificate from saved-pair replays.
+    """
+    selection, old_fallback, _ = prepare(inventory, shards)
+
+    def identity(case):
+        return case["logic"], case["file"], case["input_sha256"]
+
+    original = {identity(c): c for c in selection["cases"]}
+    previous = {}
+    for row in audit["cases"]:
+        key = identity(row["case"])
+        if key in previous or not row["finished"]:
+            raise ValueError("audit must contain distinct terminal cases")
+        previous[key] = row
+    if set(previous) != set(original):
+        raise ValueError("audit identities differ from source inventory")
+    excluded_statuses = {"native_error", "native_incomplete"}
+    replacements = {}
+    for source, artifact_set in ((saved, "saved"), (workspace, "workspace-results")):
+        for case in source["cases"]:
+            key = identity(case)
+            if key not in original or key in replacements:
+                raise ValueError("replacement must identify one original case")
+            if previous[key]["status"] in excluded_statuses:
+                raise ValueError("cannot replace an excluded native failure")
+            if original[key]["mode"] != "stream" or case["mode"] != "proof":
+                raise ValueError("replacement must be a complete proof for an original stream")
+            for kind in ("native", "statement"):
+                if not case[kind].get("sha256") or case[kind].get("bytes", 0) <= 0:
+                    raise ValueError("replacement requires both pinned input identities")
+            replacements[key] = {**copy.deepcopy(case), "artifact_set": artifact_set}
+    cases, fallback, excluded = [], [], []
+    for index, original_case in enumerate(selection["cases"]):
+        key = identity(original_case)
+        old = previous[key]
+        if old["status"] in excluded_statuses:
+            excluded.append({"full_sweep_index": index, "case": original_case,
+                             "status": old["status"]})
+            continue
+        case = replacements.get(key, copy.deepcopy(original_case))
+        case.update(full_sweep_index=index, previous_full_status=old["status"],
+                    estimated_seconds=max(0.1, old.get("seconds") or 0.1))
+        case.setdefault("artifact_set", "saved")
+        if case["mode"] == "stream":
+            row = old_fallback["rows"][original_case["fallback_index"]]
+            case["fallback_index"] = len(fallback)
+            fallback.append(row)
+        cases.append(case)
+    selected = {"cases": cases, "counts": dict(Counter(c["mode"] for c in cases)),
+                "artifact_sets": dict(Counter(c["artifact_set"] for c in cases
+                                              if c["mode"] == "proof")),
+                "original_cases": len(original), "excluded_native_cases": len(excluded)}
+    return selected, {"rows": fallback}, schedule(cases, shards), {"cases": excluded}
 
 
 def main() -> None:
@@ -75,14 +143,33 @@ def main() -> None:
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--shards", type=int, default=64)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--previous-audit-tar", type=Path)
+    parser.add_argument("--saved-pairs", type=Path)
+    parser.add_argument("--workspace-pairs", type=Path)
     args = parser.parse_args()
-    selection, fallback, plan = prepare(
-        json.loads(args.inventory.read_text()), args.shards
-    )
+    inventory = json.loads(args.inventory.read_text())
+    retry_inputs = (args.previous_audit_tar, args.saved_pairs, args.workspace_pairs)
+    excluded = None
+    if any(retry_inputs):
+        if not all(retry_inputs):
+            parser.error("upstream retry requires audit, saved pairs and workspace pairs")
+        with tarfile.open(args.previous_audit_tar) as stream:
+            audit = json.load(stream.extractfile("final-audit.json"))
+        selection, fallback, plan, excluded = prepare_upstream(
+            inventory, audit, json.loads(args.saved_pairs.read_text()),
+            json.loads(args.workspace_pairs.read_text()), args.shards,
+        )
+        selection["retry_source_sha256"] = {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in retry_inputs
+        }
+    else:
+        selection, fallback, plan = prepare(inventory, args.shards)
     selection["source_inventory_sha256"] = hashlib.sha256(
         args.inventory.read_bytes()
     ).hexdigest()
     args.out.mkdir(parents=True, exist_ok=False)
+    if excluded is not None:
+        (args.out / "excluded.json").write_text(json.dumps(excluded, indent=2) + "\n")
     for name, data in (
         ("selection.json", selection),
         ("fallback.json", fallback),
