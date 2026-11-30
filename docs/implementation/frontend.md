@@ -102,13 +102,52 @@ binding scopes before global declarations. Each binding records its term or
 binder level. Quantified variables become the indexed representation described
 in [quantifiers](quantifiers.md#what-a-de-bruijn-index-means).
 
-`Frontend::Implementation::let_scopes_` owns a vector of per-scope
-`unordered_map`s. Lookup walks them from the innermost scope to the active
-definition-visibility boundary. A reference at visible lexical depth $d$ can
-therefore require $d$ map probes, including a global name that misses every
-local map. This is a scope-chain baseline; it has no constant-time index over
-all active bindings. The [non-incremental diagnosis](#large-non-incremental-inputs)
-below measures the cost of deep lexical nesting.
+### Indexed lexical bindings
+
+This section is Primo's original design note and implementation checklist for
+replacing the measured scope-chain baseline. It is an ordinary hash-table and
+undo-trail representation, not a claimed implementation of a paper's optimized
+algorithm. SMT-LIB's binding semantics remain the specification cited below.
+
+`Frontend::Implementation` owns a name-to-trail-position hash table, a flat
+trail of binding entries, and a vector of scope-start positions. A trail entry
+owns its name and binding payload, its scope number, and the preceding position
+for that name (or an absent sentinel). Positions are numeric indices, not
+references into a growing vector. A payload holds a manager-owned `TermId` and
+its construction depth, or a quantified variable's sort and binder level.
+
+The implementation obligations are:
+
+- Entering a scope records the current trail size. Installing a name appends
+  an entry and replaces that name's index position. Exiting a scope undoes its
+  entries in reverse order, restoring the preceding index position or removing
+  the name. The index always identifies each name's newest active entry.
+- Lookup performs one index query. A definition's visibility boundary is a
+  scope number: an indexed entry below it is invisible. All older entries for
+  that name are also below the boundary, so lookup needs no backward search.
+- All `let` right-hand sides are translated before installing the new scope.
+  Shadowing and compatibility-mode duplicate names retain the last binding;
+  strict syntax validation still rejects duplicate `let` names.
+- Lookup copies the binding payload before any term-creating operation. Existing
+  quantifier-level adjustment and capture avoidance remain unchanged.
+- A failed top-level translation unwinds newly installed binding scopes and
+  definition visibility barriers and restores the incoming quantifier depth.
+  No index entry may outlive its trail entry.
+- Installation and removal take expected amortized constant time per binding;
+  lookup takes expected constant time in active scope depth, plus the existing
+  cost of shifting a bound term. Hashing still depends on name length and hash
+  collisions retain `unordered_map`'s worst-case behavior. Space is linear in
+  peak active bindings, distinct active names, and scopes; vector and hash-table
+  capacity can be reused after scopes exit.
+
+Tests must cover parallel RHS evaluation, nested shadowing and restoration,
+quoted aliases, duplicate-name policy, nested definition barriers, quantified
+values/patterns, and recovery after a rejected translation. The optional parser
+measurement sink counts binding lookups, index queries, scope installations,
+and maximum scope depth. A deep global-name probe must make one index query
+per lookup regardless of nesting depth. Metrics are compiled out of timing
+builds. Paired non-incremental measurements must retain identical completed
+work; full-solver correctness and model checks remain separate from timing.
 
 ### Let bindings
 

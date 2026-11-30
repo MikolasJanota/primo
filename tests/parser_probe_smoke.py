@@ -65,11 +65,19 @@ def main():
                                 row["syntax_nodes"] > 0 and row["max_nesting"] >= 4
                             ), row
                             assert row["new_calls"] > 0 and row["tokens"] > 0, row
+                            if mode == "typed":
+                                assert row["binding_lookups"] > 0, row
+                                assert row["binding_index_queries"] == row["binding_lookups"], row
+                                assert row["binding_scope_pushes"] > 0, row
+                            else:
+                                assert row["binding_lookups"] == 0, row
                         else:
                             assert (
                                 row["tokens"]
                                 == row["new_calls"]
                                 == row["syntax_nodes"]
+                                == row["binding_lookups"]
+                                == row["binding_index_queries"]
                                 == 0
                             )
                     assert rows[0]["checksum"] == rows[1]["checksum"]

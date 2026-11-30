@@ -3,6 +3,7 @@
 #endif
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <memory>
@@ -16,6 +17,7 @@
 #include "smt/check_sat.hpp"
 #include "smt/frontend.hpp"
 #include "smtlib/parser.hpp"
+#include "smtlib/parser_metrics.hpp"
 
 using primo::core::SortId;
 using primo::core::SymbolId;
@@ -123,6 +125,90 @@ void let_values_are_shifted_where_they_are_used() {
   }
 }
 
+void indexed_bindings_preserve_parallel_rhs_and_restore_shadowed_names() {
+  Translation t = translate(
+      "(declare-fun x () U)"
+      "(assert (let ((x a)) (let ((x (f a)) (y x)) (p x y))))"
+      "(assert (let ((x a)) (p (let ((x (f a))) x) x)))"
+      "(assert (let ((x a) (|x| (f a))) (p x a)))"
+      "(assert (p x a))");
+  const TermId global_x = t.terms().mk_constant(t.symbol("x"));
+  assert(t.assertions.size() == 4);
+  for (std::size_t i = 0; i < 3; ++i) assert(t.assertions[i] == t.p(t.f(t.a()), t.a()));
+  assert(t.assertions[3] == t.p(global_x, t.a()));
+}
+
+void indexed_definition_barriers_hide_all_caller_bindings() {
+  Translation t = translate(
+      "(declare-fun x () U)"
+      "(define-fun leaf ((v U)) U x)"
+      "(define-fun middle ((x U)) U (let ((z (leaf x))) z))"
+      "(assert (forall ((x U)) (let ((x a)) (p (middle x) x))))"
+      "(assert (let ((x (f a))) (p (middle x) x)))");
+  const TermId global_x = t.terms().mk_constant(t.symbol("x"));
+  assert(t.assertions[0] == t.forall(t.p(global_x, t.a())));
+  assert(t.assertions[1] == t.p(global_x, t.f(t.a())));
+}
+
+void failed_translation_unwinds_index_barriers_and_binder_depth() {
+  for (const bool validate_definitions : {false, true}) {
+    Frontend frontend(validate_definitions);
+    std::vector<TermId> assertions;
+    auto apply = [&](const std::string& text) {
+      for (const auto& command : primo::smtlib::Parser(text).parse_commands())
+        frontend.process_command(command, assertions);
+    };
+    apply(kPrelude);
+    const std::string bad_definition =
+        "(define-fun bad ((x U)) Bool (forall ((y U)) (let ((z y)) (p z missing))))";
+    if (validate_definitions) {
+      expect_rejected([&] { apply(bad_definition); });
+    } else {
+      apply(bad_definition);
+      expect_rejected([&] { apply("(assert (let ((x a)) (bad x)))"); });
+      expect_rejected([&] { apply("(assert (bad a))"); });
+    }
+    apply(
+        "(declare-fun x () U)(declare-fun z () U)"
+        "(define-fun good ((x U)) Bool (forall ((y U)) (p x y)))"
+        "(assert (good z))(assert (p x z))");
+    auto& terms = frontend.terms();
+    const SortId u = *terms.symbols().lookup_sort("U");
+    const TermId x = terms.mk_constant(*terms.symbols().lookup_symbol("x"));
+    const TermId z = terms.mk_constant(*terms.symbols().lookup_symbol("z"));
+    const TermId y = terms.mk_bound_variable(0, u);
+    const SymbolId p = *terms.symbols().lookup_symbol("p");
+    assert(assertions.size() == 2);
+    assert(assertions[0] == terms.mk_forall({u}, terms.mk_app(p, {z, y})));
+    assert(assertions[1] == terms.mk_app(p, {x, z}));
+    primo::core::check_bound_variables(terms, assertions[0]);
+  }
+}
+
+void deep_name_lookup_has_one_index_query_per_reference() {
+  constexpr std::size_t kDepth = 4096;
+  for (const bool nearest : {false, true}) {
+    std::string input = "(assert ";
+    for (std::size_t i = 0; i < kDepth; ++i) {
+      const std::string rhs = nearest && i != 0 ? "local" + std::to_string(i - 1) : "a";
+      input += "(let ((local" + std::to_string(i) + " " + rhs + ")) ";
+    }
+    input += "(p local" + std::to_string(kDepth - 1) + " a)" + std::string(kDepth, ')') + ")";
+    primo::smtlib::ParserMetrics metrics;
+    const primo::smtlib::ParserMetricsScope sink(metrics);
+    Translation t = translate(input);
+    assert(t.assertions[0] == t.p(t.a(), t.a()));
+#if PRIMO_PARSER_METRICS
+    assert(metrics.binding_lookups == kDepth + 2);
+    assert(metrics.binding_index_queries == metrics.binding_lookups);
+    assert(metrics.binding_scope_pushes == kDepth);
+    assert(metrics.max_binding_scope_depth == kDepth);
+#else
+    assert(metrics.binding_lookups == 0 && metrics.binding_index_queries == 0);
+#endif
+  }
+}
+
 void definitions_are_expanded_under_binders() {
   {
     Translation t = translate(
@@ -205,6 +291,10 @@ void quantified_assertions_are_gated_before_solving() {
 int main() {
   variable_lists_and_nesting_use_de_bruijn_indices();
   let_values_are_shifted_where_they_are_used();
+  indexed_bindings_preserve_parallel_rhs_and_restore_shadowed_names();
+  indexed_definition_barriers_hide_all_caller_bindings();
+  failed_translation_unwinds_index_barriers_and_binder_depth();
+  deep_name_lookup_has_one_index_query_per_reference();
   definitions_are_expanded_under_binders();
   patterns_are_kept_and_other_attributes_dropped();
   open_boolean_arguments_are_not_named();

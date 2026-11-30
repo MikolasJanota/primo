@@ -346,6 +346,10 @@ int run(int argc, char** argv) {
             << ",\"fallback_tokens\":" << metrics.fallback_tokens
             << ",\"max_nesting\":" << metrics.max_nesting
             << ",\"frame_scratch_reuses\":" << metrics.frame_scratch_reuses
+            << ",\"binding_lookups\":" << metrics.binding_lookups
+            << ",\"binding_index_queries\":" << metrics.binding_index_queries
+            << ",\"binding_scope_pushes\":" << metrics.binding_scope_pushes
+            << ",\"max_binding_scope_depth\":" << metrics.max_binding_scope_depth
             << ",\"new_calls\":" << allocations.calls << ",\"new_bytes\":" << allocations.bytes
             << "}\n";
   return status == "ok" ? 0 : 2;

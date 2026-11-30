@@ -41,8 +41,8 @@ case "$STAGE" in
     cmake -S . -B build-parser-diag -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH="$PWD/contrib/local" -DPRIMO_GIT_REVISION_OVERRIDE="$REV" \
       -DPRIMO_BUILD_PARSER_PROBE=ON -DPRIMO_PARSER_METRICS=ON > "$OUT/configure.log" 2>&1
-    cmake --build build-parser-diag --target primo_parser_probe primo_smtlib_parser_tests -j4 > "$OUT/build.log" 2>&1
-    ctest --test-dir build-parser-diag -R '^primo_(smtlib_parser_tests|parser_probe_smoke)$' --output-on-failure > "$OUT/tests.log" 2>&1
+    cmake --build build-parser-diag --target primo_parser_probe primo_smtlib_parser_tests primo_quantifier_frontend_tests -j4 > "$OUT/build.log" 2>&1
+    ctest --test-dir build-parser-diag -R '^primo_(smtlib_parser_tests|quantifier_frontend_tests|parser_probe_smoke)$' --output-on-failure > "$OUT/tests.log" 2>&1
     build-parser-diag/primo_parser_probe --version > "$OUT/probe-version.txt"
     ;;
   fuzz)

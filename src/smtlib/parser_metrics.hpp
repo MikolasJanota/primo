@@ -25,6 +25,11 @@ struct ParserMetrics {
   std::size_t fallback_tokens = 0;
   std::size_t max_nesting = 0;
   std::size_t frame_scratch_reuses = 0;
+  // Frontend lexical-environment work; zero in syntax-only probe modes.
+  std::size_t binding_lookups = 0;
+  std::size_t binding_index_queries = 0;
+  std::size_t binding_scope_pushes = 0;
+  std::size_t max_binding_scope_depth = 0;
 };
 using ParserMetricField = std::size_t ParserMetrics::*;
 
