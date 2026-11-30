@@ -5,7 +5,13 @@ Mirek's server. These versioned patch queues preserve our proposed uM changes
 and provide a handoff that does not require a pull request or access to that
 server.
 
-The current queue is [prover-memory-v1](prover-memory-v1/README.md). Its
+Upstream incorporated the cumulative handoff on 30 November in `d5bbcde`,
+followed by further changes through `e43fd81`. The
+[integration record](upstream-status.json) separates source incorporation from
+the new revision's qualification. The prepared memory series is no longer a
+pending patch to apply on that upstream revision.
+
+The preserved queue is [prover-memory-v1](prover-memory-v1/README.md). Its
 [manifest](prover-memory-v1/manifest.json) records the upstream base, exact
 candidate and measured revisions, dependency order, evidence and checksums.
 The older dated patches under `benchmarks/checker-regressions` remain historical

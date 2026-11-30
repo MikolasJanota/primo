@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "observed_date": "2026-11-30",
+  "upstream_tip": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "upstream_integration_commit": "d5bbcde0a5c24a7bc46b0f814f7e6f82487b1b12",
+  "integration_evidence": "Commit message explicitly ports cumulative handoff;15 touched files compared,6 identical and9 extended. UART repair and handle-only shared table files match exactly.",
+  "source_handoff_tip": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+  "cumulative_handoff_commit": "4bc80397d977508eae22894924e7d0652fe938dd",
+  "upstream_base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+  "pending_queue": null,
+  "pending_queue_scope": "The prepared prover-memory-v1 series is ported upstream; original versioned artifacts remain historical. No claim about other untracked/private changes.",
+  "handoff_files": [
+    {
+      "path": "prover/core/Sharing.md",
+      "handoff_blob": "69e242f84cf728df096e445c46daad9c8f506451",
+      "upstream_blob": "69e242f84cf728df096e445c46daad9c8f506451",
+      "comparison": "identical"
+    },
+    {
+      "path": "prover/core/cache.c",
+      "handoff_blob": "7f5ec8926f1335599bd64f119608ef02fc85b6ba",
+      "upstream_blob": "7f5ec8926f1335599bd64f119608ef02fc85b6ba",
+      "comparison": "identical"
+    },
+    {
+      "path": "prover/core/cache.h",
+      "handoff_blob": "13ed6f204f613e09858a470170c1d6e8bae9d7b4",
+      "upstream_blob": "13ed6f204f613e09858a470170c1d6e8bae9d7b4",
+      "comparison": "identical"
+    },
+    {
+      "path": "prover/core/theory.c",
+      "handoff_blob": "2f0286cc49fecf23e30c1c0932344b1f23e66411",
+      "upstream_blob": "fe2394c58ad170a8218b9fbc1a68451ffe41111b",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "prover/core/theory.h",
+      "handoff_blob": "c6f32755d3c64d04a1ccf9654e46bf64da18d4c0",
+      "upstream_blob": "57363cd36ab5990c3e034182a404c01cdffc4be7",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "sat/Memory-layout.md",
+      "handoff_blob": "3f24ab5ff9f17bdcdddd3c09c986be8f81a41563",
+      "upstream_blob": "58f86a29b9447f1d58a29a1ad2a259953a9bcdcb",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "sat/filter-input.c",
+      "handoff_blob": "4696947430a45d2ef9d8bb8f21ac0b0b0099eeeb",
+      "upstream_blob": "dcace673b3c6c96f8d099bf9078ba5c6d3b5e567",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "sat/filter-replay.c",
+      "handoff_blob": "6464bec6bfad87392208cc70db3c877cfb15dcf4",
+      "upstream_blob": "2bdf5fc8dc40796b3528df25a486e58ed1718e17",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "sat/lrat-internal.h",
+      "handoff_blob": "27616c13a70bc15640fb8e9e81277cc001af9a6d",
+      "upstream_blob": "e064d37596db16ea468c6c774f11366ed305da04",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "sat/lrat-signed.c",
+      "handoff_blob": "0691ca2fd7bde59ee022f194818525e740842e3e",
+      "upstream_blob": "0691ca2fd7bde59ee022f194818525e740842e3e",
+      "comparison": "identical"
+    },
+    {
+      "path": "sat/lrat.c",
+      "handoff_blob": "f727719bda7bf14e3887dcbc7840d13d282777ac",
+      "upstream_blob": "8a7f8eef6c80c3f5c460a0bd59ed738b5446ee78",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "smt/linear-normalize.c",
+      "handoff_blob": "2b315f5a4fd26ff662e002bd3d35a4c32067cd30",
+      "upstream_blob": "2b315f5a4fd26ff662e002bd3d35a4c32067cd30",
+      "comparison": "identical"
+    },
+    {
+      "path": "tests/sat/test-lrat-plan.c",
+      "handoff_blob": "6dbaa5ceb4619ee719d7d1fd94ae7fedfeb982cc",
+      "upstream_blob": "3e9c2625e463481a26634253ca46cda6dc40323a",
+      "comparison": "further_changes"
+    },
+    {
+      "path": "tests/test-proof-cache.c",
+      "handoff_blob": "18bdb6a21db1a4c4805bc48e94de9f5c947baab1",
+      "upstream_blob": "18bdb6a21db1a4c4805bc48e94de9f5c947baab1",
+      "comparison": "identical"
+    },
+    {
+      "path": "tests/test-theory.c",
+      "handoff_blob": "f7007e330b6dddc6d0a0f23ae7380f385fb8349c",
+      "upstream_blob": "9130ae31fe350a3c2333857215363d19c86bf673",
+      "comparison": "further_changes"
+    }
+  ],
+  "upstream_commits": [
+    {
+      "commit": "f52ed6e31d0840cb76370eeeefd598f39ad6b7c3",
+      "subject": "Elaborate current Isinglass IR in proof-forms.c"
+    },
+    {
+      "commit": "d5bbcde0a5c24a7bc46b0f814f7e6f82487b1b12",
+      "subject": "Fix prover replay and compact proof storage"
+    },
+    {
+      "commit": "3f1f09c8048998ca90d85f7397489ba53abfccc3",
+      "subject": "Backport reusable finitary proof library"
+    },
+    {
+      "commit": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+      "subject": "Backport proof inspection and retry tooling"
+    }
+  ],
+  "bundle": {
+    "path": "contrib/patches/micromath/upstream-20261130.bundle",
+    "bytes": 226171,
+    "sha256": "f458943eb83adcaf20be8b113847f0e392c4de78d843fb1d94094633da12c980",
+    "requires_base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9"
+  },
+  "offline_recovery": {
+    "base_archive": "contrib/patches/micromath/prover-memory-v1/recovery.git.tar.gz",
+    "base_archive_sha256": "f7c872937133f91a598231acb1cfd28cba9dc47299d73d683b709246796bcd22",
+    "bundle_sha256": "f458943eb83adcaf20be8b113847f0e392c4de78d843fb1d94094633da12c980",
+    "restored_tip": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+    "restored_tree": "c70e6ceae4198e3344f319d65acb906d62cb4617",
+    "history_boundary": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9",
+    "fsck_full_exit_code": 0,
+    "bundle_verify_exit_code": 0,
+    "method": "Extract committed base-recovery bare archive; fetch new upstream bundle; fsck; independently clone verified-upstream branch; assert exact upstream tip and tree. No upstream access required for restoration."
+  },
+  "qualification_status": "focused gates passed;8 real replays independently verified;not a full sweep",
+  "jobs": {
+    "build": 479030,
+    "release_suites": 479031,
+    "asan_ubsan": 479032,
+    "fuzz": 479033,
+    "control_array": 479034,
+    "NEC_replays": [
+      479035,
+      479036,
+      479037,
+      479038
+    ]
+  },
+  "qualification_ledger": "docs/coverage/um-upstream-20261130.json"
+}

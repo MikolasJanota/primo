@@ -3,6 +3,137 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-11-30",
+      "status": "upstream integration confirmed;focused qualification passed",
+      "workflow_git": "c9c11068496db1e4a1a30cc43ffadca89b2f8a4b",
+      "upstream_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+      "integration_commit": "d5bbcde0a5c24a7bc46b0f814f7e6f82487b1b12",
+      "previous_candidate_git": "3fb6d6018cbda7a74ccedfea92f1bb2f1ab53609",
+      "scope": "Fetch upstream and inspect integration. Build/qualify unchanged upstream revision;no downstream reapplication,no Primo solver change,no new full sweep.",
+      "jobs": {
+        "build": 479030,
+        "release_suites": 479031,
+        "asan_ubsan": 479032,
+        "fuzz": 479033,
+        "control_array": 479034,
+        "NEC_replays": [
+          479035,
+          479036,
+          479037,
+          479038
+        ]
+      },
+      "fuzz": {
+        "job_id": "479033",
+        "checker_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "binary_sha256": {
+          "build-axioms": "9b744e0c33a1c75bc1d29683ebeac55347d87cb318075334eb523e7fa4ec822f",
+          "smt/build-lra-challenge": "55e9edb5e9d4063d139d6811336092ea856a35f18164ea879f08fe21abcf8762",
+          "smt/build-lia-challenge": "95a1844e5143bf98ba60fb7c143e40e8b220823c610867d16441c5b2e68dac48",
+          "smt/prove-lra": "74d6340da320a772f11166b973ae3627b15ae050f8b5153bf0a2993285b8dcd4",
+          "smt/prove-lia": "274dd39c034e20e1adc46331c93952055767d645fd5846eaf022a2685de9626e",
+          "check-solution": "05bfc06091b9d98672a76c0b8489b51ddfa65e7d92045e4498084efd1448a416",
+          "sat/build-challenge": "b5bb0dfeaf7e3b829e8cc7b7a0cbe2bc042911f8570ed60b5900a0f4bf3c499c",
+          "sat/prove-lrat": "9169ad29abfa7f5517b38da14c16e70d83484a2d62110a755598a3eca1ab4913"
+        },
+        "workflow_sha256": "ff6eb5b6b1464dbaec824ccad498fe6905ce7d6be611031fd721d793a1c0bfad",
+        "seed": 20261127,
+        "count": 1000,
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "kernel_verified_proofs": 2000,
+        "failures": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        },
+        "finished": true,
+        "command": [
+          "python3",
+          "<frozen-workflow>/scripts/fuzz_um_clause_storage.py",
+          "--checker",
+          "<upstream-checker>",
+          "--cadical",
+          "<qualified-cadical>",
+          "--checker-git",
+          "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+          "--build-report",
+          "<qualified-workspace>/results/micromath-update-build-479030",
+          "--count",
+          "1000",
+          "--seed",
+          "20261127",
+          "--out",
+          "<qualified-workspace>/results/um-storage-fuzz-479033"
+        ],
+        "failure_artifact_directory": "<qualified-workspace>/results/um-storage-fuzz-479033/case-INDEX",
+        "artifact_boundary": "Zero failures; successful case files removed, failures would retain generated inputs/proofs. Sanitized summary/hash/workflow metadata retained.",
+        "scope": "Propositional generated CNF, not arithmetic fuzzing."
+      },
+      "counts": {
+        "real_replays_verified": 8,
+        "application_controls": 4,
+        "NEC_cases": 4,
+        "fuzz_pass": 1000,
+        "fuzz_kernel_verified": 2000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "native_solver_reruns": 0,
+        "source_to_cnf_checks": 0
+      },
+      "limits": {
+        "release_child_address_bytes": 5368709120,
+        "external_seconds": null,
+        "file_bytes": null,
+        "requested_replay_task_memory_gib": 5,
+        "requested_build_task_memory_gib": 8,
+        "replay_cpus": 2,
+        "build_and_suite_cpus": 4,
+        "strict_aggregate_pipeline_cap": false,
+        "ASan": "Separate worktree;no AS ceiling because shadow mappings;5GiB task request;detect_leaks=0,abort_on_error=1;UBSan halt_on_error=1."
+      },
+      "machine": {
+        "host": "<compute-node>",
+        "control_host_count": 1,
+        "CPU": "Intel Xeon E5-2690 v4 @2.60GHz,x86-64",
+        "CPU_source": "micromath-update-build-479030/cpu.txt in metadata archive"
+      },
+      "method": "Fresh qualified upstream binary,existing no-deadline raw producer/kernel workers,same saved artifact selection and SAT executable. Single replay per real case;descriptive timings only,no paired performance/PAR2 claim.",
+      "artifacts": {
+        "metadata": {
+          "path": "benchmarks/checker-regressions/um-upstream-20261130/results-metadata.tar.gz",
+          "bytes": 49708,
+          "sha256": "736a1ab61762aa91a0d18e248deb56d086e9893739b1357a0d48ebac17e3d685"
+        },
+        "upstream_bundle": {
+          "path": "contrib/patches/micromath/upstream-20261130.bundle",
+          "bytes": 226171,
+          "sha256": "f458943eb83adcaf20be8b113847f0e392c4de78d843fb1d94094633da12c980",
+          "requires_base": "4363cf2a8501bbaab3e2e48f303b7bc019b245f9"
+        }
+      },
+      "limitations": [
+        "Eight real cases are targeted regression coverage,not full-corpus qualification.",
+        "Native filter APIs have in-repository regression callers but no LRA/LIA frontend callers;native-once counters are zero in current arithmetic replays.",
+        "New finitary proof library,checkpoint/tooling paths are not comprehensively qualified by these gates.",
+        "Historical proof counts are context only;no controlled timing or matched-checkpoint memory improvement claim.",
+        "Old candidate and all handoff/recovery artifacts remain preserved;prepared queue is now historical after upstream port."
+      ],
+      "ledger": "docs/coverage/um-upstream-20261130.json",
+      "evidence_status": "current focused checker qualification"
+    },
+    {
       "date": "2026-11-27",
       "status": "accepted targeted memory fix; all four NEC cases and 24 controls verified",
       "workflow_git": "cf36add00708a23d57fc5bb5339610f7459fce42",
