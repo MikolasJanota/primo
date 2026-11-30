@@ -3,6 +3,769 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-11-30-indexed-lexical-bindings",
+      "date": "2026-11-30",
+      "kind": "indexed-lexical-binding-optimization",
+      "commit": "a53f1aa80b972e3f3686240f5821159171b1209f",
+      "evidence_status": "Qualified indexed lexical lookup; non-incremental evaluation and independent SAT-model replay complete.",
+      "jobs": {
+        "build": "479460",
+        "gate": "479463",
+        "fuzz_array": "479464",
+        "real_seed_mutations": "479468",
+        "static": "479476",
+        "fuzz": "479464",
+        "quick-probes": "479482",
+        "quick-solve": "479486",
+        "counters": "479489",
+        "let-probe": "479490",
+        "remaining-probes": "479497",
+        "remaining-solve": "479501",
+        "target_solve": "479496",
+        "models": "479505"
+      },
+      "qualification": {
+        "release_cpp_tests": 46,
+        "python_tests": 336,
+        "asan_tests": 47,
+        "diagnostic_tests": 3,
+        "version_policy_fuzz": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        },
+        "qfuf_fuzzsmt": [
+          {
+            "source_commit": "a53f1aa8",
+            "slurm_job": "479465",
+            "shard": "0",
+            "seed": 202611300,
+            "generated": 750,
+            "counts": {
+              "PASS": 750
+            }
+          },
+          {
+            "source_commit": "a53f1aa8",
+            "slurm_job": "479466",
+            "shard": "1",
+            "seed": 202611301,
+            "generated": 750,
+            "counts": {
+              "PASS": 750
+            }
+          },
+          {
+            "source_commit": "a53f1aa8",
+            "slurm_job": "479467",
+            "shard": "2",
+            "seed": 202611302,
+            "generated": 750,
+            "counts": {
+              "PASS": 750
+            }
+          },
+          {
+            "source_commit": "a53f1aa8",
+            "slurm_job": "479464",
+            "shard": "3",
+            "seed": 202611303,
+            "generated": 750,
+            "counts": {
+              "PASS": 750
+            }
+          }
+        ],
+        "real_seed_mutations": {
+          "seeds": 4,
+          "original_pass": 4,
+          "mutation_pass": 100,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "resources": {
+          "gate_cpus": 4,
+          "gate_memory_gib": 16,
+          "gate_wall_minutes": 30,
+          "fuzz_shard_cpus": 1,
+          "fuzz_shard_memory_gib": 2,
+          "fuzz_shard_wall_minutes": 20,
+          "real_seed_cpus": 1,
+          "real_seed_memory_gib": 4,
+          "real_seed_wall_minutes": 5
+        },
+        "commands": [
+          "make check -o contrib-required BUILD_DIR=build-slurm-rel",
+          "make asan-test -o contrib-required",
+          "ctest --test-dir build-parser-diag -R ^primo_(smtlib_parser_tests|quantifier_frontend_tests|parser_probe_smoke)$ --output-on-failure",
+          "scripts/check_smtlib_versions.py --solver build-slurm-rel/primo --ref contrib/local/bin/z3 --source-commit a53f1aa8 --count 1000 --seed 20261129 --timeout 5",
+          "scripts/fuzz_external.py --fuzzer fuzzsmt --solver \"./build-slurm-rel/primo --quiet --check-model\" --refs z3 --logic QF_UF --count 750 --seed 202611300+i --timeout 5 --fuzzer-args \"-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4\" (four shards i=0..3)",
+          "scripts/check_binding_seed_mutations.py --root <corpus> --solver build-slurm-rel/primo --reference contrib/local/bin/z3 --source-commit a53f1aa8 --out <out>"
+        ],
+        "notes": [
+          "Clock-skew notices from generated build timestamps were retained; helper builds start clean and all release/ASan/diagnostic tests completed.",
+          "No native solver batch ran locally or on the SSH login host.",
+          "Generated and real-seed runs are correctness evidence; no instrumented duration enters performance comparisons."
+        ]
+      },
+      "artifact": "benchmarks/indexed-bindings-20261130.json",
+      "artifact_sha256": "e61db7efcc0cbf8e41ebe55c2377814fa58ee047eaec1115374e0eb2e9594151",
+      "raw_artifacts": {
+        "qualification.tar.gz": {
+          "path": "results/indexed-bindings-20261130/qualification.tar.gz",
+          "sha256": "020dbbfd05c08f1c9b8c424831299a0f759280d471d67ddb57b66026d7c378a7"
+        },
+        "quick-probes.tar.gz": {
+          "path": "results/indexed-bindings-20261130/quick-probes.tar.gz",
+          "sha256": "d4a703e2ec734cd3b5f99f6cd37170adef9927fbdf1865f59d3566e4c75d619d"
+        },
+        "quick-solve.tar.gz": {
+          "path": "results/indexed-bindings-20261130/quick-solve.tar.gz",
+          "sha256": "e322de7169bc6de40eabde3bf2838113a85b5a8433493df5fe3ad6942c6ee710"
+        },
+        "static-target.tar.gz": {
+          "path": "results/indexed-bindings-20261130/static-target.tar.gz",
+          "sha256": "e6526cc23979e7c0d143b973fa1b0c90db86fd5c371831d417ba23299216f8ba"
+        },
+        "inputs.tar.gz": {
+          "path": "results/indexed-bindings-20261130/inputs.tar.gz",
+          "sha256": "79558fd123738945354cc7f5235e1aff75baf47096dd0324053840b7a28d76dc"
+        },
+        "progress-other.tar.gz": {
+          "path": "results/indexed-bindings-20261130/progress-other.tar.gz",
+          "sha256": "687a872ba98d196e75e113863d46a61817bed60ba48f71b216b1725973d509da"
+        },
+        "final.tar.gz": {
+          "path": "results/indexed-bindings-20261130/final.tar.gz",
+          "sha256": "8814f5c60bec1db383dba17d49b530a57234074d67a86475b68203a43a4fc43a"
+        }
+      },
+      "timing": {
+        "frontend": {
+          "inputs": 133,
+          "comparisons": {
+            "commands": {
+              "pairs": 133,
+              "geomean_ratio": 0.9986046869855323,
+              "median_ratio": 0.9986486458108018,
+              "largest_gains": [
+                {
+                  "file": "non-incremental/QF_UF/NEQ/NEQ023_size5.smt2",
+                  "before": 0.00224865,
+                  "after": 0.00218168,
+                  "ratio": 0.9702176861672559
+                },
+                {
+                  "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--input--misc--apanel.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+                  "before": 0.00558772,
+                  "after": 0.0054297,
+                  "ratio": 0.9717201291403291
+                },
+                {
+                  "file": "non-incremental/QF_LIA/2019-cmodelsdiff/hamiltonianCircuit/14.lp.smt2",
+                  "before": 0.0117992,
+                  "after": 0.0115303,
+                  "ratio": 0.9772103193436844
+                },
+                {
+                  "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-18-08-4-5-2-5.smt2",
+                  "before": 0.000625155,
+                  "after": 0.000613421,
+                  "ratio": 0.9812302548967856
+                },
+                {
+                  "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.module_get_put-drivers-block-drbd-drbd.ko_false-unreach-call.cil.out.i.pp.i.smt2",
+                  "before": 0.00113651,
+                  "after": 0.00111687,
+                  "ratio": 0.9827190257894783
+                },
+                {
+                  "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--usb--storage--ums-sddr09.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+                  "before": 0.00292836,
+                  "after": 0.00288314,
+                  "ratio": 0.9845579095466405
+                },
+                {
+                  "file": "non-incremental/QF_LIA/cut_lemmas/15-vars/cut_lemma_01_012.smt2",
+                  "before": 0.000182832,
+                  "after": 0.000180087,
+                  "ratio": 0.9849862168548176
+                },
+                {
+                  "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_needham.4.prop2_ab_cti_max.smt2",
+                  "before": 0.0140794,
+                  "after": 0.0138699,
+                  "ratio": 0.9851201045499097
+                },
+                {
+                  "file": "non-incremental/QF_LIA/20231117-c_inference/50_50_81_19_sat.smt2",
+                  "before": 0.0100535,
+                  "after": 0.00990471,
+                  "ratio": 0.9852001790421246
+                },
+                {
+                  "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--media--dvb--dvb-usb--dvb-usb-nova-t-usb2.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+                  "before": 0.00417978,
+                  "after": 0.00411875,
+                  "ratio": 0.9853987530444186
+                }
+              ],
+              "largest_ratios": [
+                {
+                  "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+                  "before": 0.233099,
+                  "after": 0.248513,
+                  "ratio": 1.066126409808708
+                },
+                {
+                  "file": "non-incremental/QF_LIA/2019-ezsmt/travellingSalesperson/SCC/rand_80_340_1159656267_11.lp.smt2",
+                  "before": 0.0426918,
+                  "after": 0.0444797,
+                  "ratio": 1.0418792367620948
+                },
+                {
+                  "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2",
+                  "before": 0.0696816,
+                  "after": 0.0718666,
+                  "ratio": 1.0313569148814035
+                },
+                {
+                  "file": "non-incremental/QF_UFLIA/TwoSquares/smtlib.675513.smt2",
+                  "before": 6.4181e-05,
+                  "after": 6.5806e-05,
+                  "ratio": 1.0253190196475592
+                },
+                {
+                  "file": "non-incremental/QF_LRA/meti-tarski/sin/problem/8/weak/sin-problem-8-weak-chunk-0023.smt2",
+                  "before": 5.7906e-05,
+                  "after": 5.9182e-05,
+                  "ratio": 1.022035713052188
+                }
+              ]
+            },
+            "typed": {
+              "pairs": 131,
+              "geomean_ratio": 0.8131871010994902,
+              "median_ratio": 0.9931489357954895,
+              "largest_gains": [
+                {
+                  "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+                  "before": 55.088,
+                  "after": 0.578384,
+                  "ratio": 0.010499273889050247
+                },
+                {
+                  "file": "non-incremental/QF_UF/NEQ/NEQ046_size4.smt2",
+                  "before": 0.465308,
+                  "after": 0.0480021,
+                  "ratio": 0.10316199162705132
+                },
+                {
+                  "file": "non-incremental/QF_UF/NEQ/NEQ033_size4.smt2",
+                  "before": 0.180262,
+                  "after": 0.0237433,
+                  "ratio": 0.1317155029900922
+                },
+                {
+                  "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/in-de42-O0.smt2",
+                  "before": 0.283314,
+                  "after": 0.0516453,
+                  "ratio": 0.18228996802134734
+                },
+                {
+                  "file": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tempo-depth-150.smt2",
+                  "before": 0.101715,
+                  "after": 0.0211009,
+                  "ratio": 0.2074512117190188
+                },
+                {
+                  "file": "non-incremental/QF_LIA/Averest/parallel_prefix_sum/ParallelPrefixSum_safe_blmc002.smt2",
+                  "before": 0.245105,
+                  "after": 0.0587522,
+                  "ratio": 0.23970216845841577
+                },
+                {
+                  "file": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tempo-matrix6x6.pddl.smt2",
+                  "before": 0.0591063,
+                  "after": 0.0157331,
+                  "ratio": 0.26618313107063035
+                },
+                {
+                  "file": "non-incremental/QF_LIA/nec-smt/large/handler_sigchld/prp-15-48.smt2",
+                  "before": 0.0821482,
+                  "after": 0.0238184,
+                  "ratio": 0.2899442714508656
+                },
+                {
+                  "file": "non-incremental/QF_LRA/miplib/opt1217--1.smt2",
+                  "before": 0.0961135,
+                  "after": 0.0322357,
+                  "ratio": 0.3353920104876006
+                },
+                {
+                  "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/ludcmp.t2.c_Iteration8_Loop_6-phaseTemplate.smt2",
+                  "before": 0.588829,
+                  "after": 0.227187,
+                  "ratio": 0.38582848331179337
+                }
+              ],
+              "largest_ratios": [
+                {
+                  "file": "non-incremental/QF_LRA/meti-tarski/sin/problem/8/weak/sin-problem-8-weak-chunk-0023.smt2",
+                  "before": 0.000160207,
+                  "after": 0.000167969,
+                  "ratio": 1.0484498180479005
+                },
+                {
+                  "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_sk028.smt2",
+                  "before": 0.00762876,
+                  "after": 0.00789732,
+                  "ratio": 1.0352036241800764
+                },
+                {
+                  "file": "non-incremental/QF_LIA/2019-cmodelsdiff/hamiltonianCircuit/14.lp.smt2",
+                  "before": 0.0368707,
+                  "after": 0.0379919,
+                  "ratio": 1.0304089697239271
+                },
+                {
+                  "file": "non-incremental/QF_UF/QG-classification/loops6/dead_dnd003.smt2",
+                  "before": 0.0101207,
+                  "after": 0.010428,
+                  "ratio": 1.0303635124052684
+                },
+                {
+                  "file": "non-incremental/QF_UF/QG-classification/qg5/gensys_brn377.smt2",
+                  "before": 0.00912306,
+                  "after": 0.00933247,
+                  "ratio": 1.022953921162417
+                }
+              ]
+            }
+          },
+          "typed_timeouts": {
+            "scope-chain": 2,
+            "indexed": 2
+          },
+          "configuration": {
+            "build": "Release -O3 -DNDEBUG; parser metrics OFF",
+            "repeats": 5,
+            "warmups": 1,
+            "timeout_seconds": 120,
+            "address_space_gib": 8,
+            "cpu_per_native_process": 1,
+            "transports": [
+              "preload"
+            ],
+            "modes": [
+              "commands",
+              "typed"
+            ],
+            "shards_per_selection": 4,
+            "trial_schedule": "One warm-up and five timed trials per input/profile; later trials are recorded as skipped after the first non-OK result.",
+            "success_eligibility": "Warm-up and all five timed trials must be successful with stable work or answers; only mutually eligible pairs enter runtime ratios.",
+            "par2_policy": "Successful inputs contribute their five timed-trial median; incomplete/failed inputs, including unknown, contribute twice the timeout. Probe ratios do not use PAR2."
+          },
+          "skipped_timed_rows": 20
+        },
+        "target_solve": {
+          "scope-chain": {
+            "complete_solved_inputs": 1,
+            "input_count": 1,
+            "par2_seconds": 64.049445237
+          },
+          "indexed": {
+            "complete_solved_inputs": 1,
+            "input_count": 1,
+            "par2_seconds": 10.213824663
+          },
+          "z3-reference": {
+            "complete_solved_inputs": 1,
+            "input_count": 1,
+            "par2_seconds": 0.405833051
+          }
+        },
+        "full_solver": {
+          "configuration": {
+            "timeout_seconds": 30,
+            "address_space_gib": 8,
+            "repeats": 5,
+            "warmups": 1,
+            "native_args": [
+              "--quiet"
+            ],
+            "reference_args": [],
+            "shards_per_selection": 4,
+            "selection_sizes": {
+              "quick": 33,
+              "remaining": 100
+            },
+            "profiles": "source/config identities preserved in per-shard metadata",
+            "trial_schedule": "One warm-up and five timed trials per input/profile; later trials are recorded as skipped after the first non-OK result.",
+            "success_eligibility": "Warm-up and all five timed trials must be successful with stable work or answers; only mutually eligible pairs enter runtime ratios.",
+            "par2_policy": "Successful inputs contribute their five timed-trial median; incomplete/failed inputs, including unknown, contribute twice the timeout. Probe ratios do not use PAR2."
+          },
+          "summary": {
+            "scope-chain": {
+              "inputs": 133,
+              "solved": 120,
+              "outcomes": {
+                "sat": 76,
+                "timeout": 12,
+                "unsat": 44,
+                "unknown": 1
+              },
+              "par2_mean_seconds": 7.038122715669173,
+              "par2_sum_seconds": 936.070321184,
+              "errors": 0,
+              "unsupported": 0,
+              "wrong_answers": 0,
+              "reference_disagreements": 0
+            },
+            "indexed": {
+              "inputs": 133,
+              "solved": 121,
+              "outcomes": {
+                "sat": 76,
+                "unsat": 45,
+                "timeout": 11,
+                "unknown": 1
+              },
+              "par2_mean_seconds": 6.647833925210526,
+              "par2_sum_seconds": 884.161912053,
+              "errors": 0,
+              "unsupported": 0,
+              "wrong_answers": 0,
+              "reference_disagreements": 0
+            },
+            "z3-reference": {
+              "inputs": 133,
+              "solved": 119,
+              "outcomes": {
+                "sat": 77,
+                "unsat": 42,
+                "timeout": 14
+              },
+              "par2_mean_seconds": 7.144026930195489,
+              "par2_sum_seconds": 950.1555817159999,
+              "errors": 0,
+              "unsupported": 0,
+              "wrong_answers": 0,
+              "reference_disagreements": 0
+            }
+          },
+          "families": {
+            "scope-chain": {
+              "QF_LIA": {
+                "inputs": 29,
+                "solved": 23,
+                "outcomes": {
+                  "sat": 16,
+                  "timeout": 5,
+                  "unsat": 7,
+                  "unknown": 1
+                },
+                "par2_mean_seconds": 13.056568301310346
+              },
+              "QF_LRA": {
+                "inputs": 26,
+                "solved": 25,
+                "outcomes": {
+                  "sat": 18,
+                  "timeout": 1,
+                  "unsat": 7
+                },
+                "par2_mean_seconds": 4.736975418423077
+              },
+              "QF_UF": {
+                "inputs": 26,
+                "solved": 26,
+                "outcomes": {
+                  "sat": 8,
+                  "unsat": 18
+                },
+                "par2_mean_seconds": 0.7109950476923077
+              },
+              "QF_UFLIA": {
+                "inputs": 26,
+                "solved": 22,
+                "outcomes": {
+                  "sat": 19,
+                  "timeout": 4,
+                  "unsat": 3
+                },
+                "par2_mean_seconds": 10.571638733115385
+              },
+              "QF_UFLRA": {
+                "inputs": 24,
+                "solved": 24,
+                "outcomes": {
+                  "sat": 15,
+                  "unsat": 9
+                },
+                "par2_mean_seconds": 0.8716667194166666
+              },
+              "UF": {
+                "inputs": 2,
+                "solved": 0,
+                "outcomes": {
+                  "timeout": 2
+                },
+                "par2_mean_seconds": 60.0
+              }
+            },
+            "indexed": {
+              "QF_LIA": {
+                "inputs": 29,
+                "solved": 24,
+                "outcomes": {
+                  "sat": 16,
+                  "unsat": 8,
+                  "timeout": 4,
+                  "unknown": 1
+                },
+                "par2_mean_seconds": 11.319701706275863
+              },
+              "QF_LRA": {
+                "inputs": 26,
+                "solved": 25,
+                "outcomes": {
+                  "sat": 18,
+                  "timeout": 1,
+                  "unsat": 7
+                },
+                "par2_mean_seconds": 4.7074947026923075
+              },
+              "QF_UF": {
+                "inputs": 26,
+                "solved": 26,
+                "outcomes": {
+                  "sat": 8,
+                  "unsat": 18
+                },
+                "par2_mean_seconds": 0.6885997168461538
+              },
+              "QF_UFLIA": {
+                "inputs": 26,
+                "solved": 22,
+                "outcomes": {
+                  "sat": 19,
+                  "timeout": 4,
+                  "unsat": 3
+                },
+                "par2_mean_seconds": 10.564310142230768
+              },
+              "QF_UFLRA": {
+                "inputs": 24,
+                "solved": 24,
+                "outcomes": {
+                  "sat": 15,
+                  "unsat": 9
+                },
+                "par2_mean_seconds": 0.8716684985416667
+              },
+              "UF": {
+                "inputs": 2,
+                "solved": 0,
+                "outcomes": {
+                  "timeout": 2
+                },
+                "par2_mean_seconds": 60.0
+              }
+            },
+            "z3-reference": {
+              "QF_LIA": {
+                "inputs": 29,
+                "solved": 28,
+                "outcomes": {
+                  "sat": 19,
+                  "unsat": 9,
+                  "timeout": 1
+                },
+                "par2_mean_seconds": 3.3804617730344826
+              },
+              "QF_LRA": {
+                "inputs": 26,
+                "solved": 22,
+                "outcomes": {
+                  "timeout": 4,
+                  "sat": 16,
+                  "unsat": 6
+                },
+                "par2_mean_seconds": 10.828858018076923
+              },
+              "QF_UF": {
+                "inputs": 26,
+                "solved": 24,
+                "outcomes": {
+                  "sat": 8,
+                  "unsat": 16,
+                  "timeout": 2
+                },
+                "par2_mean_seconds": 4.893295208
+              },
+              "QF_UFLIA": {
+                "inputs": 26,
+                "solved": 22,
+                "outcomes": {
+                  "timeout": 4,
+                  "unsat": 3,
+                  "sat": 19
+                },
+                "par2_mean_seconds": 9.267687814038462
+              },
+              "QF_UFLRA": {
+                "inputs": 24,
+                "solved": 22,
+                "outcomes": {
+                  "sat": 15,
+                  "timeout": 2,
+                  "unsat": 7
+                },
+                "par2_mean_seconds": 5.930378521291666
+              },
+              "UF": {
+                "inputs": 2,
+                "solved": 1,
+                "outcomes": {
+                  "unsat": 1,
+                  "timeout": 1
+                },
+                "par2_mean_seconds": 30.028619372
+              }
+            }
+          },
+          "changed_completion": [
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+              "baseline": "incomplete-or-failed",
+              "indexed": "ok"
+            }
+          ],
+          "declared_status_mismatches": 0,
+          "reference_disagreements": 0,
+          "skipped_timed_rows": 195
+        },
+        "target_solve_configuration": {
+          "repeats": 5,
+          "warmups": 1,
+          "timeout_seconds": 120,
+          "address_space_gib": 8,
+          "cpu_per_native_process": 1,
+          "shards": 1,
+          "trial_schedule": "One warm-up and five timed trials per input/profile; later trials are recorded as skipped after the first non-OK result.",
+          "success_eligibility": "Warm-up and all five timed trials must be successful with stable work or answers; only mutually eligible pairs enter runtime ratios.",
+          "par2_policy": "Successful inputs contribute their five timed-trial median; incomplete/failed inputs, including unknown, contribute twice the timeout. Probe ratios do not use PAR2."
+        }
+      },
+      "model_validation": {
+        "status": "complete",
+        "expected_sat_inputs": 76,
+        "direct_dolmen_pass": 76,
+        "invalid_models": 0,
+        "changed_answers": 0,
+        "solver_errors": 0,
+        "solver_timeout_unknown": 0,
+        "validator_timeouts": 0,
+        "unsupported": 0,
+        "missing": [],
+        "configuration": {
+          "solver_args": [
+            "--quiet",
+            "--check-model"
+          ],
+          "expect_sat": true,
+          "require_dolmen_pass": true,
+          "dolmen_args": [
+            "--strict=false"
+          ],
+          "solver_timeout_seconds": 120,
+          "dolmen_timeout_seconds": 60,
+          "shards": 4,
+          "cpus_per_shard": 1,
+          "slurm_memory_gib": 16,
+          "slurm_wall_minutes": 20
+        },
+        "outside_original_speed_measurements": true
+      },
+      "static_review": {
+        "status": "complete; no new diagnostic signatures",
+        "translation_units": 135,
+        "scans": 270,
+        "all_exit_zero": true,
+        "comparison": {
+          "baseline_artifact": "benchmarks/parser-review-fixes-20261130.json",
+          "baseline_signatures": 643,
+          "current_signatures": 642,
+          "new_signatures": [],
+          "removed_signatures": [
+            [
+              "src/smt/solver_session.cpp",
+              "no header providing \"primo::smtlib::LanguagePolicy\" is directly included",
+              "misc-include-cleaner"
+            ]
+          ],
+          "comparison": "Owned path/message/check, ignoring line-number shifts."
+        }
+      },
+      "verification": {
+        "make_check": "46 C++ and 336 Python tests passed",
+        "make_asan_test": "47 tests passed",
+        "diagnostic_tests": "3 passed, including scope-independent index query assertions",
+        "fuzz_gate": "3000 QF_UF cases plus 1000 version-policy alias cases; 4 real seeds and 100 fresh let-wrapped mutations; all pass",
+        "static_review": "135 translation units, 270 scans, all exit zero; no new signatures against reviewed baseline",
+        "native_source_unchanged_since_gate": true,
+        "code_review": "No blocking issues; numeric trail positions and binding payload snapshots preserve ownership across container/term mutations.",
+        "make_lint": "passed",
+        "docs": "draft build passed; final source/evidence review and link checks recorded in commit description"
+      }
+    },
+    {
       "id": "2026-11-30-nonincremental-frontend-gprof",
       "date": "2026-11-30",
       "kind": "optimized-gprof-frontend-diagnosis",

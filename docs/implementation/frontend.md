@@ -97,7 +97,7 @@ unsat-core service. Quantifier patterns have the limited role described in
 
 ## Binding and definition expansion
 
-{parsersource}`Local lookup <src/smt/frontend.cpp#L311>` searches visible
+{bindingsource}`Local lookup <src/smt/frontend.cpp#L312>` searches visible
 binding scopes before global declarations. Each binding records its term or
 binder level. Quantified variables become the indexed representation described
 in [quantifiers](quantifiers.md#what-a-de-bruijn-index-means).
@@ -105,13 +105,14 @@ in [quantifiers](quantifiers.md#what-a-de-bruijn-index-means).
 ### Indexed lexical bindings
 
 This section is Primo's original design note and implementation checklist for
-replacing the measured scope-chain baseline. It is an ordinary hash-table and
+the index that replaces the measured scope-chain baseline. It is an ordinary hash-table and
 undo-trail representation, not a claimed implementation of a paper's optimized
 algorithm. SMT-LIB's binding semantics remain the specification cited below.
 
-`Frontend::Implementation` owns a name-to-trail-position hash table, a flat
-trail of binding entries, and a vector of scope-start positions. A trail entry
-owns its name and binding payload, its scope number, and the preceding position
+{bindingsource}`Frontend::Implementation <src/smt/frontend.cpp#L120>` owns a
+name-to-trail-position hash table, a flat
+trail of binding entries, and a vector of scope-start positions. Each
+{bindingsource}`BindingEntry <src/smt/frontend.cpp#L533>` owns its name and binding payload, its scope number, and the preceding position
 for that name (or an absent sentinel). Positions are numeric indices, not
 references into a growing vector. A payload holds a manager-owned `TermId` and
 its construction depth, or a quantified variable's sort and binder level.
@@ -137,14 +138,19 @@ The implementation obligations are:
   lookup takes expected constant time in active scope depth, plus the existing
   cost of shifting a bound term. Hashing still depends on name length and hash
   collisions retain `unordered_map`'s worst-case behavior. Space is linear in
-  peak active bindings, distinct active names, and scopes; vector and hash-table
+  peak active bindings, distinct active names, scopes, and stored name bytes;
+  vector and hash-table
   capacity can be reused after scopes exit.
 
-Tests must cover parallel RHS evaluation, nested shadowing and restoration,
-quoted aliases, duplicate-name policy, nested definition barriers, quantified
-values/patterns, and recovery after a rejected translation. The optional parser
-measurement sink counts binding lookups, index queries, scope installations,
-and maximum scope depth. A deep global-name probe must make one index query
+The {bindingsource}`frontend tests <tests/unit/quantifier_frontend_tests.cpp>`
+cover parallel RHS evaluation, nested shadowing and restoration,
+quoted aliases, compatibility duplicates, nested definition barriers, quantified
+values/patterns, and recovery after a rejected translation. The
+{bindingsource}`syntax tests <tests/unit/smtlib_parser_tests.cpp#L644>` check
+strict duplicate rejection. The optional
+{bindingsource}`measurement sink <src/smtlib/parser_metrics.hpp>` counts binding
+lookups, index queries, scope installations,
+and maximum scope depth. A deep global-name probe checks one index query
 per lookup regardless of nesting depth. Metrics are compiled out of timing
 builds. Paired non-incremental measurements must retain identical completed
 work; full-solver correctness and model checks remain separate from timing.
@@ -310,8 +316,8 @@ checks archive hashes and reads member sizes, without extracting or solving
 those oversized inputs.
 
 A tractable target is the 3.8 MB QF_LIA
-`cggmp2005_variant-O0.smt2`. A fresh command pass takes 0.188 probe seconds and
-typed translation takes 55.963 seconds. The historical pinned-Z3 solve median
+`cggmp2005_variant-O0.smt2`. On the scope-chain baseline, a fresh command pass
+takes 0.188 probe seconds and typed translation takes 55.963 seconds. The historical pinned-Z3 solve median
 is 0.472 seconds for the same input hash; these are separate runs, not a paired
 speedup measurement. The completed GDB profile captures 110 stacks, all in
 `TermBuilder`, with no session-replay frame. Its five assertions contain 28,605
@@ -322,15 +328,14 @@ it does not measure the runtime depth of the binding maps.
 
 The [controlled let probe](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_let_lookup_probe.sbatch)
 compares references to a global name with references to the nearest bound name.
-For nested singleton lets, the former traverses an increasing number of local
-maps. Doubling nesting from 2,000 to 4,000 to 8,000 gives diagnostic typed times
+For nested singleton lets on that baseline, the former traverses an increasing
+number of local maps. Doubling nesting from 2,000 to 4,000 to 8,000 gives diagnostic typed times
 of 0.052, 0.203 and 0.804 seconds; the nearest-local controls take 0.0045, 0.0092
 and 0.0183 seconds. Both patterns denote the same global Boolean value, although
-their spellings differ. This supports lexical lookup as a non-incremental
-optimization target. Each timing is one trial; no optimized implementation or
-real-input before/after result is claimed. An indexed binding environment would
-still need to preserve parallel RHS evaluation, shadowing, macro visibility,
-and binder-depth shifts.
+their spellings differ. This supported lexical lookup as a non-incremental
+optimization target. Each original timing is one trial. The indexed environment
+above preserves parallel RHS evaluation, shadowing, macro visibility, and
+binder-depth shifts; the subsequent paired measurements below evaluate it.
 
 An [optimized gprof follow-up](../../benchmarks/frontend-gprof-20261130.json)
 profiles the same input with `-O3 -pg -g -gdwarf-4`, with parser metrics disabled.
@@ -341,19 +346,51 @@ accounts for 43.04 seconds (97.24%), with 377,368 recorded calls. Its source
 calls the reverse binding-map search; the function report has no separate
 attribution for that lookup and does not isolate its cost from the other
 operations in `dispatch`. Together with the controlled global-name versus
-nearest-local probe, this identifies lexical lookup as the next focused
-optimization experiment. The process and its Python exec supervisor consume
+nearest-local probe, this motivated the indexed lookup implementation above. The process and its Python exec supervisor consume
 55.81 user-CPU seconds; shared-library work is not fully represented by the
 executable's sample histogram. Instrumented durations are diagnostic and do
 not establish a production speedup. GNU gprof 2.35.2 produced the flat profile
 and call graph, but its optional source-line report exceeded both the 60-second
 and 300-second reporting limits; no source-line attribution is available.
 
+The [indexed binding qualification](../../benchmarks/indexed-bindings-20261130.json)
+compares the scope-chain baseline with the indexed environment using parser
+metrics disabled. The protocol schedules one warm-up and five timed trials per
+input and profile. A non-OK result stops subsequent trials, which are recorded
+as skipped. Runtime ratios require the warm-up and all five trials to succeed
+with stable work or answers.
+On the same 3.8 MB input, typed-probe median time falls from 55.088 to 0.578
+seconds, with identical 11,323 commands, checksum and skipped-query count.
+A separate full-solver comparison with a 120-second limit falls from 64.049 to
+10.214 seconds: about 6.3 times faster, saving about 54 seconds. Both native
+profiles and pinned Z3 return UNSAT; Z3's median is 0.406 seconds. Typed-probe
+time excludes solving, so its roughly 95-fold gain is not the full-solver gain.
+
+The full frontend comparison covers all 133 frozen non-incremental inputs.
+These comprise 33 sample-tagged entries and 100 additional manifest targets.
+All 131 mutually successful typed pairs complete the same work; two existing
+120-second typed timeouts remain in both profiles. These limits and the frozen
+sample do not qualify the 159 oversized inputs excluded by the original sampler.
+For mean PAR2, each successful input contributes its timed median; an incomplete
+or failed input, including an unknown result, contributes twice the time limit.
+At the separate 30-second solve limit, solved counts rise from 120 to 121 of
+133 and mean PAR2 falls from 7.038 to 6.648 seconds (about 5.5%). Timeouts fall
+from 12 to 11; one unknown remains in each native profile. All 76 successful
+candidate SAT inputs pass a subsequent independent Dolmen model replay. No
+answer disagreements, declared-status mismatches, crashes or solver errors
+occur. The replay enables model production and internal model checking; its
+cost is excluded from the original solve times and PAR2.
+
+A separate instrumented diagnostic records 186,452 binding lookups and the same
+number of index queries on the target, at maximum runtime lexical scope depth
+25,909. Its timing is excluded from the performance ratios. The new global-name
+control grows approximately linearly through 8,000 nested lets; one-trial control
+timings remain diagnostic evidence rather than a production comparison.
+
 The [bounded profiling workflow](https://github.com/primo-solver/primo/blob/b4c23a26/scripts/slurm_large_typed_profile.sbatch)
-accepts `PRIMO_PROFILE_FILE` as an exact frozen path. Native source remains
-byte-identical to `9799b1ec`; the new work adds diagnostics only. Subsequent
-performance work prioritizes non-incremental cases with successful reference
-runs; the earlier incremental observation below remains a separate lead.
+accepts `PRIMO_PROFILE_FILE` as an exact frozen path. Those earlier diagnostic
+runs use native source `9799b1ec`; the indexed implementation is
+`a53f1aa8`. The incremental observation below remains a separate lead.
 
 ## Cost of the typed probe on incremental input
 
@@ -408,5 +445,6 @@ The {parsersource}`parser tests <tests/unit/smtlib_parser_tests.cpp>` cover lexi
 categories, owned syntax, malformed input, and command parsing. The
 {parsersource}`session tests <tests/unit/smt_session_tests.cpp>` cover canonical names,
 definition validation and scope restoration. Historical repairs and external
-comparisons are retained in the [preservation map](../coverage/frontend-sessions.md);
-this rewrite does not rerun or extend their qualification.
+comparisons are retained in the [preservation map](../coverage/frontend-sessions.md).
+The indexed representation is an original design documented above; its fresh
+qualification and limits are recorded with the non-incremental measurements.
