@@ -13,10 +13,11 @@ from summarize_um_efficiency import summarize
 
 
 class EfficiencySummaryTests(unittest.TestCase):
-    def analyze(self, transform=lambda rows: rows):
+    def analyze(self, transform=lambda rows: rows, *, cases=4, repetitions=3,
+                allow_proof_differences=False):
         rows = []
-        for case in range(4):
-            for repeat in range(3):
+        for case in range(cases):
+            for repeat in range(repetitions):
                 for variant, seconds in (("baseline", 2), ("handles", 1)):
                     rows.append((f"run/case-{case}/repeat-{repeat}-{variant}/summary.json", {
                         "finished": True, "status": "verified", "checker_git": variant,
@@ -36,7 +37,25 @@ class EfficiencySummaryTests(unittest.TestCase):
                     member = tarfile.TarInfo(name)
                     member.size = len(payload)
                     stream.addfile(member, io.BytesIO(payload))
-            return summarize(archive, ("baseline", "handles"))
+            return summarize(archive, ("baseline", "handles"), cases=cases,
+                             repetitions=repetitions,
+                             allow_proof_differences=allow_proof_differences)
+
+    def test_six_case_single_trial_with_different_proofs(self):
+        def transform(rows):
+            rows[0][1]["producer_diagnostic"] = "Proof: 18 exported / 18 generated steps"
+            return rows
+        result = self.analyze(transform, cases=6, repetitions=1, allow_proof_differences=True)
+        self.assertEqual(result["verified_replays"], 12)
+        self.assertEqual(result["cases"][0]["proof_steps_by_variant"],
+                         {"baseline": [[18, 18]], "handles": [[17, 17]]})
+
+    def test_proof_differences_do_not_allow_changed_input(self):
+        def transform(rows):
+            rows[0][1]["statement_sha256"] = "other"
+            return rows
+        with self.assertRaisesRegex(ValueError, "input identity"):
+            self.analyze(transform, allow_proof_differences=True)
 
     def test_two_variant_matrix(self):
         result = self.analyze()

@@ -1,0 +1,138 @@
+{
+  "date": "2026-11-30",
+  "status": "running",
+  "finished": false,
+  "workflow_base_git": "bac1390d",
+  "baseline_checker_git": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+  "upstream_checker_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "historical_checker_git": "35d18f040b58fab5a2f42be9efe7b9224b895e8d",
+  "baseline_build": 474042,
+  "upstream_build": 479030,
+  "native_solver_rerun": false,
+  "source_to_cnf_verified": false,
+  "sat_model_validation": "not applicable: historical UNSAT cohort only",
+  "jobs": {
+    "upstream_saved_pilot": 479042,
+    "saved_input_preparation": 479046,
+    "slow_paired_controls": 479047,
+    "upstream_empty_theory_pilot": 479091,
+    "baseline_saved_pairs": 479094,
+    "upstream_remaining_saved_pairs": 479095,
+    "upstream_remaining_empty_theory": 479128,
+    "workflow_regressions": 479146
+  },
+  "selection": {
+    "historical_uM_failures": 345,
+    "complete_saved_native": 43,
+    "previously_qualified": 4,
+    "fresh_saved_pair_logical_cases": 39,
+    "empty_theory_trials": 63,
+    "remaining_without_replayable_theory_inputs": 239,
+    "slow_success_controls": 6,
+    "native_failures_excluded": 110
+  },
+  "limits": {
+    "child_address_bytes": 5368709120,
+    "slurm_memory_gib_per_task": 5,
+    "cpus_per_task": 2,
+    "max_concurrent_per_array": 16,
+    "external_seconds": null,
+    "file_bytes": null,
+    "strict_aggregate_pipeline_cap": false,
+    "reference_solver_rerun": false
+  },
+  "selection_files": [
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/allocation-draft.json",
+      "bytes": 37070,
+      "sha256": "6687dfaa7be896a2eed5cdc81d4bc106568477e8c251d95880331676d4e8d53a"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/allocation-ready.json",
+      "bytes": 48245,
+      "sha256": "ba9d5de4fa095d5438b046df2f6fd93042ac5d01d086ac3b6a168ecf880eb0a2"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/allocation-upstream.json",
+      "bytes": 43628,
+      "sha256": "a1462b21a0ef316d167310f34e985bc9ceaf5810b41b2de0d42c52d6a4275acb"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/pilot.json",
+      "bytes": 3787,
+      "sha256": "8d7541f8639d09c598a188407ec9fbe7b430cb6dde30e207e7534e0f369d6d35"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/slow.json",
+      "bytes": 5746,
+      "sha256": "0d6cc26e156d20b53f960aefaea797a450135dafc9b6084b532497f7f27e4dfa"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/zero-lemma-pilot.json",
+      "bytes": 2076,
+      "sha256": "6b75a81c1560febc12615ba7db1ff49be27bcdf572dfb2467728ea5c46184ac1"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/zero-lemma.json",
+      "bytes": 61261,
+      "sha256": "33f3a40a9cbd616d803f70793cc74d4cb6efdd4f9219bc86dcc601b6efbb7197"
+    },
+    {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+      "bytes": 85,
+      "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+    }
+  ],
+  "commands": {
+    "prepare": "sbatch --array=0-38%16 scripts/slurm_prepare_um_retry.sbatch (private environment supplied externally)",
+    "replay": "sbatch --array=INDEXES%16 scripts/slurm_replay_um_selection.sbatch (pinned selection,checker,build and saved-root supplied externally)",
+    "slow": "UM_REPLAY_REPETITIONS=1 UM_REPLAY_CANDIDATE_NAME=upstream sbatch --array=0-5%6 scripts/slurm_compare_um_sharing.sbatch (private environment supplied externally)",
+    "regressions": "sbatch scripts/slurm_test_um_review.sbatch (frozen workflow supplied externally)"
+  },
+  "artifacts": {
+    "results": "<qualified-workspace>/results/um-selected-replay-ARRAY/case-INDEX/summary.json",
+    "preparation": "<qualified-workspace>/results/um-retry-inputs-479046/case-INDEX/selection.json",
+    "slow": "<qualified-workspace>/results/um-slow-compare-479047/case-INDEX/repeat-0-VARIANT/summary.json",
+    "launch_and_preparation": {
+      "path": "benchmarks/checker-regressions/um-coverage-20261130/launch-and-preparation.tar.gz",
+      "bytes": 209545,
+      "sha256": "717d32cfef26a6b74c1436aed7e32ff24fe678ab3818397327278ad2ddb7647b"
+    }
+  },
+  "limitations": [
+    "Not a new full sweep or a source-to-CNF correctness result",
+    "Historical fallback regenerated its certificate; current saved-certificate replays require fresh pairing for version attribution",
+    "Empty theory envelope is an explicit adapter; recorded zero lemmas are only a selection hint; full producer/kernel acceptance required",
+    "Slow controls have one trial per version; runtime differences are exploratory, and proof work may differ"
+  ],
+  "preparation_result": {
+    "finished": true,
+    "complete_pairs": 39,
+    "derived_statements": 35,
+    "native_solver_rerun": false,
+    "pilot_statement_hashes_checked_against_ready_pairs": true
+  },
+  "workflow_validation": {
+    "job_id": 479146,
+    "tests": 26,
+    "failures": 0,
+    "finished": true,
+    "native_cxx_checks_rerun": false,
+    "clang_tidy_rerun": false,
+    "reason": "Only Python workflows, batch wrappers and evidence change; unchanged checker binaries already qualified by 479030-479038"
+  },
+  "documentation_review": {
+    "baseline_git": "bac1390d",
+    "page_blob": "92b90ef8bc250a28ddd2426def358a3ed1271168",
+    "reviewer": "review_um_coverage_docs",
+    "verdict": "ready for method milestone",
+    "required_findings": {
+      "UC-01": "resolved: historical stage attribution",
+      "UC-02": "resolved: zero-theory current hashes versus historical pinning",
+      "UC-03": "resolved: version transport",
+      "UC-04": "resolved: source links and definition anchors",
+      "UC-05": "resolved: sbatch option ordering"
+    },
+    "unchecked": "Final numerical trial results, immutable source role pin, rendering and final publication"
+  }
+}

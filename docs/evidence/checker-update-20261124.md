@@ -304,7 +304,10 @@ The user authorized the full arithmetic evaluation with the isolated patched
 checker `35d18f0`, without waiting for upstream integration. Array 473646 runs
 64 workers with two CPUs and 5 GiB each. This is a candidate evaluation;
 upstream `4363cf2` and the previously qualified baseline remain separate.
-The run is **in progress**, not a completed full-corpus verification result.
+The run has now finished. The [30 November terminal audit](um-coverage-20261130.md#completed-earlier-sweep)
+records 3,394 independently verified cases, 345 uM failures and 110 native
+failures, with no unfinished cases. The following paragraphs describe its
+launch configuration; the original progress snapshots remain historical.
 
 The {download}`complete selection <../../benchmarks/checker-regressions/checker-full-20261126/selection.json>`
 covers all 3,849 historically solved UNSAT cases: 605 QF_LRA and 3,244 QF_LIA.
@@ -345,17 +348,17 @@ implementation or format changes are part of the launch.
 
 The [full-sweep ledger](../coverage/checker-full-20261126.json) records the
 qualified revisions, binary hashes, manifests, qualification receipt, resource
-policy and run location. The first snapshot is provisional. Saved-pair results
+policy and run location. The first snapshot was provisional. Saved-pair results
 can be compared on identical certificates; fallback results also depend on a
 fresh native export and cannot alone establish checker regressions. No
-upstream promotion or completed-sweep success count is claimed while jobs run.
+upstream promotion follows from this candidate sweep.
 
 ## Four logic labels reclassified as allocation failures
 
 The four `projection` and `signed SAT SUB1/SUB2` failures in the first full-sweep
 progress snapshot are theorem-storage allocation failures. They do not supply
 evidence of four additional proof-construction bugs. This diagnosis covers
-these four cases only; the full sweep remains active.
+these four cases only; the full sweep was still active at diagnosis time.
 
 | NEC `large/getoption_directories` case | Repeated producer message | Observed allocation result |
 | --- | --- | --- |

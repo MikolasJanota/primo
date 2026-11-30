@@ -97,3 +97,7 @@ checked using the {download}`committed base-recovery archive <../../contrib/patc
 plus this bundle, an integrity
 check and independent clone. The ordinary candidate checkout remains preserved;
 the update uses a separate worktree.
+
+The subsequent [saved-input coverage retry](um-coverage-20261130.md) compares
+the remaining replayable allocation failures and six slow application controls
+with the previously measured patched checker.

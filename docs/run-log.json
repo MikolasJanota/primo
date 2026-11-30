@@ -4,6 +4,123 @@
   "entries": [
     {
       "date": "2026-11-30",
+      "status": "running",
+      "scope": "Saved-input paired uM coverage retry and six slow-success controls; no native reruns",
+      "workflow_base_git": "bac1390d",
+      "jobs": {
+        "upstream_saved_pilot": 479042,
+        "saved_input_preparation": 479046,
+        "slow_paired_controls": 479047,
+        "upstream_empty_theory_pilot": 479091,
+        "baseline_saved_pairs": 479094,
+        "upstream_remaining_saved_pairs": 479095,
+        "upstream_remaining_empty_theory": 479128,
+        "workflow_regressions": 479146
+      },
+      "checker_revisions": {
+        "baseline": "05cda8633283fc2fd82a47807817a5e2979d60c2",
+        "upstream": "e43fd815e257b2405b234774fa4fa02ae89c8d3d"
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_gib_per_task": 5,
+        "cpus_per_task": 2,
+        "max_concurrent_per_array": 16,
+        "external_seconds": null,
+        "file_bytes": null,
+        "strict_aggregate_pipeline_cap": false,
+        "reference_solver_rerun": false
+      },
+      "selection": {
+        "historical_uM_failures": 345,
+        "complete_saved_native": 43,
+        "previously_qualified": 4,
+        "fresh_saved_pair_logical_cases": 39,
+        "empty_theory_trials": 63,
+        "remaining_without_replayable_theory_inputs": 239,
+        "slow_success_controls": 6,
+        "native_failures_excluded": 110
+      },
+      "commands": {
+        "prepare": "sbatch --array=0-38%16 scripts/slurm_prepare_um_retry.sbatch (private environment supplied externally)",
+        "replay": "sbatch --array=INDEXES%16 scripts/slurm_replay_um_selection.sbatch (pinned selection,checker,build and saved-root supplied externally)",
+        "slow": "UM_REPLAY_REPETITIONS=1 UM_REPLAY_CANDIDATE_NAME=upstream sbatch --array=0-5%6 scripts/slurm_compare_um_sharing.sbatch (private environment supplied externally)",
+        "regressions": "sbatch scripts/slurm_test_um_review.sbatch (frozen workflow supplied externally)"
+      },
+      "ledger": "docs/coverage/um-coverage-20261130.json",
+      "evidence": "docs/evidence/um-coverage-20261130.md",
+      "evidence_status": "active SLURM experiment; terminal old-full audit only",
+      "historical_full_sweep_final": {
+        "observed_utc": "2026-11-30T09:14:26.758387+00:00",
+        "completed_cases": 3849,
+        "finished_workers": 64,
+        "counts": {
+          "verified": 3394,
+          "native_incomplete": 97,
+          "workflow_error": 263,
+          "native_error": 13,
+          "process_error": 82
+        },
+        "by_logic": {
+          "QF_LRA": {
+            "verified": 605
+          },
+          "QF_LIA": {
+            "verified": 2789,
+            "native_incomplete": 97,
+            "workflow_error": 263,
+            "native_error": 13,
+            "process_error": 82
+          }
+        },
+        "modes": {
+          "proof": {
+            "verified": 3309
+          },
+          "stream": {
+            "verified": 85,
+            "checker_failure": 345,
+            "native_failure": 110
+          }
+        },
+        "checker_failure_families": {
+          "nec-smt": 345
+        },
+        "artifact": {
+          "path": "benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz",
+          "bytes": 1640076,
+          "sha256": "d08dfd78dad71377eb283468123aa3fdba5e95ad2a83cd8446e3118e998b4b23"
+        },
+        "checker_failure_stages": {
+          "challenge_construction": 105,
+          "after_challenge_transport_workflow": 158,
+          "after_challenge_process_error": 82
+        }
+      },
+      "preparation_result": {
+        "finished": true,
+        "complete_pairs": 39,
+        "derived_statements": 35,
+        "native_solver_rerun": false,
+        "pilot_statement_hashes_checked_against_ready_pairs": true
+      },
+      "workflow_validation": {
+        "job_id": 479146,
+        "tests": 26,
+        "failures": 0,
+        "finished": true,
+        "native_cxx_checks_rerun": false,
+        "clang_tidy_rerun": false,
+        "reason": "Only Python workflows, batch wrappers and evidence change; unchanged checker binaries already qualified by 479030-479038"
+      },
+      "launch_and_preparation": {
+        "path": "benchmarks/checker-regressions/um-coverage-20261130/launch-and-preparation.tar.gz",
+        "bytes": 209545,
+        "sha256": "717d32cfef26a6b74c1436aed7e32ff24fe678ab3818397327278ad2ddb7647b"
+      }
+    },
+    {
+      "date": "2026-11-30",
       "status": "upstream integration confirmed;focused qualification passed",
       "workflow_git": "c9c11068496db1e4a1a30cc43ffadca89b2f8a4b",
       "upstream_git": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",

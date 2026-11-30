@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "name": "nec-265",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-46.smt2",
+      "input_sha256": "5826a6a74ce3c73a9720a8a1e5490d65c523a9ca47565dffb40ade74ce2a725f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: free-list allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-265/exported-cnf.smt2",
+        "bytes": 228822377,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 265,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-38/run/021/native.sexp",
+        "bytes": 200648979,
+        "sha256": "4fe241735bff635ea269e666baf8cd1d923adcf8a0b7390be54b73d4a9812a37"
+      },
+      "retry_group": "allocation_pilot",
+      "source_selection_index": 0
+    },
+    {
+      "name": "nec-234",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-5-50.smt2",
+      "input_sha256": "406a93b95c8f7ca2f1c56fac95f5b745bf8bfb19b4d1c83d8337d37f81b4449a",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: SAT allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-234/exported-cnf.smt2",
+        "bytes": 266495790,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 234,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-29/run/022/native.sexp",
+        "bytes": 234049787,
+        "sha256": "80858fa1305282d90dcdbe4b3692645c065d4197279756dccb5c5e067e37a076"
+      },
+      "retry_group": "allocation_pilot",
+      "source_selection_index": 1
+    },
+    {
+      "name": "nec-314",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-47.smt2",
+      "input_sha256": "4cd453e826b321e0f7574c5e0c5959c1222295a5638a9fb24e68949202e44c4e",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: shared theorem allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-314/exported-cnf.smt2",
+        "bytes": 238240135,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 314,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-48/run/021/native.sexp",
+        "bytes": 208981292,
+        "sha256": "49bbfb258c8603dd97e7c9f27d1b018b2894b46ed218e364d0761b58e3f40de7"
+      },
+      "retry_group": "allocation_pilot",
+      "source_selection_index": 2
+    },
+    {
+      "name": "nec-224",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_directories/prp-7-50.smt2",
+      "input_sha256": "7041f68796ebcf089bb8f8d39b36a6e45abd22ce80e43d6f53d67e3a43c6553f",
+      "mode": "proof",
+      "previous_status": "checker_allocation",
+      "previous_diagnostic": "Logic failure: node page allocation",
+      "statement": {
+        "path": "arithmetic-stream-385545/case-224/exported-cnf.smt2",
+        "bytes": 266494979,
+        "sha256": null
+      },
+      "previous_stream_job": "385545",
+      "previous_stream_index": 224,
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-27/run/022/native.sexp",
+        "bytes": 233947942,
+        "sha256": "e572ba4c3dd292e1bab55c6d90643877382686bcd8249559bb745162ae77a5ae"
+      },
+      "retry_group": "allocation_pilot",
+      "source_selection_index": 3
+    }
+  ],
+  "scope": "Four saved complete proof-pair allocation failures beyond the already-recovered four NEC cases",
+  "source_selection": "benchmarks/checker-regressions/checker-update-20261124/selection.json"
+}

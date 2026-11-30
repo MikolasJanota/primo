@@ -1,0 +1,138 @@
+{
+  "cases": [
+    {
+      "name": "inventory-3312",
+      "logic": "QF_LRA",
+      "file": "miplib/vpm2-10.smt2",
+      "input_sha256": "9f03757b8f1555d585f538b61b96912400e9f43fe962fdf4ba87416c56899ef2",
+      "previous_status": "proof_timeout",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-10/run/018/native.sexp",
+        "bytes": 61639539,
+        "sha256": "277d74427580b26f8e32ae9756e3c8b402368dd8c8cc6589b76b2c4c7dd886dc"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-10/run/018/exported-cnf.smt2",
+        "bytes": 467166,
+        "sha256": "b5a767ac2dded8834c185d4d6ebe7156fdab2b620d77b495d7350119b24e8653"
+      },
+      "estimated_seconds": 120.00611110002501,
+      "full_sweep_index": 3312,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 831.8153472249396
+    },
+    {
+      "name": "inventory-3259",
+      "logic": "QF_LRA",
+      "file": "2019-ezsmt/blending/10.smt2",
+      "input_sha256": "144f0842a643a0e33a19c22404761b8561d3a94aee7b60c2a065916672c38f60",
+      "previous_status": "proof_timeout",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-0/run/015/native.sexp",
+        "bytes": 25073610,
+        "sha256": "09f05aa397dd14e48e0967d2c4c3b750ed7ae09a3128526464b514fad6a66010"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-0/run/015/exported-cnf.smt2",
+        "bytes": 64076,
+        "sha256": "56398fe01a695b20d60eacc0e777dcf9d732ef16dfb5f26a510a4319320ca2ae"
+      },
+      "estimated_seconds": 120.00636845402187,
+      "full_sweep_index": 3259,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 547.0619514051359
+    },
+    {
+      "name": "inventory-1080",
+      "logic": "QF_LIA",
+      "file": "CIRC/multiplier/MULTIPLIER_7.msat.smt2",
+      "input_sha256": "17618228c8344a8d6d21c9f743707fa60b6b5d235ddb41a35b32b5e0b5185df3",
+      "previous_status": "proof_timeout",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-20/run/011/native.sexp",
+        "bytes": 90237231,
+        "sha256": "a8f64bae42a618bb6e3b6fdd6c37a2ce997fe7761d371df837eb510ee7201fd6"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-20/run/011/exported-cnf.smt2",
+        "bytes": 28272,
+        "sha256": "ea6593c7e85b7b72083f4583c36cef4593a66037365710a6cf794041605dfb0d"
+      },
+      "estimated_seconds": 120.00620649600751,
+      "full_sweep_index": 1080,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 297.6647184849717
+    },
+    {
+      "name": "inventory-2627",
+      "logic": "QF_LIA",
+      "file": "calypto/problem-006045.cvc.1.smt2",
+      "input_sha256": "50b5d8ff7058d100a46b8ce1bcb2c6c0c0df6fd172bbe012b8099f311548e322",
+      "previous_status": "proof_timeout",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-77/run/008/native.sexp",
+        "bytes": 11658889,
+        "sha256": "a9baa21d4124172fa6bbf18ab2876f535cbcb9b43e63c512225aaa2dc3757fcc"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-77/run/008/exported-cnf.smt2",
+        "bytes": 46690,
+        "sha256": "59d6cb1c5c562d978fd1eae364ba766a0d53ea6f606b390a085fd79e9deb78e8"
+      },
+      "estimated_seconds": 120.00562485901173,
+      "full_sweep_index": 2627,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 132.41729485383257
+    },
+    {
+      "name": "inventory-3015",
+      "logic": "QF_LIA",
+      "file": "2019-ezsmt/incrementalScheduling/064-incremental_scheduling-15092-0.smt2",
+      "input_sha256": "81365be2fe0779cdee83f6da7a8f36821c7735c099ee94973e5f73beabe26cde",
+      "previous_status": "proof_error",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-90/run/021/native.sexp",
+        "bytes": 33333849,
+        "sha256": "f332203ab4750a58dc0f2e0c29d3d8a39e9d0393531685dbd89a4667eb7fba42"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LIA/shard-90/run/021/exported-cnf.smt2",
+        "bytes": 490212,
+        "sha256": "f667d970ea19365f047522c5755ad8294a9814d258efe3824ea78bf1b3750585"
+      },
+      "estimated_seconds": 58.38830132497242,
+      "full_sweep_index": 3015,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 97.87263193004765
+    },
+    {
+      "name": "inventory-3603",
+      "logic": "QF_LRA",
+      "file": "LassoRanker/CooperatingT2/heidy7.t2.c_Iteration2_Lasso_4-pieceTemplate.smt2",
+      "input_sha256": "3fc623dfe80985bfc5fe1c7c698f6a300e747a74ef9b4c00d7f2b73454ebd0ee",
+      "previous_status": "verified",
+      "mode": "proof",
+      "native": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-21/run/020/native.sexp",
+        "bytes": 9061010,
+        "sha256": "e93fb59c1ed6075568f676532e30d5860bec4900f37eaa974795f4f6f66d330f"
+      },
+      "statement": {
+        "path": "full-arithmetic-certificates-365550/QF_LRA/shard-21/run/020/exported-cnf.smt2",
+        "bytes": 1664603,
+        "sha256": "49e7b5a8f19ca67d874b30591397e0c01e8ad8c5a1cb764b1c2ed969d0bdd6e0"
+      },
+      "estimated_seconds": 65.9002052169817,
+      "full_sweep_index": 3603,
+      "retry_group": "slow_success",
+      "historical_producer_seconds": 69.52007741713896
+    }
+  ],
+  "scope": "Six previously slow verified application cases,one paired trial per checker",
+  "historical_timings": "Selection evidence only;fresh baseline/upstream runs provide comparison."
+}

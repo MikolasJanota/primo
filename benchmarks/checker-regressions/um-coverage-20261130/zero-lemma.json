@@ -1,0 +1,1393 @@
+{
+  "cases": [
+    {
+      "name": "zero-theory-47",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-37-47.smt2",
+      "input_sha256": "c8cee0c72ad03ac76f3d5b4c35048f8c42c840430ceead06ecf68127dd578115",
+      "full_sweep_index": 47,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-47/exported-cnf.smt2",
+        "bytes": 1195695095
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-270",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_group/prp-59-48.smt2",
+      "input_sha256": "0186ab370eb49369b6abf7c6267e4cec87810b9d13fd4d9e3e996bc3398f2bcc",
+      "full_sweep_index": 270,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-270/exported-cnf.smt2",
+        "bytes": 2201067402
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-295",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_group/prp-60-48.smt2",
+      "input_sha256": "8f353735c7d82f1a331abf6b971a4208cdebf09f12993a2a1f6e0fe1ece00682",
+      "full_sweep_index": 295,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-295/exported-cnf.smt2",
+        "bytes": 2201468993
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-418",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/int_from_list/prp-63-47.smt2",
+      "input_sha256": "42573f146b78458470700230c0003524d3d5ea6719c97feb96c0b4cafdc942cd",
+      "full_sweep_index": 418,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-418/exported-cnf.smt2",
+        "bytes": 822198595
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-443",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/int_from_list/prp-62-47.smt2",
+      "input_sha256": "cfbfe976e2696ca0e3c665049ce79fa57352b73deacc939d6a682381d4f53514",
+      "full_sweep_index": 443,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-443/exported-cnf.smt2",
+        "bytes": 830921686
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-470",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-39-41.smt2",
+      "input_sha256": "4691b8bb39ed1cb94424b313a69134253fd330f882fb0b7c551c73ebb7932c7f",
+      "full_sweep_index": 470,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-470/exported-cnf.smt2",
+        "bytes": 719132282
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-495",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-37-41.smt2",
+      "input_sha256": "7f53e0c2ef265272216c59de03f8afaea5f172c3870d4a7b0a7e4e7902f46506",
+      "full_sweep_index": 495,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-495/exported-cnf.smt2",
+        "bytes": 728769345
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-542",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass_pwd/prp-10-34.smt2",
+      "input_sha256": "0b3d49240a5a6c229147d1e952b9ecdf1377652a30b54e364275bd86c717559c",
+      "full_sweep_index": 542,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-542/exported-cnf.smt2",
+        "bytes": 555973647
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: Boolean selection allocation\n"
+    },
+    {
+      "name": "zero-theory-818",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-42-47.smt2",
+      "input_sha256": "d50bef647d44e106f365f8644da64726a42321e5b41d328bf3c16b3df672f681",
+      "full_sweep_index": 818,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-818/exported-cnf.smt2",
+        "bytes": 1101514133
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-842",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-43-47.smt2",
+      "input_sha256": "a5069f29c69cd5d55368eabeabac34c578ec44cdb04abe21ee57256e01896a3d",
+      "full_sweep_index": 842,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-842/exported-cnf.smt2",
+        "bytes": 1101767098
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-866",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-44-47.smt2",
+      "input_sha256": "05f20652b560fb7010771d40ea6148c60963d8eed5bb12c9be54f27aaa85a058",
+      "full_sweep_index": 866,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-866/exported-cnf.smt2",
+        "bytes": 1102276273
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1015",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-41-42.smt2",
+      "input_sha256": "00db02d7cdb917764f573e7aeadd56eab0abbbaa8d25f3e7e4d929727aa57ab4",
+      "full_sweep_index": 1015,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1015/exported-cnf.smt2",
+        "bytes": 1157086706
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1040",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-43-42.smt2",
+      "input_sha256": "6c6188471f19317890d4982f34b5de97b1be1d23dbef51126006b407f866fe23",
+      "full_sweep_index": 1040,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1040/exported-cnf.smt2",
+        "bytes": 1157700787
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1066",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-38-47.smt2",
+      "input_sha256": "5ba4d73a67d7a18d983f1638c86df18762648ad7181f59df996ed3c6937bdae7",
+      "full_sweep_index": 1066,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1066/exported-cnf.smt2",
+        "bytes": 1195871047
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1090",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-38-42.smt2",
+      "input_sha256": "f7265577a33b269dce187de0767e71d7499487a4770405945afd2f5bff2760e4",
+      "full_sweep_index": 1090,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1090/exported-cnf.smt2",
+        "bytes": 1167542243
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1115",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-37-42.smt2",
+      "input_sha256": "2ca5c9863d3dad75d28143440588d01d86b58ab8eaaddcd47c068bf6f0ea5d83",
+      "full_sweep_index": 1115,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1115/exported-cnf.smt2",
+        "bytes": 1159376624
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1187",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass_pwd/prp-11-35.smt2",
+      "input_sha256": "0750c2741d36651fca034a799a15b01fd36d242b2df90eb00a5b02b7601ff5dd",
+      "full_sweep_index": 1187,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1187/exported-cnf.smt2",
+        "bytes": 651090133
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-1341",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-39-47.smt2",
+      "input_sha256": "41aa76585a484644b281bb60c37c316c86d688c79acfb324dda9b791c9351154",
+      "full_sweep_index": 1341,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1341/exported-cnf.smt2",
+        "bytes": 1195877137
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1616",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-40-47.smt2",
+      "input_sha256": "5ab23baa000e075f93b265d77c717c6eed687baca31b2a6948a05ee5625d94e3",
+      "full_sweep_index": 1616,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1616/exported-cnf.smt2",
+        "bytes": 1195936637
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1738",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/int_from_list/prp-63-48.smt2",
+      "input_sha256": "df603fb303ade8751ce885650db4a559018359ea8f37c2bf58797a2318eb99e0",
+      "full_sweep_index": 1738,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1738/exported-cnf.smt2",
+        "bytes": 863008515
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-1766",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-42-48.smt2",
+      "input_sha256": "e89a8681ad2138b7bc62374cd5fbc456c39c8eb4acd01705706307d7338bf9ed",
+      "full_sweep_index": 1766,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1766/exported-cnf.smt2",
+        "bytes": 1628348659
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1791",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-43-48.smt2",
+      "input_sha256": "ac4edf994aa7c95c93bff3f278f9cb28c6bda0340ca310c0052fcf446b41f5be",
+      "full_sweep_index": 1791,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1791/exported-cnf.smt2",
+        "bytes": 1628369800
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1816",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-44-48.smt2",
+      "input_sha256": "37a2e6314e98d1343b22a440b3f61a5b1b3bafeba1620ce101d4079486826fd7",
+      "full_sweep_index": 1816,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1816/exported-cnf.smt2",
+        "bytes": 1628466838
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1841",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-37-48.smt2",
+      "input_sha256": "e94bdb2f7f76f36621a9c596a0a3b66144cba11e5ad0dd74502ec451470522ef",
+      "full_sweep_index": 1841,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1841/exported-cnf.smt2",
+        "bytes": 1616345215
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1866",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-38-48.smt2",
+      "input_sha256": "6c5dd43227768342048438a5dd83c323e6fca457cc90f02b65851837f0c1a198",
+      "full_sweep_index": 1866,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1866/exported-cnf.smt2",
+        "bytes": 1616343837
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1891",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-31-47.smt2",
+      "input_sha256": "c0e6e1defa9b20e3aacbe9377c3fd3b8ee04f6f546cffe9ab87490486d8d1922",
+      "full_sweep_index": 1891,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1891/exported-cnf.smt2",
+        "bytes": 1187113554
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1916",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-39-48.smt2",
+      "input_sha256": "e5b7bafbd4f438734b75f1b0201d7d9450da916b89793f11ca373a9070fce1d9",
+      "full_sweep_index": 1916,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1916/exported-cnf.smt2",
+        "bytes": 1616343837
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1939",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-37-40.smt2",
+      "input_sha256": "e2fb3c27ea9f1e7a2af35c1ec30bd6f30bf266c487d4a7238312ee60ab37c01a",
+      "full_sweep_index": 1939,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1939/exported-cnf.smt2",
+        "bytes": 432293591
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT allocation\n"
+    },
+    {
+      "name": "zero-theory-1941",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-40-48.smt2",
+      "input_sha256": "9e2011051617bf1e8f056150d802170ea92d6a8992662765b6a37e062ca4cbe7",
+      "full_sweep_index": 1941,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1941/exported-cnf.smt2",
+        "bytes": 1616343837
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1964",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-35-40.smt2",
+      "input_sha256": "c52c77deba1e0d77d74fb26b8efcd63f1f24fa8be285d82bf01a262ec19a1c67",
+      "full_sweep_index": 1964,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1964/exported-cnf.smt2",
+        "bytes": 439446926
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT allocation\n"
+    },
+    {
+      "name": "zero-theory-1966",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-31-48.smt2",
+      "input_sha256": "02419e0b64aa5dfd4e55b12e24b3b730be44cbb11d2fe371c66d5d54eff479d8",
+      "full_sweep_index": 1966,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1966/exported-cnf.smt2",
+        "bytes": 1616374379
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-1991",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-32-48.smt2",
+      "input_sha256": "46b5948af30ba6f56ae739d3fd3772698badf2880dfe02f0d018ea86d9514fc2",
+      "full_sweep_index": 1991,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1991/exported-cnf.smt2",
+        "bytes": 1616374379
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2016",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-27-48.smt2",
+      "input_sha256": "bb5c850e1505ff40a51b023aa10ae99355281a5d86c56856066f4ce2d33dd0ea",
+      "full_sweep_index": 2016,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2016/exported-cnf.smt2",
+        "bytes": 1616374424
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2041",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-21-48.smt2",
+      "input_sha256": "ccbd74273692d49d328813200522bfcf7fc360dcd3ea19b3ed534ca6691dfd97",
+      "full_sweep_index": 2041,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2041/exported-cnf.smt2",
+        "bytes": 1616374557
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2065",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-37-46.smt2",
+      "input_sha256": "f7bbc77c6ecb3cfe4f8bd32b64adf8cf125bffa4288119035c6ca25f2298e77b",
+      "full_sweep_index": 2065,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2065/exported-cnf.smt2",
+        "bytes": 680126904
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2066",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-23-48.smt2",
+      "input_sha256": "1737e863a28b9246b15f5246d82c65d8ecd4065449cc0cc8101913e7d042c515",
+      "full_sweep_index": 2066,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2066/exported-cnf.smt2",
+        "bytes": 1616374513
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2090",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-38-46.smt2",
+      "input_sha256": "550fb356d6200564581e55cabaf4d77d78005b5a95d34a625aaff6aeeee797a9",
+      "full_sweep_index": 2090,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2090/exported-cnf.smt2",
+        "bytes": 680336677
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2115",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-39-46.smt2",
+      "input_sha256": "79c07a50f953e4ba04f1522d6fe433456040edae87a7e1575f5362496f30d9b5",
+      "full_sweep_index": 2115,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2115/exported-cnf.smt2",
+        "bytes": 680442702
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2140",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-40-46.smt2",
+      "input_sha256": "0913effb2ddfd2b1ef233f8418121ecd18ceaec10cb0b9cc926723f7ed48e6d3",
+      "full_sweep_index": 2140,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2140/exported-cnf.smt2",
+        "bytes": 680762227
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2141",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-20-48.smt2",
+      "input_sha256": "3e960ee1e1050e88c9207ceea352e2a6ded8df0112c05e95f4d6398fdbac4da0",
+      "full_sweep_index": 2141,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2141/exported-cnf.smt2",
+        "bytes": 1320306013
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2166",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-32-47.smt2",
+      "input_sha256": "fa6197522b2ca7ddd50d36f18dad085de8f06c1ddd67906b58d4da317a90ffb3",
+      "full_sweep_index": 2166,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2166/exported-cnf.smt2",
+        "bytes": 1187113554
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2190",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-31-46.smt2",
+      "input_sha256": "5c04b6a14d5accf48e62bffb370e1cd763eeafd94f9415fa523dcb0e2e3f6cf8",
+      "full_sweep_index": 2190,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2190/exported-cnf.smt2",
+        "bytes": 738350270
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2215",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-32-46.smt2",
+      "input_sha256": "f6c072953a179ce9d477f7878e446de90af5b1abe745328ab7580af13a4fd276",
+      "full_sweep_index": 2215,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2215/exported-cnf.smt2",
+        "bytes": 738423422
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2216",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-5-48.smt2",
+      "input_sha256": "96651c010b91e92826eec5a5e5f22f37291a6a08789194e1579fbac3a95fd848",
+      "full_sweep_index": 2216,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2216/exported-cnf.smt2",
+        "bytes": 1242793494
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2240",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-27-46.smt2",
+      "input_sha256": "a8b9abfa2aa8f2040c1e8088d37d9090cc3ba529a80d1a6af1d85a191e1b2da8",
+      "full_sweep_index": 2240,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2240/exported-cnf.smt2",
+        "bytes": 731654509
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2340",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-21-46.smt2",
+      "input_sha256": "f1b4aa6a4c6ba0575615ca775f85307b0af26b289ff1b920d026ba00fc84e1d6",
+      "full_sweep_index": 2340,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2340/exported-cnf.smt2",
+        "bytes": 731654642
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2365",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-23-46.smt2",
+      "input_sha256": "a263a4a383f99dc690e63942ecce9ac9cc3f71147a74d7b08e7f0217564b0025",
+      "full_sweep_index": 2365,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2365/exported-cnf.smt2",
+        "bytes": 731654598
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2414",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/getoption_group/prp-56-47.smt2",
+      "input_sha256": "fe771d4c7d4c5611c609896660243ca31afca50798b3cbeb9aa78d1e7ba8ca95",
+      "full_sweep_index": 2414,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2414/exported-cnf.smt2",
+        "bytes": 2002516751
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2441",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-27-47.smt2",
+      "input_sha256": "df255e551fe6ea9824916d3bcd357ca74bc9a45e6963e32b5d15bb3acf84eb64",
+      "full_sweep_index": 2441,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2441/exported-cnf.smt2",
+        "bytes": 1187113599
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2490",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-1-46.smt2",
+      "input_sha256": "041d5cf1d675913e06f34edf7d994e9830803702d896338416f20e7a0ab34442",
+      "full_sweep_index": 2490,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2490/exported-cnf.smt2",
+        "bytes": 731654789
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2540",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-2-46.smt2",
+      "input_sha256": "06448ce936f6f6346e764a9de12596233129f8d5e78c6c9d8d1000dfc50afb87",
+      "full_sweep_index": 2540,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2540/exported-cnf.smt2",
+        "bytes": 731654817
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2716",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-21-47.smt2",
+      "input_sha256": "d6c0c37e6154ff43d03a2dbd5e53e7978ba1b4bd54940cfff209ae827c2aba72",
+      "full_sweep_index": 2716,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2716/exported-cnf.smt2",
+        "bytes": 1187113732
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2740",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-10-46.smt2",
+      "input_sha256": "d60725138c90e2d140fa8e3692458abc646756f8e85d91877b18645046fec87d",
+      "full_sweep_index": 2740,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2740/exported-cnf.smt2",
+        "bytes": 731654735
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2765",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-11-46.smt2",
+      "input_sha256": "47c08aa127aa9bdc829557c7c7796e7c471c2bc3a592ebec35fe1662d697456f",
+      "full_sweep_index": 2765,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2765/exported-cnf.smt2",
+        "bytes": 731654735
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2790",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-13-46.smt2",
+      "input_sha256": "2a508ebf686554985f36e2f9d53119c4171b91c9977a38766a267728fd9a71a4",
+      "full_sweep_index": 2790,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2790/exported-cnf.smt2",
+        "bytes": 731654685
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2815",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-14-46.smt2",
+      "input_sha256": "d1d85a61ba655a6e5d6f71c61bf595c2a7e999e3f87fb07c6eec66b09e3f549e",
+      "full_sweep_index": 2815,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2815/exported-cnf.smt2",
+        "bytes": 731654685
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2841",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-46-49.smt2",
+      "input_sha256": "1542b1adba768dd16f22664f211f78a0dc86877be5dd6a27da0a527003067475",
+      "full_sweep_index": 2841,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2841/exported-cnf.smt2",
+        "bytes": 1883989751
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2915",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-4-46.smt2",
+      "input_sha256": "012ebe723b3b6c2ef8839ba03e32908cb95c6ffd4cc93143f64b1b80da03834c",
+      "full_sweep_index": 2915,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2915/exported-cnf.smt2",
+        "bytes": 731655175
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2916",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-22-49.smt2",
+      "input_sha256": "d65a859de60ad3316ce965af250c7d9a484e1a2402889531226b7dfb7bd6d5f5",
+      "full_sweep_index": 2916,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2916/exported-cnf.smt2",
+        "bytes": 1700868784
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-2962",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/int_from_list/prp-62-46.smt2",
+      "input_sha256": "1c7996f0527098dd3a720d30c6b6d552d521989438aeb2790fffb123eb2208f7",
+      "full_sweep_index": 2962,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2962/exported-cnf.smt2",
+        "bytes": 764733852
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-2991",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-23-47.smt2",
+      "input_sha256": "8909d04d6a84a0215e1783dd6975d0b99de56f2fdeb0578abc5fc5cd6d2ae4c5",
+      "full_sweep_index": 2991,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-2991/exported-cnf.smt2",
+        "bytes": 1187113688
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    },
+    {
+      "name": "zero-theory-3012",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/int_from_list/prp-61-46.smt2",
+      "input_sha256": "d42565484b58684924b02b1309231c61e29324f2ca65371611a4607ada1f0f9d",
+      "full_sweep_index": 3012,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-3012/exported-cnf.smt2",
+        "bytes": 772810021
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": "LRA challenge:0: out of memory\n"
+    },
+    {
+      "name": "zero-theory-3066",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/checkpass/prp-7-49.smt2",
+      "input_sha256": "0100cc51c8b8a115d2381d521aa5be0a903caf0a6872459bc44869b4fe65ebc4",
+      "full_sweep_index": 3066,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-3066/exported-cnf.smt2",
+        "bytes": 1656602962
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "workflow_error",
+      "historical_checker_diagnostic": ""
+    }
+  ],
+  "artifact_root": "qualified workspace results",
+  "scope": "Attempt complete kernel proofs of saved CNF with zero native theory lemmas; no native solver reruns",
+  "acceptance": "Only producer and independent kernel exits zero plus challenge proven count. Recorded zero-lemma statistics are selection hints,not logical evidence."
+}

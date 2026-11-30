@@ -1,7 +1,7 @@
 {
   "date": "2026-11-26",
-  "status": "running",
-  "finished": false,
+  "status": "completed",
+  "finished": true,
   "snapshot_utc": "2026-11-26T16:57:22.549301+00:00",
   "scope": "All 3,849 historically solved UNSAT QF_LRA/QF_LIA cases; patched Micromath candidate, saved pairs when available and otherwise qualified native streams.",
   "workflow_git": "8702b159910ca8d01c86ff707b2a193333cf1454",
@@ -165,5 +165,52 @@
       "native allocation failure": 13
     },
     "classification_followup": "docs/coverage/um-logic-allocation-20261126.json"
+  },
+  "final_audit": {
+    "observed_utc": "2026-11-30T09:14:26.758387+00:00",
+    "completed_cases": 3849,
+    "finished_workers": 64,
+    "counts": {
+      "verified": 3394,
+      "native_incomplete": 97,
+      "workflow_error": 263,
+      "native_error": 13,
+      "process_error": 82
+    },
+    "by_logic": {
+      "QF_LRA": {
+        "verified": 605
+      },
+      "QF_LIA": {
+        "verified": 2789,
+        "native_incomplete": 97,
+        "workflow_error": 263,
+        "native_error": 13,
+        "process_error": 82
+      }
+    },
+    "modes": {
+      "proof": {
+        "verified": 3309
+      },
+      "stream": {
+        "verified": 85,
+        "checker_failure": 345,
+        "native_failure": 110
+      }
+    },
+    "checker_failure_families": {
+      "nec-smt": 345
+    },
+    "artifact": {
+      "path": "benchmarks/checker-regressions/checker-full-20261126/final-audit-20261130.tar.gz",
+      "bytes": 1640076,
+      "sha256": "d08dfd78dad71377eb283468123aa3fdba5e95ad2a83cd8446e3118e998b4b23"
+    },
+    "checker_failure_stages": {
+      "challenge_construction": 105,
+      "after_challenge_transport_workflow": 158,
+      "after_challenge_process_error": 82
+    }
   }
 }

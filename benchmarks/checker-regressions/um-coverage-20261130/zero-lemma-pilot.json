@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "zero-theory-1939",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-37-40.smt2",
+      "input_sha256": "e2fb3c27ea9f1e7a2af35c1ec30bd6f30bf266c487d4a7238312ee60ab37c01a",
+      "full_sweep_index": 1939,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1939/exported-cnf.smt2",
+        "bytes": 432293591
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT allocation\n"
+    },
+    {
+      "name": "zero-theory-1964",
+      "mode": "proof",
+      "logic": "QF_LIA",
+      "file": "nec-smt/large/bftpd_login/prp-35-40.smt2",
+      "input_sha256": "c52c77deba1e0d77d74fb26b8efcd63f1f24fa8be285d82bf01a262ec19a1c67",
+      "full_sweep_index": 1964,
+      "retry_group": "recorded_zero_lemma_failure",
+      "certificate_origin": "constructed empty-theory uM envelope; saved exported CNF remains authoritative",
+      "recorded_reconstructed_lemmas": 0,
+      "statement": {
+        "path": "checker-full-473646/case-1964/exported-cnf.smt2",
+        "bytes": 439446926
+      },
+      "native": {
+        "path": "um-coverage-zero-workflow-20261130/benchmarks/checker-regressions/um-coverage-20261130/zero-theory.sexp",
+        "bytes": 85,
+        "sha256": "fd9d90656e701e8c72728258a42967ac75f4a6effbe6b77bcc37115698987a45"
+      },
+      "historical_checker_status": "process_error",
+      "historical_checker_diagnostic": "Logic failure: SAT allocation\n"
+    }
+  ],
+  "scope": "Two zero-lemma failures with previously successful challenge construction"
+}
