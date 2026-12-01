@@ -6326,137 +6326,84 @@ struct MixedTheoryPurificationResult {
   bool skipped_no_sites = false;
 };
 
-bool arithmetic_term_needs_mixed_purification(
-    const core::TermManager& terms, core::TermId term_id,
-    std::unordered_map<core::TermId, bool>& arithmetic_memo);
-bool euf_term_needs_mixed_purification(const core::TermManager& terms, core::TermId term_id,
-                                       std::unordered_map<core::TermId, bool>& arithmetic_memo,
-                                       std::unordered_map<core::TermId, bool>& euf_memo);
-
-bool arithmetic_term_needs_mixed_purification(
-    const core::TermManager& terms, core::TermId term_id,
-    std::unordered_map<core::TermId, bool>& arithmetic_memo) {
-  const auto found = arithmetic_memo.find(term_id);
-  if (found != arithmetic_memo.end()) {
-    return found->second;
-  }
-  const core::Term& term = terms.get(term_id);
-  const bool arithmetic_sort =
-      term.sort == terms.symbols().real_sort() || term.sort == terms.symbols().int_sort();
-  bool result = term.kind == core::TermKind::Application && arithmetic_sort;
-  if (!result && (term.kind == core::TermKind::Plus || term.kind == core::TermKind::Times)) {
-    for (const core::TermId child : term.children) {
-      if (arithmetic_term_needs_mixed_purification(terms, child, arithmetic_memo)) {
-        result = true;
-        break;
-      }
-    }
-  }
-  arithmetic_memo.emplace(term_id, result);
-  return result;
-}
-
-bool euf_term_needs_mixed_purification(const core::TermManager& terms, core::TermId term_id,
-                                       std::unordered_map<core::TermId, bool>& arithmetic_memo,
-                                       std::unordered_map<core::TermId, bool>& euf_memo) {
-  const auto found = euf_memo.find(term_id);
-  if (found != euf_memo.end()) {
-    return found->second;
-  }
-  const core::Term& term = terms.get(term_id);
-  bool result = false;
-  if (term.sort == terms.symbols().real_sort() || term.sort == terms.symbols().int_sort()) {
-    result = term.kind != core::TermKind::Constant ||
-             arithmetic_term_needs_mixed_purification(terms, term_id, arithmetic_memo);
-  } else if (term.kind == core::TermKind::Application) {
-    for (const core::TermId child : term.children) {
-      if (euf_term_needs_mixed_purification(terms, child, arithmetic_memo, euf_memo)) {
-        result = true;
-        break;
-      }
-    }
-  }
-  euf_memo.emplace(term_id, result);
-  return result;
-}
-
-bool formula_needs_mixed_purification(const core::TermManager& terms, core::TermId term_id,
-                                      std::unordered_map<core::TermId, bool>& formula_memo,
-                                      std::unordered_map<core::TermId, bool>& arithmetic_memo,
-                                      std::unordered_map<core::TermId, bool>& euf_memo) {
-  const auto found = formula_memo.find(term_id);
-  if (found != formula_memo.end()) {
-    return found->second;
-  }
-  const core::Term& term = terms.get(term_id);
-  const std::vector<core::TermId>& children = term.children;
-  bool result = false;
-  switch (term.kind) {
-    case core::TermKind::Le:
-    // Lowered by the preprocessing leaf before this runs.
-    case core::TermKind::Ite:
-    case core::TermKind::IntDiv:
-    case core::TermKind::IntMod:
-    case core::TermKind::Abs:
-    case core::TermKind::Lt:
-      result = arithmetic_term_needs_mixed_purification(terms, children.at(0), arithmetic_memo) ||
-               arithmetic_term_needs_mixed_purification(terms, children.at(1), arithmetic_memo);
-      break;
-    case core::TermKind::Equality: {
-      const core::SortId equality_sort = terms.get(children.at(0)).sort;
-      if (equality_sort == terms.symbols().real_sort() ||
-          equality_sort == terms.symbols().int_sort()) {
-        result = arithmetic_term_needs_mixed_purification(terms, children.at(0), arithmetic_memo) ||
-                 arithmetic_term_needs_mixed_purification(terms, children.at(1), arithmetic_memo);
-      } else {
-        result =
-            euf_term_needs_mixed_purification(terms, children.at(0), arithmetic_memo, euf_memo) ||
-            euf_term_needs_mixed_purification(terms, children.at(1), arithmetic_memo, euf_memo);
-      }
-      break;
-    }
-    case core::TermKind::Application:
-      if (term.sort == terms.symbols().bool_sort()) {
-        result = euf_term_needs_mixed_purification(terms, term_id, arithmetic_memo, euf_memo);
-      }
-      break;
-    case core::TermKind::Not:
-    case core::TermKind::And:
-    case core::TermKind::Or:
-    case core::TermKind::Implies:
-      for (const core::TermId child : children) {
-        if (formula_needs_mixed_purification(terms, child, formula_memo, arithmetic_memo,
-                                             euf_memo)) {
-          result = true;
-          break;
-        }
-      }
-      break;
-    case core::TermKind::BoolValue:
-    case core::TermKind::Constant:
-    case core::TermKind::Rational:
-    case core::TermKind::Plus:
-    case core::TermKind::Times:
-    // Quantified input never takes a mixed route; opaque if it ever did.
-    case core::TermKind::BoundVariable:
-    case core::TermKind::Forall:
-    case core::TermKind::Exists:
-    case core::TermKind::Pattern:
-      break;
-  }
-  formula_memo.emplace(term_id, result);
-  return result;
-}
-
+// Original traversal contract: docs/implementation/combination.md, "Purification
+// and the shared interface". A shared term may need inspection in several roles.
 bool assertions_need_mixed_purification(const core::TermManager& terms,
                                         const std::vector<core::TermId>& assertions) {
-  std::unordered_map<core::TermId, bool> formula_memo;
-  std::unordered_map<core::TermId, bool> arithmetic_memo;
-  std::unordered_map<core::TermId, bool> euf_memo;
+  enum class Role { Formula, Arithmetic, Euf };
+  struct Visit {
+    core::TermId id;
+    Role role;
+  };
+  using enum core::TermKind;
+  const auto arithmetic_sort = [&](core::SortId sort) {
+    return sort == terms.symbols().real_sort() || sort == terms.symbols().int_sort();
+  };
+  std::unordered_set<core::TermId> formula_seen, arithmetic_seen, euf_seen;
+  std::vector<Visit> pending;
   for (const core::TermId assertion : assertions) {
-    if (formula_needs_mixed_purification(terms, assertion, formula_memo, arithmetic_memo,
-                                         euf_memo)) {
-      return true;
+    pending.push_back({assertion, Role::Formula});
+    while (!pending.empty()) {
+      const auto [id, role] = pending.back();
+      pending.pop_back();
+      auto& seen = role == Role::Formula      ? formula_seen
+                   : role == Role::Arithmetic ? arithmetic_seen
+                                              : euf_seen;
+      if (!seen.insert(id).second) continue;
+      const auto& term = terms.get(id);
+      const auto enqueue_children = [&](Role child_role) {
+        for (auto it = term.children.rbegin(); it != term.children.rend(); ++it) {
+          pending.push_back({*it, child_role});
+        }
+      };
+      if (role == Role::Arithmetic) {
+        if (term.kind == Application && arithmetic_sort(term.sort)) return true;
+        if (term.kind == Plus || term.kind == Times) enqueue_children(role);
+      } else if (role == Role::Euf) {
+        if (arithmetic_sort(term.sort)) {
+          if (term.kind != Constant) return true;
+        } else if (term.kind == Application) {
+          enqueue_children(role);
+        }
+      } else {
+        switch (term.kind) {
+          case Le:
+          case Lt:
+          // Extended operators are lowered before this scan.
+          case Ite:
+          case IntDiv:
+          case IntMod:
+          case Abs:
+          case Equality: {
+            const Role child_role =
+                term.kind != Equality || arithmetic_sort(terms.get(term.children.at(0)).sort)
+                    ? Role::Arithmetic
+                    : Role::Euf;
+            pending.push_back({term.children.at(1), child_role});
+            pending.push_back({term.children.at(0), child_role});
+            break;
+          }
+          case Application:
+            if (term.sort == terms.symbols().bool_sort()) pending.push_back({id, Role::Euf});
+            break;
+          case Not:
+          case And:
+          case Or:
+          case Implies:
+            enqueue_children(Role::Formula);
+            break;
+          case BoolValue:
+          case Constant:
+          case Rational:
+          case Plus:
+          case Times:
+          case BoundVariable:
+          case Forall:
+          case Exists:
+          case Pattern:
+            break;
+        }
+      }
     }
   }
   return false;

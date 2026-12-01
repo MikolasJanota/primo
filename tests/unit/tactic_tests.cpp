@@ -1028,6 +1028,18 @@ void public_preprocessing_leaves_are_independently_constructible_and_typed() {
       purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{trivial_bound}})));
   check(purification_statistics.get(":tactic.purify-mixed.invocations") == 1);
   check(purification_statistics.get(":no.purification.skipped-no-sites") == 1);
+
+  // Exercise the production precheck on a deep pure formula. The same
+  // predicate occurs throughout the DAG, so unique-node traversal matters.
+  const auto guard =
+      frontend.fresh_internal_constant(frontend.terms().symbols().bool_sort(), "guard");
+  auto nested = frontend.fresh_internal_constant(frontend.terms().symbols().bool_sort(), "leaf");
+  for (std::size_t depth = 0; depth < 50000; ++depth) {
+    nested = frontend.terms().mk_implies(guard, frontend.terms().mk_not(nested));
+  }
+  static_cast<void>(primo::smt::make_purify_mixed({.canonicalize_arithmetic_after = false})(
+      purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{nested}})));
+  check(purification_statistics.get(":no.purification.skipped-no-sites") == 2);
 }
 
 void production_preprocessing_profile_and_strategy_are_explicit_and_stable() {
