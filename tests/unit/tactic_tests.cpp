@@ -1038,9 +1038,10 @@ void public_preprocessing_leaves_are_independently_constructible_and_typed() {
   for (std::size_t depth = 0; depth < 50000; ++depth) {
     deep_formula = frontend.terms().mk_implies(guard, frontend.terms().mk_not(deep_formula));
   }
-  static_cast<void>(primo::smt::make_purify_mixed({.canonicalize_arithmetic_after = false})(
-      purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{deep_formula}})));
-  check(purification_statistics.get(":no.purification.skipped-no-sites") == 2);
+  const auto scanned = primo::smt::make_purify_mixed({.canonicalize_arithmetic_after = false})(
+      purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{deep_formula}}));
+  check(scanned.alternatives().front().assertions() == std::vector{deep_formula});
+  check(purification_statistics.get(":no.purification.skipped-no-sites") == 1);
 }
 
 void production_preprocessing_profile_and_strategy_are_explicit_and_stable() {
