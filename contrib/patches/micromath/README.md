@@ -55,3 +55,6 @@ has integrated and preserve the old evidence. Rebasing changes commit identities
 do not relabel old benchmark receipts as measurements of the new commits.
 Sending a package and upstream acceptance are separate events: preparing or
 pushing a queue to Primo does not mean Mirek received or merged it.
+
+The [SAT text reader diagnostic](reader-oom-v1/README.md) is a separate
+single-patch queue against e43fd81.

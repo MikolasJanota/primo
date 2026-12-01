@@ -3,6 +3,50 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-01",
+      "status": "completed",
+      "scope": "QF_LIA nec-smt/med/checkpass_pwd/prp-29-32.smt2, smallest original SMT-LIB input among eight untriaged producer failures",
+      "jobs": {
+        "native_capture": 481301,
+        "observer_build": 481302,
+        "baseline": 481303,
+        "observer": 481304,
+        "patched_replay": 481382,
+        "libc_reproducer": 481383,
+        "reader_tests": 481384
+      },
+      "checker_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+      "checker_git": "0f8f99ad3dc06cb29d5a8b65e4326f75f117af1b",
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+      "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+      "observer": {
+        "errno": 12,
+        "feof": 0,
+        "ferror": 0,
+        "offset": 256442368,
+        "file_bytes": 300343090
+      },
+      "results": {
+        "native_validated_conflicts": 4,
+        "baseline": "no empty clause or global contradiction was proved",
+        "patched": "problem.lrat:9087320: out of memory reading input line",
+        "pipeline_exit_codes": [
+          1,
+          1
+        ],
+        "libc_tests_passed": 4,
+        "reader_tests_passed": 3,
+        "other_untriaged_cases": 7
+      },
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "artifact": "contrib/patches/micromath/reader-oom-v1"
+    },
+    {
       "date": "2026-11-30",
       "status": "completed",
       "scope": "Every checker-eligible historical arithmetic UNSAT case;110 historical native failures excluded",
