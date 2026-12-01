@@ -5,6 +5,119 @@
     {
       "date": "2026-12-01",
       "status": "completed",
+      "scope": "Size measurement and deletion-record batching trial on the four LRAT reader OOM cases",
+      "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
+      "jobs": {
+        "original_size_measurement": 481607,
+        "deletion_batch_trial": 481611
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_per_case": "5G",
+        "cpu_limit_seconds": null
+      },
+      "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+      "method": "Original CaDiCaL LRAT measured before uM cleanup. Separate trial split deletion records of at least 65536 bytes into groups of at most 4096 IDs in the same order. No uM source change. Proof producer piped to kernel in trial.",
+      "kernel_verified": 0,
+      "cases": [
+        {
+          "source_bytes": 123057,
+          "challenge_bytes": 461619433,
+          "native_certificate_bytes": 321341013,
+          "compact_witness_bytes": 4565842,
+          "lrat_bytes": 300343090,
+          "line_number": 9087320,
+          "line_bytes": 25198167,
+          "record": "deletion",
+          "record_id": 9151021,
+          "deletions": 3152092,
+          "index": 1394,
+          "split": {
+            "records": 2,
+            "chunks": 787
+          },
+          "pipeline_exits": [
+            1,
+            1
+          ],
+          "kernel_result": "invalid solution",
+          "producer_last_line": "Logic failure: shared theorem allocation"
+        },
+        {
+          "source_bytes": 123115,
+          "challenge_bytes": 457008441,
+          "native_certificate_bytes": 317892573,
+          "compact_witness_bytes": 4613505,
+          "lrat_bytes": 300371142,
+          "line_number": 8989444,
+          "line_bytes": 24944339,
+          "record": "deletion",
+          "record_id": 9053079,
+          "deletions": 3120372,
+          "index": 1489,
+          "split": {
+            "records": 3,
+            "chunks": 892
+          },
+          "pipeline_exits": [
+            1,
+            1
+          ],
+          "kernel_result": "invalid solution",
+          "producer_last_line": "Logic failure: shared theorem allocation"
+        },
+        {
+          "source_bytes": 123161,
+          "challenge_bytes": 457008473,
+          "native_certificate_bytes": 317857896,
+          "compact_witness_bytes": 4578793,
+          "lrat_bytes": 298273864,
+          "line_number": 8987224,
+          "line_bytes": 24937019,
+          "record": "deletion",
+          "record_id": 9051853,
+          "deletions": 3119463,
+          "index": 1513,
+          "split": {
+            "records": 3,
+            "chunks": 828
+          },
+          "pipeline_exits": [
+            1,
+            1
+          ],
+          "kernel_result": "invalid solution",
+          "producer_last_line": "Logic failure: definition index allocation"
+        },
+        {
+          "source_bytes": 385000,
+          "challenge_bytes": 380632370,
+          "native_certificate_bytes": 225835707,
+          "compact_witness_bytes": 12192387,
+          "lrat_bytes": 353432440,
+          "line_number": 6798880,
+          "line_bytes": 15898239,
+          "record": "deletion",
+          "record_id": 6758172,
+          "deletions": 1991737,
+          "index": 427,
+          "split": {
+            "records": 10,
+            "chunks": 680
+          },
+          "pipeline_exits": [
+            1,
+            1
+          ],
+          "kernel_result": "invalid solution",
+          "producer_last_line": "Logic failure: shared instances allocation"
+        }
+      ],
+      "workflow": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/deletion-record-trial.tar.gz"
+    },
+    {
+      "date": "2026-12-01",
+      "status": "completed",
       "scope": "Recheck both uM OOM diagnostics on all eight previously logic-labelled or LRAT-labelled QF_LIA cases",
       "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
       "jobs": {
