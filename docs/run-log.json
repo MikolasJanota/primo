@@ -3,6 +3,36 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-01-production-recursion-audit",
+      "kind": "stack-overflow-triage",
+      "commit": "4e967a4a46ebc882a4f4d7b150017a0e4c645bd8",
+      "artifact": "benchmarks/stack-depth-audit-20261201.json",
+      "artifact_sha256": "50d2aa41cff502b271cb50d3dfb2e37e2b175485e6b56f3cad2bab1675dc46b3",
+      "jobs": [
+        "481365",
+        "481366"
+      ],
+      "outcome": "The conjunction-only candidate still crashes during the recursive mixed-purification precheck. Static scan flags 38 project definitions in 93 production translation units; not all are unbounded. Whole-solver stack safety remains open.",
+      "prior_fuzz": {
+        "job": "481315",
+        "source": "4e967a4a",
+        "command": "scripts/slurm_conjunct_stack_gate.sbatch stage fuzz",
+        "generator": "FuzzSMT",
+        "seed": 20261201,
+        "count_per_logic": 1000,
+        "reference": "z3",
+        "timeout_seconds": 5,
+        "QF_LIA": {
+          "PASS": 984,
+          "TIMEOUT": 15,
+          "REFERENCE_UNUSABLE": 1
+        },
+        "unusable_row": "501: Primo unsat; Z3 timed out after 5 s",
+        "QF_LRA": "not reached",
+        "raw": "results/conjunct-stack-gate/fuzz in original SLURM workspace"
+      }
+    },
+    {
       "id": "2026-11-30-broad-nonincremental-fork-qualification",
       "date": "2026-11-30",
       "kind": "full-available-nonincremental-fork-qualification",
