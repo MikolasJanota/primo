@@ -187,6 +187,15 @@ In particular:
   install, or a correctness failure that needs a design decision from the user.
   If a roadblock occurs, state the concrete blocker, the evidence for it, the
   last completed verification, and the exact unfinished work.
+- Keep native call depth independent of input size. Use loops, worklists or
+  explicit frames for traversals over syntax, term DAGs, proof graphs, models
+  and search trees. Apply this rule to copying, printing, error handling and
+  destruction as well as solving. A chain of callbacks or mutually recursive
+  helpers can exhaust the stack just as a direct self-call can.
+- Avoid new explicit recursion. For an exceptional fixed-depth helper, document
+  the input-independent bound and why it holds. Review worklist order, DAG
+  sharing and pending memory, and exercise the real production entry point on
+  a deep input. A larger thread stack is not a fix for input-sized call depth.
 - Use C++20.
 - Do not use borrowed references, pointers, iterators, or views after an operation
   that may invalidate their backing storage, including indirect helper calls.

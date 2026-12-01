@@ -5,6 +5,7 @@ Checks: >
   bugprone-*,
   performance-*,
   portability-*,
+  misc-no-recursion,
   misc-include-cleaner
 HeaderFilterRegex: '(^|/)(src|tests|docs/examples)/'
 FormatStyle: file
