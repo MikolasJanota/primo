@@ -7,7 +7,7 @@
       "kind": "stack-overflow-triage",
       "commit": "4e967a4a46ebc882a4f4d7b150017a0e4c645bd8",
       "artifact": "benchmarks/stack-depth-audit-20261201.json",
-      "artifact_sha256": "50d2aa41cff502b271cb50d3dfb2e37e2b175485e6b56f3cad2bab1675dc46b3",
+      "artifact_sha256": "7fa0f60a94bd4d422c529c571753470ed752d88e53bfdadaa7d78cea5f6c36d4",
       "jobs": [
         "481365",
         "481366"
