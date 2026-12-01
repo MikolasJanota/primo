@@ -50,7 +50,7 @@ and successful process exits, rather than just trusting the stored status.
 ## Remaining failures
 
 All 305 failures are NEC LIA cases. **297 have explicit allocation
-diagnostics**; **eight producer/proof failures remain untriaged**.
+diagnostics**; **eight producer/proof failures required follow-up**.
 
 | Stage | Explicit allocation diagnostic | Untriaged producer/proof failure |
 | --- | ---: | ---: |
@@ -62,10 +62,8 @@ The most frequent producer messages are `LRA challenge:0: out of memory`
 34 explicit producer allocation failures name SAT storage, definition indices,
 free-run links, sharing, node pages or slot ownership.
 
-The eight untriaged cases all had producer and kernel exits of one, with
-`invalid solution` from the kernel. Their cause is not established. In
-particular, a logic-failure label alone does not prove either an allocation
-failure or an incorrect theory witness.
+In all eight cases the producer and kernel exited with status one, and the
+kernel reported `invalid solution`. The original sweep recorded these messages.
 
 | Producer message | NEC case (`.smt2` omitted) |
 | --- | --- |
@@ -74,6 +72,13 @@ failure or an incorrect theory witness.
 | `signed SAT SUB1` | `large/getoption_directories/prp-10-50`, `prp-11-50` |
 | `recipe term instance` | `med/int_from_list/prp-33-40` |
 | `identity` | `med/int_from_list/prp-26-40` |
+
+The 1 December replays traced all eight to memory exhaustion under the 5 GiB
+per-process address limit. Four failed while reading an LRAT line, and the
+reader patch reports that failure explicitly. In the other four, the producer
+failed to grow the kernel theorem array in `_set_thm` and printed the name
+of the calling proof rule. All eight proofs remain unverified. Jobs 481382
+and 481415 are recorded in the [per-case evidence](../coverage/um-eight-producer-failures-20261201.json).
 
 These eight were also failures in the previous full sweep; none was a
 previously verified case. The 110 excluded native failures remain outside

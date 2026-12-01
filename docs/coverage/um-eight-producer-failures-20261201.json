@@ -1,0 +1,267 @@
+{
+  "date": "2026-12-01",
+  "parent_sweep": 479346,
+  "slurm_array": 481415,
+  "artifact_directory": "results/um-seven-481415/<selected_index>/{capture,patched,observer}",
+  "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+  "patched_checker": "0f8f99ad3dc06cb29d5a8b65e4326f75f117af1b",
+  "observer_checker": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "observer_build": 481302,
+  "patched_build": 481382,
+  "cadical_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+  "limits": {
+    "child_address_bytes": 5368709120,
+    "slurm_job_memory": "5G",
+    "time_limit": "unlimited",
+    "file_limit": "unlimited"
+  },
+  "method": "Regenerate the original stream, verify its mapped SHA-256, validate integer witnesses and replay the compact envelope against the original challenge. Repeat with the linked allocation observer where the patched diagnostic does not identify a line allocation failure.",
+  "previous_single_case": {
+    "index": 1394,
+    "job": 481382,
+    "classification": "LRAT line allocation",
+    "detail": "See preceding run-log entry for capture, observer and patched replay."
+  },
+  "cases": [
+    {
+      "index": 427,
+      "file": "nec-smt/large/getoption_directories/prp-11-49.smt2",
+      "source_sha256": "aa14427550948b23085b3bc52c18eb3caf65b0bdb13ef4e81d308fc5984b365d",
+      "mapped_certificate_sha256": "d738cfd0f360e682c81def7747f26c8d5b446fe5c6b9159776881ae8dcdb69eb",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 337,
+        "entries": 3687,
+        "cuts": 337,
+        "variables": 1200
+      },
+      "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+      "compact_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 87.65215512318537,
+      "patched_diagnostic": "problem.lrat:6798880: out of memory reading input line",
+      "original_diagnostic": "LRAT: no empty clause or global contradiction was proved",
+      "full_sweep_index": 446,
+      "classification": "LRAT line allocation"
+    },
+    {
+      "index": 1139,
+      "file": "nec-smt/large/getoption_directories/prp-10-50.smt2",
+      "source_sha256": "bf0d83c5875a463207dc4c59a6f5e3a9856bebbf63f76aa0eb09646dd5729c49",
+      "mapped_certificate_sha256": "5dd120d92062755b1e4b2018bf36a042c877aa08ab21d0e1728f115b2f4dd93f",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 283,
+        "entries": 3156,
+        "cuts": 283,
+        "variables": 1018
+      },
+      "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+      "compact_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 80.3459391752258,
+      "patched_diagnostic": "Logic failure: signed SAT SUB1",
+      "observer_exits": [
+        1,
+        1
+      ],
+      "observer_seconds": 79.90035855770111,
+      "observer_diagnostic": "Logic failure: signed SAT SUB1",
+      "alloc_events": [
+        {
+          "last_observed_theorem_capacity": 17448348,
+          "count": 26172522,
+          "element_bytes": 32,
+          "errno": 12,
+          "caller": "0x40a45d",
+          "function": "_set_thm",
+          "source": "kernel.c:33",
+          "vm_size_kib": 4971916
+        }
+      ],
+      "original_diagnostic": "Logic failure: signed SAT SUB1",
+      "full_sweep_index": 1191,
+      "classification": "theorem array growth"
+    },
+    {
+      "index": 1163,
+      "file": "nec-smt/large/getoption_directories/prp-11-50.smt2",
+      "source_sha256": "745de2a437726145a4465f45c8677a8ea27e8d320eb27f445ed1bce1b9c61445",
+      "mapped_certificate_sha256": "554792c9c05dde1388277e0707b8b0a276810485574a12c974ccf69b97b2da51",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 462,
+        "entries": 4451,
+        "cuts": 462,
+        "variables": 1509
+      },
+      "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+      "compact_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 83.15790694020689,
+      "patched_diagnostic": "Logic failure: signed SAT SUB1",
+      "observer_exits": [
+        1,
+        1
+      ],
+      "observer_seconds": 82.29809560067952,
+      "observer_diagnostic": "Logic failure: signed SAT SUB1",
+      "alloc_events": [
+        {
+          "last_observed_theorem_capacity": 17448348,
+          "count": 26172522,
+          "element_bytes": 32,
+          "errno": 12,
+          "caller": "0x40a45d",
+          "function": "_set_thm",
+          "source": "kernel.c:33",
+          "vm_size_kib": 4978072
+        }
+      ],
+      "original_diagnostic": "Logic failure: signed SAT SUB1",
+      "full_sweep_index": 1216,
+      "classification": "theorem array growth"
+    },
+    {
+      "index": 1489,
+      "file": "nec-smt/med/checkpass_pwd/prp-24-32.smt2",
+      "source_sha256": "520e8bbb3d0e34740fd8cba481b16a835b094a9762bba94144cd263768c0c21a",
+      "mapped_certificate_sha256": "6fdd3f564c427190ff8cde807029ad9c6560b58438a534ee733f4820581d8db1",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 97,
+        "entries": 817,
+        "cuts": 97,
+        "variables": 338
+      },
+      "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+      "compact_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 64.43763753725216,
+      "patched_diagnostic": "problem.lrat:8989444: out of memory reading input line",
+      "original_diagnostic": "LRAT: no empty clause or global contradiction was proved",
+      "full_sweep_index": 1561,
+      "classification": "LRAT line allocation"
+    },
+    {
+      "index": 1513,
+      "file": "nec-smt/med/checkpass_pwd/prp-22-32.smt2",
+      "source_sha256": "b575c028c689a8669638ec6fcca02051d5ce5f2b54dfc4bfe8322bb7fd0becf0",
+      "mapped_certificate_sha256": "8383734ea3661832f2708f33a08faf6852d3eed98b6d82d50f3866ad3d0f7942",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 28,
+        "entries": 287,
+        "cuts": 28,
+        "variables": 188
+      },
+      "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+      "compact_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 63.88297717506066,
+      "patched_diagnostic": "problem.lrat:8987224: out of memory reading input line",
+      "original_diagnostic": "LRAT: no empty clause or global contradiction was proved",
+      "full_sweep_index": 1586,
+      "classification": "LRAT line allocation"
+    },
+    {
+      "index": 1586,
+      "file": "nec-smt/med/int_from_list/prp-33-40.smt2",
+      "source_sha256": "2f14c361b4ace708490f989b8c4c4292dd8d5e4bb3a974e14d22739bbb0b859d",
+      "mapped_certificate_sha256": "2c2a51280c4cd69fc4a23778018c3d90db68a34776159da0c7c226a1093331a7",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 6,
+        "entries": 93,
+        "cuts": 6,
+        "variables": 59
+      },
+      "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+      "compact_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 62.38429482001811,
+      "patched_diagnostic": "Logic failure: recipe term instance",
+      "observer_exits": [
+        1,
+        1
+      ],
+      "observer_seconds": 58.689842496067286,
+      "observer_diagnostic": "Logic failure: recipe term instance",
+      "alloc_events": [
+        {
+          "last_observed_theorem_capacity": 19998372,
+          "count": 29997558,
+          "element_bytes": 32,
+          "errno": 12,
+          "caller": "0x40a45d",
+          "function": "_set_thm",
+          "source": "kernel.c:33",
+          "vm_size_kib": 5060680
+        }
+      ],
+      "original_diagnostic": "Logic failure: recipe term instance",
+      "full_sweep_index": 1661,
+      "classification": "theorem array growth"
+    },
+    {
+      "index": 1609,
+      "file": "nec-smt/med/int_from_list/prp-26-40.smt2",
+      "source_sha256": "db68d788137cbdb1c46014301876b74b5212bf00a3aca4a0c227e91f19f4932d",
+      "mapped_certificate_sha256": "846cd5076fd9d20c9a773b852fe6b04414025a5e5fc62dafa8602e7fdc418b24",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "witnesses": {
+        "conflicts": 2,
+        "entries": 27,
+        "cuts": 2,
+        "variables": 27
+      },
+      "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+      "compact_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+      "patched_exits": [
+        1,
+        1
+      ],
+      "patched_seconds": 64.6838786159642,
+      "patched_diagnostic": "Logic failure: identity",
+      "observer_exits": [
+        1,
+        1
+      ],
+      "observer_seconds": 61.166460120119154,
+      "observer_diagnostic": "Logic failure: identity",
+      "alloc_events": [
+        {
+          "last_observed_theorem_capacity": 19998381,
+          "count": 29997571,
+          "element_bytes": 32,
+          "errno": 12,
+          "caller": "0x40a45d",
+          "function": "_set_thm",
+          "source": "kernel.c:33",
+          "vm_size_kib": 5061556
+        }
+      ],
+      "original_diagnostic": "Logic failure: identity",
+      "full_sweep_index": 1686,
+      "classification": "theorem array growth"
+    }
+  ]
+}

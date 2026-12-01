@@ -5,6 +5,28 @@
     {
       "date": "2026-12-01",
       "status": "completed",
+      "scope": "Remaining seven of the eight QF_LIA producer failures in sweep 479346",
+      "job": 481415,
+      "patched_checker": "0f8f99ad3dc06cb29d5a8b65e4326f75f117af1b",
+      "observer_build": 481302,
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "file_bytes": null,
+        "external_seconds": null
+      },
+      "results": {
+        "original_export_hash_matches": 7,
+        "independently_validated_conflicts": 1215,
+        "reader_oom": 3,
+        "theorem_array_oom": 4,
+        "verified": 0
+      },
+      "evidence": "docs/coverage/um-eight-producer-failures-20261201.json",
+      "launcher": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/replay-seven.sbatch"
+    },
+    {
+      "date": "2026-12-01",
+      "status": "completed",
       "scope": "QF_LIA nec-smt/med/checkpass_pwd/prp-29-32.smt2, smallest original SMT-LIB input among eight untriaged producer failures",
       "jobs": {
         "native_capture": 481301,
