@@ -1033,12 +1033,13 @@ void public_preprocessing_leaves_are_independently_constructible_and_typed() {
   // predicate occurs throughout the DAG, so unique-node traversal matters.
   const auto guard =
       frontend.fresh_internal_constant(frontend.terms().symbols().bool_sort(), "guard");
-  auto nested = frontend.fresh_internal_constant(frontend.terms().symbols().bool_sort(), "leaf");
+  auto deep_formula =
+      frontend.fresh_internal_constant(frontend.terms().symbols().bool_sort(), "leaf");
   for (std::size_t depth = 0; depth < 50000; ++depth) {
-    nested = frontend.terms().mk_implies(guard, frontend.terms().mk_not(nested));
+    deep_formula = frontend.terms().mk_implies(guard, frontend.terms().mk_not(deep_formula));
   }
   static_cast<void>(primo::smt::make_purify_mixed({.canonicalize_arithmetic_after = false})(
-      purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{nested}})));
+      purification_context, primo::smt::AnyOf::single(primo::smt::Goal{{deep_formula}})));
   check(purification_statistics.get(":no.purification.skipped-no-sites") == 2);
 }
 
