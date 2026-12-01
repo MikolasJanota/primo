@@ -1,0 +1,38 @@
+From 0f8f99ad3dc06cb29d5a8b65e4326f75f117af1b Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 1 Dec 2026 12:31:19 +0100
+Subject: [PATCH 1/2] Report allocation failure while reading SAT text input
+
+---
+ sat/text.h | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/sat/text.h b/sat/text.h
+index acf66b5..611411a 100644
+--- a/sat/text.h
++++ b/sat/text.h
+@@ -2,6 +2,7 @@
+ #define SAT_TEXT_H
+ /* Shared strict token input for DIMACS, LRAT, and SAT models. */
+ #include <ctype.h>
++#include <errno.h>
+ #include <inttypes.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -23,7 +24,12 @@ static inline char *word(Reader *r) {
+       }
+     }
+     ssize_t n=getline(&r->line,&r->capacity,r->f);
+-    if (n<0) { if (ferror(r->f)) fail(r,"read failure"); return NULL; }
++    if (n<0) {
++      int error=errno;
++      if (feof(r->f) && !ferror(r->f)) return NULL;
++      ++r->number; /* getline failed while reading the next line. */
++      fail(r,error==ENOMEM ? "out of memory reading input line" : "read failure");
++    }
+     ++r->number;
+     if (memchr(r->line,0,(size_t)n)) fail(r,"NUL in text input");
+     r->cursor=r->line;
+-- 
+2.53.0
+

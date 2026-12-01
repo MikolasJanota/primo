@@ -80,6 +80,11 @@ failed to grow the kernel theorem array in `_set_thm` and printed the name
 of the calling proof rule. All eight proofs remain unverified. Jobs 481382
 and 481415 are recorded in the [per-case evidence](../coverage/um-eight-producer-failures-20261201.json).
 
+A second downstream patch makes the producer report the failed theorem-array
+growth directly. SLURM job 481585 replayed the same eight challenge and
+certificate pairs under the original 5 GiB limit. The {download}`verification record <../../contrib/patches/micromath/producer-oom-v2/verification.json>`
+gives the diagnostic for each input.
+
 These eight were also failures in the previous full sweep; none was a
 previously verified case. The 110 excluded native failures remain outside
 this run, so this result does not resolve all 3,849 historical inputs.

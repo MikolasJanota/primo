@@ -58,3 +58,6 @@ pushing a queue to Primo does not mean Mirek received or merged it.
 
 The [SAT text reader diagnostic](reader-oom-v1/README.md) is a separate
 single-patch queue against e43fd81.
+
+The [combined producer diagnostic queue](producer-oom-v2/README.md) includes
+the reader patch followed by the theorem-array allocation diagnostic.

@@ -5,6 +5,37 @@
     {
       "date": "2026-12-01",
       "status": "completed",
+      "scope": "Recheck both uM OOM diagnostics on all eight previously logic-labelled or LRAT-labelled QF_LIA cases",
+      "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
+      "jobs": {
+        "build": 481584,
+        "replay": 481585,
+        "tests": 481596
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_per_replay": "5G",
+        "child_cpu_seconds": null,
+        "file_limit_bytes": null
+      },
+      "results": {
+        "theorem_array_oom": 4,
+        "lrat_reader_oom": 4,
+        "verified": 0,
+        "unexpected_diagnostic": 0,
+        "all_replay_inputs_match": true
+      },
+      "fixture_regressions": {
+        "valid_in_raw_and_compact": 56,
+        "invalid_rejected": 18,
+        "allocation_contract": "pass"
+      },
+      "artifact": "contrib/patches/micromath/producer-oom-v2/verification.json",
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -"
+    },
+    {
+      "date": "2026-12-01",
+      "status": "completed",
       "scope": "Remaining seven of the eight QF_LIA producer failures in sweep 479346",
       "job": 481415,
       "patched_checker": "0f8f99ad3dc06cb29d5a8b65e4326f75f117af1b",

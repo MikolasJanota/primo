@@ -1,0 +1,112 @@
+{
+  "base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
+  "tree": "72736dc4f454db7dbf1d244a6a66f9d4557b9d21",
+  "jobs": {
+    "build": 481584,
+    "replay": 481585,
+    "tests": 481596
+  },
+  "limits": {
+    "child_address_bytes": 5368709120,
+    "slurm_memory_per_replay": "5G",
+    "child_cpu_seconds": null,
+    "file_limit_bytes": null
+  },
+  "fixtures": {
+    "valid_in_raw_and_compact": 56,
+    "invalid_rejected": 18,
+    "allocation_contract": "pass"
+  },
+  "handoff": "prepared on Primo fork",
+  "replays": [
+    {
+      "selected_index": 427,
+      "diagnostic": "problem.lrat:6798880: out of memory reading input line",
+      "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+      "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4835836
+    },
+    {
+      "selected_index": 1139,
+      "diagnostic": "out of memory growing theorem array from 17448348 to 26172522 slots (32 bytes each)",
+      "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+      "certificate_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4567772
+    },
+    {
+      "selected_index": 1163,
+      "diagnostic": "out of memory growing theorem array from 17448348 to 26172522 slots (32 bytes each)",
+      "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+      "certificate_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4569544
+    },
+    {
+      "selected_index": 1394,
+      "diagnostic": "problem.lrat:9087320: out of memory reading input line",
+      "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+      "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4629120
+    },
+    {
+      "selected_index": 1489,
+      "diagnostic": "problem.lrat:8989444: out of memory reading input line",
+      "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+      "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4624828
+    },
+    {
+      "selected_index": 1513,
+      "diagnostic": "problem.lrat:8987224: out of memory reading input line",
+      "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+      "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4615152
+    },
+    {
+      "selected_index": 1586,
+      "diagnostic": "out of memory growing theorem array from 19998372 to 29997558 slots (32 bytes each)",
+      "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+      "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4692308
+    },
+    {
+      "selected_index": 1609,
+      "diagnostic": "out of memory growing theorem array from 19998381 to 29997571 slots (32 bytes each)",
+      "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+      "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+      "exits": [
+        1,
+        1
+      ],
+      "peak_producer_rss_kib": 4698256
+    }
+  ]
+}
