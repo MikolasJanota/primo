@@ -66,7 +66,7 @@ SAT backtracks or chooses another branch.
 
 ## Purification and the shared interface
 
-Before allocating proxies, {source}`assertions_need_mixed_purification <src/smt/solver_engines.cpp>`
+Before allocating proxies, {stacksource}`assertions_need_mixed_purification <src/smt/solver_engines.cpp>`
 checks whether any assertion contains a purification site. Its worklist holds a
 `TermId` and the role in which the term occurs (formula, arithmetic operand or
 EUF argument). Each role has a separate visited set. For example, an arithmetic

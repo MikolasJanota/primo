@@ -263,7 +263,7 @@ elimination. It normalizes each pivot row and removes that variable from every
 other row, including rows used by earlier pivots. The reduced rows supply
 substitution candidates, which then pass the same acceptance checks as other
 definitions. For example, $2x+3y=5$ and $x-y=1$ yield $x=8/5$ and $y=3/5$;
-the {source}`joint-system regression <tests/unit/preprocessing_tests.cpp#L1068-L1096>`
+the {stacksource}`joint-system regression <tests/unit/preprocessing_tests.cpp#L1068-L1096>`
 checks both substitutions.
 
 The generator skips systems with more than 128 collected equalities or 256
@@ -282,7 +282,7 @@ ground-term restoration information needed for UF interpretations.
 
 #### Conjunction scan contract
 
-The private {source}`visit_conjuncts <src/smt/preprocessing.cpp>` helper owns a
+The private {stacksource}`visit_conjuncts <src/smt/preprocessing.cpp>` helper owns a
 `std::vector<TermId>` of pending occurrences. It expands only `And` nodes;
 other nodes are leaves for this scan, including disjunctions and negations.
 Children enter the worklist in reverse order, so popping visits leaves in the
@@ -303,7 +303,7 @@ without changing the elimination rules. Its implementation obligations are:
   work; temporary storage follows the pending frontier. There is no memoization
   of shared conjunctions, so this is not a bound in the number of unique DAG nodes.
 
-The {source}`deep-conjunction regressions <tests/unit/preprocessing_tests.cpp>`
+The {stacksource}`deep-conjunction regressions <tests/unit/preprocessing_tests.cpp>`
 exercise 50,000 levels with Gaussian generation both disabled and enabled,
 Boolean-unit collection, repeated shared occurrences, first-definition order
 and an equality protected by a disjunction. This contract concerns conjunction
