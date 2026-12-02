@@ -5,6 +5,40 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "Counterbalanced paired uM slot-growth controls on previously verified saved proofs",
+      "baseline_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+      "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+      "jobs": {
+        "family_timings": 484242,
+        "family_growth_profiles": 484258,
+        "memory_timings": 484275,
+        "memory_growth_profiles": 484276
+      },
+      "limits": {
+        "address_bytes_per_stage": 5368709120,
+        "slurm_memory_gib": 6,
+        "slurm_timing_job_minutes": 30,
+        "slurm_profiling_job_minutes": 15
+      },
+      "command": "smt/prove-{lia,lra} CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -; see run.sbatch and profile.sbatch in workflow archive",
+      "results": {
+        "cases": 21,
+        "timed_verifications": 84,
+        "profile_runs": 42,
+        "exposed_cases": 7,
+        "exposed_median_wall_pct": 0.49416912191528883,
+        "exposed_median_producer_cpu_pct": 0.33571323660135377,
+        "exposed_min_producer_cpu_pct": -0.23685922157360428,
+        "exposed_max_producer_cpu_pct": 1.795362474274187,
+        "exposed_min_delta_rss_mib": -182.271484375,
+        "exposed_max_delta_rss_mib": 3.109375
+      },
+      "evidence": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls.json.gz",
+      "workflow": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls-workflow.tar.gz"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "scope": "Paired slot growth policy comparison on eight previously failing NEC QF_LIA saved proofs",
       "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
       "baseline_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",

@@ -304,3 +304,60 @@ The {download}`paired receipts <../../contrib/patches/micromath/slot-growth-v6/v
 record challenge and certificate hashes, both process exits and the kernel verdict.
 The {download}`workflow archive <../../contrib/patches/micromath/slot-growth-v6/workflow.tar.gz>`
 includes the cross-version checkpoint test for the new non-power-of-two slot capacity.
+
+### Growth-factor controls on previously verified proofs
+
+The usual dynamic-array analysis explains why a threshold is plausible. With
+a full array of capacity $C$, growing by a factor $g>1$ reserves about
+$(g-1)C$ extra slots. For the four arrays, which together use 25 bytes per slot,
+at 16,777,216 slots the next growth requests 400 MiB extra with doubling and
+50 MiB extra with 12.5% growth. The example compares requests at the same old
+capacity. The actual capacity sequences differ. If every growth copies all old
+entries, the work of copying $C$ entries is spread over approximately
+$(g-1)C$ subsequent insertions. Both fixed factors give constant amortized
+cost per insertion, with a larger constant for the smaller factor. Real
+`realloc` can extend a block in place or move its mapping. The model predicts
+neither elapsed time nor the best threshold for this producer. See section 1
+of [Tarjan and Zwick, *Optimal Resizable Arrays*](https://arxiv.org/pdf/2211.11009).
+
+The timing comparison used saved, historically verified proofs outside the
+eight failure replays. The first 16 were selected by logic, family and
+historical duration. Five additional inputs were selected by taking the
+highest historical producer RSS per logic and family among remaining saved
+proofs with at least 512 MiB RSS and at most 80 producer CPU seconds. Each
+case ran twice per revision on one worker in v5/v6/v6/v5 or reverse order.
+Each replay used an identical challenge and certificate and the same 5 GiB
+per-process cap. A separate GDB run counted slot expansions and changes of
+array address, with the proof output discarded. Timings below exclude GDB.
+
+All 84 timed replays verified. The 21 controls span 16 benchmark families
+(12 QF_LIA cases and nine QF_LRA). The following comparisons use the mean
+of the two runs per revision on each input. Wall time covers the producer
+and kernel pipeline; CPU and peak RSS are measured on the producer side.
+CPU includes work in child processes waited for by the producer.
+
+Seven cases crossed the threshold. On these seven the median change was +0.34%
+in producer CPU, +0.49% in pipeline wall time and −13.3 MiB in peak producer
+RSS. The profiler counted 19 large growths on v5 and 97 on v6, with 49 and 117
+individual array address changes respectively. An address change alone cannot
+measure bytes physically copied. The other 14 cases exercised the same growth
+policy in both builds. With two timings per build and a selected sample,
+sub-percent differences are descriptive.
+
+| Selected input | Mean wall time v5 → v6 | Mean producer peak RSS change |
+| --- | ---: | ---: |
+| NEC `int_from_list/prp-32-39` | 72.71 → 74.01 s | −182.3 MiB |
+| Wire routing `p25` | 9.4316 → 9.4324 s | −67.4 MiB |
+| Dartagnan `insertion_sort-2-O0` | 12.27 → 12.26 s | +3.1 MiB |
+
+The Dartagnan run illustrates an effect of comparing different geometric
+sequences. The v5 arrays ended at 4,194,304 slots, while v6 reached 4,309,529.
+A smaller growth factor can still leave a larger final allocation on a
+particular input. For the subsecond controls, absolute differences are more
+informative than percentages. In the shortest control, a 13% mean wall-time
+difference amounted to about four milliseconds and both revisions stayed below
+the threshold.
+
+The {download}`individual timings, growth traces and paired statistics <../../benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls.json.gz>`
+and {download}`selection and SLURM workflows <../../benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls-workflow.tar.gz>`
+preserve the individual cases and both execution orders.
