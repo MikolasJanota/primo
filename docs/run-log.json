@@ -3,6 +3,22 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-02-parser-integrality-paired-qualification",
+      "kind": "paired-integration-qualification",
+      "commit": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
+      "baseline": "c4853e3e8326910b7eb5d9020aac62b8e9ab7f87",
+      "artifact": "benchmarks/parser-integrality-20261202/comparison.json",
+      "artifact_sha256": "e8a887c1baf81ce3dc2e9b48b67fbbb3b81f07295aef39e57fc8b775db7f0de4",
+      "rows": "benchmarks/parser-integrality-20261202/timing.csv",
+      "rows_sha256": "f4fe2f60f830cb9246589030f767025d58949fe0c3291fea12b8c4218121d504",
+      "jobs": {
+        "timing": "484412",
+        "models": "484413",
+        "static": "484410"
+      },
+      "outcome": "Same 98 SAT and 61 UNSAT inputs on both profiles; each had 39 timeouts and two memory exhaustions under 8 GiB. Separate direct Dolmen replay passed on 196/196 SAT rows. Cube models and SAT split requests agree per solved case. Static analysis completed with advisories; zero blocking unused includes. External documentation links remain partially unverified."
+    },
+    {
       "id": "2026-12-02-parser-integrality-gates",
       "kind": "integration-qualification",
       "commit": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
