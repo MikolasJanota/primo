@@ -48,8 +48,14 @@
         "scripts/slurm_broad_smtlib_models.sbatch"
       ],
       "artifacts": "results/full-census-5ccea5aa in the prepared SLURM workspace; sibling -preflight and -models directories.",
-      "evidence_status": "submitted",
-      "outcome": "Submitted with afterok dependencies. Full-corpus results and SAT-model coverage pending."
+      "evidence_status": "timing-complete-model-coverage-incomplete",
+      "timing_counts": {
+        "candidate": {"solved": 21976, "timeout": 9491, "unknown": 628},
+        "baseline": {"solved": 21950, "timeout": 9518, "unknown": 627},
+        "z3": {"solved": 25271, "timeout": 6814, "unknown": 1, "error": 9},
+        "cvc5": {"solved": 22736, "timeout": 8721, "unknown": 638}
+      },
+      "outcome": "All 64 timing shards completed. Dolmen 0.10 validated 11439 of 11440 candidate SAT rows. On UF/20190906-CLEARSY/0011/00001.smt2, replay returned sat with exit 0. Dolmen exited 6 because it cannot check formulas containing quantifiers (adapted input line 174). The model remains unverified. Shard 29 recorded the only replay failure."
     },
     {
       "id": "2026-12-01-production-recursion-audit",
