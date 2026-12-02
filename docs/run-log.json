@@ -3,6 +3,91 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-01-full-census-stack-fixes",
+      "kind": "corpus-census-submission",
+      "commit": "5ccea5aaa95adbfa98330a65594b862ddb5e9312",
+      "candidate_sha256": "e06d727cd129ee3e91b3afff842bba4d4324083ef736c408e30a8bdfe3e7c212",
+      "corpus": {
+        "inputs": 32095,
+        "manifest_sha256": "b02f4047f4c905e9a79859853da1501726d5bd7a39a325be77db93e3aca0589d"
+      },
+      "protocol": "Same frozen inputs, baseline, Z3, cvc5 and ordered solver arguments as benchmarks/broad-fork-qualification-20261130.json. Candidate is the Release build of the stack fixes. Census uses 64 shards, up to 9 concurrent, 16 workers each, 30 seconds and 8 GiB per solver invocation.",
+      "qualification": {
+        "tests": "46/46 Release CTest, 347 Python, 46/46 ASan CTest",
+        "replay": "Original QF_LIA reproducer reached timeout at 120 s, exit 124. Prior unusable QF_LIA reference row timed out again in Z3 at 60 s.",
+        "mixed_gate": {
+          "script": "scripts/slurm_qf_uflia_model_fuzz_gate.sbatch",
+          "generator": "scripts/qf_uflia_fuzz.py, mixed depth 3",
+          "seeds": [
+            202612010,
+            202612011,
+            202612012,
+            202612013
+          ],
+          "cases_per_seed": 250,
+          "timeout_seconds": 5,
+          "solver": "build-slurm-rel/primo --quiet",
+          "reference": "z3",
+          "outcomes": {
+            "PASS": 1000
+          },
+          "generated_artifacts": "fuzz-results/qf-uflia-model-gate-481373/task-*/answer",
+          "model_stage": "Original unfiltered model stage failed on 479 UNSAT answers after get-model. SAT-only rerun independently validated all 521 SAT answers with Dolmen. Outputs in results/projected-models/task-*."
+        }
+      },
+      "jobs": {
+        "preflight": "481450",
+        "census": "481451",
+        "export": "481452",
+        "models": "481453"
+      },
+      "batch_scripts": [
+        "scripts/slurm_broad_smtlib_preflight.sbatch",
+        "scripts/slurm_broad_smtlib_census.sbatch",
+        "scripts/slurm_broad_smtlib_export.sbatch",
+        "scripts/slurm_broad_smtlib_models.sbatch"
+      ],
+      "artifacts": "results/full-census-5ccea5aa in the prepared SLURM workspace; sibling -preflight and -models directories.",
+      "evidence_status": "timing-complete-model-coverage-incomplete",
+      "timing_counts": {
+        "candidate": {"solved": 21976, "timeout": 9491, "unknown": 628},
+        "baseline": {"solved": 21950, "timeout": 9518, "unknown": 627},
+        "z3": {"solved": 25271, "timeout": 6814, "unknown": 1, "error": 9},
+        "cvc5": {"solved": 22736, "timeout": 8721, "unknown": 638}
+      },
+      "outcome": "All 64 timing shards completed. Dolmen 0.10 validated 11439 of 11440 candidate SAT rows. On UF/20190906-CLEARSY/0011/00001.smt2, replay returned sat with exit 0. Dolmen exited 6 because it cannot check formulas containing quantifiers (adapted input line 174). The model remains unverified. Shard 29 recorded the only replay failure."
+    },
+    {
+      "id": "2026-12-01-production-recursion-audit",
+      "kind": "stack-overflow-triage",
+      "commit": "4e967a4a46ebc882a4f4d7b150017a0e4c645bd8",
+      "artifact": "benchmarks/stack-depth-audit-20261201.json",
+      "artifact_sha256": "7fa0f60a94bd4d422c529c571753470ed752d88e53bfdadaa7d78cea5f6c36d4",
+      "jobs": [
+        "481365",
+        "481366"
+      ],
+      "outcome": "The conjunction-only candidate still crashes during the recursive mixed-purification precheck. Static scan flags 38 project definitions in 93 production translation units; not all are unbounded. Whole-solver stack safety remains open.",
+      "prior_fuzz": {
+        "job": "481315",
+        "source": "4e967a4a",
+        "command": "scripts/slurm_conjunct_stack_gate.sbatch stage fuzz",
+        "generator": "FuzzSMT",
+        "seed": 20261201,
+        "count_per_logic": 1000,
+        "reference": "z3",
+        "timeout_seconds": 5,
+        "QF_LIA": {
+          "PASS": 984,
+          "TIMEOUT": 15,
+          "REFERENCE_UNUSABLE": 1
+        },
+        "unusable_row": "501: Primo unsat; Z3 timed out after 5 s",
+        "QF_LRA": "not reached",
+        "raw": "results/conjunct-stack-gate/fuzz in original SLURM workspace"
+      }
+    },
+    {
       "id": "2026-11-30-broad-nonincremental-fork-qualification",
       "date": "2026-11-30",
       "kind": "full-available-nonincremental-fork-qualification",
