@@ -1,0 +1,140 @@
+{
+  "profiles": {
+    "upstream": {
+      "git": "c4853e3e8326910b7eb5d9020aac62b8e9ab7f87",
+      "sha256": "22403e39a861c00d80315ba9a579a502f5725895e42e490a2e19ccd65665c312",
+      "args": [
+        "--quiet",
+        "--stats"
+      ]
+    },
+    "integration": {
+      "git": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
+      "sha256": "c9238afcd2964b2cf960c42a8c1db38ddcde4decb35c661ae8730bd1a8e30d71",
+      "args": [
+        "--quiet",
+        "--stats"
+      ]
+    }
+  },
+  "toolchain": "Release, CaDiCaL 3.0.0-7b99c07",
+  "build_command": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --sync-mode archive --reuse-dependencies --jobs 8",
+  "checks": {
+    "make check": {
+      "native": 50,
+      "python": 458
+    },
+    "make asan-test": 50
+  },
+  "parser": {
+    "script": "scripts/check_smtlib_versions.py",
+    "count": 1000,
+    "seed": 202611301,
+    "timeout": 5,
+    "reference": "z3",
+    "outcomes": {
+      "pass": 1000,
+      "wrong-answer": 0,
+      "crash": 0,
+      "parser-or-type-error": 0,
+      "timeout": 0,
+      "unsupported": 0,
+      "process-error": 0,
+      "unknown": 0,
+      "reference-disagreement": 0
+    }
+  },
+  "replay": {
+    "input": "QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/04_incdec_cas-O0.smt2",
+    "sha256": "c7ceccecc898912d92e944fdd61d581e300b86075feac21e7a4b32902bb4dce4",
+    "command": "timeout -k 5 120 build-slurm-rel/primo --quiet INPUT",
+    "memory_limit_bytes": 8589934592,
+    "exit": 124,
+    "classification": "timeout"
+  },
+  "qualification": {
+    "script": "scripts/qualification/conflict_ackermann/qualify.sbatch",
+    "config": "benchmarks/qflia-defaults-20261119/configs/campaign.json",
+    "array_tasks": [
+      0,
+      6
+    ],
+    "reference": "z3; manifest-specific cvc5 for scoped seeds",
+    "generated_timeout_seconds": 5,
+    "SAT_model_validator": "Dolmen, mandatory independent pass",
+    "phases": {
+      "generated": {
+        "QF_LIA": {
+          "cases": 1000,
+          "seed": 20261119500,
+          "outcomes": {
+            "PASS": 992,
+            "TIMEOUT": 8
+          },
+          "SAT_Dolmen_pass": 883,
+          "summary_sha256": "9602aa15c7e16f019eb9f44f15738bd976293e8dfd24c3a17c80089a626093fa",
+          "model_summary_sha256": "fae7716c49702897ee391d5483b72a9597d1fc3313d52af44a15c16bc2313541",
+          "receipt_sha256": "f6d48e8eddcc2df7129c9688ec07c7b1a6cf84d95e36f09a6e1d7285e9e18a0b"
+        },
+        "QF_UFLIA": {
+          "cases": 1000,
+          "seed": 20261119506,
+          "outcomes": {
+            "PASS": 1000
+          },
+          "SAT_Dolmen_pass": 512,
+          "summary_sha256": "c54c9ad8c7e9fe47c49dda0a064826e757033a3570716b0886731a1a9088ff83",
+          "model_summary_sha256": "c1d8fcc0b5bfcc06ff75dab626915b35f880f6a54b6d516eca3e5cf91accc140",
+          "receipt_sha256": "53b9477ce7ba62972c0941cb14c570cc3568b0961a62dc4631a1292a6682afb0"
+        }
+      },
+      "mutations": {
+        "QF_LIA": {
+          "cases": 360,
+          "seed": 20261119600,
+          "outcomes": {
+            "PASS": 360
+          },
+          "original_outcomes": {
+            "PASS": 12
+          },
+          "SAT_Dolmen_pass": 253,
+          "summary_sha256": "17cc7cc8bdb09f217b25b0fa9d3386080ad598d7b58e097a0064a928e222c02a",
+          "model_summary_sha256": "6685ceadf9f5d5a787fa530c7f59e959da13996f8d8498758786351c8b4640bc",
+          "receipt_sha256": "d889a35cfb611339d615ce584bc7cb653f887ea501b151d17877cf923ae24286"
+        },
+        "QF_UFLIA": {
+          "cases": 360,
+          "seed": 20261119606,
+          "outcomes": {
+            "PASS": 360
+          },
+          "original_outcomes": {
+            "PASS": 12
+          },
+          "SAT_Dolmen_pass": 194,
+          "summary_sha256": "5444d09bbb5ec0a6710e8a91c61c1ae780b7030e3ef99f6cfefce3b518c812c1",
+          "model_summary_sha256": "8e73717257b143b1637b36b08ad2fc2941a2f2b1a51f1039d613e896944b46ca",
+          "receipt_sha256": "81aedce83a0e6b906ead58c0c1241ad42abc6a531630a076129b4d9d81fa7199"
+        }
+      },
+      "seeds": {
+        "QF_LIA": {
+          "cases": 9,
+          "single_query_sat_models": 6,
+          "scoped_sessions": 2,
+          "receipt_sha256": "95d093cf3651e803b262d24a0145af98e41a49277c132ac49b93bb38ff49005a",
+          "scoped_sat_queries": 6
+        },
+        "QF_UFLIA": {
+          "cases": 11,
+          "single_query_sat_models": 8,
+          "scoped_sessions": 1,
+          "receipt_sha256": "206518b84b6c04ab716df5f089a7bd1c153673d3b4db6b1cdf55864c571536e8",
+          "scoped_sat_queries": 4
+        }
+      }
+    }
+  },
+  "artifacts": "results/parser-integrality-df0c0b8f locally, results/qualification, results/verify, results/versions and results/original-replay in candidate SLURM workspace"
+}

@@ -3,6 +3,25 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-02-parser-integrality-gates",
+      "kind": "integration-qualification",
+      "commit": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
+      "baseline": "c4853e3e8326910b7eb5d9020aac62b8e9ab7f87",
+      "artifact": "benchmarks/parser-integrality-20261202/gates.json",
+      "artifact_sha256": "3bb93cb0fa35c94d1e33d9f5682e0b61a86d66c8ce760badeebd177e79d1031c",
+      "jobs": {
+        "build_upstream": "484396",
+        "build_candidate": "484397",
+        "verify": "484400",
+        "parser": "484402",
+        "crash_replay": "484403",
+        "seeds": "484404",
+        "generated": "484406",
+        "mutations": "484408"
+      },
+      "outcome": "Release and ASan suites passed. All 1000 parser conformance cases passed. QF_LIA and QF_UFLIA generated controls had 1992 passes and eight timeouts; all 720 seed mutations passed. Original stack overflow case reached the 120 second limit without a crash. Timing, static analysis and SAT model replay recorded separately."
+    },
+    {
       "id": "2026-12-01-full-census-stack-fixes",
       "kind": "corpus-census-submission",
       "commit": "5ccea5aaa95adbfa98330a65594b862ddb5e9312",
