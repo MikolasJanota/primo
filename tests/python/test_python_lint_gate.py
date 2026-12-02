@@ -58,6 +58,26 @@ class PythonLintGateTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Ruff is required", result.stdout + result.stderr)
 
+    def test_archive_excludes_external_dependencies_without_git_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "ruff.toml"
+            config.write_bytes((ROOT / "ruff.toml").read_bytes())
+            vendor = root / "contrib/local/package"
+            vendor.mkdir(parents=True)
+            (vendor / "external.py").write_text("undefined_external()\n")
+            owned = root / "contrib/install_example.py"
+            owned.write_text("undefined_owned()\n")
+            result = subprocess.run(
+                [*RUFF, "check", "--config", str(config), "--output-format", "json",
+                 str(root / "contrib")], cwd=root, capture_output=True, text=True,
+                check=False, timeout=30,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            rows = json.loads(result.stdout)
+            self.assertEqual([(Path(row["filename"]).name, row["code"]) for row in rows],
+                             [("install_example.py", "F821")])
+
 
 if __name__ == "__main__":
     unittest.main()

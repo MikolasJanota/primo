@@ -26,6 +26,8 @@
 #include "smtlib/attributes.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/lexer.hpp"
+#include "smtlib/parser_metrics.hpp"
+#include "smtlib/syntax.hpp"
 #include "util/rational.hpp"
 
 namespace primo::smt {
@@ -118,8 +120,11 @@ class TermBuilder {
 struct Frontend::Implementation {
  public:
   friend class TermBuilder;
-  explicit Implementation(bool validate_parameterized_definitions)
-      : validate_parameterized_definitions_(validate_parameterized_definitions) {}
+  explicit Implementation(bool validate_parameterized_definitions, smtlib::LanguagePolicy language)
+      : language_(language),
+        validate_parameterized_definitions_(validate_parameterized_definitions) {}
+
+  smtlib::LanguagePolicy language_;
 
   core::TermId build_term(const smtlib::SExpr& expr) {
     TermBuilder builder(*this);
@@ -127,7 +132,19 @@ struct Frontend::Implementation {
   }
 
   void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions) {
+    if (!command.supported_syntax) throw UnsupportedInput("unsupported syntax");
+    smtlib::validate_declaration_name(command, language_);
+    if (command.kind == smtlib::CommandKind::Assert &&
+        !smtlib::validate_term_syntax(command.assertion, language_))
+      throw UnsupportedInput("unsupported term syntax");
+    if (command.kind == smtlib::CommandKind::DefineFun &&
+        !smtlib::validate_term_syntax(command.body, language_))
+      throw UnsupportedInput("unsupported definition syntax");
     switch (command.kind) {
+      case smtlib::CommandKind::SetVersion:
+        if (!command.version) throw UnsupportedInput("missing typed SMT-LIB version");
+        language_.version = *command.version;
+        return;
       case smtlib::CommandKind::Ignored:
       case smtlib::CommandKind::Exit:
         return;
@@ -294,18 +311,17 @@ struct Frontend::Implementation {
   // quantifier (docs/quantifiers.md).
   std::optional<core::TermId> lookup_bound_term(const std::string& name) {
     const std::size_t base = definition_scope_bases_.empty() ? 0 : definition_scope_bases_.back();
-    for (std::size_t index = let_scopes_.size(); index > base; --index) {
-      const auto& scope = let_scopes_[index - 1];
-      const auto found = scope.find(name);
-      if (found != scope.end()) {
-        const Binding binding = found->second;
-        if (binding.value == core::kInvalidTermId) {
-          return terms_.mk_bound_variable(binder_depth_ - binding.depth - 1, binding.variable_sort);
-        }
-        return core::shift(terms_, binding.value, binder_depth_ - binding.depth);
-      }
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::binding_lookups);
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::binding_index_queries);
+    const auto found = binding_index_.find(name);
+    if (found == binding_index_.end() || binding_trail_[found->second].scope < base)
+      return std::nullopt;
+    // Copy before mk_bound_variable/shift can grow term storage.
+    const Binding binding = binding_trail_[found->second].binding;
+    if (binding.value == core::kInvalidTermId) {
+      return terms_.mk_bound_variable(binder_depth_ - binding.depth - 1, binding.variable_sort);
     }
-    return std::nullopt;
+    return core::shift(terms_, binding.value, binder_depth_ - binding.depth);
   }
 
   static void require_arity(const smtlib::SExpr& expr, std::size_t arity, std::string_view op) {
@@ -462,17 +478,17 @@ struct Frontend::Implementation {
               definition.parameters[i],
               Binding{fresh_auxiliary_constant(definition.parameter_sorts[i], "parameter"),
                       binder_depth_});
-        let_scopes_.push_back(std::move(parameters));
+        push_binding_scope(parameters);
         clear_side_assertion_capture();
         core::TermId body;
         try {
           body = build_term(command.body);
         } catch (...) {
-          let_scopes_.pop_back();
+          pop_binding_scope();
           clear_side_assertion_capture();
           throw;
         }
-        let_scopes_.pop_back();
+        pop_binding_scope();
         clear_side_assertion_capture();
         if (terms_.get(body).sort != definition.result_sort)
           throw UnsupportedInput("define-fun result sort mismatch: " + command.name);
@@ -511,7 +527,64 @@ struct Frontend::Implementation {
     core::SortId variable_sort = core::kInvalidSortId;
   };
 
-  std::vector<std::unordered_map<std::string, Binding>> let_scopes_;
+  // Original indexed environment/undo-trail design and invariants:
+  // docs/implementation/frontend.md, "Indexed lexical bindings".
+  static constexpr std::size_t kNoBinding = static_cast<std::size_t>(-1);
+  struct BindingEntry {
+    std::string name;
+    Binding binding;
+    std::size_t previous;
+    std::size_t scope;
+  };
+
+  void push_binding_scope(const std::unordered_map<std::string, Binding>& bindings) {
+    const std::size_t scope = binding_scope_starts_.size();
+    binding_scope_starts_.push_back(binding_trail_.size());
+    try {
+      for (const auto& [name, binding] : bindings) {
+        const auto found = binding_index_.find(name);
+        const std::size_t previous = found == binding_index_.end() ? kNoBinding : found->second;
+        binding_trail_.push_back({name, binding, previous, scope});
+        try {
+          if (found == binding_index_.end()) {
+            binding_index_.emplace(name, binding_trail_.size() - 1);
+          } else {
+            found->second = binding_trail_.size() - 1;
+          }
+        } catch (...) {
+          binding_trail_.pop_back();
+          throw;
+        }
+      }
+    } catch (...) {
+      pop_binding_scope();
+      throw;
+    }
+    smtlib::count_parser_metric(&smtlib::ParserMetrics::binding_scope_pushes);
+    smtlib::max_parser_metric(&smtlib::ParserMetrics::max_binding_scope_depth,
+                              binding_scope_starts_.size());
+  }
+
+  void pop_binding_scope() {
+    assert(!binding_scope_starts_.empty());
+    const std::size_t start = binding_scope_starts_.back();
+    while (binding_trail_.size() > start) {
+      const BindingEntry& entry = binding_trail_.back();
+      const auto found = binding_index_.find(entry.name);
+      assert(found != binding_index_.end() && found->second == binding_trail_.size() - 1);
+      if (entry.previous == kNoBinding) {
+        binding_index_.erase(found);
+      } else {
+        found->second = entry.previous;
+      }
+      binding_trail_.pop_back();
+    }
+    binding_scope_starts_.pop_back();
+  }
+
+  std::unordered_map<std::string, std::size_t> binding_index_;
+  std::vector<BindingEntry> binding_trail_;
+  std::vector<std::size_t> binding_scope_starts_;
   // Number of variables bound by the quantifiers currently being built.
   std::uint32_t binder_depth_ = 0;
   std::vector<std::size_t> definition_scope_bases_;
@@ -543,11 +616,23 @@ struct Frontend::Implementation {
 };
 
 core::TermId TermBuilder::run(const smtlib::SExpr& root) {
-  schedule(root, [this](core::TermId id) { result_ = id; });
-  while (!result_.has_value()) {
-    std::function<void()> job = std::move(pending_.back());
-    pending_.pop_back();
-    job();
+  const std::size_t scopes = frontend_.binding_scope_starts_.size();
+  const std::size_t barriers = frontend_.definition_scope_bases_.size();
+  const std::uint32_t depth = frontend_.binder_depth_;
+  assert(frontend_.expanding_definitions_.empty());
+  try {
+    schedule(root, [this](core::TermId id) { result_ = id; });
+    while (!result_.has_value()) {
+      std::function<void()> job = std::move(pending_.back());
+      pending_.pop_back();
+      job();
+    }
+  } catch (...) {
+    while (frontend_.binding_scope_starts_.size() > scopes) frontend_.pop_binding_scope();
+    frontend_.definition_scope_bases_.resize(barriers);
+    frontend_.binder_depth_ = depth;
+    frontend_.expanding_definitions_.clear();
+    throw;
   }
   return result_.value();
 }
@@ -649,7 +734,8 @@ void TermBuilder::dispatch(const smtlib::SExpr& expr, Continuation k) {
     }
     if (head == "!") {
       if (expr.list.size() < 3 ||
-          !smtlib::valid_attributes(std::span<const smtlib::SExpr>(expr.list).subspan(2)))
+          !smtlib::valid_attributes(std::span<const smtlib::SExpr>(expr.list).subspan(2),
+                                    frontend_.language_))
         throw UnsupportedInput("annotated term expects a body and nonempty attribute sequence");
       schedule(expr.list[1], std::move(k));
       return;
@@ -657,6 +743,9 @@ void TermBuilder::dispatch(const smtlib::SExpr& expr, Continuation k) {
     throw UnsupportedInput("unsupported reserved expression: " + head);
   }
   if (!expr.list[0].is_symbol()) throw UnsupportedInput("application head must be a symbol");
+  if (frontend_.language_.strict && expr.list.size() < 3 &&
+      (head == "and" || head == "or" || head == "distinct" || head == "+" || head == "*"))
+    throw UnsupportedInput("operator requires at least two arguments: " + head);
   if (head == "not") {
     Frontend::Implementation::require_arity(expr, 2, "not");
     schedule(expr.list[1], [this, k = std::move(k)](core::TermId x) mutable {
@@ -785,9 +874,9 @@ void TermBuilder::dispatch_let(const smtlib::SExpr& expr, Continuation k) {
       scope.insert_or_assign(name,
                              Frontend::Implementation::Binding{values[i], frontend_.binder_depth_});
     }
-    frontend_.let_scopes_.push_back(std::move(scope));
+    frontend_.push_binding_scope(scope);
     schedule(expr.list[2], [this, k = std::move(k)](core::TermId body) mutable {
-      frontend_.let_scopes_.pop_back();
+      frontend_.pop_binding_scope();
       resume(std::move(k), body);
     });
   });
@@ -828,7 +917,8 @@ void TermBuilder::dispatch_quantifier(const smtlib::SExpr& expr, bool universal,
   if (body.kind == smtlib::SExpr::Kind::List && !body.list.empty() &&
       body.list[0].atom_kind == smtlib::TokenKind::Reserved && body.list[0].atom == "!") {
     if (body.list.size() < 3 ||
-        !smtlib::valid_attributes(std::span<const smtlib::SExpr>(body.list).subspan(2))) {
+        !smtlib::valid_attributes(std::span<const smtlib::SExpr>(body.list).subspan(2),
+                                  frontend_.language_)) {
       throw UnsupportedInput("annotated term expects a body and nonempty attribute sequence");
     }
     parts->push_back(&body.list[1]);
@@ -852,12 +942,12 @@ void TermBuilder::dispatch_quantifier(const smtlib::SExpr& expr, bool universal,
     parts->push_back(&body);
   }
 
-  frontend_.let_scopes_.push_back(std::move(scope));
+  frontend_.push_binding_scope(scope);
   frontend_.binder_depth_ = depth + static_cast<std::uint32_t>(sorts.size());
   schedule_all(parts, [this, universal, depth, sorts = std::move(sorts),
                        pattern_sizes = std::move(pattern_sizes),
                        k = std::move(k)](std::vector<core::TermId> values) mutable {
-    frontend_.let_scopes_.pop_back();
+    frontend_.pop_binding_scope();
     frontend_.binder_depth_ = depth;
     const core::TermId body_term = values.front();
     if (frontend_.terms_.get(body_term).sort != frontend_.symbols_.bool_sort()) {
@@ -1170,13 +1260,13 @@ void TermBuilder::dispatch_instantiate_definition(const std::string& name,
   // SMT-LIB 2.7 Section 4.2.3: free names belong to the definition's
   // declaration environment, not to the caller's lets or macro parameters.
   // Arguments above have already been evaluated in the caller's environment.
-  frontend_.definition_scope_bases_.push_back(frontend_.let_scopes_.size());
-  frontend_.let_scopes_.push_back(std::move(scope));
+  frontend_.definition_scope_bases_.push_back(frontend_.binding_scope_starts_.size());
+  frontend_.push_binding_scope(scope);
   const core::SortId result_sort = definition.result_sort;
   assert(definition.body != nullptr);
   schedule(*definition.body,
            [this, k = std::move(k), name, result_sort](core::TermId body) mutable {
-             frontend_.let_scopes_.pop_back();
+             frontend_.pop_binding_scope();
              frontend_.definition_scope_bases_.pop_back();
              frontend_.expanding_definitions_.erase(name);
              if (frontend_.terms_.get(body).sort != result_sort) {
@@ -1186,8 +1276,9 @@ void TermBuilder::dispatch_instantiate_definition(const std::string& name,
            });
 }
 
-Frontend::Frontend(bool validate_parameterized_definitions)
-    : implementation_(std::make_unique<Implementation>(validate_parameterized_definitions)) {}
+Frontend::Frontend(bool validate_parameterized_definitions, smtlib::LanguagePolicy language)
+    : implementation_(
+          std::make_unique<Implementation>(validate_parameterized_definitions, language)) {}
 Frontend::~Frontend() = default;
 
 void Frontend::process_command(const smtlib::Command& command,

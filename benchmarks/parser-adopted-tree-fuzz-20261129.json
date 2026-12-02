@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "status": "actual adopted native commit freshly built and 1000version/policy cases pass; no unresolved correctness outcome",
+  "source_commit": "55daf321",
+  "jobs": {
+    "build": "478272 COMPLETED2m21zero",
+    "fresh_merge_fuzz": "478289 COMPLETED17szero"
+  },
+  "resources": "SLURM isolated CPUhost;build/fuzz request4CPU8GiB,hostexclusive56logicalCPU reservation;native/reference inputs sequential,5sperprocess;no timingperformance claim",
+  "build_settings": {
+    "CMAKE_BUILD_TYPE:STRING": "Release",
+    "CMAKE_CXX_FLAGS_RELEASE:STRING": "-O3 -DNDEBUG",
+    "PRIMO_GIT_REVISION_OVERRIDE:STRING": "55daf321",
+    "PRIMO_PARSER_METRICS:BOOL": "OFF"
+  },
+  "binary_sha256": "2eba7463eaecf5c75192b2a532eef4941fc751355d7e0fe7fbc792ffaa6ed231",
+  "fuzz": {
+    "source_commit": "55daf321",
+    "generator": "generated_alias_cases",
+    "seed": 20261129,
+    "count": 1000,
+    "timeout_seconds": 5.0,
+    "slurm_job": "478289",
+    "host": "node-08.ciircluster",
+    "tools": {
+      "solver": {
+        "sha256": "2eba7463eaecf5c75192b2a532eef4941fc751355d7e0fe7fbc792ffaa6ed231",
+        "version": "primo 0.2.0\ngit: 55daf321\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+      },
+      "reference": {
+        "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "version": "Z3 version 5.1.0 - 64 bit\n"
+      }
+    },
+    "solver_command": [
+      "primo",
+      "--quiet",
+      "--max-theory-conflicts=1000"
+    ],
+    "reference_command": [
+      "z3",
+      "-smt2",
+      "-in"
+    ],
+    "summary": {
+      "counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "candidate_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "reference_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "matrix": {
+        "2.0/compat/pass": 125,
+        "2.5/compat/pass": 125,
+        "2.6/compat/pass": 125,
+        "2.7/compat/pass": 125,
+        "2.0/strict/pass": 125,
+        "2.5/strict/pass": 125,
+        "2.6/strict/pass": 125,
+        "2.7/strict/pass": 125
+      },
+      "total": 1000
+    }
+  },
+  "raw_artifacts": "results/parser-adopted-tree-fuzz-20261129/{full.tar.gz,results/adoption-fuzz};isolated adopted-tree workspace",
+  "raw_sha256": {
+    "full.tar.gz": "c63038637b5a3d7ba7f1210e33dc14b192d85dd9910d2365f27e086afef9f7a1"
+  },
+  "evidence_hashes": {
+    "version.txt": "98571345897a866a70f9306a42576f82758a2951af3f65930cc73b8fda126c37",
+    "matrix/metadata.json": "6f38e7b83f2de3eeeffc27ffc2bfa1c03607dd6dd2ee01e0fc1487e6057fea5d",
+    "matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+    "matrix/answers.csv": "88b228a192ddac56c9f75233032df803b9c7972f89a7133086c3bba3fccc820e",
+    "scheduler-final.txt": "5db27a8a7b5fdce9bf477575a0f0ac412213fa60fcdfc346a5504c296675441d",
+    "binary-sha256.txt": "ba348d764f216275e03d6f15d0e1912ae7834e96758f8a600b533d12a2547d70",
+    "build-settings.txt": "b2c811362e9bdef19ab02f933b3082f8ff3b27c98482ce8a40b282aae92795bc"
+  },
+  "limitations": "Fresh merge gate for ordinary parser resource integration; not event promotion or its structuredlogic/seedmutation campaign. Full suite/ASan/static/reference checks use byte-identical stagededdb4ebe; measured performance andSATmodels use exact846525f6 binaries with explicit198file runtime/build/probe equivalence. Subsequent archive/docs/metadata commits change no runtimecode."
+}

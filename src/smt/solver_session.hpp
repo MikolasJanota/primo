@@ -6,6 +6,7 @@
 
 #include "core/ids.hpp"
 #include "smt/check_sat.hpp"
+#include "smtlib/language.hpp"
 
 namespace primo::smt {
 
@@ -17,8 +18,10 @@ CheckSatOutcome check_sat_smtlib_once(std::string_view input, CheckSatOptions op
 
 // Consumes a never-preprocessed frontend and IDs owned by that exact frontend.
 // Returned models own their signatures; no borrowed query state escapes.
+// output_policy selects the single timed model serialization for this query.
 CheckSatOutcome check_sat_frontend_once(std::unique_ptr<Frontend> frontend,
                                         std::vector<core::TermId> assertions,
-                                        CheckSatOptions options);
+                                        CheckSatOptions options,
+                                        smtlib::LanguagePolicy output_policy = {});
 
 }  // namespace primo::smt

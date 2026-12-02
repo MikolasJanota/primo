@@ -76,6 +76,7 @@ parts:
       - file: papers/conflict-explanation-minimization
       - file: papers/polarity-aware-cnf
       - file: papers/relevance-filtering
+      - file: papers/blazing-smtlib
   - caption: Open leads
     chapters:
       - file: leads/index
@@ -123,6 +124,7 @@ parts:
           - file: evidence/ground-comparison
             sections:
               - file: evidence/evaluation-refresh
+              - file: evidence/broad-fork-qualification
               - file: evidence/long-limits
               - file: evidence/uniform120
           - file: evidence/arithmetic

@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "source_run": "476011",
+  "raw_summary": {
+    "pass": 114,
+    "disagreement": 14,
+    "event_comparisons": 82,
+    "event_content_mismatches": 0
+  },
+  "reference_tools": {
+    "blazing": {
+      "sha256": "4b8d9b353e4825c407a98b4af0c26ca456d7a43f44a7dbaa041c182d1532bfec",
+      "version": "primo-blazing-reference 0.1.0; blazing-smtlib 0.1.0\n"
+    },
+    "dolmen": {
+      "sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+      "version": "0.10\n"
+    }
+  },
+  "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim.",
+  "records": [
+    {
+      "version": "2.0",
+      "fixture": "adjacent-delimiters",
+      "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 2,
+          "stderr_contains": "MissingDelimiter"
+        }
+      },
+      "classification": "lexical-boundary-interpretation",
+      "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+    },
+    {
+      "version": "2.0",
+      "fixture": "unicode-name",
+      "input_sha256": "f46af6e1441cc37f9611b888e9a6403e9026ffcede18ddf81293684ae7d17028",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 0,
+          "stderr_contains": ""
+        }
+      },
+      "classification": "legacy-alphabet-reference-policy",
+      "basis": "SMT-LIB2.0 section3.1 requires ASCII source and printable ASCII string contents. Primo strict rejects the non-ASCII quoted name and literal line break in a string. blazing0.1.0 accepts both; the pinned primary revision determines Primo policy."
+    },
+    {
+      "version": "2.0",
+      "fixture": "string-linebreak",
+      "input_sha256": "422b6e380acaa9ba096e424e88ae518cc55b4d8200909533189438a3002954bb",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 0,
+          "stderr_contains": ""
+        }
+      },
+      "classification": "legacy-alphabet-reference-policy",
+      "basis": "SMT-LIB2.0 section3.1 requires ASCII source and printable ASCII string contents. Primo strict rejects the non-ASCII quoted name and literal line break in a string. blazing0.1.0 accepts both; the pinned primary revision determines Primo policy."
+    },
+    {
+      "version": "2.0",
+      "fixture": "duplicate-parallel-let",
+      "input_sha256": "acc79f4b94f496957996d4958ea88c54483d89dcfbb806882d8647b886d20395",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "permissive-validator-policy",
+      "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+    },
+    {
+      "version": "2.0",
+      "fixture": "duplicate-formal",
+      "input_sha256": "2b385d13d89174c9e96c9da8a73dfcf0ecaeab5b94a066389ca72d8538b50ace",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "retained-primo-fragment-restriction",
+      "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+    },
+    {
+      "version": "2.5",
+      "fixture": "adjacent-delimiters",
+      "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 2,
+          "stderr_contains": "MissingDelimiter"
+        }
+      },
+      "classification": "lexical-boundary-interpretation",
+      "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+    },
+    {
+      "version": "2.5",
+      "fixture": "duplicate-parallel-let",
+      "input_sha256": "334f53202a228cfc6aa29d1b66405d714779cbc00230bea125b5a2bc888fdc8d",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "permissive-validator-policy",
+      "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+    },
+    {
+      "version": "2.5",
+      "fixture": "duplicate-formal",
+      "input_sha256": "310d3636bcca53b8fef391072a61ef21d3406706b4d5faa1249e82a198550f3b",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "retained-primo-fragment-restriction",
+      "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+    },
+    {
+      "version": "2.6",
+      "fixture": "adjacent-delimiters",
+      "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 2,
+          "stderr_contains": "MissingDelimiter"
+        }
+      },
+      "classification": "lexical-boundary-interpretation",
+      "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+    },
+    {
+      "version": "2.6",
+      "fixture": "duplicate-parallel-let",
+      "input_sha256": "0e948a332d6ba9882a60bfa7bea10efa4085bda2fed0552b3c47e9317e5d9ac6",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "permissive-validator-policy",
+      "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+    },
+    {
+      "version": "2.6",
+      "fixture": "duplicate-formal",
+      "input_sha256": "f434207bd33d718b45f69c22cfc7b90fee1722ff2845a78b25f316801cfeced3",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "retained-primo-fragment-restriction",
+      "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+    },
+    {
+      "version": "2.7",
+      "fixture": "adjacent-delimiters",
+      "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+      "failures": [
+        "blazing_events-verdict"
+      ],
+      "observed": {
+        "blazing_events": {
+          "exit": 2,
+          "stderr_contains": "MissingDelimiter"
+        }
+      },
+      "classification": "lexical-boundary-interpretation",
+      "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+    },
+    {
+      "version": "2.7",
+      "fixture": "duplicate-parallel-let",
+      "input_sha256": "9f63a4e43b32e7418aa0f5a5cdaa75d67af78ed26b149106de7b9b64f178ff88",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "permissive-validator-policy",
+      "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+    },
+    {
+      "version": "2.7",
+      "fixture": "duplicate-formal",
+      "input_sha256": "44fb581da9fa9af080d9cfc768b8e37621a575ca096f1eaffe9226505f72dcb7",
+      "failures": [
+        "dolmen-typing-verdict"
+      ],
+      "observed": {
+        "dolmen": {
+          "exit": 0,
+          "stderr_contains": "Shadowing"
+        }
+      },
+      "classification": "retained-primo-fragment-restriction",
+      "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+    }
+  ]
+}

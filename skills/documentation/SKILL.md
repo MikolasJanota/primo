@@ -125,8 +125,9 @@ or publishing changes.
    Independent acceptance applies only to that material, not the whole manual
    or the user's final reader acceptance.
 
-Use `python3 scripts/check_doc_links.py docs/_build/site` after an incremental
-build; use `make docs-check-links` for a full strict build and link check.
+Use `make docs-site` before `python3 scripts/check_doc_links.py docs/_build/site`
+for an incremental check: `make docs` alone does not reassemble that directory; use `make docs-check-links` for a full strict build and link check.
+
 Before committing a change that touches documentation, run
 `make docs-check-external`. This is the same target used by
 `.github/workflows/external-links.yml`; it includes both strict books, assembled

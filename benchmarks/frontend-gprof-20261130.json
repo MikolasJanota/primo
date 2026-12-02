@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "kind": "optimized-gprof-frontend-diagnosis",
+  "status": "Native profile completed; flat profile and call graph available; no optimization implemented.",
+  "source_identity": {
+    "compiled_source_commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+    "native_diff_paths": [],
+    "comparison_paths": [
+      "src",
+      "tests",
+      "CMakeLists.txt",
+      "cmake"
+    ],
+    "frontend_cpp_sha256": "b807da9936249f5712fc423816051e5843f0882ed6429cc80a6cfb0e8111e51d"
+  },
+  "metadata": {
+    "source_commit": "9799b1ec",
+    "slurm_job": "479458",
+    "input": {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 3774187,
+      "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+      "size": "large",
+      "structure": "binder",
+      "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/large/binder"
+    },
+    "probe": {
+      "path": "<workdir>/build-frontend-gprof/primo_parser_probe",
+      "sha256": "20438b1ec36315a2a04462a2a56680dc190036e2590b43a3076d6a516b3bcb75",
+      "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+    },
+    "baseline_probe": {
+      "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+      "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+    },
+    "batch_sha256": "ff8a4271f132a8aebd58555c0ad5d6231b4a0afd969df3ecf413274bbd294175",
+    "driver_sha256": "ea298091bbf15b9f326733d516a9deb6300bc3cf6ea456db9fbc8f865d3f16a3",
+    "baseline_metadata_sha256": "7c47a40f30edecbef73fccfc5241e4195d0630658f0c2a5575a29a2a1c03a490",
+    "baseline_timings_sha256": "6017e63dfc8e03f36623fbe938ca9d6133de9db3fa64484bce85a7355e47d52f",
+    "expected_work": {
+      "units": 11323,
+      "checksum": 14699430642033091107,
+      "skipped_queries": 1
+    },
+    "compiler": "c++ (GCC) 11.4.1 20231218 (Red Hat 11.4.1-3)\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "gprof": "GNU gprof version 2.35.2-43.el9\nBased on BSD gprof, copyright 1983 Regents of the University of California.\nThis program is free software.  This program has absolutely no warranty.\n",
+    "profile_flags": "Release -O3 -DNDEBUG; -pg -g -gdwarf-4; linker -pg; parser metrics OFF",
+    "memory_bytes": 8589934592,
+    "timeout_seconds": 300,
+    "cpu": 0,
+    "note": "gprof changes the executable and call costs. Its CPU samples and call counts diagnose work; instrumented duration is not production timing. Shared libraries are not fully instrumented, so executable sampling totals need not equal all CPU time."
+  },
+  "run": {
+    "exit": 0,
+    "timeout": false,
+    "wall_seconds": 56.044753269,
+    "launcher_wall_seconds": 56.149683992,
+    "rss_kib": 137396,
+    "command": [
+      "<workdir>/build-frontend-gprof/primo_parser_probe",
+      "typed",
+      "preload",
+      "auto",
+      "compat",
+      "<corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2"
+    ],
+    "probe": {
+      "status": "ok",
+      "git": "9799b1ec",
+      "metrics_enabled": 0,
+      "seconds": 56.0082,
+      "rss_kib": 137396,
+      "units": 11323,
+      "checksum": 14699430642033091107,
+      "skipped_queries": 1,
+      "tokens": 0,
+      "symbol_classifications": 0,
+      "copied_bytes": 0,
+      "syntax_nodes": 0,
+      "syntax_copy_nodes": 0,
+      "batches": 0,
+      "borrowed_tokens": 0,
+      "fallback_tokens": 0,
+      "max_nesting": 0,
+      "frame_scratch_reuses": 0,
+      "new_calls": 0,
+      "new_bytes": 0
+    }
+  },
+  "usage": {
+    "user_seconds": 55.809599,
+    "system_seconds": 0.09081499999999999,
+    "scope": "Completed native process and Python exec supervisor; includes wrapper CPU."
+  },
+  "resources": {
+    "node": "node-09",
+    "architecture": "x86_64",
+    "kernel": "5.14.0-427.35.1.el9_4.x86_64",
+    "exclusive": true,
+    "allocated_cpus": 56,
+    "build_requested_cpus": 4,
+    "build_memory_gib": 16,
+    "native_pinned_cpus": 1,
+    "native_address_space_gib": 8,
+    "native_timeout_seconds": 300,
+    "batch_wall_minutes": 20,
+    "report_only_memory_gib": 8,
+    "report_only_wall_minutes": 10
+  },
+  "jobs": {
+    "build_attempt": "479457",
+    "native_profile_and_function_reports": "479458",
+    "source_line_report_retry": "479459"
+  },
+  "attempts": [
+    {
+      "job": "479457",
+      "result": "FAILED",
+      "stage": "native launch",
+      "reason": "/usr/bin/time absent on compute node; optimized -pg build succeeded but target did not execute. Replaced optional wrapper with resource.getrusage accounting."
+    },
+    {
+      "job": "479458",
+      "result": "FAILED",
+      "stage": "optional source-line report",
+      "reason": "Native run exited 0, gmon was flushed, flat and call-graph reports succeeded. gprof --line report timed out after 60 seconds."
+    },
+    {
+      "job": "479459",
+      "result": "FAILED",
+      "stage": "source-line report only",
+      "reason": "Report-only gprof --line retry timed out after 300 seconds. Flat/call-graph reports regenerated successfully; saved native workload was not rerun."
+    }
+  ],
+  "profile": {
+    "recorded_executable_sample_seconds": 44.26,
+    "sample_period_seconds": 0.01,
+    "top_flat": [
+      {
+        "percent": 97.24,
+        "cumulative_seconds": 43.04,
+        "self_seconds": 43.04,
+        "details": "377368     0.00     0.00  primo::smt::TermBuilder::dispatch(primo::smtlib::SExpr const&, std::function<void (unsigned int)>)"
+      },
+      {
+        "percent": 1.78,
+        "cumulative_seconds": 43.83,
+        "self_seconds": 0.79,
+        "details": "_init"
+      },
+      {
+        "percent": 0.14,
+        "cumulative_seconds": 43.89,
+        "self_seconds": 0.06,
+        "details": "1612191     0.00     0.00  primo::smtlib::SExpr::~SExpr()"
+      },
+      {
+        "percent": 0.14,
+        "cumulative_seconds": 43.95,
+        "self_seconds": 0.06,
+        "details": "461260     0.00     0.00  std::_Hashtable<primo::core::TermManager::Key, std::pair<primo::core::TermManager::Key const, unsigned int>, std::allocator<std::pair<primo::core::TermManager::Key const, unsigned int> >, std::__detail::_Select1st, std::equal_to<primo::core::TermManager::Key>, primo::core::TermManager::KeyHash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true> >::_M_find_before_node(unsigned long, primo::core::TermManager::Key const&, unsigned long) const"
+      },
+      {
+        "percent": 0.09,
+        "cumulative_seconds": 43.99,
+        "self_seconds": 0.04,
+        "details": "377368     0.00     0.00  primo::smt::TermBuilder::resume(std::function<void (unsigned int)>, unsigned int)"
+      },
+      {
+        "percent": 0.09,
+        "cumulative_seconds": 44.03,
+        "self_seconds": 0.04,
+        "details": "56999     0.00     0.00  primo::core::TermManager::mk_constant(unsigned int)"
+      },
+      {
+        "percent": 0.07,
+        "cumulative_seconds": 44.06,
+        "self_seconds": 0.03,
+        "details": "15     0.00     0.00  std::_Hashtable<primo::core::TermManager::Key, std::pair<primo::core::TermManager::Key const, unsigned int>, std::allocator<std::pair<primo::core::TermManager::Key const, unsigned int> >, std::__detail::_Select1st, std::equal_to<primo::core::TermManager::Key>, primo::core::TermManager::KeyHash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true> >::_M_rehash(unsigned long, unsigned long const&)"
+      },
+      {
+        "percent": 0.05,
+        "cumulative_seconds": 44.08,
+        "self_seconds": 0.02,
+        "details": "377368     0.00     0.00  std::_Function_handler<void (), primo::smt::TermBuilder::resume(std::function<void (unsigned int)>, unsigned int)::{lambda()#1}>::_M_invoke(std::_Any_data const&)"
+      },
+      {
+        "percent": 0.05,
+        "cumulative_seconds": 44.1,
+        "self_seconds": 0.02,
+        "details": "345895     0.00     0.00  std::_Function_handler<void (unsigned int), primo::smt::TermBuilder::schedule_all_from(std::shared_ptr<std::vector<primo::smtlib::SExpr const*, std::allocator<primo::smtlib::SExpr const*> > >, unsigned long, std::vector<unsigned int, std::allocator<unsigned int> >, std::function<void (std::vector<unsigned int, std::allocator<unsigned int> >)>)::{lambda(unsigned int)#1}>::_M_invoke(std::_Any_data const&, unsigned int&&)"
+      },
+      {
+        "percent": 0.05,
+        "cumulative_seconds": 44.12,
+        "self_seconds": 0.02,
+        "details": "255724     0.00     0.00  primo::core::TermManager::intern(primo::core::TermManager::Key)"
+      },
+      {
+        "percent": 0.05,
+        "cumulative_seconds": 44.14,
+        "self_seconds": 0.02,
+        "details": "254722     0.00     0.00  primo::util::Rational::Rational(long)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.15,
+        "self_seconds": 0.01,
+        "details": "979441     0.00     0.00  primo::smtlib::Lexer::skip_space_and_comments()"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.16,
+        "self_seconds": 0.01,
+        "details": "372306     0.00     0.00  primo::smtlib::is_reserved_word(std::basic_string_view<char, std::char_traits<char> >, primo::smtlib::SmtLibVersion)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.17,
+        "self_seconds": 0.01,
+        "details": "187114     0.00     0.00  std::_Sp_counted_ptr_inplace<std::vector<primo::smtlib::SExpr const*, std::allocator<primo::smtlib::SExpr const*> >, std::allocator<std::vector<primo::smtlib::SExpr const*, std::allocator<primo::smtlib::SExpr const*> > >, (__gnu_cxx::_Lock_policy)2>::_M_dispose()"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.18,
+        "self_seconds": 0.01,
+        "details": "150390     0.00     0.00  primo::smt::TermBuilder::collect(primo::smtlib::SExpr const&, unsigned long)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.19,
+        "self_seconds": 0.01,
+        "details": "79622     0.00     0.00  std::_Hashtable<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, unsigned int>, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, unsigned int> >, std::__detail::_Select1st, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true> >::find(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.2,
+        "self_seconds": 0.01,
+        "details": "28605     0.00     0.00  std::_Function_handler<void (unsigned int), primo::smt::TermBuilder::dispatch_let(primo::smtlib::SExpr const&, std::function<void (unsigned int)>)::{lambda(std::vector<unsigned int, std::allocator<unsigned int> >)#1}::operator()(std::vector<unsigned int, std::allocator<unsigned int> >)::{lambda(unsigned int)#1}>::_M_invoke(std::_Any_data const&, unsigned int&&)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.21,
+        "self_seconds": 0.01,
+        "details": "19     0.00     0.00  void std::vector<primo::core::Term, std::allocator<primo::core::Term> >::_M_realloc_insert<primo::core::Term>(__gnu_cxx::__normal_iterator<primo::core::Term*, std::vector<primo::core::Term, std::allocator<primo::core::Term> > >, primo::core::Term&&)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.22,
+        "self_seconds": 0.01,
+        "details": "16     0.00     0.00  void std::vector<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > >, std::allocator<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > > > >::_M_realloc_insert<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > > >(__gnu_cxx::__normal_iterator<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > >*, std::vector<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > >, std::allocator<std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > > > > >, std::unordered_map<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, primo::smt::Frontend::Implementation::Binding, std::hash<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::equal_to<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::allocator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, primo::smt::Frontend::Implementation::Binding> > >&&)"
+      },
+      {
+        "percent": 0.02,
+        "cumulative_seconds": 44.23,
+        "self_seconds": 0.01,
+        "details": "15     0.00     0.00  void std::vector<primo::smt::SmtSession::Implementation::Entry, std::allocator<primo::smt::SmtSession::Implementation::Entry> >::_M_realloc_insert<primo::smt::SmtSession::Implementation::Entry>(__gnu_cxx::__normal_iterator<primo::smt::SmtSession::Implementation::Entry*, std::vector<primo::smt::SmtSession::Implementation::Entry, std::allocator<primo::smt::SmtSession::Implementation::Entry> > >, primo::smt::SmtSession::Implementation::Entry&&)"
+      }
+    ],
+    "dispatch_recorded_calls": 377368,
+    "shared_library_coverage": "Histogram covers the executable, not all process CPU; user CPU includes Python exec supervisor. _init samples are retained as reported and not reattributed.",
+    "source_line_report": "Unavailable: gprof --line --inline-file-names exceeded both 60 and 300 second report limits; do not infer source-line or exact inlining attribution."
+  },
+  "interpretation": {
+    "supported": "TermBuilder::dispatch dominates recorded samples. Its source calls lookup_bound_term, which has no separate attribution in the function report. Together with the earlier controlled let probe and source inspection, lexical scope lookup is the leading optimization target.",
+    "not_established": [
+      "The flat report does not isolate lookup from other dispatch work or establish how the compiler inlined it.",
+      "No solver optimization, fresh full-solver comparison, production speedup, or corpus-wide effect is measured.",
+      "Typed probe skips check-sat and model queries; this is frontend profiling, not solver/model qualification."
+    ],
+    "earlier_evidence": "benchmarks/nonincremental-frontend-20261130.json"
+  },
+  "commands": {
+    "native": "<workdir>/build-frontend-gprof/primo_parser_probe typed preload auto compat <corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+    "flat": "gprof --brief --demangle --flat-profile --no-graph <probe> <gmon>",
+    "call_graph": "gprof --brief --demangle --graph --no-flat-profile <probe> <gmon>",
+    "lines": "gprof --brief --demangle --line --inline-file-names --flat-profile --no-graph <probe> <gmon>",
+    "workflow": "scripts/slurm_frontend_gprof.sbatch"
+  },
+  "artifacts": {
+    "directory": "results/frontend-gprof-20261130",
+    "selected_raw_sha256": {
+      "flat.txt": "4a4e9058015b06223d6afb7ea81732234eba0f14675bf98ba7be790bf3156748",
+      "call-graph.txt": "c6e0bf2390b77dfa9091286b23bb8ecb105af718d108e169555e4771506345e4",
+      "run.json": "fcb08b6e53ebd07c6554a9dcabfe1514b21962d820c18a10f24855f5a07fb0af",
+      "usage.json": "48e8727f0ee54014afb3e926ff6890acdd97b83dc2f0e4d86f13ad998cae0400",
+      "metadata.json": "94dc2ad91a4631fd50202d60ae5115940dc136a2bf7dcdbefbfa1c1661920d48",
+      "compile_commands.json": "553f0ca37d8da5cb246d51dc2b4e884b6381aac759c06a3cff41a2fa2f15d538",
+      "CMakeCache.txt": "e491ddf387547e151f620e42868ffacb4ef7d42a284df5336373b4a5c1bd7035",
+      "slurm-accounting.txt": "c1772caf78db60d47d45a431b2c1a0a57c98837c5a95e86c6a4c28535fe36ef8",
+      "machine.txt": "94b64475f9a769dd22f6c2d400b803b47040077ac608176f107a7cb5d21c8928"
+    },
+    "workflow_sha256": "0a2afff25a344026432a99ac39ca3d3d65932211da8988b0a9b519552c2e4125",
+    "raw_archive": "results/frontend-gprof-20261130/raw.tar.gz",
+    "raw_archive_sha256": "e2d1405afc3a6f9dec9f8bccc4f139fde1ecc69aa749d99d862a8493252cf408",
+    "gmon_sha256": "691b73949faebf1051732e05feea75c9182c26ee5d1977f1b550757a2dbe56fa",
+    "recorded_batch_sha256": "ff8a4271f132a8aebd58555c0ad5d6231b4a0afd969df3ecf413274bbd294175",
+    "report_recovery_batch_sha256": "b1a1efc81bf231253cf93fbfddec5b83cdfdbaccab0167557b5c86cc981db90a",
+    "workflow_note": "The recorded run used the archived 60-second report version. The tracked workflow raises report limits to 300 seconds and retains function reports if optional line reporting times out. No complete all-in-one success is claimed for that revised error handling."
+  },
+  "verification": {
+    "batch_validator": "passed",
+    "bash_syntax": "passed",
+    "embedded_python_syntax": "passed",
+    "make_lint": "passed",
+    "native_work_equivalence": "11323 units; checksum 14699430642033091107; one skipped query; metrics OFF; same as unprofiled baseline.",
+    "native_regression_gates": "Not repeated: profiling workflow and documentation only, native source/build inputs byte-identical to qualified 9799b1ec. No behavioral or default promotion claim.",
+    "review_scope": "Independent documentation/evidence review of the added frontend paragraph and this artifact; native tests, fuzz, ASan and clang-tidy not repeated for diagnostic script/docs-only changes."
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "manifest": "benchmarks/parser-performance-2025.json",
+  "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+  "selection_frozen_before_timings": true,
+  "language": "auto; compatibility; fixed initial2.7 for raw lexer, declaration-aware Parser for commands/typed",
+  "source_comparisons": [
+    "historical production source f422c9d5 with original driver added",
+    "qualified version-aware tree",
+    "independent byte-class table",
+    "independent framing scratch reuse",
+    "independent assertion/definition subtree moves",
+    "independent contiguous token borrowing/batching",
+    "generic-handler direct-term prototype versus qualified tree"
+  ],
+  "measurement": {
+    "environment": "CPU SLURM; one affinity-bound child at a time per shard; no model validation concurrently with timing",
+    "input_modes": [
+      "preload",
+      "stream"
+    ],
+    "phases": [
+      "lexer",
+      "commands",
+      "typed without solving",
+      "production solving"
+    ],
+    "warmups_per_input_profile_mode": 1,
+    "timed_repetitions": 5,
+    "statistics": [
+      "median",
+      "median absolute deviation and min/max spread",
+      "paired geometric means on identical complete successful inputs",
+      "process peak RSS (probe self-report or child wait4, Linux KiB)",
+      "failures and work differences separately",
+      "production per-script solved count and PAR2; a script counts only if all observed queries are sat/unsat with successful exit"
+    ],
+    "diagnostics": "Separate Release counter-enabled run; no diagnostic time enters speed ratios. Probe counts C++ allocations only, not GMP/malloc; copy-byte scope is documented.",
+    "limits": {
+      "probe_timeout_seconds": 120,
+      "production_timeout_seconds": 30,
+      "memory_bytes": 8589934592
+    },
+    "missing_or_unstable_rows": "Require a complete set of shards and every warmup/trial row with identical configuration,binary,input identities. Exclude the entire input/profile timing pair if warmup or any trial fails or work checks vary; retain all failures and affected strata. No silent input replacement.",
+    "failure_policy": "Before any real-corpus timings: after the first non-ok warmup/trial for an input/profile/mode/transport, omit its remaining executions and retain explicit not-run-after-failure rows referring to the original artifact. Successful pairs still require one successful warmup and all five actual timed trials. Never count a skipped row as a timeout or successful measurement. This saves repetition of already unusable pairs; input selection, successful trial counts and acceptance thresholds are unchanged."
+  },
+  "targets": {
+    "event_promotion": {
+      "input_filter": "sample_cell present, kind non-incremental, size medium/large (21 frozen inputs)",
+      "phase": "typed",
+      "transports": [
+        "preload",
+        "stream"
+      ],
+      "required_ratio_at_most": 0.9,
+      "other_required_stratum_and_production_ratio_at_most": 1.05,
+      "correctness": "No unresolved correctness failure, 3000 version/policy generated cases, supported-logic and real-seed mutation gates, independent coverage of every claimed successful SAT query/profile before default promotion."
+    },
+    "byte_class": {
+      "phase": "lexer",
+      "inputs": "frozen target21",
+      "transports": [
+        "preload",
+        "stream"
+      ]
+    },
+    "scratch_reuse": {
+      "phase": "commands",
+      "inputs": "frozen incremental inputs",
+      "transports": [
+        "preload",
+        "stream"
+      ]
+    },
+    "subtree_move": {
+      "phases": [
+        "commands",
+        "typed"
+      ],
+      "inputs": "frozen target21 and incremental inputs",
+      "transports": [
+        "preload",
+        "stream"
+      ]
+    },
+    "borrow_batch": {
+      "phases": [
+        "lexer",
+        "commands",
+        "typed"
+      ],
+      "inputs": "frozen target21",
+      "transport": "preload",
+      "production_streaming_is_a_regression_guard": true
+    }
+  },
+  "required_strata": [
+    "each represented logic",
+    "incremental and non-incremental",
+    "each represented size band",
+    "each raw-structure band",
+    "each existing-manifest group",
+    "frozen sample",
+    "both transports",
+    "production solving"
+  ],
+  "decision": {
+    "lexer_candidates": "Accept only a reproducible improvement in the predeclared workload with no >5% geometric-mean regression in another required supported stratum or production. Reject regressions/noise and keep baseline.",
+    "borderline": "Within two percentage points of a decision boundary, repeat the entire comparison once; require both measurements to satisfy the gates. Otherwise retain baseline.",
+    "historical_work_difference": "Historical command parsing lacks the new supported-term grammar validation. Historical ratios describe total pipeline changes, not a same-work syntax-parser speedup.",
+    "event_rejection": "Remove event implementation and option, retain design and measured rejection evidence."
+  }
+}

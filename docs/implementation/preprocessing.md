@@ -263,7 +263,7 @@ elimination. It normalizes each pivot row and removes that variable from every
 other row, including rows used by earlier pivots. The reduced rows supply
 substitution candidates, which then pass the same acceptance checks as other
 definitions. For example, $2x+3y=5$ and $x-y=1$ yield $x=8/5$ and $y=3/5$;
-the {source}`joint-system regression <tests/unit/preprocessing_tests.cpp#L949-L977>`
+the {source}`joint-system regression <tests/unit/preprocessing_tests.cpp#L1068-L1096>`
 checks both substitutions.
 
 The generator skips systems with more than 128 collected equalities or 256
@@ -279,6 +279,36 @@ without excessive growth in the assertion count. These are cost checks.
 Both variants are off by default. Directed substitutions are recorded when
 a model is requested, including the extra
 ground-term restoration information needed for UF interpretations.
+
+#### Conjunction scan contract
+
+The private {source}`visit_conjuncts <src/smt/preprocessing.cpp>` helper owns a
+`std::vector<TermId>` of pending occurrences. It expands only `And` nodes;
+other nodes are leaves for this scan, including disjunctions and negations.
+Children enter the worklist in reverse order, so popping visits leaves in the
+original left-to-right depth-first order. Repeated occurrences of a shared
+subgraph remain repeated: candidate counts and the first accepted definition
+for a variable keep their previous meaning.
+
+This is an original Primo traversal design, replacing recursive enumeration
+without changing the elimination rules. Its implementation obligations are:
+
+- The pending IDs describe the unvisited suffix of the traversal; native call
+  depth stays constant even for deeply nested conjunctions.
+- The term manager owns every visited node and remains read-only during the
+  scan. Consumers append only to their own result containers.
+- Solved-constant candidates, optional Real-equality candidates and Boolean or
+  forced-unit collection use the same traversal contract.
+- Traversal work is linear in expanded occurrence edges, excluding consumer
+  work; temporary storage follows the pending frontier. There is no memoization
+  of shared conjunctions, so this is not a bound in the number of unique DAG nodes.
+
+The {source}`deep-conjunction regressions <tests/unit/preprocessing_tests.cpp>`
+exercise 50,000 levels with Gaussian generation both disabled and enabled,
+Boolean-unit collection, repeated shared occurrences, first-definition order
+and an equality protected by a disjunction. This contract concerns conjunction
+enumeration; it does not establish stack safety for every preprocessing walk.
+
 
 ### Deriving equality and congruence clauses
 

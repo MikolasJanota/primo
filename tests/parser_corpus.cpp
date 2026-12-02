@@ -24,6 +24,7 @@ int main(int argc, char** argv) {
     while (auto command = parser.next_command()) {
       ++commands;
       using Kind = primo::smtlib::CommandKind;
+      if (command->kind == Kind::Exit) break;
       switch (command->kind) {
         case Kind::Assert:
           ++assertions;

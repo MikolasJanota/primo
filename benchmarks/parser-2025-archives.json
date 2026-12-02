@@ -1,0 +1,110 @@
+[
+  {
+    "logic": "QF_LIA",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 687461035,
+    "md5": "6b78b5c578394cf7a72b22087279f34f",
+    "file": "archives/non-incremental-QF_LIA.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/QF_LIA.tar.zst/content"
+  },
+  {
+    "logic": "QF_LRA",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 181483353,
+    "md5": "20d2d2e032fa8f7c9ea741e08f59ece1",
+    "file": "archives/non-incremental-QF_LRA.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/QF_LRA.tar.zst/content"
+  },
+  {
+    "logic": "QF_UF",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 54182823,
+    "md5": "e185bc80a80116bcfea116df190f87d2",
+    "file": "archives/non-incremental-QF_UF.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/QF_UF.tar.zst/content"
+  },
+  {
+    "logic": "QF_UFLIA",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 18861334,
+    "md5": "b249e93c33bc333196acb36ad7d524d4",
+    "file": "archives/non-incremental-QF_UFLIA.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/QF_UFLIA.tar.zst/content"
+  },
+  {
+    "logic": "QF_UFLRA",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 162321601,
+    "md5": "c2e4f57f584e5b7ad820c054c8d14c68",
+    "file": "archives/non-incremental-QF_UFLRA.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/QF_UFLRA.tar.zst/content"
+  },
+  {
+    "logic": "UF",
+    "kind": "non-incremental",
+    "record": 16740866,
+    "bytes": 51586187,
+    "md5": "df86e8d8dcfdd7777e2fab94ed4a5d5f",
+    "file": "archives/non-incremental-UF.tar.zst",
+    "url": "https://zenodo.org/api/records/16740866/files/UF.tar.zst/content"
+  },
+  {
+    "logic": "QF_LIA",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 600328410,
+    "md5": "f12e3175a5c9ea44c59fea77bcbd774f",
+    "file": "archives/incremental-QF_LIA.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/QF_LIA.tar.zst/content"
+  },
+  {
+    "logic": "QF_LRA",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 206602386,
+    "md5": "0f2984d6cc2bc180b6fad0fd997c5a76",
+    "file": "archives/incremental-QF_LRA.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/QF_LRA.tar.zst/content"
+  },
+  {
+    "logic": "QF_UF",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 53916588,
+    "md5": "75a944bd9cf1ee689595706944354db5",
+    "file": "archives/incremental-QF_UF.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/QF_UF.tar.zst/content"
+  },
+  {
+    "logic": "QF_UFLIA",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 15647646,
+    "md5": "790931e0632a17382e55fa6eebe97795",
+    "file": "archives/incremental-QF_UFLIA.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/QF_UFLIA.tar.zst/content"
+  },
+  {
+    "logic": "QF_UFLRA",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 818641742,
+    "md5": "3287a680e31742414027c4dd9b0f2dc7",
+    "file": "archives/incremental-QF_UFLRA.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/QF_UFLRA.tar.zst/content"
+  },
+  {
+    "logic": "UF",
+    "kind": "incremental",
+    "record": 15493096,
+    "bytes": 43016775,
+    "md5": "5ac39d9b6fd3619730bfd3e064d21844",
+    "file": "archives/incremental-UF.tar.zst",
+    "url": "https://zenodo.org/api/records/15493096/files/UF.tar.zst/content"
+  }
+]
