@@ -1,0 +1,236 @@
+From 550c68f86d414382bfcb3a218b7850b1b1e4530b Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 2 Dec 2026 12:12:05 +0100
+Subject: [PATCH 4/4] Resize the definition index on insertion and rebuild from
+ live node pages
+
+---
+ prover/core/theory.c | 136 +++++++++++++++++++++----------------------
+ sat/Memory-layout.md |  11 ++++
+ tests/test-theory.c  |   8 +++
+ 3 files changed, 84 insertions(+), 71 deletions(-)
+
+diff --git a/prover/core/theory.c b/prover/core/theory.c
+index 1d9f4df..4636b7a 100644
+--- a/prover/core/theory.c
++++ b/prover/core/theory.c
+@@ -216,22 +216,64 @@ static size_t definition_bucket(Symbol f, Symbol x, Symbol y, size_t size) {
+                     mix(y + UINT64_C(0xd1b54a32d192ed03))) & (size - 1);
+ }
+ 
+-static void grow_definitions(void) {
+-  size_t next = definition_capacity ? definition_capacity * 2 : 128;
+-  theory_require(next > definition_capacity && next <= SIZE_MAX / sizeof(*definitions), "definition index capacity");
+-  Theorem *table = calloc(next, sizeof(*table));
+-  theory_require(table != NULL, "definition index allocation");
+-  for (size_t i = 0; i < definition_capacity; ++i) {
+-    Theorem entry = definitions[i];
+-    if (!entry) continue;
+-    ThmBody h=*get_thm(entry);
+-    size_t slot = definition_bucket(h.f, h.x, h.y, next);
+-    while (table[slot]) slot = (slot + 1) & (next - 1);
+-    table[slot] = entry;
++/* Keep at least a quarter of the buckets empty for linear probing.  Table
++ * sizes remain powers of two, including in checkpoints from older builds. */
++static size_t definition_load_limit(size_t capacity) {
++  return capacity - capacity / 4;
++}
++
++static size_t larger_definition_capacity(size_t current) {
++  theory_require(current <= SIZE_MAX / sizeof(*definitions) / 2, "definition index capacity");
++  return current ? current * 2 : 128;
++}
++
++static size_t definition_slot(Symbol f, Symbol x, Symbol y) {
++  size_t slot=definition_bucket(f,x,y,definition_capacity);
++  while (definitions[slot]) {
++    ThmBody h=*get_thm(definitions[slot]);
++    if (h.f==f && h.x==x && h.y==y) break;
++    slot=(slot+1)&(definition_capacity-1);
++  }
++  return slot;
++}
++
++/* Node pages and the kernel own the keys. Rebuild in increasing symbol order
++ * so duplicate imported bodies keep their earliest live representative. */
++static void rebuild_definition_index(size_t next) {
++  if (next != definition_capacity) {
++    Theorem *table = realloc(definitions, next * sizeof(*table));
++    theory_require(table != NULL, "definition index allocation");
++    definitions = table;
++    definition_capacity = next;
++  }
++  memset(definitions, 0, next * sizeof(*definitions));
++  size_t page_count = (symbol_count - 1) / NODE_PAGE_SIZE + 1;
++  if (page_count > capacity) page_count = capacity;
++  definition_count=0;
++  for (size_t page=0;page<page_count;++page) if (nodes[page]) {
++    size_t begin=page<<NODE_PAGE_BITS,end=begin+NODE_PAGE_SIZE;
++    if (end>symbol_count) end=symbol_count;
++    for (size_t s=begin;s<end;++s) {
++      TheoryNode *n=node_page_at(nodes[page],s-begin);
++      if (!n || !n->definition) continue;
++      ThmBody h=*get_thm(n->definition);
++      size_t bucket=definition_slot(h.f,h.x,h.y);
++      /* Imported/fresh definitions can have duplicate bodies. Preserve the
++       * earliest live representative, just as ordinary interning does. */
++      if (!definitions[bucket]) { definitions[bucket]=n->definition; ++definition_count; }
++    }
+   }
+-  free(definitions);
+-  definitions = table;
+-  definition_capacity = next;
++}
++
++/* Probe first: an index hit requires no new bucket, even at the threshold. */
++static size_t definition_insert_slot(Symbol f, Symbol x, Symbol y) {
++  if (definition_capacity) {
++    size_t slot = definition_slot(f,x,y);
++    if (definitions[slot] || definition_count < definition_load_limit(definition_capacity))
++      return slot;
++  }
++  rebuild_definition_index(larger_definition_capacity(definition_capacity));
++  return definition_slot(f,x,y);
+ }
+ 
+ typedef struct { Theorem first; size_t count; } ScratchBlock;
+@@ -587,36 +629,9 @@ static void collect_definitions(bool force,bool arities) {
+   free(marked);
+   free(metadata_owners);
+   if (arities_removed) theory_require(++metadata_epoch!=0,"metadata epoch overflow");
+-  /* Rebuild interning without dead bodies. A future request for a discarded
+-   * body gets a fresh symbol and a genuine kernel definition, never an
+-   * unchecked restoration of the old theorem. */
+-  /* The surviving node definitions contain the entire index. Release the
+-   * old table before allocating its replacement: retaining both can double
+-   * a large index's peak memory even when collection does not shrink it. */
+-  free(definitions);
+-  definition_capacity=128;
+-  while (definition_capacity/2<node_definitions) definition_capacity*=2;
+-  definitions=calloc(definition_capacity,sizeof(*definitions));
+-  theory_require(definitions!=NULL,"live definition index allocation");
+-  definition_count=0;
+-  for (size_t page=0;page<page_count;++page) if (nodes[page]) {
+-    size_t begin=page<<NODE_PAGE_BITS,end=begin+NODE_PAGE_SIZE;
+-    if (end>symbol_count) end=symbol_count;
+-    for (size_t s=begin;s<end;++s) {
+-      TheoryNode *n=node_page_at(nodes[page],s-begin);
+-      if (!n || !n->definition) continue;
+-      ThmBody h=*get_thm(n->definition);
+-      size_t bucket=definition_bucket(h.f,h.x,h.y,definition_capacity);
+-      while (definitions[bucket]) {
+-        ThmBody previous=*get_thm(definitions[bucket]);
+-        if (previous.f==h.f && previous.x==h.x && previous.y==h.y) break;
+-        bucket=(bucket+1)&(definition_capacity-1);
+-      }
+-      /* Imported/fresh definitions can have duplicate bodies. Preserve the
+-       * earliest live representative, just as ordinary interning does. */
+-      if (!definitions[bucket]) { definitions[bucket]=n->definition; ++definition_count; }
+-    }
+-  }
++  size_t next=128;
++  while (definition_load_limit(next)<node_definitions) next=larger_definition_capacity(next);
++  rebuild_definition_index(next);
+ }
+ 
+ void theory_collect_definitions(bool force) { collect_definitions(force,false); }
+@@ -759,16 +774,7 @@ void theory_import_node(Symbol symbol, const char *name, Theorem definition) {
+     ThmBody h = *get_thm(definition);
+     theory_require(h.out == symbol && h.f < symbol && h.x < symbol && h.y < symbol,
+                    "imported definition must match the kernel and use earlier symbols");
+-    if (!definition_capacity || definition_count >= definition_capacity / 2) grow_definitions();
+-    size_t slot = definition_bucket(h.f, h.x, h.y, definition_capacity);
+-    while (definitions[slot]) {
+-      ThmBody entry = *get_thm(definitions[slot]);
+-      /* External builders may give equal bodies distinct named symbols
+-       * (e.g. repeated SAT clauses). Keep each node's actual definition;
+-       * ordinary interning continues to choose the first representative. */
+-      if (entry.f == h.f && entry.x == h.x && entry.y == h.y) break;
+-      slot = (slot + 1) & (definition_capacity - 1);
+-    }
++    size_t slot = definition_insert_slot(h.f,h.x,h.y);
+     if (!definitions[slot]) {
+       definitions[slot] = definition;
+       ++definition_count;
+@@ -828,14 +834,7 @@ TheoryNode theory_node(Symbol s) {
+ }
+ 
+ Theorem theory_lookup_definition(Symbol f, Symbol x, Symbol y) {
+-  if (!definition_capacity) return 0;
+-  size_t slot=definition_bucket(f,x,y,definition_capacity);
+-  while (definitions[slot]) {
+-    ThmBody e=*get_thm(definitions[slot]);
+-    if (e.f==f && e.x==x && e.y==y) return definitions[slot];
+-    slot=(slot+1)&(definition_capacity-1);
+-  }
+-  return 0;
++  return definition_capacity ? definitions[definition_slot(f,x,y)] : 0;
+ }
+ 
+ Theorem theory_define(Symbol f, Symbol x, Symbol y) {
+@@ -850,13 +849,8 @@ Theorem theory_define(Symbol f, Symbol x, Symbol y) {
+     theory_require(ok, "definition identity");
+     return t;
+   }
+-  if (!definition_capacity || definition_count >= definition_capacity / 2) grow_definitions();
+-  size_t slot = definition_bucket(f, x, y, definition_capacity);
+-  while (definitions[slot]) {
+-    ThmBody entry = *get_thm(definitions[slot]);
+-    if (entry.f == f && entry.x == x && entry.y == y) return definitions[slot];
+-    slot = (slot + 1) & (definition_capacity - 1);
+-  }
++  size_t slot = definition_insert_slot(f,x,y);
++  if (definitions[slot]) return definitions[slot];
+   Theorem t = theory_reserve(1);
+   errno = 0;
+   Symbol s = new_node_def(f, x, y, t);
+@@ -1014,7 +1008,7 @@ static bool checkpoint_theory(FILE *f,bool write) {
+   if(!CP_ARRAY(f,slots,nslots,write)||!CP_ARRAY(f,references,nslots,write)||
+      !CP_ARRAY(f,definition_owner,nslots,write)||!CP_ARRAY(f,scratch_blocks,nscratch,write)||
+      !CP_ARRAY(f,definitions,ndefs,write))return false;
+-  if(slot_extent>nslots||definition_count>ndefs||slots[0]!=SLOT_RESERVED)return false;
++  if(slot_extent>nslots||definition_count>definition_load_limit(ndefs)||slots[0]!=SLOT_RESERVED)return false;
+   for(size_t t=1;t<nslots;++t)if(slots[t]>SLOT_IMPORTED||slots[t]==SLOT_CACHE||slots[t]==SLOT_KEPT_CACHE)return false;
+   if(write){
+     for(Symbol s=2;s<ns;++s){TheoryNode n=theory_node(s);
+diff --git a/sat/Memory-layout.md b/sat/Memory-layout.md
+index 53590b3..4771462 100644
+--- a/sat/Memory-layout.md
++++ b/sat/Memory-layout.md
+@@ -91,3 +91,14 @@ other IDs reachable, including across wraparound. Since releasing a payload
+ can unpin other clauses, lookup of the slot to erase follows payload cleanup.
+ The table keeps its existing bucket capacity. The profile counts physically
+ reclaimed headers separately from logical deletions.
++
++## Producer definition index
++
++Lookup probes the existing power-of-two table before considering a resize.
++New keys can occupy three quarters of its buckets. On growth, realloc resizes
++the handle array; the producer clears the array and reconstructs its entries
++from live node pages in symbol order. Collection uses the same rebuild,
++including when the capacity stays constant. Equal imported definition bodies
++keep their earliest live representative. Checkpoint buckets and handles keep
++their existing representation. A moving realloc may still require temporary
++allocator space, and rebuilding visits node pages as well as indexed definitions.
+diff --git a/tests/test-theory.c b/tests/test-theory.c
+index 9130ae3..380fdd0 100644
+--- a/tests/test-theory.c
++++ b/tests/test-theory.c
+@@ -184,6 +184,14 @@ static void disposable_ownership(Symbol f,Symbol a,Symbol b) {
+   Theorem duplicate=theory_reserve(1);
+   Symbol second=new_node_def(f,a,b,duplicate);
+   theory_import_node(second,NULL,duplicate);
++  /* Force several resizes with an imported duplicate and ordinary definitions
++   * intermixed. Index rebuilds must keep the actual imported theorem on its
++   * own node, and return the earliest representative for body lookup. */
++  Symbol link=second;
++  for (size_t i=0;i<8192;++i) link=get_thm(theory_define(f,link,a))->out;
++  theory_require(theory_node(second).definition==duplicate &&
++    get_thm(theory_lookup_definition(f,a,b))->out==first,
++    "resizing preserves distinct imported node and first representative");
+   Symbol pair[]={first,second};roots=theory_roots(pair,2);
+   theory_collect_definitions(true);
+   theory_require(get_thm(theory_define(f,a,b))->out==first,
+-- 
+2.53.0
+

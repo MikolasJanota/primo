@@ -1,0 +1,471 @@
+From 347deb2dd897d0c8f7d8591df6570949eed83dfb Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 2 Dec 2026 11:57:08 +0100
+Subject: [PATCH 3/4] Stream LRAT deletion IDs and reclaim unpinned headers in
+ final replay
+
+---
+ sat/Memory-layout.md          |  16 ++++
+ sat/filter-replay.c           |   2 +-
+ sat/lrat-internal.h           |   6 +-
+ sat/lrat-plan.c               | 136 +++++++++++++++++++++++-----------
+ sat/lrat.c                    |  60 +++++++++++----
+ sat/text.h                    |   2 +-
+ tests/sat/test-filter-lazy.py |   3 +
+ tests/sat/test-lrat-plan.c    |   4 +
+ 8 files changed, 169 insertions(+), 60 deletions(-)
+
+diff --git a/sat/Memory-layout.md b/sat/Memory-layout.md
+index 58f86a2..53590b3 100644
+--- a/sat/Memory-layout.md
++++ b/sat/Memory-layout.md
+@@ -75,3 +75,19 @@ symbol order. The reverse mark scan still follows the original symbol order.
+ Adding metadata at a missing position expands only that page. Checkpoint files
+ store theorem IDs and symbol records in the existing format and rebuild
+ allocator links on restore.
++
++## Final replay reclamation
++
++The dependency scan keeps stable headers for its reverse traversal. Final replay
++uses the clause-ID hash table as the owner. Deletions consume one ID at a time
++from the buffered LRAT input, in all three forward passes. Reverse hint seeks
++use the file position following the literal terminator. Addition literal lists
++and RUP hint lists still have their original lifetimes.
++
++Replay marks a deleted clause inactive immediately. After its last deferred
++recipe pin drops, it releases the payload, removes the header from the linear
++probe chain, and frees the goal bitmap and header. Closing the probe gap keeps
++other IDs reachable, including across wraparound. Since releasing a payload
++can unpin other clauses, lookup of the slot to erase follows payload cleanup.
++The table keeps its existing bucket capacity. The profile counts physically
++reclaimed headers separately from logical deletions.
+diff --git a/sat/filter-replay.c b/sat/filter-replay.c
+index 2bdf5fc..322460f 100644
+--- a/sat/filter-replay.c
++++ b/sat/filter-replay.c
+@@ -557,7 +557,7 @@ void filter_lazy_discard(Clause *c) {
+     theory_require(used && used->proof && used->proof->pins, "deferred dependency pin");
+     --used->proof->pins;
+     if (!used->active)
+-      lrat_clause_release(used);
++      lrat_reclaim_deleted(used);
+     /* A later hint in the same outer row may still need this dependency. */
+     else if (lrat_state.options.lifetimes)
+       filter_retire_clause(used, lrat_state.replay_row - 1);
+diff --git a/sat/lrat-internal.h b/sat/lrat-internal.h
+index e064d37..3166004 100644
+--- a/sat/lrat-internal.h
++++ b/sat/lrat-internal.h
+@@ -60,7 +60,8 @@ typedef struct {
+   LratOptions options;
+   /* Stable clause records, logical activity, and proof-free plan results.
+    * Only lrat.c mutates the clause index itself. */
+-  size_t table_used;
++  size_t table_used, reclaimed;
++  bool replaying;
+   size_t proof_payloads, peak_proof_payloads;
+   Clause *all_clauses;
+   bool declared_inputs;
+@@ -129,13 +130,14 @@ static inline Symbol lrat_atom(int64_t lit) {
+  * Release drops unpinned certificates, preserving the logical record/ID. */
+ void lrat_clause_insert(Clause *c);
+ Clause *lrat_clause_find(uint64_t id);
+-void lrat_clause_release(Clause *c);
++void lrat_reclaim_deleted(Clause *c);
+ void lrat_clause_prepare(Clause *c);
+ Clause *lrat_active_clause(Reader *r, int64_t id, bool deletion);
+ 
+ /* lrat-plan.c */
+ /* The caller frees both Numbers arrays and the Reader's line buffer. Syntax
+  * validation applies even to rows outside the needed dependency closure. */
++int64_t lrat_number(Reader *r);
+ bool lrat_read_step(Reader *r, LratStep *step, bool positions);
+ 
+ /* lrat-signed.c: signed views are also used by direct global filter UP. */
+diff --git a/sat/lrat-plan.c b/sat/lrat-plan.c
+index 30c69fd..7012346 100644
+--- a/sat/lrat-plan.c
++++ b/sat/lrat-plan.c
+@@ -3,36 +3,93 @@
+ #include "filter-backend.h"
+ #include <time.h>
+ 
++/* Read LRAT directly from the buffered FILE. A token may cross any input
++ * buffer boundary; even a deletion of millions of IDs needs no line copy. */
++enum Token { END, NUMBER, DELETE };
++static enum Token token(Reader *r, int64_t *value) {
++  int ch;
++  for (;;) {
++    ch = getc_unlocked(r->f);
++    if (ch == EOF) {
++      if (ferror(r->f)) fail(r, "read failure");
++      return END;
++    }
++    if (!r->midline && ch == 'c') {
++      do {
++        ch = getc_unlocked(r->f);
++        if (!ch) fail(r, "NUL in text input");
++      } while (ch != EOF && ch != '\n');
++      if (ch == EOF) continue;
++    }
++    if (ch == '\n') { ++r->number; r->midline = false; }
++    if (!isspace(ch)) break;
++  }
++  r->midline = true;
++  bool deletion = ch == 'd';
++  if (deletion) {
++    ch = getc_unlocked(r->f);
++  } else {
++    bool minus = ch == '-';
++    if (minus || ch == '+') ch = getc_unlocked(r->f);
++    if (ch < '0' || ch > '9') fail(r, "expected integer");
++    int64_t n = 0;
++    do {
++      int digit = ch - '0';
++      if (n > (INT64_MAX - digit) / 10) fail(r, "invalid or overflowing integer");
++      n = n * 10 + digit;
++      ch = getc_unlocked(r->f);
++    } while (ch >= '0' && ch <= '9');
++    *value = minus ? -n : n;
++  }
++  if (ch == EOF && ferror(r->f)) fail(r, "read failure");
++  if (ch != EOF && !isspace(ch)) fail(r, "invalid LRAT token");
++  /* Keep the newline for the next token, including after a saved hint offset. */
++  if (ch == '\n' && ungetc(ch, r->f) == EOF) fail(r, "cannot unread newline");
++  return deletion ? DELETE : NUMBER;
++}
++
++int64_t lrat_number(Reader *r) {
++  int64_t n;
++  if (token(r, &n) != NUMBER) fail(r, "expected LRAT integer");
++  return n;
++}
++
++static Numbers sequence(Reader *r, int64_t first) {
++  Numbers a = {0};
++  for (int64_t n = first; n; n = lrat_number(r)) {
++    if (a.n == a.cap) {
++      size_t next = a.cap ? a.cap * 2 : 16;
++      theory_require(next > a.cap && next <= SIZE_MAX / sizeof(*a.v), "LRAT vector capacity");
++      int64_t *v = realloc(a.v, next * sizeof(*v));
++      theory_require(v != NULL, "LRAT vector allocation");
++      a.v = v;
++      a.cap = next;
++    }
++    a.v[a.n++] = n;
++  }
++  return a;
++}
++
+ /* Common parsing for the dependency scan and replay. Even discarded rows
+  * must have valid syntax, vocabulary, and supported (positive RUP) hints. */
+ bool lrat_read_step(Reader *r, LratStep *step, bool positions) {
+-  char *w = word(r);
+-  if (!w)
+-    return false;
+-  *step = (LratStep){0};
+-  int64_t id = integer(r, w);
+-  if (id <= 0)
+-    fail(r, "invalid LRAT ID");
+-  step->id = (uint64_t)id;
+-  w = word(r);
+-  if (!w)
+-    fail(r, "incomplete LRAT line");
+-  if (!strcmp(w, "d")) {
+-    step->deletion = true;
+-    step->hints = numbers(r);
++  int64_t id, first;
++  enum Token kind = token(r, &id);
++  if (kind == END) return false;
++  if (kind != NUMBER || id <= 0) fail(r, "invalid LRAT ID");
++  *step = (LratStep){.id = (uint64_t)id};
++  kind = token(r, &first);
++  if (kind == END) fail(r, "incomplete LRAT line");
++  if (kind == DELETE) {
++    step->deletion = true; /* The caller consumes IDs through their terminating zero. */
+     return true;
+   }
+-  int64_t first = integer(r, w);
+-  if (first) {
+-    step->literals = numbers(r);
+-    Numbers *a = &step->literals;
+-    theory_require(a->n < SIZE_MAX / sizeof(*a->v) - 1, "LRAT literal count");
+-    int64_t *p = realloc(a->v, (a->n + 1) * sizeof(*p));
+-    theory_require(p != NULL, "LRAT literal allocation");
+-    memmove(p + 1, p, a->n * sizeof(*p));
+-    p[0] = first;
+-    a->v = p;
+-    ++a->n;
++  step->literals = sequence(r, first);
++  /* Learned literals may survive many steps. Keep only the occupied slots. */
++  Numbers *a = &step->literals;
++  if (a->n && a->n < a->cap) {
++    int64_t *v = realloc(a->v, a->n * sizeof(*v));
++    if (v) { a->v = v; a->cap = a->n; }
+   }
+   for (size_t i = 0; i < step->literals.n; ++i) {
+     int64_t lit = step->literals.v[i];
+@@ -46,12 +103,10 @@ bool lrat_read_step(Reader *r, LratStep *step, bool positions) {
+     off_t end = ftello(r->f);
+     if (end < 0)
+       fail(r, "cannot locate LRAT hints");
+-    /* getline has read the whole current line. Its unconsumed suffix has
+-     * not yet been tokenized, so its length recovers the next byte offset. */
+-    step->hint_position = end - (off_t)strlen(r->cursor);
++    step->hint_position = end;
+     step->hint_line = r->number;
+   }
+-  step->hints = numbers(r);
++  step->hints = sequence(r, lrat_number(r));
+   for (size_t i = 0; i < step->hints.n; ++i)
+     if (step->hints.v[i] < 0)
+       fail(r, "RAT hints are not supported; expected positive RUP hints");
+@@ -70,7 +125,7 @@ static bool plan_dependencies(FILE *file, const char *path, uint64_t initial) {
+     clearerr(file);
+     return false;
+   }
+-  Reader r = {.path = path, .f = file};
++  Reader r = {.path = path, .f = file, .number = 1};
+   LratStep step;
+   uint64_t last = initial;
+   Clause *target = NULL;
+@@ -97,8 +152,8 @@ static bool plan_dependencies(FILE *file, const char *path, uint64_t initial) {
+     }
+   while (lrat_read_step(&r, &step, true)) {
+     if (step.deletion) {
+-      for (size_t i = 0; i < step.hints.n; ++i)
+-        lrat_active_clause(&r, step.hints.v[i], true)->active = false;
++      for (int64_t id; (id = lrat_number(&r)) != 0;)
++        lrat_active_clause(&r, id, true)->active = false;
+     } else {
+       if (step.id <= last)
+         fail(&r, "addition IDs must increase");
+@@ -137,9 +192,9 @@ static bool plan_dependencies(FILE *file, const char *path, uint64_t initial) {
+       continue;
+     if (fseeko(file, c->hint_position, SEEK_SET))
+       fail(&r, "cannot seek to LRAT hints");
+-    r.cursor = NULL;
+-    r.number = c->hint_line - 1;
+-    Numbers hints = numbers(&r);
++    r.midline = true;
++    r.number = c->hint_line;
++    Numbers hints = sequence(&r, lrat_number(&r));
+     for (size_t i = 0; i < hints.n; ++i) {
+       Clause *parent = lrat_clause_find((uint64_t)hints.v[i]);
+       theory_require(parent && parent->id < c->id, "RUP dependency order");
+@@ -151,7 +206,6 @@ static bool plan_dependencies(FILE *file, const char *path, uint64_t initial) {
+     c->active = c->id <= initial;
+   if (fseeko(file, start, SEEK_SET))
+     fail(&r, "cannot rewind LRAT input");
+-  free(r.line);
+   return true;
+ }
+ 
+@@ -194,7 +248,7 @@ static bool plan_goals(FILE *file, const char *path, uint64_t initial) {
+   size_t live_literals = 0, peak_literals = 0, output_count = 0, output_bytes = 0;
+   off_t start = ftello(file);
+   theory_require(start >= 0, "seekable goal plan");
+-  Reader r = {.path = path, .f = file};
++  Reader r = {.path = path, .f = file, .number = 1};
+   LratStep step;
+   bool *units = alloc(2 * lrat_state.nvars, sizeof(*units)), global_false = false, valid = true;
+   size_t *seen = alloc(2 * lrat_state.nvars, sizeof(*seen)), round = 0;
+@@ -207,8 +261,8 @@ static bool plan_goals(FILE *file, const char *path, uint64_t initial) {
+   }
+   while (valid && lrat_read_step(&r, &step, false)) {
+     if (step.deletion) {
+-      for (size_t i = 0; i < step.hints.n; ++i) {
+-        Clause *c = lrat_active_clause(&r, step.hints.v[i], true);
++      for (int64_t id; (id = lrat_number(&r)) != 0;) {
++        Clause *c = lrat_active_clause(&r, id, true);
+         c->active = false;
+         if (c->id > initial) {
+           filter_small_plan_record(c);
+@@ -217,7 +271,6 @@ static bool plan_goals(FILE *file, const char *path, uint64_t initial) {
+           c->literals = (Numbers){0};
+         }
+       }
+-      free(step.hints.v);
+       continue;
+     }
+     Clause *c = lrat_clause_find(step.id);
+@@ -291,7 +344,6 @@ static bool plan_goals(FILE *file, const char *path, uint64_t initial) {
+   }
+   free(units);
+   free(seen);
+-  free(r.line);
+   for (Clause *c = lrat_state.all_clauses; c; c = c->next) {
+     for (size_t i = 0; i < c->goal_words; ++i)
+       output_count += (size_t)__builtin_popcountll(c->goal_bits[i]);
+@@ -344,7 +396,7 @@ bool sat_lrat_plan(FILE *file, const char *path) {
+ }
+ 
+ bool sat_lrat_needed(uint64_t id) {
+-  theory_require(lrat_state.plan_attempted && id && id <= lrat_state.initial_count,
++  theory_require(lrat_state.plan_attempted && !lrat_state.replaying && id && id <= lrat_state.initial_count,
+                  "planned initial clause");
+   return !lrat_state.dependencies_planned || lrat_clause_find(id)->needed;
+ }
+diff --git a/sat/lrat.c b/sat/lrat.c
+index 8a7f8ee..8825525 100644
+--- a/sat/lrat.c
++++ b/sat/lrat.c
+@@ -31,8 +31,10 @@ void lrat_clause_insert(Clause *c) {
+   }
+   table[j] = c;
+   ++lrat_state.table_used;
+-  c->next = lrat_state.all_clauses;
+-  lrat_state.all_clauses = c;
++  if (!lrat_state.replaying) {
++    c->next = lrat_state.all_clauses;
++    lrat_state.all_clauses = c;
++  }
+ }
+ 
+ Clause *lrat_clause_find(uint64_t id) {
+@@ -212,7 +214,7 @@ void lrat_clause_prepare(Clause *c) {
+   }
+ }
+ 
+-void lrat_clause_release(Clause *c) {
++static void lrat_clause_release(Clause *c) {
+   if (!c->proof) {
+     free(c->literals.v);
+     c->literals = (Numbers){0};
+@@ -237,6 +239,34 @@ void lrat_clause_release(Clause *c) {
+   --lrat_state.proof_payloads;
+ }
+ 
++/* During final replay the table owns the remaining records. Close the hole
++ * in its linear probe chain so collided IDs remain reachable without a
++ * permanent tombstone. Payload cleanup can unpin and erase other entries:
++ * locate the slot only after that cleanup has returned. */
++void lrat_reclaim_deleted(Clause *c) {
++  theory_require(lrat_state.replaying && !c->active, "reclaim deleted LRAT clause");
++  if (c->proof && c->proof->pins) return;
++  lrat_clause_release(c);
++  size_t mask = table_size - 1;
++  size_t hole = lrat_hash(c->id) & mask;
++  while (table[hole] != c) {
++    theory_require(table[hole] != NULL, "indexed LRAT clause");
++    hole = (hole + 1) & mask;
++  }
++  for (size_t j = (hole + 1) & mask; table[j]; j = (j + 1) & mask) {
++    size_t home = lrat_hash(table[j]->id) & mask;
++    if (((hole - home) & mask) < ((j - home) & mask)) {
++      table[hole] = table[j];
++      hole = j;
++    }
++  }
++  table[hole] = NULL;
++  --lrat_state.table_used;
++  ++lrat_state.reclaimed;
++  free(c->goal_bits);
++  free(c);
++}
++
+ Clause *lrat_active_clause(Reader *r, int64_t id, bool deletion) {
+   Clause *c = id > 0 ? lrat_clause_find((uint64_t)id) : NULL;
+   if (!c || !c->active)
+@@ -259,17 +289,18 @@ Theorem sat_lrat_replay(FILE *file, const char *path) {
+   }
+   uint64_t setup_end = record_proof_input_steps(), last_id = lrat_state.initial_count;
+   bool planned = lrat_state.dependencies_planned;
+-  Reader lrat = {.path = path, .f = file};
++  lrat_state.replaying = true;
++  lrat_state.all_clauses = NULL; /* The reverse planning traversal is finished. */
++  Reader lrat = {.path = path, .f = file, .number = 1};
+   LratStep step;
+   while (lrat_read_step(&lrat, &step, false)) {
+     if (step.deletion) {
+-      for (size_t i = 0; i < step.hints.n; ++i) {
+-        Clause *c = lrat_active_clause(&lrat, step.hints.v[i], true);
++      for (int64_t id; (id = lrat_number(&lrat)) != 0;) {
++        Clause *c = lrat_active_clause(&lrat, id, true);
+         c->active = false;
+         ++lrat_state.deletions;
+-        lrat_clause_release(c);
++        lrat_reclaim_deleted(c);
+       }
+-      free(step.hints.v);
+       theory_collect_definitions(false);
+       theory_report_slots("rup-delete", step.id);
+       continue;
+@@ -316,7 +347,6 @@ Theorem sat_lrat_replay(FILE *file, const char *path) {
+   }
+   if (!(lrat_state.cnf_false || (lrat_state.options.filters && filter_has_contradiction())))
+     fail(&lrat, "no empty clause or global contradiction was proved");
+-  free(lrat.line);
+   if (lrat_state.options.filters && !lrat_state.cnf_false)
+     lrat_state.cnf_false = theory_retain(filter_finish());
+   lrat_state.rup_steps = record_proof_input_steps() - setup_end;
+@@ -341,17 +371,19 @@ void sat_lrat_end(void) {
+     fprintf(stderr, "LRAT storage: %zu headers of %zu bytes; peak %zu payloads of %zu bytes\n",
+             lrat_state.table_used, sizeof(Clause), lrat_state.peak_proof_payloads,
+             sizeof(ClauseProof));
++  if (lrat_state.options.profile) fprintf(stderr, "LRAT headers reclaimed: %zu\n", lrat_state.reclaimed);
+   /* Teardown releases all records together, without walking recipe edges. */
+-  for (Clause *c = lrat_state.all_clauses; c; c = c->next) {
+-    if (c->proof) {
++  for (size_t i = 0; i < table_size; ++i) {
++    Clause *c = table[i];
++    if (c && c->proof) {
+       free(c->proof->deferred.v);
+       c->proof->deferred = (Numbers){0};
+       c->proof->pins = 0;
+     }
+   }
+-  while (lrat_state.all_clauses) {
+-    Clause *c = lrat_state.all_clauses;
+-    lrat_state.all_clauses = c->next;
++  for (size_t i = 0; i < table_size; ++i) {
++    Clause *c = table[i];
++    if (!c) continue;
+     lrat_clause_release(c);
+     free(c->goal_bits);
+     free(c);
+diff --git a/sat/text.h b/sat/text.h
+index 611411a..792fc8c 100644
+--- a/sat/text.h
++++ b/sat/text.h
+@@ -8,7 +8,7 @@
+ #include <string.h>
+ #include "prover/core/theory.h"
+ 
+-typedef struct { FILE *f; char *line,*cursor; size_t capacity,number; const char *path; } Reader;
++typedef struct { FILE *f; char *line,*cursor; size_t capacity,number; const char *path; bool midline; } Reader;
+ static inline void fail(Reader *r, const char *what) {
+   fprintf(stderr,"%s:%zu: %s\n",r->path,r->number,what); exit(EXIT_FAILURE);
+ }
+diff --git a/tests/sat/test-filter-lazy.py b/tests/sat/test-filter-lazy.py
+index 4d1238b..38b1ea4 100644
+--- a/tests/sat/test-filter-lazy.py
++++ b/tests/sat/test-filter-lazy.py
+@@ -68,6 +68,9 @@ with tempfile.TemporaryDirectory(prefix='sat-filter-lazy-') as directory:
+                 env["MICROMATH_FILTER_LAZY_EXCHANGE"] = str(exchange)
+                 p = run(['./sat/prove-lrat', goal, lrat, proof] + (['--raw'] if raw else []), env=env)
+                 m = re.search(rb'Filter lazy deferred (\d+); unit (\d+); conflict (\d+);', p.stderr)
++                deleted = sum(len(row.split()) - 3 for row in rows if row.split()[1] == 'd')
++                reclaimed = re.search(rb'LRAT headers reclaimed: (\d+)', p.stderr)
++                assert reclaimed and int(reclaimed[1]) == deleted, (name, deleted, p.stderr)
+                 assert m and tuple(map(int, m.groups())) == (deferred, units, conflicts), p.stderr
+                 assert run(['./check-solution', goal, proof]).stdout == b'challenge proven\n'
+             if name == 'nested-unit':
+diff --git a/tests/sat/test-lrat-plan.c b/tests/sat/test-lrat-plan.c
+index 3e9c262..b626242 100644
+--- a/tests/sat/test-lrat-plan.c
++++ b/tests/sat/test-lrat-plan.c
+@@ -364,6 +364,10 @@ int main(void) {
+   for (size_t i=0;i<3;++i) atoms[i]=theory_opaque("atom");
+   const char *proof="7 2 0 1 2 0\n8 -2 0 3 4 0\n9 0 7 8 0\n10 1 2 0 1 0\n11 d 5 10 0\n";
+   check(proof,true);check(proof,false);
++  check("  c comment\r\n7 2 0\n c before hints\n 1 2 0\n8 -2 0 3 4 0\n9 0 7 8 0",true);
++  reject("7 d 1 1 0",false);
++  reject("7 d 1",false);
++  reject("7 d 9223372036854775808 0",false);
+   /* Traces ending with opposing units retain their dependencies too. */
+   check("7 2 0 1 2 0\n8 -2 0 3 4 0\n",true);
+   /* Even rows outside the final proof must have valid references/syntax. */
+-- 
+2.53.0
+

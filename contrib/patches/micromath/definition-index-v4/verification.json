@@ -1,0 +1,281 @@
+{
+  "jobs": {
+    "build": 483894,
+    "replays": 483895,
+    "release": 483896,
+    "fuzz": 483897,
+    "sanitizers": 483898,
+    "controls": 483902,
+    "checkpoints": 483904
+  },
+  "cases": [
+    {
+      "index": 1394,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 67.58265552297235,
+        "peak_producer_rss_kib": 4492880,
+        "outcome": "Logic failure: definition index allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 75.88774561090395,
+        "peak_producer_rss_kib": 4522024,
+        "outcome": "out of memory growing theorem array from 21241101 to 31861651 slots (32 bytes each)",
+        "steps": null
+      }
+    },
+    {
+      "index": 1489,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 68.3782645217143,
+        "peak_producer_rss_kib": 4490844,
+        "outcome": "Logic failure: definition index allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 78.10270344698802,
+        "peak_producer_rss_kib": 4526428,
+        "outcome": "out of memory growing theorem array from 21024972 to 31537458 slots (32 bytes each)",
+        "steps": null
+      }
+    },
+    {
+      "index": 1513,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 67.99785798694938,
+        "peak_producer_rss_kib": 4468920,
+        "outcome": "Logic failure: definition index allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 79.39010701375082,
+        "peak_producer_rss_kib": 4497720,
+        "outcome": "challenge proven",
+        "steps": 43137114
+      }
+    },
+    {
+      "index": 427,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 123.51567754615098,
+        "peak_producer_rss_kib": 4513944,
+        "outcome": "Logic failure: definition index allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 146.35687462519854,
+        "peak_producer_rss_kib": 4562400,
+        "outcome": "challenge proven",
+        "steps": 129065296
+      }
+    }
+  ],
+  "controls": [
+    {
+      "index": 121,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "81002288412a3dfaae600ba69a825ed539c6b687b7b3b7c485466e32a2e3502c",
+        "certificate_sha256": "97170b854d293c04dcd8a89545291b4c954f82c6830cfadceaff64f2211c8761",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 116.14979064743966,
+        "peak_producer_rss_kib": 4288300,
+        "outcome": "challenge proven",
+        "steps": 100440816
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "81002288412a3dfaae600ba69a825ed539c6b687b7b3b7c485466e32a2e3502c",
+        "certificate_sha256": "97170b854d293c04dcd8a89545291b4c954f82c6830cfadceaff64f2211c8761",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 114.98395484080538,
+        "peak_producer_rss_kib": 4289744,
+        "outcome": "challenge proven",
+        "steps": 100440816
+      }
+    },
+    {
+      "index": 3190,
+      "baseline": {
+        "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+        "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+        "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 110.48056942597032,
+        "peak_producer_rss_kib": 4276604,
+        "outcome": "challenge proven",
+        "steps": 96152712
+      },
+      "candidate": {
+        "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+        "challenge_sha256": "5fd6c4114b92075f1578bb2aa7640834e613768991d90baa53fbeead756e32c7",
+        "certificate_sha256": "19ea4a5be97ff28b978e485144503937bc8f5c893253a2148dfd6e2a62630ee9",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 114.87930274894461,
+        "peak_producer_rss_kib": 4278652,
+        "outcome": "challenge proven",
+        "steps": 96152712
+      }
+    }
+  ],
+  "fuzz": {
+    "seed": 20261127,
+    "count": 1000,
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "failures": 0,
+    "kernel_verified_proofs": 2000,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    }
+  }
+}

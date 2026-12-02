@@ -5,6 +5,108 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "Targeted uM allocation replay on saved NEC QF_LIA challenges, array-retry-v5",
+      "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+      "baseline_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+      "jobs": {
+        "build": 483905,
+        "replays": 483906,
+        "release": 483907,
+        "fuzz": 483908,
+        "sanitizers": 483909,
+        "allocator_test": 483910,
+        "matched_v4_replays": 483918
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "replayed": 8,
+        "verified": 6,
+        "baseline_verified": 4,
+        "paired_controls": 0
+      },
+      "fuzz_command": "sbatch scripts/slurm_fuzz_um_clause_storage.sbatch",
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-483908",
+      "evidence": "contrib/patches/micromath/array-retry-v5/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
+      "scope": "Targeted uM allocation replay on saved NEC QF_LIA challenges, definition-index-v4",
+      "checker_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
+      "baseline_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+      "jobs": {
+        "build": 483894,
+        "replays": 483895,
+        "release": 483896,
+        "fuzz": 483897,
+        "sanitizers": 483898,
+        "controls": 483902,
+        "checkpoints": 483904
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "replayed": 4,
+        "verified": 2,
+        "baseline_verified": 0,
+        "paired_controls": 2
+      },
+      "fuzz_command": "sbatch scripts/slurm_fuzz_um_clause_storage.sbatch",
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-483897",
+      "evidence": "contrib/patches/micromath/definition-index-v4/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "scope": "Downstream uM replay reclamation candidate. Four original LRAT-reader OOMs from NEC QF_LIA, matched saved challenge/certificate pairs.",
       "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
       "baseline_git": "e363b097c91f6109d989f5f32f910f63884bb62e",

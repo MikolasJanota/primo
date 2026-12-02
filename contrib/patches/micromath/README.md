@@ -64,3 +64,7 @@ the reader patch followed by the theorem-array allocation diagnostic.
 
 The [replay reclamation queue](replay-reclamation-v3/README.md) includes both
 diagnostics and adds streamed LRAT deletions with pin-aware header release.
+
+The [definition index queue](definition-index-v4/README.md) adds patch 0004
+to v3. The [theorem array retry queue](array-retry-v5/README.md) includes
+both changes. Each directory preserves the exact measured revision.

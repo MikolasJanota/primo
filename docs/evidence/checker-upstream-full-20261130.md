@@ -77,7 +77,7 @@ The 1 December replays traced all eight to memory exhaustion under the 5 GiB
 per-process address limit. Four failed while reading an LRAT line, and the
 reader patch reports that failure explicitly. In the other four, the producer
 failed to grow the kernel theorem array in `_set_thm` and printed the name
-of the calling proof rule. All eight proofs remain unverified. Jobs 481382
+of the calling proof rule. None verified in those replays. Jobs 481382
 and 481415 are recorded in the [per-case evidence](../coverage/um-eight-producer-failures-20261201.json).
 
 A second downstream patch makes the producer report the failed theorem-array
@@ -224,3 +224,27 @@ input selectors, limits and final state. The
 preserve the terminal preparation/qualification logs and frozen workflow, plus
 an initial progress snapshot, retained as historical launch evidence. The
 terminal archive and final summary supersede that snapshot.
+
+## Capped allocation replays on 2 December
+
+With the same saved NEC QF_LIA inputs and a 5 GiB address-space cap on each
+process, the v3 producer exhausted its definition index on four cases. Raising
+the hash table's growth threshold to 75%, probing before expanding, and
+rebuilding from live node pages after resizing allowed two to verify:
+`prp-22-32` (43,137,114 exported steps) and `prp-11-49` (129,065,296).
+Two historically successful controls still verified on both revisions.
+
+On the other two, the next failing request was a 50% expansion of the kernel
+theorem array. Retrying once with a 12.5% reserve allowed both `prp-29-32`
+and `prp-24-32` to verify. For the former the requested extra space falls
+from 324 MiB to 81 MiB. Jobs 483895 and 483918 together verified four of the
+eight prior failures with the index change and its predecessors. Job 483906
+verified six with the smaller retry. Both versions verified `prp-10-50` and
+`prp-11-50`. The remaining `med/int_from_list/prp-33-40`
+and `prp-26-40` stopped during proof production at the shared-instances
+and shared-theorem allocations respectively. This targeted comparison measures
+recovery under a cap. It does not estimate a corpus-wide success rate.
+
+The {download}`definition-index receipts <../../contrib/patches/micromath/definition-index-v4/verification.json>`
+and {download}`theorem-array receipts <../../contrib/patches/micromath/array-retry-v5/verification.json>`
+include paired input digests, exact revisions, limits and kernel outcomes.
