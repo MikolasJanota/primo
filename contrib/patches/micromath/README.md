@@ -1,5 +1,11 @@
 # uM changes for Mirek
 
+The retained downstream version is [go-growth-v8](go-growth-v8/README.md),
+uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
+sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays
+verified eight additional QF_LIA cases, bringing cumulative coverage to
+3,442 of 3,739. [Full sweep and replay evidence](../../../docs/evidence/checker-upstream-full-20261130.md)
+
 Primo is maintained on the owner's GitHub fork. uM is maintained separately on
 Mirek's server. These versioned patch queues preserve our proposed uM changes
 and provide a handoff that does not require a pull request or access to that
