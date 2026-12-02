@@ -5,6 +5,136 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "uM smooth slot growth with 256 slot crossover",
+      "checker_git": "f7d01659baefa7cff96f7ceac38ccd1b0a538f22",
+      "baseline_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+      "jobs": {
+        "build": 484312,
+        "replays": 484313,
+        "release": 484314,
+        "fuzz": 484315,
+        "sanitizers": 484316,
+        "checkpoints": 484318,
+        "control_timings": [
+          484317,
+          484320
+        ],
+        "control_profiles": [
+          484319,
+          484321
+        ]
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "slurm_replay_minutes": 15,
+      "slurm_control_minutes": 30,
+      "command": "smt/prove-{lia,lra} CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "cap_cases": 8,
+        "cap_verified": 8,
+        "control_cases": 21,
+        "control_verifications": 84,
+        "control_timed_runs": 84,
+        "control_medians": {
+          "cpu_pct": -0.2774726180260534,
+          "wall_pct": -0.08456614823793007,
+          "rss_delta_mib": -0.60546875
+        }
+      },
+      "fuzz_command": "sbatch scripts/slurm_fuzz_um_clause_storage.sbatch",
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-484315",
+      "evidence": "contrib/patches/micromath/go-growth-v8/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
+      "scope": "uM smooth slot growth with 1048576 slot crossover",
+      "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+      "baseline_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+      "jobs": {
+        "build": 484285,
+        "replays": 484286,
+        "release": 484287,
+        "fuzz": 484288,
+        "sanitizers": 484289,
+        "checkpoints": 484291,
+        "control_timings": [
+          484290
+        ],
+        "control_profiles": [
+          484305
+        ]
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "slurm_replay_minutes": 15,
+      "slurm_control_minutes": 30,
+      "command": "smt/prove-{lia,lra} CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "cap_cases": 8,
+        "cap_verified": 7,
+        "control_cases": 7,
+        "control_verifications": 28,
+        "control_timed_runs": 28,
+        "control_medians": {
+          "cpu_pct": -0.764900502868926,
+          "wall_pct": -0.8080761908598522,
+          "rss_delta_mib": 18.0234375
+        }
+      },
+      "fuzz_command": "sbatch scripts/slurm_fuzz_um_clause_storage.sbatch",
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-484288",
+      "evidence": "contrib/patches/micromath/smooth-growth-v7/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "scope": "Counterbalanced paired uM slot-growth controls on previously verified saved proofs",
       "baseline_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
       "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",

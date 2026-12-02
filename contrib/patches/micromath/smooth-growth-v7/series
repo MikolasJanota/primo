@@ -1,0 +1,7 @@
+0001-Report-allocation-failure-while-reading-SAT-text-inp.patch
+0002-Report-theorem-array-allocation-failures-during-proo.patch
+0003-Stream-LRAT-deletion-IDs-and-reclaim-unpinned-header.patch
+0004-Resize-the-definition-index-on-insertion-and-rebuild.patch
+0005-Retry-failed-geometric-theorem-growth-with-a-smaller.patch
+0006-Limit-geometric-reserve-for-large-theorem-slot-metad.patch
+0007-Test-a-smooth-transition-towards-quarter-growth-for-.patch

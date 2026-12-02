@@ -71,3 +71,7 @@ both changes. Each directory preserves the exact measured revision.
 
 The [slot growth queue](slot-growth-v6/README.md) adds patch 0006 to reduce
 the geometric reserve of the four large theorem-slot bookkeeping arrays.
+
+The [scaled smooth growth](smooth-growth-v7/README.md) and
+[256-slot smooth growth](go-growth-v8/README.md) queues preserve the two
+measured alternatives to v6.

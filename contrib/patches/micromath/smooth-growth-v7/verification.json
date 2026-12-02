@@ -1,0 +1,1423 @@
+{
+  "controls": [
+    {
+      "index": 2590,
+      "file": "nec-smt/large/handler_sigchld/prp-10-48.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484242,
+      "previous_task": 0,
+      "challenge_sha256": "6fa8b54852121c9d2ba582b420b7a703bfb0ce6fde9a2254a61d52e4a85cd828",
+      "certificate_sha256": "22ee86cbf903b9d431752fd6a237f8866d404cac42d5cfca0e0969efcb3a4f9e",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693,
+          4309529,
+          4848220,
+          5454247,
+          6136027,
+          6903030,
+          7765908
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272,
+          7094272,
+          9654272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v6",
+          "cpu": 27.232192,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "6fa8b54852121c9d2ba582b420b7a703bfb0ce6fde9a2254a61d52e4a85cd828",
+          "certificate_sha256": "22ee86cbf903b9d431752fd6a237f8866d404cac42d5cfca0e0969efcb3a4f9e",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 27.41102092899382,
+          "peak_producer_rss_kib": 1641544,
+          "outcome": "challenge proven",
+          "steps": 14385129
+        },
+        {
+          "order": "1-v7",
+          "cpu": 26.845948,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "6fa8b54852121c9d2ba582b420b7a703bfb0ce6fde9a2254a61d52e4a85cd828",
+          "certificate_sha256": "22ee86cbf903b9d431752fd6a237f8866d404cac42d5cfca0e0969efcb3a4f9e",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 27.01770991506055,
+          "peak_producer_rss_kib": 1678880,
+          "outcome": "challenge proven",
+          "steps": 14385129
+        },
+        {
+          "order": "2-v7",
+          "cpu": 26.870628,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "6fa8b54852121c9d2ba582b420b7a703bfb0ce6fde9a2254a61d52e4a85cd828",
+          "certificate_sha256": "22ee86cbf903b9d431752fd6a237f8866d404cac42d5cfca0e0969efcb3a4f9e",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 27.04291310114786,
+          "peak_producer_rss_kib": 1676060,
+          "outcome": "challenge proven",
+          "steps": 14385129
+        },
+        {
+          "order": "3-v6",
+          "cpu": 26.884721,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "6fa8b54852121c9d2ba582b420b7a703bfb0ce6fde9a2254a61d52e4a85cd828",
+          "certificate_sha256": "22ee86cbf903b9d431752fd6a237f8866d404cac42d5cfca0e0969efcb3a4f9e",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 27.05713915405795,
+          "peak_producer_rss_kib": 1644672,
+          "outcome": "challenge proven",
+          "steps": 14385129
+        }
+      ],
+      "host": "node-04"
+    },
+    {
+      "index": 2173,
+      "file": "20210219-Dartagnan/ReachSafety-Loops/insertion_sort-2-O0.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484242,
+      "previous_task": 5,
+      "challenge_sha256": "7a16e7df0ebf1bf3838fec79de379caa1eaebffc5b89b79e906a6b980bbf54fe",
+      "certificate_sha256": "4b8be0d3e9eaa05b79ae8fff2b717454ecdd4409988b7676afd02ca8c0054228",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693,
+          4309529
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v7",
+          "cpu": 13.469055,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "7a16e7df0ebf1bf3838fec79de379caa1eaebffc5b89b79e906a6b980bbf54fe",
+          "certificate_sha256": "4b8be0d3e9eaa05b79ae8fff2b717454ecdd4409988b7676afd02ca8c0054228",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 13.560841672122478,
+          "peak_producer_rss_kib": 1062304,
+          "outcome": "challenge proven",
+          "steps": 8962658
+        },
+        {
+          "order": "1-v6",
+          "cpu": 13.541619,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "7a16e7df0ebf1bf3838fec79de379caa1eaebffc5b89b79e906a6b980bbf54fe",
+          "certificate_sha256": "4b8be0d3e9eaa05b79ae8fff2b717454ecdd4409988b7676afd02ca8c0054228",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 13.627138462848961,
+          "peak_producer_rss_kib": 1046032,
+          "outcome": "challenge proven",
+          "steps": 8962658
+        },
+        {
+          "order": "2-v6",
+          "cpu": 13.611978,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "7a16e7df0ebf1bf3838fec79de379caa1eaebffc5b89b79e906a6b980bbf54fe",
+          "certificate_sha256": "4b8be0d3e9eaa05b79ae8fff2b717454ecdd4409988b7676afd02ca8c0054228",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 13.714856375008821,
+          "peak_producer_rss_kib": 1046116,
+          "outcome": "challenge proven",
+          "steps": 8962658
+        },
+        {
+          "order": "3-v7",
+          "cpu": 13.476844,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "7a16e7df0ebf1bf3838fec79de379caa1eaebffc5b89b79e906a6b980bbf54fe",
+          "certificate_sha256": "4b8be0d3e9eaa05b79ae8fff2b717454ecdd4409988b7676afd02ca8c0054228",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 13.560170723125339,
+          "peak_producer_rss_kib": 1060832,
+          "outcome": "challenge proven",
+          "steps": 8962658
+        }
+      ],
+      "host": "node-05"
+    },
+    {
+      "index": 667,
+      "file": "2019-cmodelsdiff/wireRouting/p20.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484242,
+      "previous_task": 6,
+      "challenge_sha256": "79648b9bac280e12b69e460289dfb07bde326daaa5de4c6e6948d17efb7c0946",
+      "certificate_sha256": "ba2f54c7272715fe08f28c17464a1e473295fa0b049212144b16bc0bf67edacc",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v6",
+          "cpu": 7.889504,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "79648b9bac280e12b69e460289dfb07bde326daaa5de4c6e6948d17efb7c0946",
+          "certificate_sha256": "ba2f54c7272715fe08f28c17464a1e473295fa0b049212144b16bc0bf67edacc",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 7.96378438686952,
+          "peak_producer_rss_kib": 932380,
+          "outcome": "challenge proven",
+          "steps": 1178962
+        },
+        {
+          "order": "1-v7",
+          "cpu": 7.851534,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "79648b9bac280e12b69e460289dfb07bde326daaa5de4c6e6948d17efb7c0946",
+          "certificate_sha256": "ba2f54c7272715fe08f28c17464a1e473295fa0b049212144b16bc0bf67edacc",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 7.926240123808384,
+          "peak_producer_rss_kib": 954748,
+          "outcome": "challenge proven",
+          "steps": 1178962
+        },
+        {
+          "order": "2-v7",
+          "cpu": 7.844581,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "79648b9bac280e12b69e460289dfb07bde326daaa5de4c6e6948d17efb7c0946",
+          "certificate_sha256": "ba2f54c7272715fe08f28c17464a1e473295fa0b049212144b16bc0bf67edacc",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 7.918595298193395,
+          "peak_producer_rss_kib": 952952,
+          "outcome": "challenge proven",
+          "steps": 1178962
+        },
+        {
+          "order": "3-v6",
+          "cpu": 7.935001,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "79648b9bac280e12b69e460289dfb07bde326daaa5de4c6e6948d17efb7c0946",
+          "certificate_sha256": "ba2f54c7272715fe08f28c17464a1e473295fa0b049212144b16bc0bf67edacc",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 8.010132453870028,
+          "peak_producer_rss_kib": 934312,
+          "outcome": "challenge proven",
+          "steps": 1178962
+        }
+      ],
+      "host": "node-05"
+    },
+    {
+      "index": 691,
+      "file": "2019-cmodelsdiff/wireRouting/p25.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484275,
+      "previous_task": 0,
+      "challenge_sha256": "360358c78e32c62ace344c12850e9d3a780b053363db01898c3fd1ef6b9b88c2",
+      "certificate_sha256": "fc99dfc93ca79d74614348610eb6b3678a97d89f198645ac3f0f5550c06c44a9",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693,
+          4309529
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v7",
+          "cpu": 10.583251,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "360358c78e32c62ace344c12850e9d3a780b053363db01898c3fd1ef6b9b88c2",
+          "certificate_sha256": "fc99dfc93ca79d74614348610eb6b3678a97d89f198645ac3f0f5550c06c44a9",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 10.67558050667867,
+          "peak_producer_rss_kib": 1124404,
+          "outcome": "challenge proven",
+          "steps": 1382325
+        },
+        {
+          "order": "1-v6",
+          "cpu": 10.804454,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "360358c78e32c62ace344c12850e9d3a780b053363db01898c3fd1ef6b9b88c2",
+          "certificate_sha256": "fc99dfc93ca79d74614348610eb6b3678a97d89f198645ac3f0f5550c06c44a9",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 10.894749221857637,
+          "peak_producer_rss_kib": 1112772,
+          "outcome": "challenge proven",
+          "steps": 1382325
+        },
+        {
+          "order": "2-v6",
+          "cpu": 10.812401999999999,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "360358c78e32c62ace344c12850e9d3a780b053363db01898c3fd1ef6b9b88c2",
+          "certificate_sha256": "fc99dfc93ca79d74614348610eb6b3678a97d89f198645ac3f0f5550c06c44a9",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 10.904213411733508,
+          "peak_producer_rss_kib": 1110960,
+          "outcome": "challenge proven",
+          "steps": 1382325
+        },
+        {
+          "order": "3-v7",
+          "cpu": 10.561457,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "360358c78e32c62ace344c12850e9d3a780b053363db01898c3fd1ef6b9b88c2",
+          "certificate_sha256": "fc99dfc93ca79d74614348610eb6b3678a97d89f198645ac3f0f5550c06c44a9",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 10.648817536886781,
+          "peak_producer_rss_kib": 1125840,
+          "outcome": "challenge proven",
+          "steps": 1382325
+        }
+      ],
+      "host": "node-06"
+    },
+    {
+      "index": 2495,
+      "file": "20210219-Dartagnan/ReachSafety-Loops/insertion_sort-1-O0.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484275,
+      "previous_task": 1,
+      "challenge_sha256": "92b3b1efb4189410a3ffe6241dd55cc938bc35091c88cd681d763af50545cdb7",
+      "certificate_sha256": "73428fc7dfab5cfa462b6487ddb810bbb724ed9987e2f92b0f8dcd1b29368126",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693,
+          4309529
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v6",
+          "cpu": 12.25514,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "92b3b1efb4189410a3ffe6241dd55cc938bc35091c88cd681d763af50545cdb7",
+          "certificate_sha256": "73428fc7dfab5cfa462b6487ddb810bbb724ed9987e2f92b0f8dcd1b29368126",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 12.344345116056502,
+          "peak_producer_rss_kib": 1051328,
+          "outcome": "challenge proven",
+          "steps": 9001827
+        },
+        {
+          "order": "1-v7",
+          "cpu": 12.25287,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "92b3b1efb4189410a3ffe6241dd55cc938bc35091c88cd681d763af50545cdb7",
+          "certificate_sha256": "73428fc7dfab5cfa462b6487ddb810bbb724ed9987e2f92b0f8dcd1b29368126",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 12.334368851035833,
+          "peak_producer_rss_kib": 1069176,
+          "outcome": "challenge proven",
+          "steps": 9001827
+        },
+        {
+          "order": "2-v7",
+          "cpu": 12.319242,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "92b3b1efb4189410a3ffe6241dd55cc938bc35091c88cd681d763af50545cdb7",
+          "certificate_sha256": "73428fc7dfab5cfa462b6487ddb810bbb724ed9987e2f92b0f8dcd1b29368126",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 12.40239953622222,
+          "peak_producer_rss_kib": 1065788,
+          "outcome": "challenge proven",
+          "steps": 9001827
+        },
+        {
+          "order": "3-v6",
+          "cpu": 12.295679,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "92b3b1efb4189410a3ffe6241dd55cc938bc35091c88cd681d763af50545cdb7",
+          "certificate_sha256": "73428fc7dfab5cfa462b6487ddb810bbb724ed9987e2f92b0f8dcd1b29368126",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 12.377180529758334,
+          "peak_producer_rss_kib": 1046832,
+          "outcome": "challenge proven",
+          "steps": 9001827
+        }
+      ],
+      "host": "node-06"
+    },
+    {
+      "index": 1134,
+      "file": "nec-smt/med/int_from_list/prp-32-39.smt2",
+      "logic": "QF_LIA",
+      "previous_job": 484275,
+      "previous_task": 2,
+      "challenge_sha256": "32cd3e86861745d97dccb8d0e8ed95cd84222bbd7b61610eb196810aede09759",
+      "certificate_sha256": "f405f007ae62af125a42fe767a1d5786d14ab43925473b0ef440ac348dd828ed",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484,
+          2690419,
+          3026721,
+          3405061,
+          3830693,
+          4309529,
+          4848220,
+          5454247,
+          6136027,
+          6903030,
+          7765908,
+          8736646,
+          9828726,
+          11057316,
+          12439480,
+          13994415,
+          15743716,
+          17711680,
+          19925640,
+          22416345
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872,
+          5046272,
+          7094272,
+          9654272,
+          12854272,
+          16854272,
+          21854272,
+          28104272
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v7",
+          "cpu": 76.772672,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "32cd3e86861745d97dccb8d0e8ed95cd84222bbd7b61610eb196810aede09759",
+          "certificate_sha256": "f405f007ae62af125a42fe767a1d5786d14ab43925473b0ef440ac348dd828ed",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 77.26887741638348,
+          "peak_producer_rss_kib": 4324996,
+          "outcome": "challenge proven",
+          "steps": 43465060
+        },
+        {
+          "order": "1-v6",
+          "cpu": 73.188054,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "32cd3e86861745d97dccb8d0e8ed95cd84222bbd7b61610eb196810aede09759",
+          "certificate_sha256": "f405f007ae62af125a42fe767a1d5786d14ab43925473b0ef440ac348dd828ed",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 73.64981623413041,
+          "peak_producer_rss_kib": 4281176,
+          "outcome": "challenge proven",
+          "steps": 43465060
+        },
+        {
+          "order": "2-v6",
+          "cpu": 72.128481,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "32cd3e86861745d97dccb8d0e8ed95cd84222bbd7b61610eb196810aede09759",
+          "certificate_sha256": "f405f007ae62af125a42fe767a1d5786d14ab43925473b0ef440ac348dd828ed",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 72.58518354222178,
+          "peak_producer_rss_kib": 4280512,
+          "outcome": "challenge proven",
+          "steps": 43465060
+        },
+        {
+          "order": "3-v7",
+          "cpu": 73.19999800000001,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "32cd3e86861745d97dccb8d0e8ed95cd84222bbd7b61610eb196810aede09759",
+          "certificate_sha256": "f405f007ae62af125a42fe767a1d5786d14ab43925473b0ef440ac348dd828ed",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 73.67757429601625,
+          "peak_producer_rss_kib": 4326852,
+          "outcome": "challenge proven",
+          "steps": 43465060
+        }
+      ],
+      "host": "node-07"
+    },
+    {
+      "index": 3593,
+      "file": "LassoRanker/SV-COMP/TelAviv-Amir-Minimum_true-termination.c_Iteration1_Loop_7-phaseTemplate.smt2",
+      "logic": "QF_LRA",
+      "previous_job": 484275,
+      "previous_task": 4,
+      "challenge_sha256": "f2e29120be22b0d146d5d201578772027835f6a4da05ae66b893be8cde5c4a93",
+      "certificate_sha256": "da9e3198f0f9230004cf410628874c50a8550ba6929267d3b32370bafaee4bf8",
+      "capacity_transitions": {
+        "baseline": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          1179648,
+          1327104,
+          1492992,
+          1679616,
+          1889568,
+          2125764,
+          2391484
+        ],
+        "candidate": [
+          64,
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          4096,
+          8192,
+          16384,
+          32768,
+          65536,
+          131072,
+          262144,
+          524288,
+          1048576,
+          2097152,
+          3407872
+        ]
+      },
+      "trials": [
+        {
+          "order": "0-v6",
+          "cpu": 6.9585,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "f2e29120be22b0d146d5d201578772027835f6a4da05ae66b893be8cde5c4a93",
+          "certificate_sha256": "da9e3198f0f9230004cf410628874c50a8550ba6929267d3b32370bafaee4bf8",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 7.028678044211119,
+          "peak_producer_rss_kib": 574856,
+          "outcome": "challenge proven",
+          "steps": 5542088
+        },
+        {
+          "order": "1-v7",
+          "cpu": 6.915353,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "f2e29120be22b0d146d5d201578772027835f6a4da05ae66b893be8cde5c4a93",
+          "certificate_sha256": "da9e3198f0f9230004cf410628874c50a8550ba6929267d3b32370bafaee4bf8",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 6.9760891841724515,
+          "peak_producer_rss_kib": 594896,
+          "outcome": "challenge proven",
+          "steps": 5542088
+        },
+        {
+          "order": "2-v7",
+          "cpu": 6.906785999999999,
+          "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+          "challenge_sha256": "f2e29120be22b0d146d5d201578772027835f6a4da05ae66b893be8cde5c4a93",
+          "certificate_sha256": "da9e3198f0f9230004cf410628874c50a8550ba6929267d3b32370bafaee4bf8",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 6.965140870306641,
+          "peak_producer_rss_kib": 599048,
+          "outcome": "challenge proven",
+          "steps": 5542088
+        },
+        {
+          "order": "3-v6",
+          "cpu": 6.973679,
+          "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+          "challenge_sha256": "f2e29120be22b0d146d5d201578772027835f6a4da05ae66b893be8cde5c4a93",
+          "certificate_sha256": "da9e3198f0f9230004cf410628874c50a8550ba6929267d3b32370bafaee4bf8",
+          "limits": {
+            "address_bytes": 5368709120,
+            "seconds": null,
+            "file_bytes": null
+          },
+          "exit_codes": [
+            0,
+            0
+          ],
+          "verified": true,
+          "seconds": 7.034626460168511,
+          "peak_producer_rss_kib": 582176,
+          "outcome": "challenge proven",
+          "steps": 5542088
+        }
+      ],
+      "host": "node-07"
+    }
+  ],
+  "jobs": {
+    "build": 484285,
+    "replays": 484286,
+    "release": 484287,
+    "fuzz": 484288,
+    "sanitizers": 484289,
+    "checkpoints": 484291,
+    "control_timings": [
+      484290
+    ],
+    "control_profiles": [
+      484305
+    ]
+  },
+  "checkpoint_pairs": [
+    "um-slot6 -> um-slot6 passed",
+    "um-slot6 -> um-smooth7 passed",
+    "um-smooth7 -> um-slot6 passed",
+    "um-smooth7 -> um-smooth7 passed"
+  ],
+  "cases": [
+    {
+      "index": 427,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 158.3464268669486,
+        "peak_producer_rss_kib": 4421240,
+        "outcome": "challenge proven",
+        "steps": 129065296
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 149.57816507667303,
+        "peak_producer_rss_kib": 4469808,
+        "outcome": "challenge proven",
+        "steps": 129065296
+      }
+    },
+    {
+      "index": 1139,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+        "certificate_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 146.95880645979196,
+        "peak_producer_rss_kib": 4600072,
+        "outcome": "challenge proven",
+        "steps": 138741789
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+        "certificate_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 147.22753300797194,
+        "peak_producer_rss_kib": 4649624,
+        "outcome": "challenge proven",
+        "steps": 138741789
+      }
+    },
+    {
+      "index": 1163,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+        "certificate_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 157.6161094061099,
+        "peak_producer_rss_kib": 4685536,
+        "outcome": "challenge proven",
+        "steps": 146946364
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+        "certificate_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 155.56139465793967,
+        "peak_producer_rss_kib": 4730292,
+        "outcome": "challenge proven",
+        "steps": 146946364
+      }
+    },
+    {
+      "index": 1394,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 78.85433924896643,
+        "peak_producer_rss_kib": 4694260,
+        "outcome": "challenge proven",
+        "steps": 47339256
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 79.05786204803735,
+        "peak_producer_rss_kib": 4686036,
+        "outcome": "challenge proven",
+        "steps": 47339256
+      }
+    },
+    {
+      "index": 1489,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 78.25550177088007,
+        "peak_producer_rss_kib": 4687116,
+        "outcome": "challenge proven",
+        "steps": 46992296
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 78.45841930806637,
+        "peak_producer_rss_kib": 4683088,
+        "outcome": "challenge proven",
+        "steps": 46992296
+      }
+    },
+    {
+      "index": 1513,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 84.21646313881502,
+        "peak_producer_rss_kib": 4311972,
+        "outcome": "challenge proven",
+        "steps": 43137114
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 81.67865011794493,
+        "peak_producer_rss_kib": 4302640,
+        "outcome": "challenge proven",
+        "steps": 43137114
+      }
+    },
+    {
+      "index": 1586,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+        "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 85.65009278198704,
+        "peak_producer_rss_kib": 4882812,
+        "outcome": "challenge proven",
+        "steps": 49495924
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+        "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 65.41476034885272,
+        "peak_producer_rss_kib": 4848264,
+        "outcome": "Logic failure: shared theorem allocation",
+        "steps": null
+      }
+    },
+    {
+      "index": 1609,
+      "baseline": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+        "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 76.54513728106394,
+        "peak_producer_rss_kib": 4765644,
+        "outcome": "challenge proven",
+        "steps": 56125702
+      },
+      "candidate": {
+        "checker_git": "cb39c4ade010139ed4ee655bf97684dd54d60f24",
+        "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+        "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 77.19135099090636,
+        "peak_producer_rss_kib": 4819264,
+        "outcome": "challenge proven",
+        "steps": 56125702
+      }
+    }
+  ],
+  "fuzz": {
+    "seed": 20261127,
+    "count": 1000,
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "failures": 0,
+    "kernel_verified_proofs": 2000,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    }
+  }
+}

@@ -361,3 +361,51 @@ the threshold.
 The {download}`individual timings, growth traces and paired statistics <../../benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls.json.gz>`
 and {download}`selection and SLURM workflows <../../benchmarks/checker-regressions/checker-upstream-full-20261130/followup/slot-growth-controls-workflow.tar.gz>`
 preserve the individual cases and both execution orders.
+
+### Testing a smooth transition towards 25% growth
+
+The v7 experiment keeps the v6 crossover of 1,048,576 slots and applies Go’s
+smooth growth rule above it. For threshold $T$ and old capacity $C \geq T$,
+the added capacity is $\lfloor C/4\rfloor + 3T/4$. The first growth at $T$
+doubles the arrays; at $4T$ the factor is 1.4375 and at $16T$ it is about
+1.297. The limiting factor is 1.25. Go itself uses 256 elements and rounds
+the final allocation to an allocator size class. [Go runtime source](https://go.dev/src/runtime/slice.go#L325)
+
+The comparison replayed the same eight cap-sensitive proof pairs and all
+seven previously verified controls that crossed the v6 threshold. The controls
+ran twice per revision on one worker in alternating v6/v7/v7/v6 and reverse
+order across cases. Each producer and checking kernel had a 5 GiB
+address-space cap. Per-control changes use the mean of the two runs for each
+revision. The {download}`v7 receipts <../../contrib/patches/micromath/smooth-growth-v7/verification.json>`
+include strict kernel verdicts and the input hashes.
+
+A second candidate, v8, used Go’s 256-element threshold in the same recurrence.
+Because it changes growth on smaller proofs as well, the timed comparison
+included all 21 controls. Each control ran twice on v6 and twice on v8 on the
+same worker. Separate debugger runs recorded the slot capacities after each
+expansion. Both candidates use uM’s initial 64-slot allocation, free-bin
+allocator and C reallocations. The {download}`v8 receipts <../../contrib/patches/micromath/go-growth-v8/verification.json>`
+permit the two candidates to be compared with v6 separately.
+
+The million-slot crossover lost one of the eight verified proofs.
+On NEC `prp-33-40`, the shared-theorem allocation failed during proof
+production. The 256-slot crossover verified this proof and `prp-26-40`
+under the same cap. Moving the crossover changes the entire sequence
+of reserved capacities, even at sizes far above either threshold.
+
+On the large NEC control `int_from_list/prp-32-39`, v8 grew 13 times from
+capacities at or above one million slots, compared with 26 on v6. Including
+small allocations, the counts were 48 on v8 and 41 on v6. Beginning the
+transition earlier trades more small expansions for fewer large ones. The v6
+growth traces came from the earlier control campaign.
+
+| Candidate and control set | Cap-sensitive proofs verified | Timed control replays verified | Median wall change vs v6 | Median peak producer RSS change vs v6 |
+| --- | ---: | ---: | ---: | ---: |
+| v7, seven controls crossing the v6 threshold | 7/8 | 28/28 | −0.81% | +18.0 MiB |
+| v8, same seven controls | 8/8 | 28/28 | −0.32% | +9.5 MiB |
+| v8, all controls (includes the seven) | 8/8 | 84/84 | −0.08% | −0.6 MiB |
+
+V8 preserved the v6 proof coverage on this sample. Its aggregate timing
+difference was small relative to the two-run measurement design.
+Both candidates passed the release and sanitizer suites, all four cross-version
+checkpoint combinations with v6 and 1,000 seeded fuzz inputs each.
