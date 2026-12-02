@@ -4,6 +4,35 @@
   "entries": [
     {
       "date": "2026-12-02",
+      "status": "submitted",
+      "scope": "Replay the 297 remaining arithmetic certificate failures with uM v8",
+      "jobs": {
+        "checker_build": 484312,
+        "array": 484367,
+        "baseline_array": 479346
+      },
+      "checker_git": "f7d01659baefa7cff96f7ceac38ccd1b0a538f22",
+      "workflow_git": "fbbfd4d7ec5b4387c167d6d4940cdbf2ba8bad97",
+      "native_git": "0b00c3094c6e6e956ce8d9fc8a3eedcf45ce4c9b",
+      "native_sha256": "5dcce1f36de89f208b5199b8f8218a2c9033e869f6aeafb60dbc68ca2d769d01",
+      "prior_results": "benchmarks/checker-regressions/checker-upstream-full-20261130/results.csv",
+      "worker_plan": "benchmarks/checker-regressions/checker-v8-297-20261202/plan.json",
+      "input_routes": {
+        "stream": 226,
+        "proof": 71
+      },
+      "limits": {
+        "child_address_bytes": 5368709120,
+        "slurm_memory_mib": 5120,
+        "array_concurrency": 128,
+        "cpus_per_worker": 2,
+        "stage_timeout_seconds": null
+      },
+      "worker_script": "scripts/slurm_checker_full_sweep.sbatch",
+      "results_directory": "results/um-v8-297-484367"
+    },
+    {
+      "date": "2026-12-02",
       "status": "completed",
       "scope": "uM smooth slot growth with 256 slot crossover",
       "checker_git": "f7d01659baefa7cff96f7ceac38ccd1b0a538f22",
