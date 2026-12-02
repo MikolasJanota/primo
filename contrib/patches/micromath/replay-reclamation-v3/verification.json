@@ -1,0 +1,222 @@
+{
+  "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+  "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+  "comparison": "e363b097c91f6109d989f5f32f910f63884bb62e",
+  "jobs": {
+    "build": 483882,
+    "cap_replay": 483883,
+    "release_suites": 483884,
+    "fuzz": 483885,
+    "asan_ubsan": 483886,
+    "failure_snapshot": 483890
+  },
+  "limits": {
+    "address_bytes": 5368709120,
+    "seconds": null,
+    "file_bytes": null
+  },
+  "results": [
+    {
+      "index": 427,
+      "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+      "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "Logic failure: definition index allocation",
+      "baseline_seconds": 91.68909399677068,
+      "candidate_seconds": 123.51567754615098,
+      "baseline_peak_rss_kib": 4835836,
+      "candidate_peak_rss_kib": 4513944,
+      "snapshot": {
+        "vm": {
+          "VmPeak": 4995846144,
+          "VmSize": 4995846144,
+          "VmRSS": 4622331904
+        },
+        "counts": {
+          "headers_remaining": 1929878,
+          "headers_reclaimed": 5818863,
+          "deletions": 6032645,
+          "header_size": 112,
+          "replay_row": 7177011,
+          "definition_capacity": 33554432,
+          "definition_count": 16777216
+        }
+      },
+      "stack": [
+        "exit",
+        "theory_require",
+        "theory_require",
+        "grow_definitions",
+        "theory_define",
+        "application_body",
+        "proof_app_with",
+        "proof_app_body",
+        "proof_app",
+        "proof_equation_body"
+      ]
+    },
+    {
+      "index": 1394,
+      "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+      "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "Logic failure: definition index allocation",
+      "baseline_seconds": 63.45641196798533,
+      "candidate_seconds": 67.58265552297235,
+      "baseline_peak_rss_kib": 4629120,
+      "candidate_peak_rss_kib": 4492880,
+      "snapshot": {
+        "vm": {
+          "VmPeak": 5226139648,
+          "VmSize": 5226139648,
+          "VmRSS": 4604088320
+        },
+        "counts": {
+          "headers_remaining": 1688377,
+          "headers_reclaimed": 7681532,
+          "deletions": 7869342,
+          "header_size": 112,
+          "replay_row": 9256938,
+          "definition_capacity": 33554432,
+          "definition_count": 16777216
+        }
+      },
+      "stack": [
+        "exit",
+        "theory_require",
+        "theory_require",
+        "grow_definitions",
+        "theory_define",
+        "term",
+        "term",
+        "embed_apply",
+        "filter_cnf_fixed",
+        "filter_cnf_fixed"
+      ]
+    },
+    {
+      "index": 1489,
+      "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+      "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "Logic failure: definition index allocation",
+      "baseline_seconds": 63.94537363294512,
+      "candidate_seconds": 68.3782645217143,
+      "baseline_peak_rss_kib": 4624828,
+      "candidate_peak_rss_kib": 4490844,
+      "snapshot": {
+        "vm": {
+          "VmPeak": 5220589568,
+          "VmSize": 5220589568,
+          "VmRSS": 4594614272
+        },
+        "counts": {
+          "headers_remaining": 1700391,
+          "headers_reclaimed": 7595482,
+          "deletions": 7804217,
+          "header_size": 112,
+          "replay_row": 9167266,
+          "definition_capacity": 33554432,
+          "definition_count": 16777216
+        }
+      },
+      "stack": [
+        "exit",
+        "theory_require",
+        "theory_require",
+        "grow_definitions",
+        "theory_define",
+        "application_body",
+        "proof_app_with",
+        "substitution_app",
+        "substitute_in_body",
+        "substitute_in"
+      ]
+    },
+    {
+      "index": 1513,
+      "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+      "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "diagnostic": "Logic failure: definition index allocation",
+      "baseline_seconds": 63.223143263254315,
+      "candidate_seconds": 67.99785798694938,
+      "baseline_peak_rss_kib": 4615152,
+      "candidate_peak_rss_kib": 4468920,
+      "snapshot": {
+        "vm": {
+          "VmPeak": 5200814080,
+          "VmSize": 5200814080,
+          "VmRSS": 4577902592
+        },
+        "counts": {
+          "headers_remaining": 1619195,
+          "headers_reclaimed": 7674311,
+          "deletions": 7857922,
+          "header_size": 112,
+          "replay_row": 9205768,
+          "definition_capacity": 33554432,
+          "definition_count": 16777216
+        }
+      },
+      "stack": [
+        "exit",
+        "theory_require",
+        "theory_require",
+        "grow_definitions",
+        "theory_define",
+        "application_body",
+        "proof_app_with",
+        "proof_app_body",
+        "proof_app",
+        "filter_lift"
+      ]
+    }
+  ],
+  "fuzz": {
+    "seed": 20261127,
+    "count": 1000,
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "failures": 0,
+    "kernel_verified_proofs": 2000,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    }
+  },
+  "release_suites": [
+    "check-sat",
+    "check-sat-filters",
+    "check-lra",
+    "check-lia",
+    "build/tests/test-theory",
+    "build/tests/test-proof-cache"
+  ],
+  "asan_ubsan": [
+    "test-theory",
+    "sat/test-lrat-plan",
+    "test-proof-cache"
+  ],
+  "snapshot_checkpoint": "Stopped at exit from grow_definitions (prover/core/theory.c:223) after the failed allocation, producer stdout discarded."
+}

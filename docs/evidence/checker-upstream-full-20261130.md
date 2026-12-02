@@ -85,6 +85,13 @@ growth directly. SLURM job 481585 replayed the same eight challenge and
 certificate pairs under the original 5 GiB limit. The {download}`verification record <../../contrib/patches/micromath/producer-oom-v2/verification.json>`
 gives the diagnostic for each input.
 
+The subsequent replay-reclamation candidate streamed LRAT deletion IDs and
+freed each deleted clause header once deferred proofs released its last pin.
+All four reader-OOM cases passed the large deletion record and later failed
+in definition-index growth under the same 5 GiB per-process limit. The
+{download}`per-case reclamation measurements <../../contrib/patches/micromath/replay-reclamation-v3/verification.json>`
+record replay outcomes separately from physical header counts at failure.
+
 These eight were also failures in the previous full sweep; none was a
 previously verified case. The 110 excluded native failures remain outside
 this run, so this result does not resolve all 3,849 historical inputs.

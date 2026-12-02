@@ -5,6 +5,69 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "Downstream uM replay reclamation candidate. Four original LRAT-reader OOMs from NEC QF_LIA, matched saved challenge/certificate pairs.",
+      "checker_git": "347deb2dd897d0c8f7d8591df6570949eed83dfb",
+      "baseline_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
+      "jobs": {
+        "build": 483882,
+        "cap_replay": 483883,
+        "release_suites": 483884,
+        "fuzz": 483885,
+        "asan_ubsan": 483886,
+        "failure_snapshot": 483890
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "replayed": 4,
+        "verified": 0,
+        "definition_index_allocation_failures": 4,
+        "minimum_headers_reclaimed": 5818863,
+        "maximum_headers_reclaimed": 7681532
+      },
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-483885",
+      "qualification": [
+        "check-sat",
+        "check-sat-filters",
+        "check-lra",
+        "check-lia",
+        "build/tests/test-theory",
+        "build/tests/test-proof-cache"
+      ],
+      "asan_ubsan": [
+        "test-theory",
+        "sat/test-lrat-plan",
+        "test-proof-cache"
+      ],
+      "verification": "contrib/patches/micromath/replay-reclamation-v3/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "job": 483798,
       "scope": "Four NEC QF_LIA LRAT-reader allocation failures at the original failing line",
       "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",

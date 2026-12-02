@@ -61,3 +61,6 @@ single-patch queue against e43fd81.
 
 The [combined producer diagnostic queue](producer-oom-v2/README.md) includes
 the reader patch followed by the theorem-array allocation diagnostic.
+
+The [replay reclamation queue](replay-reclamation-v3/README.md) includes both
+diagnostics and adds streamed LRAT deletions with pin-aware header release.
