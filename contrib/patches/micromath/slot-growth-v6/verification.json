@@ -1,0 +1,366 @@
+{
+  "jobs": {
+    "build": 484096,
+    "replays": 484097,
+    "release": 484098,
+    "fuzz": 484099,
+    "sanitizers": 484100,
+    "checkpoints": 484110
+  },
+  "checkpoint_pairs": [
+    "um-retry5 -> um-retry5 passed",
+    "um-retry5 -> um-slot6 passed",
+    "um-slot6 -> um-retry5 passed",
+    "um-slot6 -> um-slot6 passed"
+  ],
+  "cases": [
+    {
+      "index": 427,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 148.80436767358333,
+        "peak_producer_rss_kib": 4563340,
+        "outcome": "challenge proven",
+        "steps": 129065296
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "7aab6a1a00eb63a14c53d1ef7166e83100bcbb1766489c3890bd9651deed38f9",
+        "certificate_sha256": "834348383ee9b9466c92c7682ae2bb7453c0be3bc66356c601d2a6765585756e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 158.3464268669486,
+        "peak_producer_rss_kib": 4421240,
+        "outcome": "challenge proven",
+        "steps": 129065296
+      }
+    },
+    {
+      "index": 1139,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+        "certificate_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 155.8087940160185,
+        "peak_producer_rss_kib": 4739060,
+        "outcome": "challenge proven",
+        "steps": 138741789
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "64a1b7bdf3caa307ce4b824109f1142dcf0f1cee228f71cf26e4c99847111444",
+        "certificate_sha256": "7489c97a7b1bc022e7a95f3194386dc2c3e019d807539da5f825cfca0deb92da",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 146.95880645979196,
+        "peak_producer_rss_kib": 4600072,
+        "outcome": "challenge proven",
+        "steps": 138741789
+      }
+    },
+    {
+      "index": 1163,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+        "certificate_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 164.39219366805628,
+        "peak_producer_rss_kib": 4821852,
+        "outcome": "challenge proven",
+        "steps": 146946364
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "eae347713a93c5054c73794a7353761aac49288eb4e4d8cfc0334e130c6dad73",
+        "certificate_sha256": "d4dff8de879b95ba986b1579b4ee51e5d69b03039c693d4bc7816609f2d191fb",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 157.6161094061099,
+        "peak_producer_rss_kib": 4685536,
+        "outcome": "challenge proven",
+        "steps": 146946364
+      }
+    },
+    {
+      "index": 1394,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 87.37382316635922,
+        "peak_producer_rss_kib": 4631856,
+        "outcome": "challenge proven",
+        "steps": 47339256
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "6e6cadd00e718ef91fd80d266258fddf6c1053e7c9071be4599b22ff7d6001c3",
+        "certificate_sha256": "83af048491320542694fe30758c92c46099b5091fa10aca9e99905d50ce8f6f7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 78.85433924896643,
+        "peak_producer_rss_kib": 4694260,
+        "outcome": "challenge proven",
+        "steps": 47339256
+      }
+    },
+    {
+      "index": 1489,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 86.42711691185832,
+        "peak_producer_rss_kib": 4632984,
+        "outcome": "challenge proven",
+        "steps": 46992296
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "15cfe91bb99145bc65ee606763ed5118a90c1676e32369af77dd6ad8d50d156a",
+        "certificate_sha256": "4bd7ae37a6a53ac5e006340e7c6bc0baa27b4da3da5f5439be9d9e5c80eba2a7",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 78.25550177088007,
+        "peak_producer_rss_kib": 4687116,
+        "outcome": "challenge proven",
+        "steps": 46992296
+      }
+    },
+    {
+      "index": 1513,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 81.9583454048261,
+        "peak_producer_rss_kib": 4499148,
+        "outcome": "challenge proven",
+        "steps": 43137114
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "86eb25f867366dbe62101b8cb3fe5a5e0f5b4e1b157039ff5df522045c1ac153",
+        "certificate_sha256": "21ee8d70592ab13fb62fb6015576013a0226990eff7685b9dd8c435fbac1d854",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 84.21646313881502,
+        "peak_producer_rss_kib": 4311972,
+        "outcome": "challenge proven",
+        "steps": 43137114
+      }
+    },
+    {
+      "index": 1586,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+        "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 66.01588976383209,
+        "peak_producer_rss_kib": 4844136,
+        "outcome": "Logic failure: shared instances allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+        "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 85.65009278198704,
+        "peak_producer_rss_kib": 4882812,
+        "outcome": "challenge proven",
+        "steps": 49495924
+      }
+    },
+    {
+      "index": 1609,
+      "baseline": {
+        "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+        "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+        "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          1,
+          1
+        ],
+        "verified": false,
+        "seconds": 66.65702372929081,
+        "peak_producer_rss_kib": 4849644,
+        "outcome": "Logic failure: shared theorem allocation",
+        "steps": null
+      },
+      "candidate": {
+        "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+        "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+        "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null,
+          "file_bytes": null
+        },
+        "exit_codes": [
+          0,
+          0
+        ],
+        "verified": true,
+        "seconds": 76.54513728106394,
+        "peak_producer_rss_kib": 4765644,
+        "outcome": "challenge proven",
+        "steps": 56125702
+      }
+    }
+  ],
+  "fuzz": {
+    "seed": 20261127,
+    "count": 1000,
+    "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+    "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+    "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+    "pass": 1000,
+    "failures": 0,
+    "kernel_verified_proofs": 2000,
+    "timeout": 0,
+    "unsupported": 0,
+    "wrong_answer": 0,
+    "crash": 0,
+    "parser_type_error": 0,
+    "reference_disagreement": 0,
+    "limits": {
+      "address_bytes": 5368709120,
+      "seconds": null
+    }
+  }
+}

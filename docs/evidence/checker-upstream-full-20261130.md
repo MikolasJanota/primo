@@ -287,3 +287,20 @@ The {download}`snapshot procedures and byte counts <../../benchmarks/checker-reg
 include the allocator reports and the aggregation script. The profiler
 sent the raw proof stream to `/dev/null` as it was generated. The preceding paired replays
 establish the same failure with the kernel connected.
+
+### Smaller reserves for slot bookkeeping
+
+On the same two `int_from_list` certificates, uM verified both challenges
+with the 5 GiB per-process cap after changing only the growth policy of the
+four slot-bookkeeping arrays. At 1,048,576 slots and above, the v6 producer
+reserves another 12.5% on each growth. The v5 producer doubled the arrays.
+Both use contiguous storage, geometric growth, and the same allocator. The
+sharing tables still rehash into a doubled table. These replays show that
+reserving less space elsewhere can let that allocation succeed. The six other
+previously verified pairs also passed, bringing the selected set from six of
+eight to eight of eight in SLURM job 484097.
+
+The {download}`paired receipts <../../contrib/patches/micromath/slot-growth-v6/verification.json>`
+record challenge and certificate hashes, both process exits and the kernel verdict.
+The {download}`workflow archive <../../contrib/patches/micromath/slot-growth-v6/workflow.tar.gz>`
+includes the cross-version checkpoint test for the new non-power-of-two slot capacity.

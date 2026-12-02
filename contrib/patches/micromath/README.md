@@ -68,3 +68,6 @@ diagnostics and adds streamed LRAT deletions with pin-aware header release.
 The [definition index queue](definition-index-v4/README.md) adds patch 0004
 to v3. The [theorem array retry queue](array-retry-v5/README.md) includes
 both changes. Each directory preserves the exact measured revision.
+
+The [slot growth queue](slot-growth-v6/README.md) adds patch 0006 to reduce
+the geometric reserve of the four large theorem-slot bookkeeping arrays.

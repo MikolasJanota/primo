@@ -5,6 +5,57 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "Paired slot growth policy comparison on eight previously failing NEC QF_LIA saved proofs",
+      "checker_git": "ecb3aa771f7bd2f1548fa59bc3677568267da6a5",
+      "baseline_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+      "jobs": {
+        "build": 484096,
+        "replays": 484097,
+        "release": 484098,
+        "fuzz": 484099,
+        "sanitizers": 484100,
+        "checkpoints": 484110
+      },
+      "limits": {
+        "address_bytes": 5368709120,
+        "seconds": null,
+        "file_bytes": null
+      },
+      "slurm_array_limit_minutes": 15,
+      "command": "smt/prove-lia CHALLENGE CERTIFICATE - --raw --cadical CADICAL | check-solution CHALLENGE -",
+      "results": {
+        "replayed": 8,
+        "baseline_verified": 6,
+        "verified": 8,
+        "remaining_failures": 0
+      },
+      "fuzz_command": "sbatch scripts/slurm_fuzz_um_clause_storage.sbatch",
+      "fuzz": {
+        "seed": 20261127,
+        "count": 1000,
+        "generator": "All assignments blocked on 2..5 selected variables, plus random redundant clauses and permutations",
+        "reference_command": "cadical -q -n --lrat --no-binary --no-factor input.cnf input.lrat",
+        "reference_sha256": "678b51caea85af331086fc5838a0f76e1da72d04a58f52fac79ce9481980c107",
+        "pass": 1000,
+        "failures": 0,
+        "kernel_verified_proofs": 2000,
+        "timeout": 0,
+        "unsupported": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "reference_disagreement": 0,
+        "limits": {
+          "address_bytes": 5368709120,
+          "seconds": null
+        }
+      },
+      "fuzz_artifacts": "results/um-storage-fuzz-484099",
+      "evidence": "contrib/patches/micromath/slot-growth-v6/verification.json"
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "scope": "Stopped-producer memory budgets for the two remaining NEC QF_LIA int_from_list failures",
       "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
       "jobs": {
