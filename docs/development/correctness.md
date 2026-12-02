@@ -54,6 +54,12 @@ executable file), `I001` (sorted import blocks), and `PLW1510` (explicit
 Python tests, alongside Ruff's recommended checks and the existing core checks. `make format`
 sorts imports before formatting Python files. Commit executable-bit changes
 with the script; setting the bit only in an uncommitted checkout does not fix CI.
+Ruff explicitly excludes downloaded and installed dependencies under
+`contrib/local`, `contrib/src`, `contrib/downloads` and `contrib/cadical-versions*`.
+These exclusions also apply to clean source archives without Git metadata;
+invoke the lint workflow from the repository root so relative paths have the
+same meaning. The archive regression in the Python lint tests checks that
+external packages are skipped while owned installer scripts remain checked.
 For local previews, `make docs` reuses the previous build; the full target
 above re-reads every page for validation.
 The {download}`current Makefile <../../Makefile>` defines the required lint,
@@ -191,14 +197,23 @@ Agreement on `sat` does not validate the model Primo prints. The internal
 Full evaluations and default promotions require a separate correctness stage
 covering every successful candidate SAT row for each claimed profile.
 
-Use {source}`scripts/validate_model.py` with `--require-dolmen-pass` for supported
+Use {parsersource}`scripts/validate_model.py` with `--require-dolmen-pass` for supported
 single-query inputs; it delegates to the
-{source}`Dolmen validator <scripts/validate_qfuf_models_with_dolmen.py>`.
-Use {source}`scripts/validate_incremental.py` for scoped sessions. Follow
+{parsersource}`Dolmen validator <scripts/validate_qfuf_models_with_dolmen.py>`.
+Use {parsersource}`scripts/validate_incremental.py` for scoped sessions. Follow
 {source}`skills/primo-model-validation/SKILL.md` for exact invocation and coverage
 requirements. Preserve the measured binary, input hashes, options, and query
 identity. Do not replace session models with models from fresh independent
 Primo queries.
+
+The adapters retain an initial language declaration before inserting validation
+options, and disable success printing before enabling models. The single-query
+adapter removes only leading `success` acknowledgements from the response copy
+given to Dolmen; the original solver output remains intact. The scoped adapter
+consumes these acknowledgements before reading a query answer and retains the
+language declaration in each query snapshot, including after `reset`. These
+model workflows cover the supported `get-model` fragment of SMT-LIB 2.5–2.7;
+SMT-LIB 2.0 has no standard `get-model` command.
 
 Record direct Dolmen passes, invalid models, changed answers, solver errors,
 timeouts, unsupported inputs, and missing rows. A validator timeout or unsupported

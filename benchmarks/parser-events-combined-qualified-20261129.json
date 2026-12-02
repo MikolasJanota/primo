@@ -1,0 +1,2342 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "status": "qualified combined tree/event evaluation source; headline comparison and complete production/model validation in progress; no acceptance or default promotion",
+  "source_snapshot": "3ba18f9b",
+  "implementation_checkpoint": "c3b16b66, shared subtree decoder and byte class; adjacent source pins3ba18f9b",
+  "design_checkpoint": "cc939cdb; primary paper/specs and original ownership/generation checklist",
+  "jobs": {
+    "build": "476466 COMPLETED3m26s0:0",
+    "full_gate": "476474 COMPLETED8m23s0:0",
+    "whole_source_static_and_references": "476475 COMPLETED11m08s0:0",
+    "measurement_workflow_smoke": "476476_129 COMPLETED34s0:0",
+    "version_policy_campaign": "476491 COMPLETED47s0:0"
+  },
+  "resources": "Build4CPU8GiB30min; gate4CPU8GiB45min; whole-source/static4CPU16GiB30min, each on a separately exclusively reserved56logicalCPU host. Timing smoke requests1CPU8GiB10min, allocates2logicalCPUs with single bound1CPUchild on anotherhost. No sharingwithoriginalheadline timing.",
+  "commands": {
+    "build": "slurm_prepare_benchmark_workspace.py --build-via-slurm --build-node NODE --reuse-dependencies --jobs4 --extra-targetall --extra-targetprimo_parser_probe --matching-header-manifest",
+    "gate": "scripts/slurm_parser_events_gate.sbatch; tests/ASan/diagnostics, explicit-event CLIversionmatrix bothRelease/ASan,SessioncounterONfixture,1000explicit-event version/policycases",
+    "static": "scripts/slurm_parser_events_review.sbatch; exacttrackedinventory, diagnosticcompileDB includingstandaloneexamples, configuredtidy+advisoryinclude-cleaner,-UNDEBUG,4boundedworkers,all136translationunits",
+    "references": "check_parser_references.py --parser tree|events with pinnedRust/Dolmen tools; rawknownadmissiondiffexit1 permitted onlyfollowedbyidentity-boundcatalogtriage withunresolved0"
+  },
+  "tests": {
+    "release_cpp_cli": 46,
+    "python": 325,
+    "manual_probe_smoke": "bothbackends/transports/versionpoliciespass",
+    "asan": 47,
+    "asan_ctest_seconds": 109.12,
+    "extra_event_cli": "Release+ASan version/policy/file/interactivepipe matricespass",
+    "diagnostic_release_tests": 3,
+    "before_after_native_sha256": "identical"
+  },
+  "fuzz": {
+    "source_commit": "3ba18f9b",
+    "generator": "generated_alias_cases",
+    "seed": 2026112902,
+    "count": 1000,
+    "timeout_seconds": 5.0,
+    "slurm_job": "476474",
+    "solver_command": [
+      "primo",
+      "--quiet",
+      "--max-theory-conflicts=1000",
+      "--smtlib-parser=events",
+      "--smtlib-version=VERSION_OR_AUTO",
+      "STRICT_IF_SELECTED"
+    ],
+    "reference_command": [
+      "z3",
+      "-smt2",
+      "-in"
+    ],
+    "tools": {
+      "solver": {
+        "sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9",
+        "version": "primo 0.2.0\ngit: 3ba18f9b\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+      },
+      "reference": {
+        "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "version": "Z3 version 5.1.0 - 64 bit\n"
+      }
+    },
+    "summary": {
+      "counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "candidate_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "reference_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "matrix": {
+        "2.0/compat/pass": 125,
+        "2.5/compat/pass": 125,
+        "2.6/compat/pass": 125,
+        "2.7/compat/pass": 125,
+        "2.0/strict/pass": 125,
+        "2.5/strict/pass": 125,
+        "2.6/strict/pass": 125,
+        "2.7/strict/pass": 125
+      },
+      "total": 1000
+    }
+  },
+  "whole_source_static": {
+    "translation_units": 136,
+    "configured_and_advisory_processes": 272,
+    "all_exit_zero": true,
+    "identity": {
+      "source_commit": "3ba18f9b",
+      "slurm_job": "476475",
+      "inventory_sha256": "2c23fc50790d3b61d132f6442217a379a1fdeb0fd29a868c32a43bd0e837eddb",
+      "sources": [
+        "docs/examples/boolean-abstraction.cpp",
+        "docs/examples/rational-layout.cpp",
+        "docs/examples/soi-zero-step.cpp",
+        "docs/examples/term-layout.cpp",
+        "src/cli/driver.cpp",
+        "src/cli/options.cpp",
+        "src/cli/response_printer.cpp",
+        "src/core/binders.cpp",
+        "src/core/model.cpp",
+        "src/core/rewrite.cpp",
+        "src/core/sort.cpp",
+        "src/core/substitution.cpp",
+        "src/core/symbol_table.cpp",
+        "src/core/term.cpp",
+        "src/core/term_manager.cpp",
+        "src/main.cpp",
+        "src/sat/assumptions.cpp",
+        "src/sat/cadical_backend.cpp",
+        "src/sat/clause.cpp",
+        "src/sat/cnf.cpp",
+        "src/sat/ipasir_up.cpp",
+        "src/sat/lit.cpp",
+        "src/sat/trail.cpp",
+        "src/sat/trail_view.cpp",
+        "src/smt/abstraction.cpp",
+        "src/smt/assertion_stack.cpp",
+        "src/smt/assignment_coordinator.cpp",
+        "src/smt/boolean_solver.cpp",
+        "src/smt/check_sat.cpp",
+        "src/smt/clausifier.cpp",
+        "src/smt/component_dispatcher.cpp",
+        "src/smt/component_model_assembler.cpp",
+        "src/smt/component_model_coordinator.cpp",
+        "src/smt/component_solver.cpp",
+        "src/smt/context.cpp",
+        "src/smt/direct_syntax.cpp",
+        "src/smt/experimental_tactics.cpp",
+        "src/smt/explanation.cpp",
+        "src/smt/formula_analysis.cpp",
+        "src/smt/formula_metrics.cpp",
+        "src/smt/frontend.cpp",
+        "src/smt/model_based_combination.cpp",
+        "src/smt/model_reconstruction.cpp",
+        "src/smt/preprocessing.cpp",
+        "src/smt/preprocessing_strategy.cpp",
+        "src/smt/preprocessing_tactics.cpp",
+        "src/smt/quantifiers/pool_export.cpp",
+        "src/smt/quantifiers/quantified_solver.cpp",
+        "src/smt/session_portfolio.cpp",
+        "src/smt/smt_session.cpp",
+        "src/smt/solver_engines.cpp",
+        "src/smt/solver_leaves.cpp",
+        "src/smt/solver_runtime.cpp",
+        "src/smt/solver_session.cpp",
+        "src/smt/solver_strategy.cpp",
+        "src/smt/solver_support.cpp",
+        "src/smt/solver_tactic.cpp",
+        "src/smt/strategy.cpp",
+        "src/smt/tactic.cpp",
+        "src/smt/theory_combination.cpp",
+        "src/smt/theory_combination_plan.cpp",
+        "src/smt/typed_model_builder.cpp",
+        "src/smtlib/ast.cpp",
+        "src/smtlib/attributes.cpp",
+        "src/smtlib/commands.cpp",
+        "src/smtlib/language.cpp",
+        "src/smtlib/lexer.cpp",
+        "src/smtlib/parser.cpp",
+        "src/smtlib/printer.cpp",
+        "src/smtlib/syntax.cpp",
+        "src/smtlib/term_printer.cpp",
+        "src/theory/arithmetic/difference_logic.cpp",
+        "src/theory/arithmetic/lia_branch_and_bound.cpp",
+        "src/theory/arithmetic/lia_completion.cpp",
+        "src/theory/arithmetic/lia_explanation.cpp",
+        "src/theory/arithmetic/lia_gcd_consistency.cpp",
+        "src/theory/arithmetic/lia_gomory_cuts.cpp",
+        "src/theory/arithmetic/lia_patching.cpp",
+        "src/theory/arithmetic/linear_polynomial.cpp",
+        "src/theory/arithmetic/lra_atom.cpp",
+        "src/theory/arithmetic/lra_tableau.cpp",
+        "src/theory/equality/congruence_closure.cpp",
+        "src/theory/equality/euf_solver.cpp",
+        "src/theory/equality/explained_congruence_closure.cpp",
+        "src/theory/equality/flat_congruence_closure.cpp",
+        "src/theory/equality/flat_terms.cpp",
+        "src/theory/equality/incremental_congruence_closure.cpp",
+        "src/theory/equality/proof_forest.cpp",
+        "src/theory/equality/union_find.cpp",
+        "src/theory/quantifiers/instance_simplifier.cpp",
+        "src/theory/quantifiers/quantifier_component.cpp",
+        "src/theory/quantifiers/tuple_orders.cpp",
+        "src/theory/theory_solver.cpp",
+        "src/util/error.cpp",
+        "src/util/logging.cpp",
+        "src/util/rational.cpp",
+        "src/util/result.cpp",
+        "src/util/statistics.cpp",
+        "tests/bench/word_gcd_bench.cpp",
+        "tests/parser_corpus.cpp",
+        "tests/parser_probe.cpp",
+        "tests/unit/assignment_coordinator_tests.cpp",
+        "tests/unit/binder_tests.cpp",
+        "tests/unit/boolean_solver_tests.cpp",
+        "tests/unit/component_combination_tests.cpp",
+        "tests/unit/core_tests.cpp",
+        "tests/unit/euf_callback_tests.cpp",
+        "tests/unit/euf_solver_tests.cpp",
+        "tests/unit/instance_simplifier_tests.cpp",
+        "tests/unit/lia_branch_and_bound_tests.cpp",
+        "tests/unit/lia_completion_tests.cpp",
+        "tests/unit/lia_explanation_tests.cpp",
+        "tests/unit/lia_gcd_consistency_tests.cpp",
+        "tests/unit/lia_gomory_cuts_tests.cpp",
+        "tests/unit/lia_patching_tests.cpp",
+        "tests/unit/linear_polynomial_tests.cpp",
+        "tests/unit/lra_atom_tests.cpp",
+        "tests/unit/lra_tableau_tests.cpp",
+        "tests/unit/model_tests.cpp",
+        "tests/unit/option_names_tests.cpp",
+        "tests/unit/preprocessing_tests.cpp",
+        "tests/unit/qf_lia_solver_tests.cpp",
+        "tests/unit/qf_lra_solver_tests.cpp",
+        "tests/unit/qf_uflia_solver_tests.cpp",
+        "tests/unit/quantifier_frontend_tests.cpp",
+        "tests/unit/quantifier_solver_tests.cpp",
+        "tests/unit/rational_tests.cpp",
+        "tests/unit/sat_backend_tests.cpp",
+        "tests/unit/smt_session_tests.cpp",
+        "tests/unit/smtlib_parser_tests.cpp",
+        "tests/unit/strategy_lifetime_tests.cpp",
+        "tests/unit/tactic_composition_tests.cpp",
+        "tests/unit/tactic_tests.cpp",
+        "tests/unit/term_printer_tests.cpp",
+        "tests/unit/theory_combination_tests.cpp",
+        "tests/unit/tuple_order_tests.cpp"
+      ],
+      "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+    },
+    "advisories": "Scans are not warning-free. Retained baseline enum-width/padding/swappable-parameter/performance suggestions, test-main exceptions/assertion/optional suggestions, and include-provider hints. Potential-leak diagnostics locate unchangedtactic.cpp/shared-pointer analysis and externalCLI11, not new handler ownership. New-path borrows, move/destruction, scope cleanup and includes inspected; no new diagnosedblockingdefect. ASan leakchecking passed47tests; this does not prove every unchanged component or externalheader correct.",
+    "scans": [
+      {
+        "file": "docs/examples/boolean-abstraction.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-000.log"
+      },
+      {
+        "file": "docs/examples/rational-layout.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-001.log"
+      },
+      {
+        "file": "docs/examples/soi-zero-step.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-002.log"
+      },
+      {
+        "file": "docs/examples/term-layout.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-003.log"
+      },
+      {
+        "file": "src/cli/driver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-004.log"
+      },
+      {
+        "file": "src/cli/options.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-005.log"
+      },
+      {
+        "file": "src/cli/response_printer.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-006.log"
+      },
+      {
+        "file": "src/core/binders.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-007.log"
+      },
+      {
+        "file": "src/core/model.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-008.log"
+      },
+      {
+        "file": "src/core/rewrite.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-009.log"
+      },
+      {
+        "file": "src/core/sort.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-010.log"
+      },
+      {
+        "file": "src/core/substitution.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-011.log"
+      },
+      {
+        "file": "src/core/symbol_table.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-012.log"
+      },
+      {
+        "file": "src/core/term.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-013.log"
+      },
+      {
+        "file": "src/core/term_manager.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-014.log"
+      },
+      {
+        "file": "src/main.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-015.log"
+      },
+      {
+        "file": "src/sat/assumptions.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-016.log"
+      },
+      {
+        "file": "src/sat/cadical_backend.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-017.log"
+      },
+      {
+        "file": "src/sat/clause.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-018.log"
+      },
+      {
+        "file": "src/sat/cnf.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-019.log"
+      },
+      {
+        "file": "src/sat/ipasir_up.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-020.log"
+      },
+      {
+        "file": "src/sat/lit.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-021.log"
+      },
+      {
+        "file": "src/sat/trail.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-022.log"
+      },
+      {
+        "file": "src/sat/trail_view.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-023.log"
+      },
+      {
+        "file": "src/smt/abstraction.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-024.log"
+      },
+      {
+        "file": "src/smt/assertion_stack.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-025.log"
+      },
+      {
+        "file": "src/smt/assignment_coordinator.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-026.log"
+      },
+      {
+        "file": "src/smt/boolean_solver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-027.log"
+      },
+      {
+        "file": "src/smt/check_sat.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-028.log"
+      },
+      {
+        "file": "src/smt/clausifier.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-029.log"
+      },
+      {
+        "file": "src/smt/component_dispatcher.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-030.log"
+      },
+      {
+        "file": "src/smt/component_model_assembler.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-031.log"
+      },
+      {
+        "file": "src/smt/component_model_coordinator.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-032.log"
+      },
+      {
+        "file": "src/smt/component_solver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-033.log"
+      },
+      {
+        "file": "src/smt/context.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-034.log"
+      },
+      {
+        "file": "src/smt/direct_syntax.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-035.log"
+      },
+      {
+        "file": "src/smt/experimental_tactics.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-036.log"
+      },
+      {
+        "file": "src/smt/explanation.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-037.log"
+      },
+      {
+        "file": "src/smt/formula_analysis.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-038.log"
+      },
+      {
+        "file": "src/smt/formula_metrics.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-039.log"
+      },
+      {
+        "file": "src/smt/frontend.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-040.log"
+      },
+      {
+        "file": "src/smt/model_based_combination.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-041.log"
+      },
+      {
+        "file": "src/smt/model_reconstruction.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-042.log"
+      },
+      {
+        "file": "src/smt/preprocessing.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-043.log"
+      },
+      {
+        "file": "src/smt/preprocessing_strategy.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-044.log"
+      },
+      {
+        "file": "src/smt/preprocessing_tactics.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-045.log"
+      },
+      {
+        "file": "src/smt/quantifiers/pool_export.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-046.log"
+      },
+      {
+        "file": "src/smt/quantifiers/quantified_solver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-047.log"
+      },
+      {
+        "file": "src/smt/session_portfolio.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-048.log"
+      },
+      {
+        "file": "src/smt/smt_session.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-049.log"
+      },
+      {
+        "file": "src/smt/solver_engines.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-050.log"
+      },
+      {
+        "file": "src/smt/solver_leaves.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-051.log"
+      },
+      {
+        "file": "src/smt/solver_runtime.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-052.log"
+      },
+      {
+        "file": "src/smt/solver_session.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-053.log"
+      },
+      {
+        "file": "src/smt/solver_strategy.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-054.log"
+      },
+      {
+        "file": "src/smt/solver_support.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-055.log"
+      },
+      {
+        "file": "src/smt/solver_tactic.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-056.log"
+      },
+      {
+        "file": "src/smt/strategy.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-057.log"
+      },
+      {
+        "file": "src/smt/tactic.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-058.log"
+      },
+      {
+        "file": "src/smt/theory_combination.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-059.log"
+      },
+      {
+        "file": "src/smt/theory_combination_plan.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-060.log"
+      },
+      {
+        "file": "src/smt/typed_model_builder.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-061.log"
+      },
+      {
+        "file": "src/smtlib/ast.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-062.log"
+      },
+      {
+        "file": "src/smtlib/attributes.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-063.log"
+      },
+      {
+        "file": "src/smtlib/commands.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-064.log"
+      },
+      {
+        "file": "src/smtlib/language.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-065.log"
+      },
+      {
+        "file": "src/smtlib/lexer.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-066.log"
+      },
+      {
+        "file": "src/smtlib/parser.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-067.log"
+      },
+      {
+        "file": "src/smtlib/printer.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-068.log"
+      },
+      {
+        "file": "src/smtlib/syntax.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-069.log"
+      },
+      {
+        "file": "src/smtlib/term_printer.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-070.log"
+      },
+      {
+        "file": "src/theory/arithmetic/difference_logic.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-071.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_branch_and_bound.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-072.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_completion.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-073.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_explanation.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-074.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_gcd_consistency.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-075.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_gomory_cuts.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-076.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_patching.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-077.log"
+      },
+      {
+        "file": "src/theory/arithmetic/linear_polynomial.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-078.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lra_atom.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-079.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lra_tableau.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-080.log"
+      },
+      {
+        "file": "src/theory/equality/congruence_closure.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-081.log"
+      },
+      {
+        "file": "src/theory/equality/euf_solver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-082.log"
+      },
+      {
+        "file": "src/theory/equality/explained_congruence_closure.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-083.log"
+      },
+      {
+        "file": "src/theory/equality/flat_congruence_closure.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-084.log"
+      },
+      {
+        "file": "src/theory/equality/flat_terms.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-085.log"
+      },
+      {
+        "file": "src/theory/equality/incremental_congruence_closure.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-086.log"
+      },
+      {
+        "file": "src/theory/equality/proof_forest.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-087.log"
+      },
+      {
+        "file": "src/theory/equality/union_find.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-088.log"
+      },
+      {
+        "file": "src/theory/quantifiers/instance_simplifier.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-089.log"
+      },
+      {
+        "file": "src/theory/quantifiers/quantifier_component.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-090.log"
+      },
+      {
+        "file": "src/theory/quantifiers/tuple_orders.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-091.log"
+      },
+      {
+        "file": "src/theory/theory_solver.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-092.log"
+      },
+      {
+        "file": "src/util/error.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-093.log"
+      },
+      {
+        "file": "src/util/logging.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-094.log"
+      },
+      {
+        "file": "src/util/rational.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-095.log"
+      },
+      {
+        "file": "src/util/result.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-096.log"
+      },
+      {
+        "file": "src/util/statistics.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-097.log"
+      },
+      {
+        "file": "tests/bench/word_gcd_bench.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-098.log"
+      },
+      {
+        "file": "tests/parser_corpus.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-099.log"
+      },
+      {
+        "file": "tests/parser_probe.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-100.log"
+      },
+      {
+        "file": "tests/unit/assignment_coordinator_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-101.log"
+      },
+      {
+        "file": "tests/unit/binder_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-102.log"
+      },
+      {
+        "file": "tests/unit/boolean_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-103.log"
+      },
+      {
+        "file": "tests/unit/component_combination_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-104.log"
+      },
+      {
+        "file": "tests/unit/core_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-105.log"
+      },
+      {
+        "file": "tests/unit/euf_callback_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-106.log"
+      },
+      {
+        "file": "tests/unit/euf_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-107.log"
+      },
+      {
+        "file": "tests/unit/instance_simplifier_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-108.log"
+      },
+      {
+        "file": "tests/unit/lia_branch_and_bound_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-109.log"
+      },
+      {
+        "file": "tests/unit/lia_completion_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-110.log"
+      },
+      {
+        "file": "tests/unit/lia_explanation_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-111.log"
+      },
+      {
+        "file": "tests/unit/lia_gcd_consistency_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-112.log"
+      },
+      {
+        "file": "tests/unit/lia_gomory_cuts_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-113.log"
+      },
+      {
+        "file": "tests/unit/lia_patching_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-114.log"
+      },
+      {
+        "file": "tests/unit/linear_polynomial_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-115.log"
+      },
+      {
+        "file": "tests/unit/lra_atom_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-116.log"
+      },
+      {
+        "file": "tests/unit/lra_tableau_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-117.log"
+      },
+      {
+        "file": "tests/unit/model_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-118.log"
+      },
+      {
+        "file": "tests/unit/option_names_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-119.log"
+      },
+      {
+        "file": "tests/unit/preprocessing_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-120.log"
+      },
+      {
+        "file": "tests/unit/qf_lia_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-121.log"
+      },
+      {
+        "file": "tests/unit/qf_lra_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-122.log"
+      },
+      {
+        "file": "tests/unit/qf_uflia_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-123.log"
+      },
+      {
+        "file": "tests/unit/quantifier_frontend_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-124.log"
+      },
+      {
+        "file": "tests/unit/quantifier_solver_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-125.log"
+      },
+      {
+        "file": "tests/unit/rational_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-126.log"
+      },
+      {
+        "file": "tests/unit/sat_backend_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-127.log"
+      },
+      {
+        "file": "tests/unit/smt_session_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-128.log"
+      },
+      {
+        "file": "tests/unit/smtlib_parser_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-129.log"
+      },
+      {
+        "file": "tests/unit/strategy_lifetime_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-130.log"
+      },
+      {
+        "file": "tests/unit/tactic_composition_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-131.log"
+      },
+      {
+        "file": "tests/unit/tactic_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-132.log"
+      },
+      {
+        "file": "tests/unit/term_printer_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-133.log"
+      },
+      {
+        "file": "tests/unit/theory_combination_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-134.log"
+      },
+      {
+        "file": "tests/unit/tuple_order_tests.cpp",
+        "mode": "tidy",
+        "exit": 0,
+        "log": "tidy-135.log"
+      },
+      {
+        "file": "docs/examples/boolean-abstraction.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-000.log"
+      },
+      {
+        "file": "docs/examples/rational-layout.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-001.log"
+      },
+      {
+        "file": "docs/examples/soi-zero-step.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-002.log"
+      },
+      {
+        "file": "docs/examples/term-layout.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-003.log"
+      },
+      {
+        "file": "src/cli/driver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-004.log"
+      },
+      {
+        "file": "src/cli/options.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-005.log"
+      },
+      {
+        "file": "src/cli/response_printer.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-006.log"
+      },
+      {
+        "file": "src/core/binders.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-007.log"
+      },
+      {
+        "file": "src/core/model.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-008.log"
+      },
+      {
+        "file": "src/core/rewrite.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-009.log"
+      },
+      {
+        "file": "src/core/sort.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-010.log"
+      },
+      {
+        "file": "src/core/substitution.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-011.log"
+      },
+      {
+        "file": "src/core/symbol_table.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-012.log"
+      },
+      {
+        "file": "src/core/term.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-013.log"
+      },
+      {
+        "file": "src/core/term_manager.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-014.log"
+      },
+      {
+        "file": "src/main.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-015.log"
+      },
+      {
+        "file": "src/sat/assumptions.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-016.log"
+      },
+      {
+        "file": "src/sat/cadical_backend.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-017.log"
+      },
+      {
+        "file": "src/sat/clause.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-018.log"
+      },
+      {
+        "file": "src/sat/cnf.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-019.log"
+      },
+      {
+        "file": "src/sat/ipasir_up.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-020.log"
+      },
+      {
+        "file": "src/sat/lit.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-021.log"
+      },
+      {
+        "file": "src/sat/trail.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-022.log"
+      },
+      {
+        "file": "src/sat/trail_view.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-023.log"
+      },
+      {
+        "file": "src/smt/abstraction.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-024.log"
+      },
+      {
+        "file": "src/smt/assertion_stack.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-025.log"
+      },
+      {
+        "file": "src/smt/assignment_coordinator.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-026.log"
+      },
+      {
+        "file": "src/smt/boolean_solver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-027.log"
+      },
+      {
+        "file": "src/smt/check_sat.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-028.log"
+      },
+      {
+        "file": "src/smt/clausifier.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-029.log"
+      },
+      {
+        "file": "src/smt/component_dispatcher.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-030.log"
+      },
+      {
+        "file": "src/smt/component_model_assembler.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-031.log"
+      },
+      {
+        "file": "src/smt/component_model_coordinator.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-032.log"
+      },
+      {
+        "file": "src/smt/component_solver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-033.log"
+      },
+      {
+        "file": "src/smt/context.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-034.log"
+      },
+      {
+        "file": "src/smt/direct_syntax.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-035.log"
+      },
+      {
+        "file": "src/smt/experimental_tactics.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-036.log"
+      },
+      {
+        "file": "src/smt/explanation.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-037.log"
+      },
+      {
+        "file": "src/smt/formula_analysis.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-038.log"
+      },
+      {
+        "file": "src/smt/formula_metrics.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-039.log"
+      },
+      {
+        "file": "src/smt/frontend.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-040.log"
+      },
+      {
+        "file": "src/smt/model_based_combination.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-041.log"
+      },
+      {
+        "file": "src/smt/model_reconstruction.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-042.log"
+      },
+      {
+        "file": "src/smt/preprocessing.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-043.log"
+      },
+      {
+        "file": "src/smt/preprocessing_strategy.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-044.log"
+      },
+      {
+        "file": "src/smt/preprocessing_tactics.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-045.log"
+      },
+      {
+        "file": "src/smt/quantifiers/pool_export.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-046.log"
+      },
+      {
+        "file": "src/smt/quantifiers/quantified_solver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-047.log"
+      },
+      {
+        "file": "src/smt/session_portfolio.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-048.log"
+      },
+      {
+        "file": "src/smt/smt_session.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-049.log"
+      },
+      {
+        "file": "src/smt/solver_engines.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-050.log"
+      },
+      {
+        "file": "src/smt/solver_leaves.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-051.log"
+      },
+      {
+        "file": "src/smt/solver_runtime.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-052.log"
+      },
+      {
+        "file": "src/smt/solver_session.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-053.log"
+      },
+      {
+        "file": "src/smt/solver_strategy.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-054.log"
+      },
+      {
+        "file": "src/smt/solver_support.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-055.log"
+      },
+      {
+        "file": "src/smt/solver_tactic.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-056.log"
+      },
+      {
+        "file": "src/smt/strategy.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-057.log"
+      },
+      {
+        "file": "src/smt/tactic.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-058.log"
+      },
+      {
+        "file": "src/smt/theory_combination.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-059.log"
+      },
+      {
+        "file": "src/smt/theory_combination_plan.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-060.log"
+      },
+      {
+        "file": "src/smt/typed_model_builder.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-061.log"
+      },
+      {
+        "file": "src/smtlib/ast.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-062.log"
+      },
+      {
+        "file": "src/smtlib/attributes.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-063.log"
+      },
+      {
+        "file": "src/smtlib/commands.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-064.log"
+      },
+      {
+        "file": "src/smtlib/language.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-065.log"
+      },
+      {
+        "file": "src/smtlib/lexer.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-066.log"
+      },
+      {
+        "file": "src/smtlib/parser.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-067.log"
+      },
+      {
+        "file": "src/smtlib/printer.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-068.log"
+      },
+      {
+        "file": "src/smtlib/syntax.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-069.log"
+      },
+      {
+        "file": "src/smtlib/term_printer.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-070.log"
+      },
+      {
+        "file": "src/theory/arithmetic/difference_logic.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-071.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_branch_and_bound.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-072.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_completion.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-073.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_explanation.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-074.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_gcd_consistency.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-075.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_gomory_cuts.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-076.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lia_patching.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-077.log"
+      },
+      {
+        "file": "src/theory/arithmetic/linear_polynomial.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-078.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lra_atom.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-079.log"
+      },
+      {
+        "file": "src/theory/arithmetic/lra_tableau.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-080.log"
+      },
+      {
+        "file": "src/theory/equality/congruence_closure.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-081.log"
+      },
+      {
+        "file": "src/theory/equality/euf_solver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-082.log"
+      },
+      {
+        "file": "src/theory/equality/explained_congruence_closure.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-083.log"
+      },
+      {
+        "file": "src/theory/equality/flat_congruence_closure.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-084.log"
+      },
+      {
+        "file": "src/theory/equality/flat_terms.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-085.log"
+      },
+      {
+        "file": "src/theory/equality/incremental_congruence_closure.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-086.log"
+      },
+      {
+        "file": "src/theory/equality/proof_forest.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-087.log"
+      },
+      {
+        "file": "src/theory/equality/union_find.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-088.log"
+      },
+      {
+        "file": "src/theory/quantifiers/instance_simplifier.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-089.log"
+      },
+      {
+        "file": "src/theory/quantifiers/quantifier_component.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-090.log"
+      },
+      {
+        "file": "src/theory/quantifiers/tuple_orders.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-091.log"
+      },
+      {
+        "file": "src/theory/theory_solver.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-092.log"
+      },
+      {
+        "file": "src/util/error.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-093.log"
+      },
+      {
+        "file": "src/util/logging.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-094.log"
+      },
+      {
+        "file": "src/util/rational.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-095.log"
+      },
+      {
+        "file": "src/util/result.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-096.log"
+      },
+      {
+        "file": "src/util/statistics.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-097.log"
+      },
+      {
+        "file": "tests/bench/word_gcd_bench.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-098.log"
+      },
+      {
+        "file": "tests/parser_corpus.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-099.log"
+      },
+      {
+        "file": "tests/parser_probe.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-100.log"
+      },
+      {
+        "file": "tests/unit/assignment_coordinator_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-101.log"
+      },
+      {
+        "file": "tests/unit/binder_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-102.log"
+      },
+      {
+        "file": "tests/unit/boolean_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-103.log"
+      },
+      {
+        "file": "tests/unit/component_combination_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-104.log"
+      },
+      {
+        "file": "tests/unit/core_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-105.log"
+      },
+      {
+        "file": "tests/unit/euf_callback_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-106.log"
+      },
+      {
+        "file": "tests/unit/euf_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-107.log"
+      },
+      {
+        "file": "tests/unit/instance_simplifier_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-108.log"
+      },
+      {
+        "file": "tests/unit/lia_branch_and_bound_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-109.log"
+      },
+      {
+        "file": "tests/unit/lia_completion_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-110.log"
+      },
+      {
+        "file": "tests/unit/lia_explanation_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-111.log"
+      },
+      {
+        "file": "tests/unit/lia_gcd_consistency_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-112.log"
+      },
+      {
+        "file": "tests/unit/lia_gomory_cuts_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-113.log"
+      },
+      {
+        "file": "tests/unit/lia_patching_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-114.log"
+      },
+      {
+        "file": "tests/unit/linear_polynomial_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-115.log"
+      },
+      {
+        "file": "tests/unit/lra_atom_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-116.log"
+      },
+      {
+        "file": "tests/unit/lra_tableau_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-117.log"
+      },
+      {
+        "file": "tests/unit/model_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-118.log"
+      },
+      {
+        "file": "tests/unit/option_names_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-119.log"
+      },
+      {
+        "file": "tests/unit/preprocessing_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-120.log"
+      },
+      {
+        "file": "tests/unit/qf_lia_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-121.log"
+      },
+      {
+        "file": "tests/unit/qf_lra_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-122.log"
+      },
+      {
+        "file": "tests/unit/qf_uflia_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-123.log"
+      },
+      {
+        "file": "tests/unit/quantifier_frontend_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-124.log"
+      },
+      {
+        "file": "tests/unit/quantifier_solver_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-125.log"
+      },
+      {
+        "file": "tests/unit/rational_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-126.log"
+      },
+      {
+        "file": "tests/unit/sat_backend_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-127.log"
+      },
+      {
+        "file": "tests/unit/smt_session_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-128.log"
+      },
+      {
+        "file": "tests/unit/smtlib_parser_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-129.log"
+      },
+      {
+        "file": "tests/unit/strategy_lifetime_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-130.log"
+      },
+      {
+        "file": "tests/unit/tactic_composition_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-131.log"
+      },
+      {
+        "file": "tests/unit/tactic_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-132.log"
+      },
+      {
+        "file": "tests/unit/term_printer_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-133.log"
+      },
+      {
+        "file": "tests/unit/theory_combination_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-134.log"
+      },
+      {
+        "file": "tests/unit/tuple_order_tests.cpp",
+        "mode": "includes",
+        "exit": 0,
+        "log": "includes-135.log"
+      }
+    ]
+  },
+  "references": {
+    "tree": {
+      "reference_identities_match": true,
+      "counts": {
+        "pass": 117,
+        "lexical-boundary-interpretation": 4,
+        "legacy-alphabet-reference-policy": 3,
+        "permissive-validator-policy": 4,
+        "retained-primo-fragment-restriction": 4
+      },
+      "unresolved": 0
+    },
+    "events": {
+      "reference_identities_match": true,
+      "counts": {
+        "pass": 117,
+        "lexical-boundary-interpretation": 4,
+        "legacy-alphabet-reference-policy": 3,
+        "permissive-validator-policy": 4,
+        "retained-primo-fragment-restriction": 4
+      },
+      "unresolved": 0
+    }
+  },
+  "native_source_map": {
+    "paths": 243,
+    "changed_from_e9d36cae": [
+      {
+        "file": "src/main.cpp",
+        "baseline_sha256": "ede762c45d4527626a9b36459030033d8b3dc37fc1fe2fb5c5e26b8efd684ed2",
+        "checkpoint_sha256": "04d269e96ec7502706f4ea21e4395c052b2d568cb2834d644cac8acbcf9de7f4"
+      },
+      {
+        "file": "src/smt/direct_syntax.cpp",
+        "baseline_sha256": null,
+        "checkpoint_sha256": "8f543b014b681bf7292b295dc2f29e11f89e5a047f2f5eaf6afa8f7d89b2d827"
+      },
+      {
+        "file": "src/smt/direct_syntax.hpp",
+        "baseline_sha256": null,
+        "checkpoint_sha256": "247d44cf7fdf9006ce03d7c198a9b9a87037382fdfe9fb1bf973bd65e1481df3"
+      },
+      {
+        "file": "src/smt/frontend.cpp",
+        "baseline_sha256": "b807da9936249f5712fc423816051e5843f0882ed6429cc80a6cfb0e8111e51d",
+        "checkpoint_sha256": "a417de8404135a498dbac388b4a6e2caa8039aa5efc4528791a4c84cc8326850"
+      },
+      {
+        "file": "src/smt/frontend.hpp",
+        "baseline_sha256": "9a32bed3bc757b2dccfa973ff54a8a85a769b1b93da164b7b3c4f432add84097",
+        "checkpoint_sha256": "b6405429622e6a936509f1271338693014045c254ab2e95eda94c364d78a0555"
+      },
+      {
+        "file": "src/smt/smt_session.cpp",
+        "baseline_sha256": "1e3c2493d50ea635a287ecf24077731696233bc48ea29e195a6ed8f06dada8ff",
+        "checkpoint_sha256": "242fcb1963e87435c90589990b7aa5225a24e65c942819b5941fdc4ca60384a8"
+      },
+      {
+        "file": "src/smt/smt_session.hpp",
+        "baseline_sha256": "69794898742b1d0e2a862eb34c47fe46342af8be27ca003fb0b710c013090c80",
+        "checkpoint_sha256": "f0522673f600f8f93365c543ca13561ff9bff5ba783449f9f5ae490c9c823405"
+      },
+      {
+        "file": "src/smtlib/lexer.cpp",
+        "baseline_sha256": "a75cdf47ec8b7007926bbab93150cf4b944cdea493767994972286aa1f9d44a0",
+        "checkpoint_sha256": "702dba179eed626e9157d9cc687242a13608c91266db3bc016adb5728b13f401"
+      },
+      {
+        "file": "src/smtlib/parse_error.hpp",
+        "baseline_sha256": null,
+        "checkpoint_sha256": "7c7c72839114cf9e02dcee1b2eea400fae9beaf9a26d47d1e5d2bbd705fd2ca6"
+      },
+      {
+        "file": "src/smtlib/parser.cpp",
+        "baseline_sha256": "06731b88f4e0ca168885af403d9df58bcb2ebeefa4f6f3491a9ded5217eaef87",
+        "checkpoint_sha256": "e9a0ccb8e134193cc26f91df5605f937e060bc273d4b1dde73b6ee134a10de38"
+      },
+      {
+        "file": "src/smtlib/parser.hpp",
+        "baseline_sha256": "0a1d366c08b7669c6b8824995ddcd48cbe89d16c18d61358cedb0d7fb6917920",
+        "checkpoint_sha256": "49f3d27c559cf22870a084ed1a214584fd38eb4ce556ec95364dcb332e421b44"
+      },
+      {
+        "file": "src/smtlib/parser_metrics.hpp",
+        "baseline_sha256": "55af191eb10151a43adc790b63cd3327b210555f9dd400de654bd7308f28a496",
+        "checkpoint_sha256": "0b2f365487502a46fb4658db81084cdd72a2251440fdf0f2a24d877d38db8c86"
+      },
+      {
+        "file": "src/smtlib/syntax_handler.hpp",
+        "baseline_sha256": null,
+        "checkpoint_sha256": "bc958ad3d5509faaa1621bcd17ee90f5dc7835d13659c452afc2892821c52ffe"
+      },
+      {
+        "file": "src/smtlib/tree_handler.hpp",
+        "baseline_sha256": null,
+        "checkpoint_sha256": "feb2b47b56861eb976c98012e13da6661234ed976624a715cf30bc2de29d1383"
+      },
+      {
+        "file": "tests/parser_probe.cpp",
+        "baseline_sha256": "857e20117e49870cc8db0ee377dc14cb5d8bc799c885f1e329857a0423cc0521",
+        "checkpoint_sha256": "31057ff0897d94437548f138bdbe2d4538d6a61d01f186a1a80c2c338da770de"
+      },
+      {
+        "file": "tests/unit/smt_session_tests.cpp",
+        "baseline_sha256": "7c61e6ffcc46b5eadcf32aaa9299816c2b91a37a625abeb5382eaffada2f4e28",
+        "checkpoint_sha256": "c286f918c6ae565fddb00dc599a39d580ef4282a4c6467b8c80bba86d3a38fc8"
+      },
+      {
+        "file": "tests/unit/smtlib_parser_tests.cpp",
+        "baseline_sha256": "c5c5959cde02f1a476619e34e19c8a9bbfb8e3373244c501fe0fa171d3ac93d7",
+        "checkpoint_sha256": "8fcd43eaae6487f6a45ddb7c0a24756328ef2c49d7c031f4349dee1253422165"
+      }
+    ],
+    "unchanged_paths": 226
+  },
+  "smoke_scope": "577byte frozeninput126;8profiles*3modes*2transports*(1warm+5trials)=288allOKactualrows48completegroups,matchingworkandexplicitreportedbackend; workflowonly,not speed evidence",
+  "evidence_hashes": {
+    "tests/check.log": "82467d51e36b829124c329c60283682cbfa8a827e203389c6ea7d19d8fbd3147",
+    "tests/probe-smoke.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "asan/asan.log": "df5c7720f08ec5506d609ccd8dc90d6518e5cfbd7eb6f7d0bc0c1832dc93a779",
+    "diagnostic/tests.log": "89bb6ddc399b2b7cd721f3ab5526b0e6442f6be9af73abbe05054db700c9f3de",
+    "diagnostic/session-tests.log": "3cae176993a4412af101357caf0e39c13a401786b8268f77ce94d4dc2a96bba7",
+    "fuzz-matrix/metadata.json": "1d6bfe2e000a61832494a602703fed439983487aa985c148329aa2fd5c071bb0",
+    "fuzz-matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+    "static/identity.json": "76fd9ef2ad36eb94cc63e147ef84b21bbe7f13d3b9d2a1893c6ce9b828ef1461",
+    "static/summary.json": "b843ccf92613415d06ad969b332e0f0aea731dd6ce17b6a997dfb38c9afa6f50",
+    "reference-triage-tree.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae",
+    "reference-triage-events.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae",
+    "binaries-before.sha256": "410d9c80413a9ab0303220aa3338b9bec62637e5fdbab219b586b16751e7ca82",
+    "binaries-after.sha256": "410d9c80413a9ab0303220aa3338b9bec62637e5fdbab219b586b16751e7ca82"
+  },
+  "raw_artifacts": "results/parser-events-combined-qualification-20261129/{raw.tar.gz,raw,scheduler-progress.txt}; preparedv3workspace/results/events-qualification-v1 andevents-measurement-smoke-v1",
+  "limitations": "Full eight-profile headline timings, production/query audits, every claimed SAT query/profile Dolmen replay, structured supported-logic fuzzing and real-seed mutation remain incomplete. The completed3000version/policy matrix is only one campaign component. Main C++ remains version-aware tree95b9e282.",
+  "version_matrix_campaign": {
+    "source_commit": "3ba18f9b",
+    "generator": "generated_alias_cases",
+    "seed": 2026112903,
+    "count": 3000,
+    "timeout_seconds": 5.0,
+    "slurm_job": "476491",
+    "summary": {
+      "counts": {
+        "pass": 3000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "candidate_counts": {
+        "pass": 3000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "reference_counts": {
+        "pass": 3000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "matrix": {
+        "2.0/compat/pass": 375,
+        "2.5/compat/pass": 375,
+        "2.6/compat/pass": 375,
+        "2.7/compat/pass": 375,
+        "2.0/strict/pass": 375,
+        "2.5/strict/pass": 375,
+        "2.6/strict/pass": 375,
+        "2.7/strict/pass": 375
+      },
+      "total": 3000
+    },
+    "solver_sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9",
+    "reference_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+    "solver_command": [
+      "primo",
+      "--quiet",
+      "--max-theory-conflicts=1000",
+      "--smtlib-parser=events",
+      "--smtlib-version=VERSION_OR_AUTO",
+      "STRICT_IF_SELECTED"
+    ],
+    "reference_command": [
+      "z3",
+      "-smt2",
+      "-in"
+    ],
+    "metadata_sha256": "48f32cf9c652242e26cd39b758ce1b1e318f62e8184e6d02c6f87854d7f236d5",
+    "summary_sha256": "f44818c33518034d9ca1e0333c8dc02d88781f5761a5d1c3d37b60634454b357",
+    "scope": "Only version/policy matrix, not structured supported-logic or seed-mutation campaign acceptance."
+  },
+  "integration": {
+    "shared_tree_and_events": [
+      "consumed assertion/definition payload moves",
+      "unsigned256 symbol membership table"
+    ],
+    "events_only": [
+      "generic handler direct manager terms",
+      "skip unused optional-ID slots for opaque and binding-list containers"
+    ],
+    "counter": "handler_omitted_id_slots counts omitted slots, not allocations"
+  },
+  "pipeline": {
+    "probe_array": "476486",
+    "full_probe_audit": "476524",
+    "production_array": "476541",
+    "answer_query_audit": "476543",
+    "scoped_models": "476544",
+    "status": "queued/running, not completed evidence",
+    "profiles": "original six native profiles plus same-source prototype-tree/prototype-events; production adds pinned Z3",
+    "resources": "171shards%8, one requested/bound CPU,8GiB,3hcontroller,120sprobe/30ssolve,1warm+5actualtimedtrials; all on a separate timing host; models follow completed timing and answer audit",
+    "validation_driver_sha256": "84bf9a79afc4b3c6902fe9305ec0eae3b963bc8aa672155acf29628afc60d591",
+    "counter_diagnostics": "476592 afterok476543;7profiles; separate single diagnostictrial, never in speedratios",
+    "profile_configurations": {
+      "production": {
+        "sha256": "a2bd05537d27fdc3bdf36238e9980cc1b6581fc49c50609180bf32bc510d2369",
+        "profiles": [
+          {
+            "id": "historical-tree",
+            "source_git": "f422c9d5",
+            "auxiliary_snapshot": "d6e9a838",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "27f6a98aff8c645bcc162dde49038116c269b845fa32e78562c4907e15ecbc68",
+            "solver_sha256": "6f89250cba0d0ac2d0e0b3b91b9c9397277b1b1ec6260305d6069764366cc61c"
+          },
+          {
+            "id": "qualified-tree",
+            "source_git": "95b9e282",
+            "auxiliary_snapshot": "bba97ed3",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "4bcfb36885cf1cf6d118f25978e831711aa44adaa9b989528b456f53cdbac799",
+            "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525"
+          },
+          {
+            "id": "candidate-subtree",
+            "source_git": "8392a9e2",
+            "auxiliary_snapshot": "f848114b",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "3a7c2fe396eef5d82008d1c2aa82b942ea59944c8908dfbc709e91296e78a008",
+            "counter_probe_sha256": "057e46addbf6edfe10c60f5080287a230b5fb1b71b86175634d4d1c5253984d6",
+            "solver_sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89"
+          },
+          {
+            "id": "candidate-byteclass",
+            "source_git": "ef968311",
+            "auxiliary_snapshot": "932975db",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "306cf8acd999c5aee182e31abc0a7ae2f70f0ab195d719f97dcc90d8ef12b3a8",
+            "counter_probe_sha256": "cbcaf164d98d68053655e32a701289cf857f8caf36c3ebe74b3a00c94c7f61b5",
+            "solver_sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b"
+          },
+          {
+            "id": "candidate-scratch",
+            "source_git": "52de6a57",
+            "auxiliary_snapshot": "a622336a",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "9e068243118c38cbad0fee0bebf9025ffba44fe2178996003eac4c8c4ae07c5d",
+            "counter_probe_sha256": "cc0b6a634c577bfcca9b849e4a7aa4f396929028aa7c45fbbfdbcd1023db1e21",
+            "solver_sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d"
+          },
+          {
+            "id": "candidate-borrow",
+            "source_git": "108c3536",
+            "auxiliary_snapshot": "2fb22a8f",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "99f4ccb8986a420b36bc7100d0fd865bb6bb58e3e50b19e7269f67edc8492642",
+            "counter_probe_sha256": "15be5bfa73887a87d68659fa321cbeac04ff318fe9f703ee7938de86cb5b1d6b",
+            "solver_sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c"
+          },
+          {
+            "id": "prototype-tree",
+            "source_git": "c3b16b66",
+            "auxiliary_snapshot": "3ba18f9b",
+            "solver_args": [
+              "--quiet",
+              "--smtlib-parser=tree"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "parser": "tree",
+            "probe_sha256": "11b3f678b1b52ebc36b5c44fcb21d3d3165a3a13413a1d77754cabcd69e2160a",
+            "solver_sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9"
+          },
+          {
+            "id": "prototype-events",
+            "source_git": "c3b16b66",
+            "auxiliary_snapshot": "3ba18f9b",
+            "solver_args": [
+              "--quiet",
+              "--smtlib-parser=events"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "parser": "events",
+            "probe_sha256": "11b3f678b1b52ebc36b5c44fcb21d3d3165a3a13413a1d77754cabcd69e2160a",
+            "solver_sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9"
+          },
+          {
+            "id": "z3-reference",
+            "solver_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "solver_args": [
+              "-smt2"
+            ],
+            "reference": true,
+            "source_git": "external pinned Z3; exact installed version/hash in run metadata"
+          }
+        ]
+      },
+      "counters": {
+        "sha256": "bcc9256ffeeb030eda1ad179b1c25b3cb69e200a651d480ad325d14f4e591c46",
+        "profiles": [
+          {
+            "id": "qualified-tree",
+            "source_git": "95b9e282",
+            "auxiliary_snapshot": "bba97ed3",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "4bcfb36885cf1cf6d118f25978e831711aa44adaa9b989528b456f53cdbac799",
+            "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525",
+            "counter_probe_sha256": "d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419"
+          },
+          {
+            "id": "candidate-subtree",
+            "source_git": "8392a9e2",
+            "auxiliary_snapshot": "f848114b",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "3a7c2fe396eef5d82008d1c2aa82b942ea59944c8908dfbc709e91296e78a008",
+            "counter_probe_sha256": "057e46addbf6edfe10c60f5080287a230b5fb1b71b86175634d4d1c5253984d6",
+            "solver_sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89"
+          },
+          {
+            "id": "candidate-byteclass",
+            "source_git": "ef968311",
+            "auxiliary_snapshot": "932975db",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "306cf8acd999c5aee182e31abc0a7ae2f70f0ab195d719f97dcc90d8ef12b3a8",
+            "counter_probe_sha256": "cbcaf164d98d68053655e32a701289cf857f8caf36c3ebe74b3a00c94c7f61b5",
+            "solver_sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b"
+          },
+          {
+            "id": "candidate-scratch",
+            "source_git": "52de6a57",
+            "auxiliary_snapshot": "a622336a",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "9e068243118c38cbad0fee0bebf9025ffba44fe2178996003eac4c8c4ae07c5d",
+            "counter_probe_sha256": "cc0b6a634c577bfcca9b849e4a7aa4f396929028aa7c45fbbfdbcd1023db1e21",
+            "solver_sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d"
+          },
+          {
+            "id": "candidate-borrow",
+            "source_git": "108c3536",
+            "auxiliary_snapshot": "2fb22a8f",
+            "solver_args": [
+              "--quiet"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "probe_sha256": "99f4ccb8986a420b36bc7100d0fd865bb6bb58e3e50b19e7269f67edc8492642",
+            "counter_probe_sha256": "15be5bfa73887a87d68659fa321cbeac04ff318fe9f703ee7938de86cb5b1d6b",
+            "solver_sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c"
+          },
+          {
+            "id": "prototype-tree",
+            "source_git": "c3b16b66",
+            "auxiliary_snapshot": "3ba18f9b",
+            "solver_args": [
+              "--quiet",
+              "--smtlib-parser=tree"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "parser": "tree",
+            "probe_sha256": "11b3f678b1b52ebc36b5c44fcb21d3d3165a3a13413a1d77754cabcd69e2160a",
+            "solver_sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9",
+            "counter_probe_sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6"
+          },
+          {
+            "id": "prototype-events",
+            "source_git": "c3b16b66",
+            "auxiliary_snapshot": "3ba18f9b",
+            "solver_args": [
+              "--quiet",
+              "--smtlib-parser=events"
+            ],
+            "version": "auto",
+            "policy": "compat",
+            "parser": "events",
+            "probe_sha256": "11b3f678b1b52ebc36b5c44fcb21d3d3165a3a13413a1d77754cabcd69e2160a",
+            "solver_sha256": "7684e05c92b451d8949cb8b02da1b2aa7692276053efd3830b87a03b37e329b9",
+            "counter_probe_sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6"
+          }
+        ]
+      }
+    }
+  },
+  "raw_archive_sha256": "6fb1cc4e811a376b091fb0e2ecd342acf82a0402900f545726aa70ec3da97848"
+}

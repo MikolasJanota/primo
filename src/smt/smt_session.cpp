@@ -27,6 +27,7 @@
 #include "smtlib/commands.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/printer.hpp"
+#include "smtlib/syntax.hpp"
 #include "util/statistics.hpp"
 
 namespace primo::smt {
@@ -47,9 +48,13 @@ struct SmtSession::Implementation final : SessionExecutor {
     Command command;
   };
 
-  explicit Implementation(CheckSatOptions supplied) : options(std::move(supplied)) {}
+  explicit Implementation(CheckSatOptions supplied, smtlib::ParserOptions parser_options)
+      : options(std::move(supplied)),
+        language(parser_options),
+        print_success(smtlib::default_print_success(language.policy().version)) {}
 
   CheckSatOptions options;
+  smtlib::InputLanguage language;
   std::optional<Command> logic;
   std::vector<Entry> journal;
   std::size_t depth = 0;
@@ -71,7 +76,7 @@ struct SmtSession::Implementation final : SessionExecutor {
   util::Statistics::Value frontend_us = 0;
 
   CommandResponse response(ResponseKind kind, std::string message = {}) const {
-    return {kind, print_success, std::move(message), nullptr};
+    return {kind, print_success, std::move(message), nullptr, language.policy()};
   }
 
   void discard_translation() {
@@ -84,7 +89,7 @@ struct SmtSession::Implementation final : SessionExecutor {
   void ensure_frontend() {
     if (frontend) return;
     const auto start = Clock::now();
-    frontend = std::make_unique<Frontend>(assumptions());
+    frontend = std::make_unique<Frontend>(assumptions(), language.policy());
     if (logic) frontend->process_command(*logic, assertions);
     for (const auto& entry : journal) frontend->process_command(entry.command, assertions);
     if (assumptions()) {
@@ -178,7 +183,7 @@ struct SmtSession::Implementation final : SessionExecutor {
             throw core::ModelError("active incremental assertion is false");
         }
       }
-      outcome.model = smtlib::print_model(*outcome.typed_model);
+      outcome.model = smtlib::print_model(*outcome.typed_model, language.policy());
       outcome.statistics.set_dynamic(":time.model.check-and-print-us", micros(start));
     }
     outcome.statistics.set_dynamic(":session.engine-builds", engine_builds);
@@ -203,7 +208,7 @@ struct SmtSession::Implementation final : SessionExecutor {
     if (command.kind != Kind::DefineFun || command.parameters.empty()) return;
     // Existing macros expand on use. Validate in an isolated generation so
     // unused/forward-referencing bodies fail now without perturbing query IDs.
-    Frontend validation;
+    Frontend validation(false, language.policy());
     std::vector<core::TermId> roots;
     validation.process_command(*logic, roots);
     for (const auto& entry : journal) {
@@ -232,10 +237,20 @@ struct SmtSession::Implementation final : SessionExecutor {
     ensure_frontend();
     auto roots = std::move(assertions);
     assertions.clear();
-    return check_sat_frontend_once(std::move(frontend), std::move(roots), std::move(selected));
+    return check_sat_frontend_once(std::move(frontend), std::move(roots), std::move(selected),
+                                   language.policy());
   }
 
   CommandResponse apply(Command command) {
+    if (command.kind == Kind::SetVersion && !command.version)
+      throw std::invalid_argument("missing typed SMT-LIB version");
+    language.consume_command(command.kind == Kind::SetVersion ? command.version : std::nullopt);
+    if (command.kind == Kind::SetVersion) {
+      print_success = smtlib::default_print_success(language.policy().version);
+      return response(ResponseKind::Success);
+    }
+    smtlib::validate_declaration_name(command, language.policy());
+    if (!command.supported_syntax) return response(ResponseKind::Unsupported, "unsupported syntax");
     if (command.kind == Kind::Unsupported) {
       return response(ResponseKind::Unsupported, "unsupported command: " + command.name);
     }
@@ -251,7 +266,7 @@ struct SmtSession::Implementation final : SessionExecutor {
       last.reset();
       discard_translation();
       produce_models = false;
-      print_success = false;
+      print_success = smtlib::default_print_success(language.policy().version);
       return response(ResponseKind::Success);
     }
     if (command.kind == Kind::SetOption) {
@@ -333,7 +348,7 @@ struct SmtSession::Implementation final : SessionExecutor {
       if (!last || last->result != CheckSatResult::Sat || !last->typed_model) {
         throw std::invalid_argument("get-model requires a current SAT model");
       }
-      return {ResponseKind::Model, print_success, {}, last};
+      return {ResponseKind::Model, print_success, {}, last, language.policy()};
     }
     if (command.kind == Kind::CheckSat) {
       last.reset();
@@ -353,7 +368,7 @@ struct SmtSession::Implementation final : SessionExecutor {
       parse_us = 0;
       frontend_us = 0;
       last = std::make_shared<CheckSatOutcome>(std::move(outcome));
-      return {ResponseKind::CheckSat, print_success, last->message, last};
+      return {ResponseKind::CheckSat, print_success, last->message, last, language.policy()};
     }
     ensure_frontend();
     const auto start = Clock::now();
@@ -373,17 +388,20 @@ struct SmtSession::Implementation final : SessionExecutor {
   }
 };
 
-SmtSession::SmtSession(CheckSatOptions options)
-    : implementation_(std::make_unique<Implementation>(std::move(options))) {}
+SmtSession::SmtSession(CheckSatOptions options, smtlib::ParserOptions parser_options)
+    : implementation_(std::make_unique<Implementation>(std::move(options), parser_options)) {}
 SmtSession::~SmtSession() = default;
 bool SmtSession::terminated() const { return implementation_->stopped; }
+smtlib::LanguagePolicy SmtSession::language_policy() const {
+  return implementation_->language.policy();
+}
 
 CommandResponse SmtSession::execute(std::string_view text) {
   auto& state = *implementation_;
   if (state.stopped) return state.response(ResponseKind::Error, "session has terminated");
   try {
     const auto start = Clock::now();
-    auto commands = smtlib::Parser(text).parse_commands();
+    auto commands = smtlib::Parser(text, state.language).parse_commands();
     const auto parse_us = micros(start);
     if (commands.size() != 1) throw std::invalid_argument("execute expects exactly one command");
     return execute(std::move(commands.front()), parse_us);

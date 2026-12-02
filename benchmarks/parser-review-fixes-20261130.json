@@ -1,0 +1,3215 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "source_commit": "4ef2fb909b932ce8f1d30572ad7988d6b50e0634",
+  "kind": "parser-review-corrections-and-newline-corner-qualification",
+  "status": "qualified corrections; no new performance claim",
+  "fixes": [
+    "Hash one raw input snapshot and decode without universal-newline conversion; retain original, context and model bytes in replay.",
+    "Pass LanguagePolicy into the existing timed model serializer in rebuild/portfolio and retained sessions; remove dispatch reserialization.",
+    "End production wall time immediately after child wait4; retain complete launcher duration separately; unsuccessful rows remain outside speed ratios."
+  ],
+  "regressions": {
+    "pre_fix_replay_test": "fails against a55cac45: CRLF token contents collapse; passes after correction",
+    "native_parser": "memory and stream quoted-symbol tests for all four versions and policies; modern string tokens preserve CR/LF; no C++ lexer change",
+    "model_serialization": "all versions/policies and both session engines check model envelope, version-specific reserved name and raw newline names",
+    "measurement": "injected400ms supervisor atexit delay excluded from child interval; timeout fallback and post-answer errors checked"
+  },
+  "jobs": {
+    "build": "479248",
+    "gate": "479249",
+    "layout_triage": "479251",
+    "static": "479252",
+    "model_print_call_count": "479256"
+  },
+  "initial_attempt": {
+    "source": "63c0c17b",
+    "build": "479244 complete",
+    "gate": "479245 failed in new comparison reporting harness after46C++334Python passes; missing stderr fixed and regression added; cvc5 --incremental supplied",
+    "canceled_unused_static": [
+      "479246",
+      "479250"
+    ],
+    "initial_debugger_probe": "479255 controller timed out at20s before trace; rerun479256 with debuginfod and auto-load disabled completed; debugger time is not a speed measurement",
+    "used_as_final_evidence": false
+  },
+  "execution": {
+    "environment": "SLURM only for native/solver batches",
+    "gate_resources": {
+      "cpus": 4,
+      "memory_gib": 12,
+      "wall_minutes": 30
+    },
+    "corner_per_process_timeout_seconds": 10,
+    "layout_triage_resources": {
+      "cpus": 1,
+      "memory_gib": 1,
+      "wall_minutes": 2
+    },
+    "speed_measurements": false
+  },
+  "verification": {
+    "release_cpp_tests": 46,
+    "release_probe_smoke": "pass",
+    "python_tests": 336,
+    "asan_tests": 47,
+    "diagnostic_tests": 2,
+    "log_sha256": {
+      "check": "0e0e5c9b610bb72241ad566638b347c812f116ad550652fee229b42fe0ac048c",
+      "asan": "20ec7dadabdc92aa62d53e4d4d6699aa6f7560302a4d3c7c9bbb184c6274777c",
+      "diagnostic": "ec362a074189462726f928ab671a6a38134725034bbc533da2a632d3d19143a4"
+    }
+  },
+  "newline_matrix": {
+    "source_commit": "4ef2fb90",
+    "slurm_job": "479249",
+    "solver": {
+      "path": "<workdir>/build-slurm-rel/primo",
+      "sha256": "c4a8b79d8c359762d57f4dcd5d9909143f9adc1c136bc89cad8ee6583f26a893",
+      "version": "primo 0.2.0\ngit: 4ef2fb90\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+    },
+    "references": {
+      "z3": {
+        "path": "<contrib>/bin/z3",
+        "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "version": "Z3 version 5.1.0 - 64 bit\n"
+      },
+      "cvc5": {
+        "path": "<contrib>/bin/cvc5",
+        "sha256": "4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+        "version": "cvc5 1.3.4 [git f3b21c4 on branch HEAD]\ncompiled with GCC version Ubuntu Clang 18.1.3 (1ubuntu1) on May  7 2026 15:33:02\n\nCopyright (c) 2009-2026 by the authors and their institutional\naffiliations listed at https://cvc5.github.io/people.html\n\ncvc5 is open-source and is covered by the BSD license (modified).\n\nTHIS SOFTWARE IS PROVIDED AS-IS, WITHOUT ANY WARRANTIES.\nUSE AT YOUR OWN RISK.\n\nThis version of cvc5 is linked against the following non-(L)GPL'ed\nthird party libraries.\n\n  CaDiCaL - Simplified Satisfiability Solver\n  See https://github.com/arminbiere/cadical for copyright information.\n\n  SymFPU - The Symbolic Floating Point Unit\n  See https://github.com/martin-cs/symfpu/tree/CVC4 for copyright information.\n\nThis version of cvc5 is linked against the following third party\nlibraries covered by the LGPLv3 license.\nSee licenses/lgpl-3.0.txt for more information.\n\n  GMP - Gnu Multi Precision Arithmetic Library\n  See http://gmplib.org for copyright information.\n\n  LibPoly polynomial library\n  See https://github.com/SRI-CSL/libpoly for copyright and\n  licensing information.\n\ncvc5 is statically linked against these libraries. To recompile\nthis version of cvc5 with different versions of these libraries\nfollow the instructions on https://github.com/cvc5/cvc5/blob/main/INSTALL.md\n\nSee the file COPYING (distributed with the source code, and with\nall binaries) for the full cvc5 copyright, licensing, and (lack of)\nwarranty information.\n\n"
+      },
+      "opensmt": {
+        "path": "<contrib>/bin/opensmt",
+        "sha256": "b7899e9aff299026d3251df7a28f51f56d8bd1e5b0fd7be11bcc72c4f2803a98",
+        "version": "v2.9.2\n"
+      }
+    },
+    "dolmen": {
+      "path": "<contrib>/bin/dolmen",
+      "sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+      "version": "0.10\n"
+    },
+    "fixtures": [
+      {
+        "file": "cr.smt2",
+        "sha256": "80305a45b8c0a145960c18fbc14fe64cd3a4309a88e65332393ec9ac7ed4826a"
+      },
+      {
+        "file": "crlf.smt2",
+        "sha256": "5780b36d6f4eaaed2a85c9d70bb77627b5ea91e5fd6d9a7bf788c113b716b79e"
+      },
+      {
+        "file": "lf.smt2",
+        "sha256": "93fd56ee03b057d6efd53272d0674c184a0a95e5fddc93bee6dfcf1c45201787"
+      }
+    ],
+    "rows": [
+      {
+        "profile": "native-lf-2.0-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.0-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.0-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.0-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.5-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.5-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.5-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.5-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.6-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.6-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.6-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.6-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.7-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.7-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.7-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-lf-2.7-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "z3",
+        "reference": true,
+        "layout": "lf",
+        "command": [
+          "<contrib>/bin/z3",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "cvc5",
+        "reference": true,
+        "layout": "lf",
+        "command": [
+          "<contrib>/bin/cvc5",
+          "--incremental",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "opensmt",
+        "reference": true,
+        "layout": "lf",
+        "command": [
+          "<contrib>/bin/opensmt",
+          "--pipe",
+          "<workdir>/results/review-fixes/newlines/lf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.0-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.0-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.0-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.0-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.5-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.5-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.5-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.5-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.6-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.6-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.6-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.6-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.7-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.7-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.7-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-crlf-2.7-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "z3",
+        "reference": true,
+        "layout": "crlf",
+        "command": [
+          "<contrib>/bin/z3",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "cvc5",
+        "reference": true,
+        "layout": "crlf",
+        "command": [
+          "<contrib>/bin/cvc5",
+          "--incremental",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "opensmt",
+        "reference": true,
+        "layout": "crlf",
+        "command": [
+          "<contrib>/bin/opensmt",
+          "--pipe",
+          "<workdir>/results/review-fixes/newlines/crlf.smt2"
+        ],
+        "exit": 1,
+        "status": "error",
+        "answers": []
+      },
+      {
+        "profile": "native-cr-2.0-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.0-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.0-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.0-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.0",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.5-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.5-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.5-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.5-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.5",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.6-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.6-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.6-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.6-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.6",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.7-False-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.7-False-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.7-True-rebuild",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=rebuild",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "native-cr-2.7-True-assumptions",
+        "command": [
+          "<workdir>/build-slurm-rel/primo",
+          "--quiet",
+          "--check-model",
+          "--smtlib-version=2.7",
+          "--incremental-mode=assumptions",
+          "--smtlib-strict",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "z3",
+        "reference": true,
+        "layout": "cr",
+        "command": [
+          "<contrib>/bin/z3",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "cvc5",
+        "reference": true,
+        "layout": "cr",
+        "command": [
+          "<contrib>/bin/cvc5",
+          "--incremental",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 0,
+        "status": "ok",
+        "answers": [
+          "sat",
+          "unsat",
+          "sat"
+        ]
+      },
+      {
+        "profile": "opensmt",
+        "reference": true,
+        "layout": "cr",
+        "command": [
+          "<contrib>/bin/opensmt",
+          "--pipe",
+          "<workdir>/results/review-fixes/newlines/cr.smt2"
+        ],
+        "exit": 1,
+        "status": "error",
+        "answers": []
+      }
+    ],
+    "models": [
+      {
+        "mode": "rebuild",
+        "outcome": "pass",
+        "queries": [
+          {
+            "query": 0,
+            "answer": "sat",
+            "outcome": "pass",
+            "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+            "expected": "sat",
+            "dolmen_command": [
+              "<contrib>/bin/dolmen",
+              "--check-model=true",
+              "--strict=false",
+              "--size=1G",
+              "-r",
+              "results/review-fixes/newlines/models-rebuild/query-0000/model.rsmt2",
+              "results/review-fixes/newlines/models-rebuild/query-0000/context.smt2"
+            ]
+          },
+          {
+            "query": 1,
+            "answer": "unsat",
+            "outcome": "pass",
+            "context_sha256": "1aac64e7d0334f15c9827d854d638a7104b972dde652e424f71eac810f931822",
+            "expected": "unsat"
+          },
+          {
+            "query": 2,
+            "answer": "sat",
+            "outcome": "pass",
+            "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+            "expected": "sat",
+            "dolmen_command": [
+              "<contrib>/bin/dolmen",
+              "--check-model=true",
+              "--strict=false",
+              "--size=1G",
+              "-r",
+              "results/review-fixes/newlines/models-rebuild/query-0002/model.rsmt2",
+              "results/review-fixes/newlines/models-rebuild/query-0002/context.smt2"
+            ]
+          }
+        ]
+      },
+      {
+        "mode": "assumptions",
+        "outcome": "pass",
+        "queries": [
+          {
+            "query": 0,
+            "answer": "sat",
+            "outcome": "pass",
+            "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+            "expected": "sat",
+            "dolmen_command": [
+              "<contrib>/bin/dolmen",
+              "--check-model=true",
+              "--strict=false",
+              "--size=1G",
+              "-r",
+              "results/review-fixes/newlines/models-assumptions/query-0000/model.rsmt2",
+              "results/review-fixes/newlines/models-assumptions/query-0000/context.smt2"
+            ]
+          },
+          {
+            "query": 1,
+            "answer": "unsat",
+            "outcome": "pass",
+            "context_sha256": "1aac64e7d0334f15c9827d854d638a7104b972dde652e424f71eac810f931822",
+            "expected": "unsat"
+          },
+          {
+            "query": 2,
+            "answer": "sat",
+            "outcome": "pass",
+            "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+            "expected": "sat",
+            "dolmen_command": [
+              "<contrib>/bin/dolmen",
+              "--check-model=true",
+              "--strict=false",
+              "--size=1G",
+              "-r",
+              "results/review-fixes/newlines/models-assumptions/query-0002/model.rsmt2",
+              "results/review-fixes/newlines/models-assumptions/query-0002/context.smt2"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "model_validation": {
+    "direct_dolmen_models": 4,
+    "scope": "CRLF original layout, default2.7 strict policy, rebuild and assumptions, two actual SAT models each",
+    "independent_of_speed_measurements": true,
+    "byte_and_query_proof": [
+      {
+        "mode": "rebuild",
+        "query": 0,
+        "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+        "response_sha256": "4f635035ffedebac1c4b9e09b6d610eaf01ac341d227c3e360b3ca46485a429e"
+      },
+      {
+        "mode": "rebuild",
+        "query": 2,
+        "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+        "response_sha256": "4f635035ffedebac1c4b9e09b6d610eaf01ac341d227c3e360b3ca46485a429e"
+      },
+      {
+        "mode": "assumptions",
+        "query": 0,
+        "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+        "response_sha256": "4f635035ffedebac1c4b9e09b6d610eaf01ac341d227c3e360b3ca46485a429e"
+      },
+      {
+        "mode": "assumptions",
+        "query": 2,
+        "context_sha256": "b645baa5e2d7d248f9b01cc88c3a02476e18b15ceaa8e76eafc7205737589328",
+        "response_sha256": "4f635035ffedebac1c4b9e09b6d610eaf01ac341d227c3e360b3ca46485a429e"
+      }
+    ]
+  },
+  "reference_triage": {
+    "kind": "OpenSMT2.9.2 rejects CR/CRLF layout outside quoted tokens",
+    "standard_basis": "SMT-LIB2.7 section3.1 pp23-25: CR and LF are legal whitespace and allowed quoted-symbol content",
+    "standard": "https://smt-lib.org/papers/smt-lib-reference-v2.7-r2026-09-09.pdf",
+    "result": "OpenSMT passes quoted-name fixture under LF layout; minimal CR/CRLF layout fails even without quoted symbols. Reference parser rejection, not a native wrong answer or model failure.",
+    "minimal_cases": {
+      "source_commit": "4ef2fb90",
+      "slurm_job": "479251",
+      "rows": [
+        {
+          "profile": "native",
+          "layout": "lf",
+          "input_hex": "287365742d6c6f6769632051465f5546290a28636865636b2d736174290a",
+          "input_sha256": "207b66c344cce8d65e73e5d346d1bcd8bcb9e79c6c6dbf8341e4e8dace1311ad",
+          "command": [
+            "build-slurm-rel/primo",
+            "--quiet",
+            "<workdir>/results/review-fixes/layout-triage/lf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "z3",
+          "layout": "lf",
+          "input_hex": "287365742d6c6f6769632051465f5546290a28636865636b2d736174290a",
+          "input_sha256": "207b66c344cce8d65e73e5d346d1bcd8bcb9e79c6c6dbf8341e4e8dace1311ad",
+          "command": [
+            "contrib/local/bin/z3",
+            "<workdir>/results/review-fixes/layout-triage/lf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "cvc5",
+          "layout": "lf",
+          "input_hex": "287365742d6c6f6769632051465f5546290a28636865636b2d736174290a",
+          "input_sha256": "207b66c344cce8d65e73e5d346d1bcd8bcb9e79c6c6dbf8341e4e8dace1311ad",
+          "command": [
+            "contrib/local/bin/cvc5",
+            "<workdir>/results/review-fixes/layout-triage/lf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "opensmt",
+          "layout": "lf",
+          "input_hex": "287365742d6c6f6769632051465f5546290a28636865636b2d736174290a",
+          "input_sha256": "207b66c344cce8d65e73e5d346d1bcd8bcb9e79c6c6dbf8341e4e8dace1311ad",
+          "command": [
+            "contrib/local/bin/opensmt",
+            "--pipe",
+            "<workdir>/results/review-fixes/layout-triage/lf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "native",
+          "layout": "crlf",
+          "input_hex": "287365742d6c6f6769632051465f5546290d0a28636865636b2d736174290d0a",
+          "input_sha256": "6542fbcffe267e74cdb1aa810cb3084a2114b980b5f759761e0e19cb063dc167",
+          "command": [
+            "build-slurm-rel/primo",
+            "--quiet",
+            "<workdir>/results/review-fixes/layout-triage/crlf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "z3",
+          "layout": "crlf",
+          "input_hex": "287365742d6c6f6769632051465f5546290d0a28636865636b2d736174290d0a",
+          "input_sha256": "6542fbcffe267e74cdb1aa810cb3084a2114b980b5f759761e0e19cb063dc167",
+          "command": [
+            "contrib/local/bin/z3",
+            "<workdir>/results/review-fixes/layout-triage/crlf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "cvc5",
+          "layout": "crlf",
+          "input_hex": "287365742d6c6f6769632051465f5546290d0a28636865636b2d736174290d0a",
+          "input_sha256": "6542fbcffe267e74cdb1aa810cb3084a2114b980b5f759761e0e19cb063dc167",
+          "command": [
+            "contrib/local/bin/cvc5",
+            "<workdir>/results/review-fixes/layout-triage/crlf.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "opensmt",
+          "layout": "crlf",
+          "input_hex": "287365742d6c6f6769632051465f5546290d0a28636865636b2d736174290d0a",
+          "input_sha256": "6542fbcffe267e74cdb1aa810cb3084a2114b980b5f759761e0e19cb063dc167",
+          "command": [
+            "contrib/local/bin/opensmt",
+            "--pipe",
+            "<workdir>/results/review-fixes/layout-triage/crlf.smt2"
+          ],
+          "exit": 1,
+          "status": "error",
+          "answers": []
+        },
+        {
+          "profile": "native",
+          "layout": "cr",
+          "input_hex": "287365742d6c6f6769632051465f5546290d28636865636b2d736174290d",
+          "input_sha256": "e3f316d93e75446292c6039bc01d334ca4e607ecdd8c47c304dcc09269309f9b",
+          "command": [
+            "build-slurm-rel/primo",
+            "--quiet",
+            "<workdir>/results/review-fixes/layout-triage/cr.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "z3",
+          "layout": "cr",
+          "input_hex": "287365742d6c6f6769632051465f5546290d28636865636b2d736174290d",
+          "input_sha256": "e3f316d93e75446292c6039bc01d334ca4e607ecdd8c47c304dcc09269309f9b",
+          "command": [
+            "contrib/local/bin/z3",
+            "<workdir>/results/review-fixes/layout-triage/cr.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "cvc5",
+          "layout": "cr",
+          "input_hex": "287365742d6c6f6769632051465f5546290d28636865636b2d736174290d",
+          "input_sha256": "e3f316d93e75446292c6039bc01d334ca4e607ecdd8c47c304dcc09269309f9b",
+          "command": [
+            "contrib/local/bin/cvc5",
+            "<workdir>/results/review-fixes/layout-triage/cr.smt2"
+          ],
+          "exit": 0,
+          "status": "ok",
+          "answers": [
+            "sat"
+          ]
+        },
+        {
+          "profile": "opensmt",
+          "layout": "cr",
+          "input_hex": "287365742d6c6f6769632051465f5546290d28636865636b2d736174290d",
+          "input_sha256": "e3f316d93e75446292c6039bc01d334ca4e607ecdd8c47c304dcc09269309f9b",
+          "command": [
+            "contrib/local/bin/opensmt",
+            "--pipe",
+            "<workdir>/results/review-fixes/layout-triage/cr.smt2"
+          ],
+          "exit": 1,
+          "status": "error",
+          "answers": []
+        }
+      ]
+    },
+    "diagnostic": "Syntax error at line 1 near \\r"
+  },
+  "fuzz": {
+    "summary": {
+      "counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "candidate_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "reference_counts": {
+        "pass": 1000,
+        "wrong-answer": 0,
+        "crash": 0,
+        "parser-or-type-error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "process-error": 0,
+        "unknown": 0,
+        "reference-disagreement": 0
+      },
+      "matrix": {
+        "2.0/compat/pass": 125,
+        "2.5/compat/pass": 125,
+        "2.6/compat/pass": 125,
+        "2.7/compat/pass": 125,
+        "2.0/strict/pass": 125,
+        "2.5/strict/pass": 125,
+        "2.6/strict/pass": 125,
+        "2.7/strict/pass": 125
+      },
+      "total": 1000
+    },
+    "metadata": {
+      "source_commit": "4ef2fb90",
+      "generator": "generated_alias_cases",
+      "seed": 20261129,
+      "count": 1000,
+      "timeout_seconds": 5.0,
+      "slurm_job": "479249",
+      "tools": {
+        "solver": {
+          "path": "<workdir>/build-slurm-rel/primo",
+          "sha256": "c4a8b79d8c359762d57f4dcd5d9909143f9adc1c136bc89cad8ee6583f26a893",
+          "version": "primo 0.2.0\ngit: 4ef2fb90\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+        },
+        "reference": {
+          "path": "<contrib>/bin/z3",
+          "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "version": "Z3 version 5.1.0 - 64 bit\n"
+        }
+      },
+      "solver_command": [
+        "<workdir>/build-slurm-rel/primo",
+        "--quiet",
+        "--max-theory-conflicts=1000"
+      ],
+      "reference_command": [
+        "<contrib>/bin/z3",
+        "-smt2",
+        "-in"
+      ]
+    },
+    "answers_sha256": "d190af78f19fdf1cfa4df0c9dfc9b4e017982a70b2fc47539368cf1796568d9e",
+    "failures_directory": "results/review-fixes/fuzz/matrix/failures (not created; zero failures)"
+  },
+  "static_review": {
+    "status": "complete; advisory diagnostics inspected separately",
+    "job": "479252",
+    "scope": "all tracked non-generated C++ translation units; Release compilation database, assertions enabled for static inspection",
+    "resource_limits": {
+      "cpus": 4,
+      "memory_gib": 16,
+      "wall_minutes": 30,
+      "per_scan_timeout_seconds": 600
+    },
+    "translation_units": 135,
+    "scans": 270,
+    "all_exit_zero": true,
+    "identity": {
+      "source_commit": "4ef2fb90",
+      "slurm_job": "479252",
+      "inventory_sha256": "674f280b1d88657691fe2f64649e802bf0d9fc070ab85176908009d468847ccc",
+      "sources": [
+        "docs/examples/boolean-abstraction.cpp",
+        "docs/examples/rational-layout.cpp",
+        "docs/examples/soi-zero-step.cpp",
+        "docs/examples/term-layout.cpp",
+        "src/cli/driver.cpp",
+        "src/cli/options.cpp",
+        "src/cli/response_printer.cpp",
+        "src/core/binders.cpp",
+        "src/core/model.cpp",
+        "src/core/rewrite.cpp",
+        "src/core/sort.cpp",
+        "src/core/substitution.cpp",
+        "src/core/symbol_table.cpp",
+        "src/core/term.cpp",
+        "src/core/term_manager.cpp",
+        "src/main.cpp",
+        "src/sat/assumptions.cpp",
+        "src/sat/cadical_backend.cpp",
+        "src/sat/clause.cpp",
+        "src/sat/cnf.cpp",
+        "src/sat/ipasir_up.cpp",
+        "src/sat/lit.cpp",
+        "src/sat/trail.cpp",
+        "src/sat/trail_view.cpp",
+        "src/smt/abstraction.cpp",
+        "src/smt/assertion_stack.cpp",
+        "src/smt/assignment_coordinator.cpp",
+        "src/smt/boolean_solver.cpp",
+        "src/smt/check_sat.cpp",
+        "src/smt/clausifier.cpp",
+        "src/smt/component_dispatcher.cpp",
+        "src/smt/component_model_assembler.cpp",
+        "src/smt/component_model_coordinator.cpp",
+        "src/smt/component_solver.cpp",
+        "src/smt/context.cpp",
+        "src/smt/experimental_tactics.cpp",
+        "src/smt/explanation.cpp",
+        "src/smt/formula_analysis.cpp",
+        "src/smt/formula_metrics.cpp",
+        "src/smt/frontend.cpp",
+        "src/smt/model_based_combination.cpp",
+        "src/smt/model_reconstruction.cpp",
+        "src/smt/preprocessing.cpp",
+        "src/smt/preprocessing_strategy.cpp",
+        "src/smt/preprocessing_tactics.cpp",
+        "src/smt/quantifiers/pool_export.cpp",
+        "src/smt/quantifiers/quantified_solver.cpp",
+        "src/smt/session_portfolio.cpp",
+        "src/smt/smt_session.cpp",
+        "src/smt/solver_engines.cpp",
+        "src/smt/solver_leaves.cpp",
+        "src/smt/solver_runtime.cpp",
+        "src/smt/solver_session.cpp",
+        "src/smt/solver_strategy.cpp",
+        "src/smt/solver_support.cpp",
+        "src/smt/solver_tactic.cpp",
+        "src/smt/strategy.cpp",
+        "src/smt/tactic.cpp",
+        "src/smt/theory_combination.cpp",
+        "src/smt/theory_combination_plan.cpp",
+        "src/smt/typed_model_builder.cpp",
+        "src/smtlib/ast.cpp",
+        "src/smtlib/attributes.cpp",
+        "src/smtlib/commands.cpp",
+        "src/smtlib/language.cpp",
+        "src/smtlib/lexer.cpp",
+        "src/smtlib/parser.cpp",
+        "src/smtlib/printer.cpp",
+        "src/smtlib/syntax.cpp",
+        "src/smtlib/term_printer.cpp",
+        "src/theory/arithmetic/difference_logic.cpp",
+        "src/theory/arithmetic/lia_branch_and_bound.cpp",
+        "src/theory/arithmetic/lia_completion.cpp",
+        "src/theory/arithmetic/lia_explanation.cpp",
+        "src/theory/arithmetic/lia_gcd_consistency.cpp",
+        "src/theory/arithmetic/lia_gomory_cuts.cpp",
+        "src/theory/arithmetic/lia_patching.cpp",
+        "src/theory/arithmetic/linear_polynomial.cpp",
+        "src/theory/arithmetic/lra_atom.cpp",
+        "src/theory/arithmetic/lra_tableau.cpp",
+        "src/theory/equality/congruence_closure.cpp",
+        "src/theory/equality/euf_solver.cpp",
+        "src/theory/equality/explained_congruence_closure.cpp",
+        "src/theory/equality/flat_congruence_closure.cpp",
+        "src/theory/equality/flat_terms.cpp",
+        "src/theory/equality/incremental_congruence_closure.cpp",
+        "src/theory/equality/proof_forest.cpp",
+        "src/theory/equality/union_find.cpp",
+        "src/theory/quantifiers/instance_simplifier.cpp",
+        "src/theory/quantifiers/quantifier_component.cpp",
+        "src/theory/quantifiers/tuple_orders.cpp",
+        "src/theory/theory_solver.cpp",
+        "src/util/error.cpp",
+        "src/util/logging.cpp",
+        "src/util/rational.cpp",
+        "src/util/result.cpp",
+        "src/util/statistics.cpp",
+        "tests/bench/word_gcd_bench.cpp",
+        "tests/parser_corpus.cpp",
+        "tests/parser_probe.cpp",
+        "tests/unit/assignment_coordinator_tests.cpp",
+        "tests/unit/binder_tests.cpp",
+        "tests/unit/boolean_solver_tests.cpp",
+        "tests/unit/component_combination_tests.cpp",
+        "tests/unit/core_tests.cpp",
+        "tests/unit/euf_callback_tests.cpp",
+        "tests/unit/euf_solver_tests.cpp",
+        "tests/unit/instance_simplifier_tests.cpp",
+        "tests/unit/lia_branch_and_bound_tests.cpp",
+        "tests/unit/lia_completion_tests.cpp",
+        "tests/unit/lia_explanation_tests.cpp",
+        "tests/unit/lia_gcd_consistency_tests.cpp",
+        "tests/unit/lia_gomory_cuts_tests.cpp",
+        "tests/unit/lia_patching_tests.cpp",
+        "tests/unit/linear_polynomial_tests.cpp",
+        "tests/unit/lra_atom_tests.cpp",
+        "tests/unit/lra_tableau_tests.cpp",
+        "tests/unit/model_tests.cpp",
+        "tests/unit/option_names_tests.cpp",
+        "tests/unit/preprocessing_tests.cpp",
+        "tests/unit/qf_lia_solver_tests.cpp",
+        "tests/unit/qf_lra_solver_tests.cpp",
+        "tests/unit/qf_uflia_solver_tests.cpp",
+        "tests/unit/quantifier_frontend_tests.cpp",
+        "tests/unit/quantifier_solver_tests.cpp",
+        "tests/unit/rational_tests.cpp",
+        "tests/unit/sat_backend_tests.cpp",
+        "tests/unit/smt_session_tests.cpp",
+        "tests/unit/smtlib_parser_tests.cpp",
+        "tests/unit/strategy_lifetime_tests.cpp",
+        "tests/unit/tactic_composition_tests.cpp",
+        "tests/unit/tactic_tests.cpp",
+        "tests/unit/term_printer_tests.cpp",
+        "tests/unit/theory_combination_tests.cpp",
+        "tests/unit/tuple_order_tests.cpp"
+      ],
+      "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+    },
+    "summary_sha256": "c37c1d771c1cf314eab66683e0adb944d7f5637dca244bca5e3b76c6bc8b7e3e",
+    "warnings_by_check": {
+      "performance-enum-size": 1499,
+      "misc-include-cleaner": 864,
+      "clang-analyzer-optin.performance.Padding": 33,
+      "bugprone-easily-swappable-parameters": 40,
+      "performance-unnecessary-value-param": 39,
+      "clang-analyzer-cplusplus.NewDeleteLeaks": 2,
+      "performance-inefficient-vector-operation": 6,
+      "performance-move-const-arg": 23,
+      "bugprone-branch-clone": 5,
+      "bugprone-unchecked-optional-access": 116,
+      "bugprone-exception-escape": 10,
+      "bugprone-optional-value-conversion": 2,
+      "performance-unnecessary-copy-initialization": 3,
+      "performance-no-automatic-move": 1,
+      "bugprone-implicit-widening-of-multiplication-result": 4,
+      "bugprone-assert-side-effect": 6,
+      "performance-inefficient-string-concatenation": 9,
+      "clang-analyzer-optin.core.EnumCastOutOfRange": 16,
+      "performance-faster-string-find": 3,
+      "bugprone-empty-catch": 1
+    },
+    "owned_warnings_by_check": {
+      "performance-enum-size": 1499,
+      "misc-include-cleaner": 864,
+      "clang-analyzer-optin.performance.Padding": 33,
+      "bugprone-easily-swappable-parameters": 40,
+      "performance-unnecessary-value-param": 39,
+      "performance-inefficient-vector-operation": 6,
+      "performance-move-const-arg": 23,
+      "bugprone-branch-clone": 5,
+      "bugprone-unchecked-optional-access": 116,
+      "bugprone-exception-escape": 10,
+      "bugprone-optional-value-conversion": 2,
+      "performance-unnecessary-copy-initialization": 3,
+      "clang-analyzer-cplusplus.NewDeleteLeaks": 1,
+      "performance-no-automatic-move": 1,
+      "bugprone-implicit-widening-of-multiplication-result": 4,
+      "bugprone-assert-side-effect": 6,
+      "performance-inefficient-string-concatenation": 9,
+      "clang-analyzer-optin.core.EnumCastOutOfRange": 16,
+      "performance-faster-string-find": 3,
+      "bugprone-empty-catch": 1
+    },
+    "owned_diagnostic_occurrences": 2681,
+    "advisory_baseline_comparison": {
+      "baseline_source": "eddb4ebe",
+      "baseline_archive": "results/parser-staged-tree-qualification-20261129/full.tar.gz",
+      "baseline_signatures": 642,
+      "current_signatures": 643,
+      "new_signatures": [
+        [
+          "src/smt/solver_session.cpp",
+          "no header providing \"primo::smtlib::LanguagePolicy\" is directly included",
+          "misc-include-cleaner"
+        ]
+      ],
+      "comparison": "owned path+warning message+check, ignoring shifted line numbers"
+    },
+    "new_warning_disposition": "LanguagePolicy direct-provider warning fixed by including smtlib/language.hpp; all other owned path/message/check signatures match the previously reviewed baseline",
+    "include_cleanup_verification": {
+      "compiler": "Ubuntu clang version 18.1.8 (20ubuntu8)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin\n",
+      "command": [
+        "/usr/bin/clang++-18",
+        "-std=c++20",
+        "-DNDEBUG",
+        "-Isrc",
+        "-isystem",
+        "contrib/local/include",
+        "-x",
+        "c++",
+        "-",
+        "-fsyntax-only",
+        "-Wall",
+        "-Wextra",
+        "-Werror"
+      ],
+      "results": [
+        {
+          "profile": "qualified",
+          "preprocessed_nonblank_sha256": "5565e02185155cd29477d4b33542ac96a67e84728f8b567f450778d4b0f4cbbd"
+        },
+        {
+          "profile": "with_direct_header",
+          "preprocessed_nonblank_sha256": "5565e02185155cd29477d4b33542ac96a67e84728f8b567f450778d4b0f4cbbd"
+        }
+      ],
+      "status": "same preprocessed code; both strict syntax checks pass"
+    }
+  },
+  "serialization_call_trace": {
+    "slurm_job": "479256",
+    "rows": [
+      {
+        "profile": "baseline",
+        "mode": "rebuild",
+        "exit": 0,
+        "count": 2,
+        "expected": 2,
+        "version": "primo 0.2.0\ngit: 55daf321\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n",
+        "binary_sha256": "2eba7463eaecf5c75192b2a532eef4941fc751355d7e0fe7fbc792ffaa6ed231",
+        "command": [
+          "gdb",
+          "-q",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "results/review-fixes/serialization-count-v2/baseline-rebuild.gdb",
+          "<baseline-workdir>/build-slurm-rel/primo"
+        ]
+      },
+      {
+        "profile": "baseline",
+        "mode": "assumptions",
+        "exit": 0,
+        "count": 2,
+        "expected": 2,
+        "version": "primo 0.2.0\ngit: 55daf321\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n",
+        "binary_sha256": "2eba7463eaecf5c75192b2a532eef4941fc751355d7e0fe7fbc792ffaa6ed231",
+        "command": [
+          "gdb",
+          "-q",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "results/review-fixes/serialization-count-v2/baseline-assumptions.gdb",
+          "<baseline-workdir>/build-slurm-rel/primo"
+        ]
+      },
+      {
+        "profile": "fixed",
+        "mode": "rebuild",
+        "exit": 0,
+        "count": 1,
+        "expected": 1,
+        "version": "primo 0.2.0\ngit: 4ef2fb90\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n",
+        "binary_sha256": "c4a8b79d8c359762d57f4dcd5d9909143f9adc1c136bc89cad8ee6583f26a893",
+        "command": [
+          "gdb",
+          "-q",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "results/review-fixes/serialization-count-v2/fixed-rebuild.gdb",
+          "<workdir>/build-slurm-rel/primo"
+        ]
+      },
+      {
+        "profile": "fixed",
+        "mode": "assumptions",
+        "exit": 0,
+        "count": 1,
+        "expected": 1,
+        "version": "primo 0.2.0\ngit: 4ef2fb90\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n",
+        "binary_sha256": "c4a8b79d8c359762d57f4dcd5d9909143f9adc1c136bc89cad8ee6583f26a893",
+        "command": [
+          "gdb",
+          "-q",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "results/review-fixes/serialization-count-v2/fixed-assumptions.gdb",
+          "<workdir>/build-slurm-rel/primo"
+        ]
+      }
+    ]
+  },
+  "parser_reference_triage": {
+    "reference_identities_match": true,
+    "counts": {
+      "pass": 117,
+      "lexical-boundary-interpretation": 4,
+      "legacy-alphabet-reference-policy": 3,
+      "permissive-validator-policy": 4,
+      "retained-primo-fragment-restriction": 4
+    },
+    "rows": [
+      {
+        "version": "2.0",
+        "fixture": "vocabulary",
+        "kind": "lex",
+        "input_sha256": "d08a886fe6992dc76688009e0de3cc5ef2e51244b9dceda9c4403244d232db46",
+        "failures": [],
+        "event_count": 29,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "atoms",
+        "kind": "lex",
+        "input_sha256": "f9ece3263c49a3f49f234c0423b29c30c6e402146e8d45885ca46cb36b8a19e8",
+        "failures": [],
+        "event_count": 12,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "adjacent-delimiters",
+        "kind": "lex",
+        "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "lexical-boundary-interpretation",
+        "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+      },
+      {
+        "version": "2.0",
+        "fixture": "leading-zero",
+        "kind": "lex",
+        "input_sha256": "f1534392279bddbf9d43dde8701cb5be14b82f76ec6607bf8d6ad557f60f304e",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "empty-hex",
+        "kind": "lex",
+        "input_sha256": "acfa92747bb3b6fcdd0e61da682d2fc4fa45c96f5315faeebfd94fa2697e5a9d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "bad-binary",
+        "kind": "lex",
+        "input_sha256": "6adedcb8bd7701614a40c1a9f21fd4b1a3e38d472c8188e3b05d499d23b4284d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "comma-symbol",
+        "kind": "lex",
+        "input_sha256": "1eb7c54d52831bbfe8942af0b1c56b7409523a59ed6ca99c1174fef7eb32c1b5",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "quoted-backslash",
+        "kind": "lex",
+        "input_sha256": "05b3ef035bd89c0a3fa358efd30d13550dfe4eb7be70b3b067ca4cf489c87561",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "quoted-control",
+        "kind": "lex",
+        "input_sha256": "3e5bb7cd0ffc8607f7434028278897bf96bcedf40b92fa54d25ebe73e8e99952",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "empty-keyword",
+        "kind": "lex",
+        "input_sha256": "e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "bad-decimal",
+        "kind": "lex",
+        "input_sha256": "892f6e09c02c35b5381a165395599f21770c19b4f05d2ed71ccd2a45af414b1c",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "unterminated-symbol",
+        "kind": "lex",
+        "input_sha256": "570b06895564608dcc4c94903076f0643f95aba79e6f0c086dd37417a3848ea6",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "unicode-name",
+        "kind": "lex",
+        "input_sha256": "f46af6e1441cc37f9611b888e9a6403e9026ffcede18ddf81293684ae7d17028",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "legacy-alphabet-reference-policy",
+        "basis": "SMT-LIB2.0 section3.1 requires ASCII source and printable ASCII string contents. Primo strict rejects the non-ASCII quoted name and literal line break in a string. blazing0.1.0 accepts both; the pinned primary revision determines Primo policy."
+      },
+      {
+        "version": "2.0",
+        "fixture": "string-linebreak",
+        "kind": "lex",
+        "input_sha256": "422b6e380acaa9ba096e424e88ae518cc55b4d8200909533189438a3002954bb",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "legacy-alphabet-reference-policy",
+        "basis": "SMT-LIB2.0 section3.1 requires ASCII source and printable ASCII string contents. Primo strict rejects the non-ASCII quoted name and literal line break in a string. blazing0.1.0 accepts both; the pinned primary revision determines Primo policy."
+      },
+      {
+        "version": "2.0",
+        "fixture": "unicode-comment",
+        "kind": "lex",
+        "input_sha256": "46c4c2ab7490bee140d3ba0e0ff90049736ea84e8bdf00deab8abe36bdf0bb2b",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "legacy-alphabet-reference-policy",
+        "basis": "Pinned SMT-LIB2.0 section3.1 requires ASCII source, including comments under the selected policy. Primo strict now rejects this non-ASCII comment; blazing0.1.0 accepts it. Primary-source rule, not a solver-answer comparison."
+      },
+      {
+        "version": "2.0",
+        "fixture": "boolean",
+        "kind": "script",
+        "input_sha256": "c03a9607ca7164a48dbc21c016feb0c5f8f334b133e5fec4857790c083fd9be4",
+        "failures": [],
+        "event_count": 26,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "parallel-let-11",
+        "kind": "script",
+        "input_sha256": "cf6ea46bb21af112e8246542a10c63828586cb26bf5aab0b1e2285e735ecb70d",
+        "failures": [],
+        "event_count": 46,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "lexical-definition",
+        "kind": "script",
+        "input_sha256": "b1c7dfc5fb557f4e02b14bc0197e89a2ac288c31c4c96411cd7d2177b53b583e",
+        "failures": [],
+        "event_count": 47,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "quantifier-shadowing",
+        "kind": "script",
+        "input_sha256": "d4021c61fc5df70f1680035969a8ab06c70815d567a3cfde9f1567767971a9a6",
+        "failures": [],
+        "event_count": 38,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "empty-let",
+        "kind": "script",
+        "input_sha256": "361f8e2da27d36907abcb2d8f072b276fe881f7415d3d30959da909f1fe6bf81",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "malformed-let",
+        "kind": "script",
+        "input_sha256": "72d7592117f79e8e480f50f90c6b89eaa077d36263955a467899f20302cb9453",
+        "failures": [],
+        "event_count": 23,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "empty-quantifier",
+        "kind": "script",
+        "input_sha256": "82be69cd2a01d85608a27b2503616ea773a3a078e069cf304b1bdef90c33cc8e",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "empty-application",
+        "kind": "script",
+        "input_sha256": "9610d9cb08b00cfce9717a57237e5d74cd3d6d6b5b73fedc67eed12f3d0886ca",
+        "failures": [],
+        "event_count": 14,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "extra-check-arg",
+        "kind": "script",
+        "input_sha256": "20703e9e45005ba49dde78ad80269a971fd9e6eb532717249693ea52161a15ee",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "reserved-declaration",
+        "kind": "script",
+        "input_sha256": "9d1457cac3ee5cfeee0e15d87e3150608edc7e533700f5231c621ee9014eeb8e",
+        "failures": [],
+        "event_count": 16,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "string-assertion",
+        "kind": "script",
+        "input_sha256": "a393685b9fd1b0eeece799f43796fdbb0780dde2d71e5a36ed299382aed0603e",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "sort-mismatch",
+        "kind": "script",
+        "input_sha256": "cfd46dc8d05eda76ecaf736f5ae22006e2d7aa76299b7028550a56ccf964d8a3",
+        "failures": [],
+        "event_count": 25,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "metadata-list",
+        "kind": "script",
+        "input_sha256": "809bb080d5be810fdc01a6bd7aa82a8c4737d1848e536dfcb11650370409f769",
+        "failures": [],
+        "event_count": 24,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "metadata-reserved-list",
+        "kind": "script",
+        "input_sha256": "25b58b075984b869055218bcce08452beceee6239208e47e5ed9b69b81b202f9",
+        "failures": [],
+        "event_count": 19,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "legacy-source",
+        "kind": "script",
+        "input_sha256": "6af97b11b4ec5b6eeb28fe432c03aeacde1fd6c297645d82c13b8d8ce3b80040",
+        "failures": [],
+        "event_count": 17,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.0",
+        "fixture": "duplicate-parallel-let",
+        "kind": "semantic",
+        "input_sha256": "acc79f4b94f496957996d4958ea88c54483d89dcfbb806882d8647b886d20395",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 26,
+        "outcome": "disagreement",
+        "classification": "permissive-validator-policy",
+        "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+      },
+      {
+        "version": "2.0",
+        "fixture": "duplicate-formal",
+        "kind": "semantic",
+        "input_sha256": "2b385d13d89174c9e96c9da8a73dfcf0ecaeab5b94a066389ca72d8538b50ace",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 25,
+        "outcome": "disagreement",
+        "classification": "retained-primo-fragment-restriction",
+        "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+      },
+      {
+        "version": "2.0",
+        "fixture": "exit-tail",
+        "kind": "script",
+        "input_sha256": "163d99e443c9b4f439086bf944fed2c3d4c68512368d8d5167264379d1fa7050",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "vocabulary",
+        "kind": "lex",
+        "input_sha256": "d08a886fe6992dc76688009e0de3cc5ef2e51244b9dceda9c4403244d232db46",
+        "failures": [],
+        "event_count": 29,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "atoms",
+        "kind": "lex",
+        "input_sha256": "025538f296975431372b3e9c299cd77aa42be3f9b1ce06701f01b59297eed002",
+        "failures": [],
+        "event_count": 12,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "adjacent-delimiters",
+        "kind": "lex",
+        "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "lexical-boundary-interpretation",
+        "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+      },
+      {
+        "version": "2.5",
+        "fixture": "leading-zero",
+        "kind": "lex",
+        "input_sha256": "f1534392279bddbf9d43dde8701cb5be14b82f76ec6607bf8d6ad557f60f304e",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "empty-hex",
+        "kind": "lex",
+        "input_sha256": "acfa92747bb3b6fcdd0e61da682d2fc4fa45c96f5315faeebfd94fa2697e5a9d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "bad-binary",
+        "kind": "lex",
+        "input_sha256": "6adedcb8bd7701614a40c1a9f21fd4b1a3e38d472c8188e3b05d499d23b4284d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "comma-symbol",
+        "kind": "lex",
+        "input_sha256": "1eb7c54d52831bbfe8942af0b1c56b7409523a59ed6ca99c1174fef7eb32c1b5",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "quoted-backslash",
+        "kind": "lex",
+        "input_sha256": "05b3ef035bd89c0a3fa358efd30d13550dfe4eb7be70b3b067ca4cf489c87561",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "quoted-control",
+        "kind": "lex",
+        "input_sha256": "3e5bb7cd0ffc8607f7434028278897bf96bcedf40b92fa54d25ebe73e8e99952",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "empty-keyword",
+        "kind": "lex",
+        "input_sha256": "e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "bad-decimal",
+        "kind": "lex",
+        "input_sha256": "892f6e09c02c35b5381a165395599f21770c19b4f05d2ed71ccd2a45af414b1c",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "unterminated-symbol",
+        "kind": "lex",
+        "input_sha256": "570b06895564608dcc4c94903076f0643f95aba79e6f0c086dd37417a3848ea6",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "unicode-name",
+        "kind": "lex",
+        "input_sha256": "f46af6e1441cc37f9611b888e9a6403e9026ffcede18ddf81293684ae7d17028",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "string-linebreak",
+        "kind": "lex",
+        "input_sha256": "422b6e380acaa9ba096e424e88ae518cc55b4d8200909533189438a3002954bb",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "unicode-comment",
+        "kind": "lex",
+        "input_sha256": "46c4c2ab7490bee140d3ba0e0ff90049736ea84e8bdf00deab8abe36bdf0bb2b",
+        "failures": [],
+        "event_count": 0,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "boolean",
+        "kind": "script",
+        "input_sha256": "9e7ed49915ffc755ccc2b1a2afd1e342b85400903372c1ba167d81cf0ab81d97",
+        "failures": [],
+        "event_count": 26,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "parallel-let-11",
+        "kind": "script",
+        "input_sha256": "20ffbdcb27b8668e0dfb6b468e364d86b59a4c66e94acc70ff5f6934c3f0358e",
+        "failures": [],
+        "event_count": 46,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "lexical-definition",
+        "kind": "script",
+        "input_sha256": "cec621af802663961b3e2912d0b367f1c9294f2b2ff5b091fc838e7b1371c9f1",
+        "failures": [],
+        "event_count": 47,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "quantifier-shadowing",
+        "kind": "script",
+        "input_sha256": "424463469e7e83c7a52dbb30308b2c7eee797d50941b9352908a751e1b3b287a",
+        "failures": [],
+        "event_count": 38,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "empty-let",
+        "kind": "script",
+        "input_sha256": "59919297666164cf2d48c7399b438fb529d8773cbac27bb600074a0002a54fac",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "malformed-let",
+        "kind": "script",
+        "input_sha256": "81478be3b7534ce475f4f04637603d2e01ddde7edf7f1d42d58bdc0cd6cb7c20",
+        "failures": [],
+        "event_count": 23,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "empty-quantifier",
+        "kind": "script",
+        "input_sha256": "7a058e63c0b3c9aaad29343851c6a156bf0425ca6a6dbd149da284ba90e650ad",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "empty-application",
+        "kind": "script",
+        "input_sha256": "0f8efc29ef5711867b807cc68da46eb0df144df876977756ac2dbf76b6048564",
+        "failures": [],
+        "event_count": 14,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "extra-check-arg",
+        "kind": "script",
+        "input_sha256": "61b1e64ad9078d9c3180b315a1edc4a2ef6b6989c1f775300b836ea17f84ea14",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "reserved-declaration",
+        "kind": "script",
+        "input_sha256": "94206b931080fd8b42d4ac1c3939002ab52ad514c52a54e1ec9c44c4db5b2e10",
+        "failures": [],
+        "event_count": 16,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "string-assertion",
+        "kind": "script",
+        "input_sha256": "9a5c9b9a206bc030ae46cbc96b5f2db5b97ad7006406f2695214c8a181575046",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "sort-mismatch",
+        "kind": "script",
+        "input_sha256": "6ce2105febc9482b4da49ee0bc5ad818e25b5a398810ede275a8f4754c7b7e6a",
+        "failures": [],
+        "event_count": 25,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "metadata-list",
+        "kind": "script",
+        "input_sha256": "8182e3d3eae5316685c3cd6d4492cc10698941080bed86157c57f9dcbd661473",
+        "failures": [],
+        "event_count": 24,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "metadata-reserved-list",
+        "kind": "script",
+        "input_sha256": "fb08734bc180d0594915e90cc24bf2e877c3fff27bd5f1d1294575b96354423e",
+        "failures": [],
+        "event_count": 19,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "legacy-source",
+        "kind": "script",
+        "input_sha256": "d2882ad2c751c5e57ed921fdeee6f3f22e9c72a3f9af273c3803a79b5dd39ee7",
+        "failures": [],
+        "event_count": 17,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.5",
+        "fixture": "duplicate-parallel-let",
+        "kind": "semantic",
+        "input_sha256": "334f53202a228cfc6aa29d1b66405d714779cbc00230bea125b5a2bc888fdc8d",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 26,
+        "outcome": "disagreement",
+        "classification": "permissive-validator-policy",
+        "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+      },
+      {
+        "version": "2.5",
+        "fixture": "duplicate-formal",
+        "kind": "semantic",
+        "input_sha256": "310d3636bcca53b8fef391072a61ef21d3406706b4d5faa1249e82a198550f3b",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 25,
+        "outcome": "disagreement",
+        "classification": "retained-primo-fragment-restriction",
+        "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+      },
+      {
+        "version": "2.5",
+        "fixture": "exit-tail",
+        "kind": "script",
+        "input_sha256": "1416bbefee73727746eade5c3b8f45a9345010b0100cc0bdc18264a2adffb983",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "vocabulary",
+        "kind": "lex",
+        "input_sha256": "d08a886fe6992dc76688009e0de3cc5ef2e51244b9dceda9c4403244d232db46",
+        "failures": [],
+        "event_count": 29,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "atoms",
+        "kind": "lex",
+        "input_sha256": "025538f296975431372b3e9c299cd77aa42be3f9b1ce06701f01b59297eed002",
+        "failures": [],
+        "event_count": 12,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "adjacent-delimiters",
+        "kind": "lex",
+        "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "lexical-boundary-interpretation",
+        "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+      },
+      {
+        "version": "2.6",
+        "fixture": "leading-zero",
+        "kind": "lex",
+        "input_sha256": "f1534392279bddbf9d43dde8701cb5be14b82f76ec6607bf8d6ad557f60f304e",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "empty-hex",
+        "kind": "lex",
+        "input_sha256": "acfa92747bb3b6fcdd0e61da682d2fc4fa45c96f5315faeebfd94fa2697e5a9d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "bad-binary",
+        "kind": "lex",
+        "input_sha256": "6adedcb8bd7701614a40c1a9f21fd4b1a3e38d472c8188e3b05d499d23b4284d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "comma-symbol",
+        "kind": "lex",
+        "input_sha256": "1eb7c54d52831bbfe8942af0b1c56b7409523a59ed6ca99c1174fef7eb32c1b5",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "quoted-backslash",
+        "kind": "lex",
+        "input_sha256": "05b3ef035bd89c0a3fa358efd30d13550dfe4eb7be70b3b067ca4cf489c87561",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "quoted-control",
+        "kind": "lex",
+        "input_sha256": "3e5bb7cd0ffc8607f7434028278897bf96bcedf40b92fa54d25ebe73e8e99952",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "empty-keyword",
+        "kind": "lex",
+        "input_sha256": "e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "bad-decimal",
+        "kind": "lex",
+        "input_sha256": "892f6e09c02c35b5381a165395599f21770c19b4f05d2ed71ccd2a45af414b1c",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "unterminated-symbol",
+        "kind": "lex",
+        "input_sha256": "570b06895564608dcc4c94903076f0643f95aba79e6f0c086dd37417a3848ea6",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "unicode-name",
+        "kind": "lex",
+        "input_sha256": "f46af6e1441cc37f9611b888e9a6403e9026ffcede18ddf81293684ae7d17028",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "string-linebreak",
+        "kind": "lex",
+        "input_sha256": "422b6e380acaa9ba096e424e88ae518cc55b4d8200909533189438a3002954bb",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "unicode-comment",
+        "kind": "lex",
+        "input_sha256": "46c4c2ab7490bee140d3ba0e0ff90049736ea84e8bdf00deab8abe36bdf0bb2b",
+        "failures": [],
+        "event_count": 0,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "boolean",
+        "kind": "script",
+        "input_sha256": "e5473cc6c3546abeaf8aed3b288881c1c627d264c47c114e04a2e471899ae3a9",
+        "failures": [],
+        "event_count": 26,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "parallel-let-11",
+        "kind": "script",
+        "input_sha256": "c04bd64a8805a32a8ca368c2045a9262cd162e1f902f95ba81d0d7be480de52c",
+        "failures": [],
+        "event_count": 46,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "lexical-definition",
+        "kind": "script",
+        "input_sha256": "7820fa5307957a733c7fd8a19eb78dffa9de4189f8ef88f7a32d96fb9bd24ae7",
+        "failures": [],
+        "event_count": 47,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "quantifier-shadowing",
+        "kind": "script",
+        "input_sha256": "d279222a6680dc1ceeb023da397fc78b21b26f3115d3eb9a5fabfa9783e4c37d",
+        "failures": [],
+        "event_count": 38,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "empty-let",
+        "kind": "script",
+        "input_sha256": "6c70da2aefb4fea4d44b9b370dcadc1a6f4fcbcee0c220a87fdbc207baec7d46",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "malformed-let",
+        "kind": "script",
+        "input_sha256": "909bdd9b894a53a505a8cd6b66582adcb1f68962f0b4c93d87e08b013473fb5d",
+        "failures": [],
+        "event_count": 23,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "empty-quantifier",
+        "kind": "script",
+        "input_sha256": "5e33450a692788a0d27da714591785116b6df7e1b6254f234b29eb0c5be9722a",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "empty-application",
+        "kind": "script",
+        "input_sha256": "f11283c322f74db493b0747c9a8d44da186dd86e532dc51024e3ce8b2d2e6ad2",
+        "failures": [],
+        "event_count": 14,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "extra-check-arg",
+        "kind": "script",
+        "input_sha256": "18ff0365a6ca00c3561f15ca9a79801c4869aa402e1663f8bd6f95ba5fef5035",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "reserved-declaration",
+        "kind": "script",
+        "input_sha256": "855ae4ca89c755e43ffae27609a06895082f52fd15db584155272157da345aaa",
+        "failures": [],
+        "event_count": 16,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "string-assertion",
+        "kind": "script",
+        "input_sha256": "b4dffcc2cd4deda5c2df8acf8f6b691616f12ada685b54b80e39a521f2a6846d",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "sort-mismatch",
+        "kind": "script",
+        "input_sha256": "90cba64314b18c01fc77231e5b6a5e7442fd59922fb1c4d4aa66cf5779aee665",
+        "failures": [],
+        "event_count": 25,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "metadata-list",
+        "kind": "script",
+        "input_sha256": "878d25207858cda88874f617884a26685ef9be036c1283cea3f079e71f6f9e39",
+        "failures": [],
+        "event_count": 24,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "metadata-reserved-list",
+        "kind": "script",
+        "input_sha256": "2d773ed3b95f395e8a917a788d54dac0f917ec48e140ba766ce24892e64e96d2",
+        "failures": [],
+        "event_count": 19,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "legacy-source",
+        "kind": "script",
+        "input_sha256": "12d275210d8eba8c47a1e04c28f2c736ad9b49cb423657201fca81d70fa41d3e",
+        "failures": [],
+        "event_count": 17,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.6",
+        "fixture": "duplicate-parallel-let",
+        "kind": "semantic",
+        "input_sha256": "0e948a332d6ba9882a60bfa7bea10efa4085bda2fed0552b3c47e9317e5d9ac6",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 26,
+        "outcome": "disagreement",
+        "classification": "permissive-validator-policy",
+        "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+      },
+      {
+        "version": "2.6",
+        "fixture": "duplicate-formal",
+        "kind": "semantic",
+        "input_sha256": "f434207bd33d718b45f69c22cfc7b90fee1722ff2845a78b25f316801cfeced3",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 25,
+        "outcome": "disagreement",
+        "classification": "retained-primo-fragment-restriction",
+        "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+      },
+      {
+        "version": "2.6",
+        "fixture": "exit-tail",
+        "kind": "script",
+        "input_sha256": "2ec3531830c62506cdb7effe0e9d3681bfbb9718b986e40ebd7ba57b2d5774d2",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "vocabulary",
+        "kind": "lex",
+        "input_sha256": "d08a886fe6992dc76688009e0de3cc5ef2e51244b9dceda9c4403244d232db46",
+        "failures": [],
+        "event_count": 29,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "atoms",
+        "kind": "lex",
+        "input_sha256": "025538f296975431372b3e9c299cd77aa42be3f9b1ce06701f01b59297eed002",
+        "failures": [],
+        "event_count": 12,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "adjacent-delimiters",
+        "kind": "lex",
+        "input_sha256": "a84dca3da5031948ba0dc1f7d6d77fafff9c5e722b650c061864b7e51e609d31",
+        "failures": [
+          "blazing_events-verdict"
+        ],
+        "outcome": "disagreement",
+        "classification": "lexical-boundary-interpretation",
+        "basis": "Pinned specifications section3.1 defines quoted token categories without an additional post-quoted-symbol whitespace requirement. Primo retains its existing unambiguous category-boundary interpretation; blazing0.1.0 reports MissingDelimiter for the adjacent quoted symbol/string. Explicit interpretation difference, not unanimous conformance."
+      },
+      {
+        "version": "2.7",
+        "fixture": "leading-zero",
+        "kind": "lex",
+        "input_sha256": "f1534392279bddbf9d43dde8701cb5be14b82f76ec6607bf8d6ad557f60f304e",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "empty-hex",
+        "kind": "lex",
+        "input_sha256": "acfa92747bb3b6fcdd0e61da682d2fc4fa45c96f5315faeebfd94fa2697e5a9d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "bad-binary",
+        "kind": "lex",
+        "input_sha256": "6adedcb8bd7701614a40c1a9f21fd4b1a3e38d472c8188e3b05d499d23b4284d",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "comma-symbol",
+        "kind": "lex",
+        "input_sha256": "1eb7c54d52831bbfe8942af0b1c56b7409523a59ed6ca99c1174fef7eb32c1b5",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "quoted-backslash",
+        "kind": "lex",
+        "input_sha256": "05b3ef035bd89c0a3fa358efd30d13550dfe4eb7be70b3b067ca4cf489c87561",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "quoted-control",
+        "kind": "lex",
+        "input_sha256": "3e5bb7cd0ffc8607f7434028278897bf96bcedf40b92fa54d25ebe73e8e99952",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "empty-keyword",
+        "kind": "lex",
+        "input_sha256": "e7ac0786668e0ff0f02b62bd04f45ff636fd82db63b1104601c975dc005f3a67",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "bad-decimal",
+        "kind": "lex",
+        "input_sha256": "892f6e09c02c35b5381a165395599f21770c19b4f05d2ed71ccd2a45af414b1c",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "unterminated-symbol",
+        "kind": "lex",
+        "input_sha256": "570b06895564608dcc4c94903076f0643f95aba79e6f0c086dd37417a3848ea6",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "unicode-name",
+        "kind": "lex",
+        "input_sha256": "f46af6e1441cc37f9611b888e9a6403e9026ffcede18ddf81293684ae7d17028",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "string-linebreak",
+        "kind": "lex",
+        "input_sha256": "422b6e380acaa9ba096e424e88ae518cc55b4d8200909533189438a3002954bb",
+        "failures": [],
+        "event_count": 1,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "unicode-comment",
+        "kind": "lex",
+        "input_sha256": "46c4c2ab7490bee140d3ba0e0ff90049736ea84e8bdf00deab8abe36bdf0bb2b",
+        "failures": [],
+        "event_count": 0,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "boolean",
+        "kind": "script",
+        "input_sha256": "ca154a71881c618a2415423e9b021dc1a0870e4c985737b5f5dc9dc431a2a3bb",
+        "failures": [],
+        "event_count": 26,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "parallel-let-11",
+        "kind": "script",
+        "input_sha256": "5461801f63d37e1b9e41d2be91b6bd4b8e67e41bb9a7a71f3ee4a8e8fb24d1ac",
+        "failures": [],
+        "event_count": 46,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "lexical-definition",
+        "kind": "script",
+        "input_sha256": "e7a4c7c5acd9cebb7881314b299d8f477bb21ca2b0499b8314c1250d25d459f3",
+        "failures": [],
+        "event_count": 47,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "quantifier-shadowing",
+        "kind": "script",
+        "input_sha256": "3f1bd087a19693acb2b1b39429e0937101c982a834da634b1eb62953aa4e1e7e",
+        "failures": [],
+        "event_count": 38,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "empty-let",
+        "kind": "script",
+        "input_sha256": "060b9afd8036cf1340c939d12427ae0c7961a71a117567d0fd4687e7a8335e2f",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "malformed-let",
+        "kind": "script",
+        "input_sha256": "e52b766c58785b2710790feb9c5bf8395590716c26da713210596470566442e1",
+        "failures": [],
+        "event_count": 23,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "empty-quantifier",
+        "kind": "script",
+        "input_sha256": "13e1b38e19211c7ddf683952c0d03eee28367728f8fb89d63c3952895fcc33af",
+        "failures": [],
+        "event_count": 18,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "empty-application",
+        "kind": "script",
+        "input_sha256": "087d301806dcaa60dd494dc4ee0707e1c9b763c85f68d64cd0bf6ba81c433e15",
+        "failures": [],
+        "event_count": 14,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "extra-check-arg",
+        "kind": "script",
+        "input_sha256": "5de6a95179b35d0f82629eb32a0b069e5c84a3c1ad3bc6882f2dd94739ec69d9",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "reserved-declaration",
+        "kind": "script",
+        "input_sha256": "9f8dee494d8c9812026e8fe37f5d9097f22296058b4dd73de0ec3c3f8c76a2ce",
+        "failures": [],
+        "event_count": 16,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "string-assertion",
+        "kind": "script",
+        "input_sha256": "b64012bd56fd48006daf4cce62e976a576aa09f30df223cb002f18405acf7fb1",
+        "failures": [],
+        "event_count": 13,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "sort-mismatch",
+        "kind": "script",
+        "input_sha256": "60922653fc55d97b96b01c5a40a6aa02ad3e8ce7470938d913a284deeb1c43f0",
+        "failures": [],
+        "event_count": 25,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "metadata-list",
+        "kind": "script",
+        "input_sha256": "611e8fdba4d32ef6e5cc1a8c02ba77f304d4c5fe0275fb34481a24c999d553bd",
+        "failures": [],
+        "event_count": 24,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "metadata-reserved-list",
+        "kind": "script",
+        "input_sha256": "370d88f435b9aca9ce33284b6d5cc8f10a078550ae067cf5c45dd68580e12c9d",
+        "failures": [],
+        "event_count": 19,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "legacy-source",
+        "kind": "script",
+        "input_sha256": "f751e291fb78625f6525deeca9a9fc2752b8062fe0d2ce596ad974b251a1957a",
+        "failures": [],
+        "event_count": 17,
+        "outcome": "pass",
+        "classification": "pass"
+      },
+      {
+        "version": "2.7",
+        "fixture": "duplicate-parallel-let",
+        "kind": "semantic",
+        "input_sha256": "9f63a4e43b32e7418aa0f5a5cdaa75d67af78ed26b149106de7b9b64f178ff88",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 26,
+        "outcome": "disagreement",
+        "classification": "permissive-validator-policy",
+        "basis": "Parallel substitutions require a unique binding for each name; modern pinned section3.6.1 explicitly requires distinct let variables. Primo strict rejects x versus |x| duplicates. Dolmen0.10 --strict=false admits them with Shadowing warnings; that permissive typing mode is not an invalid-input oracle."
+      },
+      {
+        "version": "2.7",
+        "fixture": "duplicate-formal",
+        "kind": "semantic",
+        "input_sha256": "44fb581da9fa9af080d9cfc768b8e37621a575ca096f1eaffe9226505f72dcb7",
+        "failures": [
+          "dolmen-typing-verdict"
+        ],
+        "event_count": 25,
+        "outcome": "disagreement",
+        "classification": "retained-primo-fragment-restriction",
+        "basis": "Primo retains its existing macro-fragment restriction that formal parameter names are unique. Dolmen0.10 --strict=false accepts repeated formal names with Shadowing warnings. This comparison records a supported-fragment admission difference, without claiming that rejection is a separately established normative SMT-LIB requirement."
+      },
+      {
+        "version": "2.7",
+        "fixture": "exit-tail",
+        "kind": "script",
+        "input_sha256": "45713bde04449affa55a91f70a6bfc5a54d7ab8c7e4177ffbedcc2d01ca3373c",
+        "failures": [],
+        "outcome": "pass",
+        "classification": "pass"
+      }
+    ],
+    "unresolved": 0,
+    "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim."
+  },
+  "final_harness_memory_cleanup": {
+    "change": "release raw byte snapshot immediately after UTF-8 decoding; no second full input buffer retained during replay",
+    "validation": "six file-only replay unit tests and make lint pass on final working tree; native solver bodies unchanged; include-only cleanup verified above"
+  },
+  "limitations": [
+    "Targeted newline model checks are not full-corpus model validation.",
+    "No new production timing, PAR2 or parser throughput comparison; previous measured source remains historical evidence under its original timer.",
+    "Reference behavior is limited to the exact recorded binary versions and hashes."
+  ]
+}

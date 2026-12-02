@@ -96,6 +96,11 @@ finite-model-finding or proof-production frameworks.
 
 SMT-LIB 2.7 supplies the syntax/binding/session specification used by
 [frontend](implementation/frontend.md) and [sessions](implementation/sessions.md).
+The [Rust/Lean parser survey](papers/blazing-smtlib.md) audits copying and
+streaming costs, identifies missing minor-version selection, and proposes a
+CLI/version contract and separate conformance and speed qualifications.
+These are source findings and planned work, not measured speedups or implemented
+version support.
 Robert Daniel Brummayer's 2009 PhD thesis, Chapter 4, grounds
 [fuzzing and reduction](development/correctness.md#fuzzing-and-reduction-sources).
 The {source}`general reading summaries <docs/papers/summaries.md>` and

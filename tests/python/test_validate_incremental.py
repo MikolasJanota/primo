@@ -18,7 +18,36 @@ class IncrementalValidationTests(unittest.TestCase):
         self.assertIn("declare-const a", journal.snapshot())
         self.assertNotIn("define-fun b", journal.snapshot())
         journal.apply("(reset-assertions)", ("reset-assertions",))
-        self.assertEqual(journal.snapshot(), "(set-logic QF_UF)\n(check-sat)")
+        self.assertIn("(set-logic QF_UF)\n(check-sat)", journal.snapshot())
+        self.assertNotIn("declare-const", journal.snapshot())
+
+    def test_language_survives_reset_and_precedes_snapshot_options(self):
+        journal = gate.QueryJournal()
+        declaration = "(set-info :smt-lib-version 2.5)"
+        journal.apply(declaration, ("set-info", ":smt-lib-version", "2.5"))
+        journal.apply("(reset)", ("reset",))
+        self.assertTrue(journal.snapshot().startswith(
+            declaration + "\n(set-option :print-success false)\n"))
+
+    def test_legacy_declaration_acknowledgement_is_consumed_before_answer(self):
+        args = argparse.Namespace(
+            solver="fake", solver_arg=[], ref="unused", ref_arg=[],
+            dolmen="unused", timeout=1, dolmen_timeout=1,
+        )
+        declaration = "(set-info :smt-lib-version 2.5)"
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(gate, "Client") as client,
+        ):
+            client.return_value.response.side_effect = ["success", "success", "unsat"]
+            result = gate.validate(
+                declaration + "(reset)(set-logic QF_UF)(assert false)(check-sat)",
+                Path(temporary) / "run", args, expected_answers=["unsat"],
+            )
+            self.assertEqual(result["outcome"], "pass")
+            sent = [call.args[0] for call in client.return_value.send.call_args_list]
+            self.assertEqual(sent[:3], [declaration, "(set-option :print-success false)",
+                                        "(set-option :produce-models true)"])
 
     def test_response_framing(self):
         for text in [

@@ -20,6 +20,13 @@ For the maintainer's cluster, use
 with `--build-via-slurm` before submitting jobs, as required by the
 {project}`workspace execution policy <AGENTS.md#L3-L21>`.
 Read its `--help` for connection and staging options.
+When qualification must run separately from active headline measurements,
+`--build-node NODE --build-via-slurm` requests that one node exclusively for
+the build. `NODE` must be a single literal node name; node lists, ranges and
+non-SLURM use are rejected. Without this option, placement remains the
+scheduler's choice. The exclusive reservation ends when the build finishes:
+subsequent qualification jobs need their own exclusive node request, and
+`--check-only` still checks the binary rather than reserving resources.
 It synchronizes tracked files; ignored seed corpora must be staged **after each
 sync**. Check dependencies and corpus paths on the execution host, not only on
 the submission host. Do not substitute a symlink for an in-workspace corpus

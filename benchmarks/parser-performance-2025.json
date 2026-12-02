@@ -1,0 +1,3180 @@
+{
+  "schema_version": 1,
+  "selection": "minimum SHA256(primo-parser-2025-v1 NUL canonical-path) per raw-signature cell; full original scripts, including existing native seed sessions",
+  "size_boundaries": {
+    "small": "[0,65536)",
+    "medium": "[65536,1048576)",
+    "large": "[1048576,16777216)"
+  },
+  "structure_priority": [
+    "binder",
+    "quoted-name",
+    "decimal",
+    "plain"
+  ],
+  "structure_limitations": "raw byte signatures include comments and metadata; not a validity test; actual lexer counts recorded separately",
+  "oversize_sample_excluded": {
+    "incremental/QF_LIA": 42,
+    "incremental/QF_UFLIA": 2,
+    "incremental/QF_UFLRA": 91,
+    "non-incremental/QF_LIA": 109,
+    "non-incremental/QF_LRA": 29,
+    "non-incremental/QF_UFLRA": 21
+  },
+  "archives": [
+    {
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 687461035,
+      "md5": "6b78b5c578394cf7a72b22087279f34f",
+      "file": "archives/non-incremental-QF_LIA.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/QF_LIA.tar.zst/content",
+      "sha256": "1dc927e829d8135b012513a9b28260079a013ac306b35e3b469640972ad0b4c1"
+    },
+    {
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 181483353,
+      "md5": "20d2d2e032fa8f7c9ea741e08f59ece1",
+      "file": "archives/non-incremental-QF_LRA.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/QF_LRA.tar.zst/content",
+      "sha256": "91a1c814932f18327fd385ccac175ca85fce847c690fdcb4ba02c344096710c6"
+    },
+    {
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 54182823,
+      "md5": "e185bc80a80116bcfea116df190f87d2",
+      "file": "archives/non-incremental-QF_UF.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/QF_UF.tar.zst/content",
+      "sha256": "c5cec6881390d2bda18482526b84127f5c13cc7881b02944a7ef5dd1525b46ad"
+    },
+    {
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 18861334,
+      "md5": "b249e93c33bc333196acb36ad7d524d4",
+      "file": "archives/non-incremental-QF_UFLIA.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/QF_UFLIA.tar.zst/content",
+      "sha256": "ae14e65e575652b02b7bbac91784726fb70f2b2000acbec2c33f6aaa68ed5c1b"
+    },
+    {
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 162321601,
+      "md5": "c2e4f57f584e5b7ad820c054c8d14c68",
+      "file": "archives/non-incremental-QF_UFLRA.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/QF_UFLRA.tar.zst/content",
+      "sha256": "5e812ff0acca9430d8666c7464266375cdfc3609541ff460d47f14096ce5b712"
+    },
+    {
+      "logic": "UF",
+      "kind": "non-incremental",
+      "record": 16740866,
+      "bytes": 51586187,
+      "md5": "df86e8d8dcfdd7777e2fab94ed4a5d5f",
+      "file": "archives/non-incremental-UF.tar.zst",
+      "url": "https://zenodo.org/api/records/16740866/files/UF.tar.zst/content",
+      "sha256": "2f6e2561fa9cbf3ea7ff577852976a3add5fb7076343b852c65788909ee322dd"
+    },
+    {
+      "logic": "QF_LIA",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 600328410,
+      "md5": "f12e3175a5c9ea44c59fea77bcbd774f",
+      "file": "archives/incremental-QF_LIA.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/QF_LIA.tar.zst/content",
+      "sha256": "d55fb57f38bb99e9179630be8fc833b8f1b857cf1791a69a2c2a876dd4f5d843"
+    },
+    {
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 206602386,
+      "md5": "0f2984d6cc2bc180b6fad0fd997c5a76",
+      "file": "archives/incremental-QF_LRA.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/QF_LRA.tar.zst/content",
+      "sha256": "41865c487e20fedaeb1945b2175df657aff6797dcda95eaf6df7403449c2b323"
+    },
+    {
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 53916588,
+      "md5": "75a944bd9cf1ee689595706944354db5",
+      "file": "archives/incremental-QF_UF.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/QF_UF.tar.zst/content",
+      "sha256": "52c55a17ee15e5c4a0fc723b9605ae42615da34499efc7e5a5e8b2c0ffc26a27"
+    },
+    {
+      "logic": "QF_UFLIA",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 15647646,
+      "md5": "790931e0632a17382e55fa6eebe97795",
+      "file": "archives/incremental-QF_UFLIA.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/QF_UFLIA.tar.zst/content",
+      "sha256": "3d1cdd672ec4224d9afbee00c17b188928704bafed2054ec5538bfda1fdb8458"
+    },
+    {
+      "logic": "QF_UFLRA",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 818641742,
+      "md5": "3287a680e31742414027c4dd9b0f2dc7",
+      "file": "archives/incremental-QF_UFLRA.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/QF_UFLRA.tar.zst/content",
+      "sha256": "106d4be2d0c7c74a2a60e2add12385a2f9cb60c895eaebb8e8d9607e58445ba0"
+    },
+    {
+      "logic": "UF",
+      "kind": "incremental",
+      "record": 15493096,
+      "bytes": 43016775,
+      "md5": "5ac39d9b6fd3619730bfd3e064d21844",
+      "file": "archives/incremental-UF.tar.zst",
+      "url": "https://zenodo.org/api/records/15493096/files/UF.tar.zst/content",
+      "sha256": "9032cb21fbf796fa9b327161b80719354414118b6db7752d43587b08d4f3652e"
+    }
+  ],
+  "repository_manifests": {
+    "incremental-preservation-qf_uf.txt": "f64e966028712935d307aa444814c02f3566aea32cb8fbd9d5fbead2146466a9",
+    "incremental-preservation-qf_lra.txt": "6a4332b826926618959fc2b1fe3339d0020a7198fdeb1be9009b6d625027790b",
+    "incremental-preservation-qf_lia.txt": "86933ad4c55342dd4a89293e0e8c08960067588ee8c94aa3c56778cf961315cd",
+    "incremental-preservation-qf_uflra.txt": "f3064d0e5a6af6fa05d6d5907fdb3e0e4d187857a74c81694d40b622fd6db4ec",
+    "incremental-preservation-qf_uflia.txt": "b6044d17182da01780575af472478f4859f81b53b1a1295fcb81eace9195ef7f",
+    "incremental-parser-real-25.json": "18aa6e5a8a413e77474dcf1ef340e79d7f25f915873caeb73860c985f4e9e249",
+    "native-incremental-qf-lra.json": "5b7c7bdff861c2d5e496d3ac33ef489651984e19ff317e4de0e4e1316b4be1c0",
+    "native-uf-incremental-seeds.txt": "e43840539cee80eebb9922e0e13a68eee4963e8fee23990f39147a7711ec4382",
+    "native-uf-incremental.json": "3e9e9afed1dd5c8616e5e597030bc00ce7bfe2039dbbaeb32d6b26cc9a17145f"
+  },
+  "strata": [
+    {
+      "cell": "non-incremental/QF_UF/small/binder",
+      "eligible": 5875,
+      "selected": "non-incremental/QF_UF/QG-classification/loops6/dead_dnd003.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/small/quoted-name",
+      "eligible": 484,
+      "selected": "non-incremental/QF_UF/eq_diamond/eq_diamond33.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UF/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UF/medium/binder",
+      "eligible": 617,
+      "selected": "non-incremental/QF_UF/QG-classification/qg6/iso_brn_nogen016.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/medium/quoted-name",
+      "eligible": 430,
+      "selected": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_hanoi.1.prop1_ab_reg_max.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UF/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UF/large/binder",
+      "eligible": 55,
+      "selected": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/large/quoted-name",
+      "eligible": 42,
+      "selected": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_firewire_tree.1.prop1_ab_cti_max.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UF/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UF/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/small/binder",
+      "eligible": 571,
+      "selected": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tms-2-3-light-09.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/small/quoted-name",
+      "eligible": 379,
+      "selected": "non-incremental/QF_LRA/meti-tarski/sin/problem/8/weak/sin-problem-8-weak-chunk-0023.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/medium/binder",
+      "eligible": 331,
+      "selected": "non-incremental/QF_LRA/LassoRanker/SV-COMP/LeeJonesBen-Amram-2001POPL-Ex6_true-termination.c_Iteration2_Lasso_7-phaseTemplate.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/medium/quoted-name",
+      "eligible": 105,
+      "selected": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_fragtest_simple.i_4_5_4.bpl_7.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/large/binder",
+      "eligible": 300,
+      "selected": "non-incremental/QF_LRA/LassoRanker/SV-COMP/BradleyMannaSipma-2005CAV-Fig1_true-termination.c_Iteration1_Lasso_6-phaseTemplate.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/large/quoted-name",
+      "eligible": 38,
+      "selected": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LRA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LRA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LIA/small/binder",
+      "eligible": 1866,
+      "selected": "non-incremental/QF_LIA/rings_preprocessed/ring_2exp4_9vars_6ite_unsat.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/small/quoted-name",
+      "eligible": 5859,
+      "selected": "non-incremental/QF_LIA/20220307-SMPT/DatabaseWithMutex-PT-02/RC-07.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/small/decimal",
+      "eligible": 290,
+      "selected": "non-incremental/QF_LIA/slacks/20-20.slack.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LIA/medium/binder",
+      "eligible": 3194,
+      "selected": "non-incremental/QF_LIA/nec-smt/large/handler_sigchld/prp-15-48.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/medium/quoted-name",
+      "eligible": 1421,
+      "selected": "non-incremental/QF_LIA/20220307-SMPT/BART-PT-030/RC-12.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/medium/decimal",
+      "eligible": 14,
+      "selected": "non-incremental/QF_LIA/miplib2003/harp2.sat.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_LIA/large/binder",
+      "eligible": 139,
+      "selected": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/large/quoted-name",
+      "eligible": 338,
+      "selected": "non-incremental/QF_LIA/20220307-SMPT/RwMutex-PT-r0010w2000/RC-09.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/large/decimal",
+      "eligible": 76,
+      "selected": "non-incremental/QF_LIA/pb2010/normalized-j12045_10-sat.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_LIA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/small/binder",
+      "eligible": 900,
+      "selected": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_100_30_70.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/small/quoted-name",
+      "eligible": 169,
+      "selected": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.module_get_put-drivers-block-drbd-drbd.ko_false-unreach-call.cil.out.i.pp.i.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/medium/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/medium/quoted-name",
+      "eligible": 168,
+      "selected": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.minepump_spec1_product52_false-unreach-call.cil.c.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/large/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/large/quoted-name",
+      "eligible": 26,
+      "selected": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLRA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/small/binder",
+      "eligible": 568,
+      "selected": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_09_20.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/small/quoted-name",
+      "eligible": 19,
+      "selected": "non-incremental/QF_UFLIA/TwoSquares/smtlib.688318.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/medium/binder",
+      "eligible": 22,
+      "selected": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/39657_2866defdd1f2434b69ab_47_QF_UFLIA.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/medium/quoted-name",
+      "eligible": 31,
+      "selected": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/large/binder",
+      "eligible": 9,
+      "selected": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/large/quoted-name",
+      "eligible": 10,
+      "selected": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2"
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/QF_UFLIA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/small/binder",
+      "eligible": 4438,
+      "selected": "non-incremental/UF/sledgehammer/Fundamental_Theorem_Algebra/uf.1274404.smt2"
+    },
+    {
+      "cell": "non-incremental/UF/small/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/medium/binder",
+      "eligible": 3152,
+      "selected": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/sorted_list_operations/x2015_09_10_16_47_18_073_1042735.smt_in.smt2"
+    },
+    {
+      "cell": "non-incremental/UF/medium/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/large/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/large/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "non-incremental/UF/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/small/binder",
+      "eligible": 90,
+      "selected": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_sw_sym_ex_v_ab_min_max.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/small/quoted-name",
+      "eligible": 792,
+      "selected": "incremental/QF_UF/20190906-CLEARSY/0015/00004.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/medium/binder",
+      "eligible": 588,
+      "selected": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_cambridge.3.prop2_ab_min_max.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/medium/quoted-name",
+      "eligible": 217,
+      "selected": "incremental/QF_UF/20190906-CLEARSY/0024/00050.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/large/binder",
+      "eligible": 88,
+      "selected": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_collision.3.prop1_ab_core_max.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/large/quoted-name",
+      "eligible": 3,
+      "selected": "incremental/QF_UF/20190906-CLEARSY/0020/00014.smt2"
+    },
+    {
+      "cell": "incremental/QF_UF/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UF/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/small/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/small/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/medium/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/medium/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/large/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/large/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LRA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/small/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/small/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/medium/binder",
+      "eligible": 11,
+      "selected": "incremental/QF_LIA/lustre/traffic.bmc_k100.smt2"
+    },
+    {
+      "cell": "incremental/QF_LIA/medium/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/large/binder",
+      "eligible": 16,
+      "selected": "incremental/QF_LIA/kratos_systemC_swmc/bist_cell.c.kratos.int.bmc_k100.smt2"
+    },
+    {
+      "cell": "incremental/QF_LIA/large/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_LIA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/small/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/small/quoted-name",
+      "eligible": 1459,
+      "selected": "incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--media--rc--keymaps--rc-lirc.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLRA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/medium/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/medium/quoted-name",
+      "eligible": 1147,
+      "selected": "incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.pals_lcr-var-start-time.6_false-unreach-call.1.ufo.BOUNDED-12.pals.c.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLRA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/large/binder",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/large/quoted-name",
+      "eligible": 361,
+      "selected": "incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.pals_floodmax.5_false-unreach-call.1.ufo.BOUNDED-10.pals.c.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLRA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLRA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/small/binder",
+      "eligible": 511,
+      "selected": "incremental/QF_UFLIA/kind/SYNAPSE_2_e1_1239.ec.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLIA/small/quoted-name",
+      "eligible": 1,
+      "selected": "incremental/QF_UFLIA/kind/ccp16.ec.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLIA/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/medium/binder",
+      "eligible": 124,
+      "selected": "incremental/QF_UFLIA/kind/car_5_e3_11.ec.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLIA/medium/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/large/binder",
+      "eligible": 135,
+      "selected": "incremental/QF_UFLIA/kind/DRAGON_8_e7_3752.ec.smt2"
+    },
+    {
+      "cell": "incremental/QF_UFLIA/large/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/QF_UFLIA/large/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/small/binder",
+      "eligible": 1421,
+      "selected": "incremental/UF/20190906-CLEARSY/0016/00946.smt2"
+    },
+    {
+      "cell": "incremental/UF/small/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/small/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/small/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/medium/binder",
+      "eligible": 2579,
+      "selected": "incremental/UF/20190906-CLEARSY/0016/00865.smt2"
+    },
+    {
+      "cell": "incremental/UF/medium/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/medium/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/medium/plain",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/large/binder",
+      "eligible": 67,
+      "selected": "incremental/UF/20190906-CLEARSY/0024/00258.smt2"
+    },
+    {
+      "cell": "incremental/UF/large/quoted-name",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/large/decimal",
+      "eligible": 0,
+      "selected": null
+    },
+    {
+      "cell": "incremental/UF/large/plain",
+      "eligible": 0,
+      "selected": null
+    }
+  ],
+  "missing_strata": [
+    "non-incremental/QF_UF/small/decimal",
+    "non-incremental/QF_UF/small/plain",
+    "non-incremental/QF_UF/medium/decimal",
+    "non-incremental/QF_UF/medium/plain",
+    "non-incremental/QF_UF/large/decimal",
+    "non-incremental/QF_UF/large/plain",
+    "non-incremental/QF_LRA/small/decimal",
+    "non-incremental/QF_LRA/small/plain",
+    "non-incremental/QF_LRA/medium/decimal",
+    "non-incremental/QF_LRA/medium/plain",
+    "non-incremental/QF_LRA/large/decimal",
+    "non-incremental/QF_LRA/large/plain",
+    "non-incremental/QF_LIA/small/plain",
+    "non-incremental/QF_LIA/medium/plain",
+    "non-incremental/QF_LIA/large/plain",
+    "non-incremental/QF_UFLRA/small/decimal",
+    "non-incremental/QF_UFLRA/small/plain",
+    "non-incremental/QF_UFLRA/medium/binder",
+    "non-incremental/QF_UFLRA/medium/decimal",
+    "non-incremental/QF_UFLRA/medium/plain",
+    "non-incremental/QF_UFLRA/large/binder",
+    "non-incremental/QF_UFLRA/large/decimal",
+    "non-incremental/QF_UFLRA/large/plain",
+    "non-incremental/QF_UFLIA/small/decimal",
+    "non-incremental/QF_UFLIA/small/plain",
+    "non-incremental/QF_UFLIA/medium/decimal",
+    "non-incremental/QF_UFLIA/medium/plain",
+    "non-incremental/QF_UFLIA/large/decimal",
+    "non-incremental/QF_UFLIA/large/plain",
+    "non-incremental/UF/small/quoted-name",
+    "non-incremental/UF/small/decimal",
+    "non-incremental/UF/small/plain",
+    "non-incremental/UF/medium/quoted-name",
+    "non-incremental/UF/medium/decimal",
+    "non-incremental/UF/medium/plain",
+    "non-incremental/UF/large/binder",
+    "non-incremental/UF/large/quoted-name",
+    "non-incremental/UF/large/decimal",
+    "non-incremental/UF/large/plain",
+    "incremental/QF_UF/small/decimal",
+    "incremental/QF_UF/small/plain",
+    "incremental/QF_UF/medium/decimal",
+    "incremental/QF_UF/medium/plain",
+    "incremental/QF_UF/large/decimal",
+    "incremental/QF_UF/large/plain",
+    "incremental/QF_LRA/small/binder",
+    "incremental/QF_LRA/small/quoted-name",
+    "incremental/QF_LRA/small/decimal",
+    "incremental/QF_LRA/small/plain",
+    "incremental/QF_LRA/medium/binder",
+    "incremental/QF_LRA/medium/quoted-name",
+    "incremental/QF_LRA/medium/decimal",
+    "incremental/QF_LRA/medium/plain",
+    "incremental/QF_LRA/large/binder",
+    "incremental/QF_LRA/large/quoted-name",
+    "incremental/QF_LRA/large/decimal",
+    "incremental/QF_LRA/large/plain",
+    "incremental/QF_LIA/small/binder",
+    "incremental/QF_LIA/small/quoted-name",
+    "incremental/QF_LIA/small/decimal",
+    "incremental/QF_LIA/small/plain",
+    "incremental/QF_LIA/medium/quoted-name",
+    "incremental/QF_LIA/medium/decimal",
+    "incremental/QF_LIA/medium/plain",
+    "incremental/QF_LIA/large/quoted-name",
+    "incremental/QF_LIA/large/decimal",
+    "incremental/QF_LIA/large/plain",
+    "incremental/QF_UFLRA/small/binder",
+    "incremental/QF_UFLRA/small/decimal",
+    "incremental/QF_UFLRA/small/plain",
+    "incremental/QF_UFLRA/medium/binder",
+    "incremental/QF_UFLRA/medium/decimal",
+    "incremental/QF_UFLRA/medium/plain",
+    "incremental/QF_UFLRA/large/binder",
+    "incremental/QF_UFLRA/large/decimal",
+    "incremental/QF_UFLRA/large/plain",
+    "incremental/QF_UFLIA/small/decimal",
+    "incremental/QF_UFLIA/small/plain",
+    "incremental/QF_UFLIA/medium/quoted-name",
+    "incremental/QF_UFLIA/medium/decimal",
+    "incremental/QF_UFLIA/medium/plain",
+    "incremental/QF_UFLIA/large/quoted-name",
+    "incremental/QF_UFLIA/large/decimal",
+    "incremental/QF_UFLIA/large/plain",
+    "incremental/UF/small/quoted-name",
+    "incremental/UF/small/decimal",
+    "incremental/UF/small/plain",
+    "incremental/UF/medium/quoted-name",
+    "incremental/UF/medium/decimal",
+    "incremental/UF/medium/plain",
+    "incremental/UF/large/quoted-name",
+    "incremental/UF/large/decimal",
+    "incremental/UF/large/plain"
+  ],
+  "missing_repository_inputs": [],
+  "target": {
+    "mode": "typed",
+    "entries": "sample_cell present, kind=non-incremental, size=medium or large; all six supported logics; compatibility auto (unversioned starts at 2.7)",
+    "minimum_improvement": 0.1,
+    "maximum_other_stratum_or_production_regression": 0.05
+  },
+  "entries": [
+    {
+      "file": "incremental/QF_LIA/kratos_systemC_swmc/bist_cell.c.kratos.int.bmc_k100.smt2",
+      "logic": "QF_LIA",
+      "kind": "incremental",
+      "bytes": 6648787,
+      "sha256": "f2ff2c9871714d67e95bc41b87881ef6569a4933d514b7754c08f7a3af73a56f",
+      "size": "large",
+      "structure": "binder",
+      "rank": "09d32f65c6c72661c2c1da6d05e0c72776e899b89b29007ec67e01990b2a1405",
+      "sources": [],
+      "sample_cell": "incremental/QF_LIA/large/binder"
+    },
+    {
+      "file": "incremental/QF_LIA/lustre/traffic.bmc_k100.smt2",
+      "logic": "QF_LIA",
+      "kind": "incremental",
+      "bytes": 113716,
+      "sha256": "37545ebb84a5efc110cef98201103e0499d2c1dfa08eb1941d6aaf6b7069016d",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "146eb8a3734c1592c1c9b9e2bd6cf2e81693cdb7815ee1b4074eed2212923a56",
+      "sources": [],
+      "sample_cell": "incremental/QF_LIA/medium/binder"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.bmc_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 45487971,
+      "sha256": "5af910b06320a21413677b0eb429486c949d91ceceebadcac77ceeafa45e1fbf",
+      "size": "large",
+      "structure": "binder",
+      "rank": "e680c0168e7d9457f605b0fc305ee4dc0aa602c86ac63e2f393abee7ef275494",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 94219913,
+      "sha256": "5e80a003cd084f7de02cbd11314ce9cd4a9c1845d9a43080dbaa427f64eb435d",
+      "size": "large",
+      "structure": "binder",
+      "rank": "75ca57b7ebc126138ed8069f6a7165a546d2755948e644afee9abc0ab5db817d",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.bmc_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 88801759,
+      "sha256": "da25b2358c5d95bd134f639b756a675efe9a8c1030b04aece6cb8760c7a6b845",
+      "size": "large",
+      "structure": "binder",
+      "rank": "a3bfbb4a7444fecc03bd5b11e11271aa3a5deda2ac6c11f4eafd4f7540692b9d",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 259830794,
+      "sha256": "af8df86f2c82f484d4eed9aaae02007374836384e64e5ea27d0a8a49ef68aaed",
+      "size": "large",
+      "structure": "binder",
+      "rank": "9e531f6f0083b7d52af952fdd32763dbb41b57633726df7f8c0efd0d80729b67",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.bmc_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 104096383,
+      "sha256": "17cb8f4a8142ffffa4ce158ec7fa5a3f8690879cdf0f97e6f8fcaa363cd88a02",
+      "size": "large",
+      "structure": "binder",
+      "rank": "9dd3fc8dc0888315da94f145f01ccdd9e1a6ea5d4690f61ec6d359da3c710821",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 456430472,
+      "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+      "size": "large",
+      "structure": "binder",
+      "rank": "13317344fece09778983409dc14d2e970d590f3930b5e915f4f156b1cfb2a227",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.bmc_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 52770717,
+      "sha256": "17682e3c43ccec75a1dc95cf80b78c8b392f5ed7019c5b807618d986b985ed23",
+      "size": "large",
+      "structure": "binder",
+      "rank": "d987b9389b8e431214870662fe7c270c5347edccfb0129cae69ee6704103d143",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 198148682,
+      "sha256": "4dab52fa8461e8cb08abf84fd5bab4f2f495369882d34812dc3b09ba8a2d2557",
+      "size": "large",
+      "structure": "binder",
+      "rank": "2ea53f5ff789f9cda1a02ba123847d5633fd6e6c8b47b9c48e7973e221596f00",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.bmc_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 51577454,
+      "sha256": "c9d05bf18f96d884f15852dd6e010ee7ef066e5bb31268290b82a985e6ed07a4",
+      "size": "large",
+      "structure": "binder",
+      "rank": "9be24182bf24555c9b38335d862f206214f759608849494f4c40cd8c964608a4",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 243320186,
+      "sha256": "a5cc322322d6de0da0373f1e7b695c523a33498d2b96af9c01ff1dd8ff8e328b",
+      "size": "large",
+      "structure": "binder",
+      "rank": "f75d87879f46846d5be7c64daf62ea3a080abc1f4faeb98d17cf501f38279c9d",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_cambridge.3.prop2_ab_min_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 247465,
+      "sha256": "387ad14535b6336174a85ec313a76d479f1f9c72d1069a09452f7bfd8dc6a982",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "00b7dac4cc8eb49243b47938edf84f88e76c7d6cd6a2fe87fbf1d24b450aea2e",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/medium/binder"
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_collision.3.prop1_ab_core_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 2906214,
+      "sha256": "b323aaf813d265acfa97cffbd17e8fa403423a51d4ba4c3ff3460446c98ac640",
+      "size": "large",
+      "structure": "binder",
+      "rank": "134bc7c9d9b32abdb0941a4a1d945e742779889d986edbd62535da7220330ce3",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/large/binder"
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_h_Arbiter_ab_core_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 11990,
+      "sha256": "48913d9887cbfa7ceb9ff52460f1f9805554c56f5e8c8412d03bacd63716311a",
+      "size": "small",
+      "structure": "binder",
+      "rank": "49068fc85b1e70b0fe1161fd1d2e9f01c4de0bcc5cee1d83f1bea63068300b74",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_h_b02_ab_min_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 6615,
+      "sha256": "66d3dbef0e7feb3e195f71a1f28b24c790abac816649bacae8fa43512f077425",
+      "size": "small",
+      "structure": "binder",
+      "rank": "28812cfdaac5c992396bd6f3784b6c8ee48e5e1dfe8fa72c3d1abaa03f362e91",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_paper_v3_ab_reg_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 3369,
+      "sha256": "cccae406b1d97de7d36aef2aa11aab90140b8ea7e7a6a3e9b81b54358c1a0eae",
+      "size": "small",
+      "structure": "binder",
+      "rank": "629335a1e2f785b981a6560b7351029faac5fb8fdc35c5a01bb8310af18b3390",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_sw_sym_ex_v_ab_min_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 12862,
+      "sha256": "0edea9f466dabb508d602fb5cd142b729b55c9f09523565a3aca0f86c210ddb3",
+      "size": "small",
+      "structure": "binder",
+      "rank": "02c668f822d479af6b340d24922d6be422c6275d8c898a04b6c950cdf8fd1362",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/small/binder"
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_synabs_ab_min_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 20706,
+      "sha256": "58b4df8a6f9936274f670715f40a8401e13ade6422c72d261366a9a898e44af9",
+      "size": "small",
+      "structure": "binder",
+      "rank": "491ba903eac9d7c5ccc2ff405cd1c946be51c25c92f18b9e67404c1a93d2c547",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_usb_phy_ab_core_max.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 79618,
+      "sha256": "cced17503fb8106d58f043fb3c8eb74ad0d5f70e1df7d94c1dd7865cd66d5425",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "3317a1c2f0689e4b88efe157f7ff8c7fd72237f021514c33aa21cbd92fc2d464",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0009/00173.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 7064,
+      "sha256": "6db9d7d7faeab38101310b2ea19ed500bd6e832f27346de4dbebc7e176e2e215",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "84b52126fabab556915ccc7d602d818e8970bd21443008bb84452e01288c6731",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0013/00001.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 6430,
+      "sha256": "3ab5ccc5ac159dfcc0877bccd0e674903729d170c746b69050cf22844283cf6e",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "95e6ff8253c2558ea0ac4df8f1b9482adb459c02f252b9a6503ca47380641b7e",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0015/00004.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 7890,
+      "sha256": "c4a4a14cb714bf795846f25327c648efe78f21f0f1764e79240ed7c69de80f38",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "0053c8e0e4ff203ee12e8556e6eb8fcdce347d3ce3613a92dc03803839cb50d0",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/small/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0015/00242.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 8190,
+      "sha256": "7d9af29081d26c874c64782b69effdf04c9b568b0b7d322285d47ee78940a0f7",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "d082155511b36b524c047f0d58c795dd316712cc0ae94a4baf483cda7253e86d",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0020/00014.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 2182007,
+      "sha256": "7d207f25f81670b4b6ee919905acfc0118657df742e728d00a2dc3e96f41c117",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "8a8060f2f313e5156b0d4604c233a657156da38d3d35395778be936a38322e29",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/large/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0023/00015.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 6038,
+      "sha256": "98d52edeb3923a8dc783b43194f7127ed033c9899f045043f5714d82c3f26ff5",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "8d976534be3a88bc6b4b082b441556499ddebc8f87c2209ea4af64f655e9f252",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0023/00969.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 5671,
+      "sha256": "a850e7fb3fa142707032ad43404726dc9dbb8242c452f487a4627066bfaaa6cc",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "91cd84c9c4268776583cdb19d464a0c7e3db1cec77bee7cb596d4d2abc933ec0",
+      "sources": [
+        "native-uf-incremental-seeds.txt"
+      ]
+    },
+    {
+      "file": "incremental/QF_UF/20190906-CLEARSY/0024/00050.smt2",
+      "logic": "QF_UF",
+      "kind": "incremental",
+      "bytes": 119545,
+      "sha256": "64b5ca7f755bcc26e57013d7d6cea0fb374cf247c30c09a8c03b655b1314ce73",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "0060b8c8ecf466638f8d6a237f8b0d542332ed460acd700ceb2d9729805ba783",
+      "sources": [],
+      "sample_cell": "incremental/QF_UF/medium/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UFLIA/kind/DRAGON_8_e7_3752.ec.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "incremental",
+      "bytes": 2347690,
+      "sha256": "c4b5832bffdab6587e6d65e67d6e52643294216eb9140dd2bd73cd8c8f3b6b87",
+      "size": "large",
+      "structure": "binder",
+      "rank": "001c96e38e401e82cd858fe6479b58f250c26e740a82e3958452c916bbe251c4",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLIA/large/binder"
+    },
+    {
+      "file": "incremental/QF_UFLIA/kind/SYNAPSE_2_e1_1239.ec.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "incremental",
+      "bytes": 4398,
+      "sha256": "72c6e2da2a6a0244aea3261484916b9b1d7138bc374305411539ac86f717ad9e",
+      "size": "small",
+      "structure": "binder",
+      "rank": "0014251a12b7352564dac3512a25067562bceb5a9cc5a92cebeb43d58b0e56a1",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLIA/small/binder"
+    },
+    {
+      "file": "incremental/QF_UFLIA/kind/car_5_e3_11.ec.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "incremental",
+      "bytes": 69848,
+      "sha256": "9b6d34c17a36b3f3d75a5deb1310000492fed81973ff443699477cfeba23f3e7",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "0090fcafef6eacc78ca79f83fb960a5d03ad01d7f864d86ab60eb07bbb02bd83",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLIA/medium/binder"
+    },
+    {
+      "file": "incremental/QF_UFLIA/kind/ccp16.ec.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "incremental",
+      "bytes": 850,
+      "sha256": "b949cbfa3ad1eb43e919f55bb0c3f3df6a7447f318c418153b7ad79d22c46af5",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "1d3d452f5d346155d0efa9267c61b9bc8937d56711a5192ff11a556e941e540e",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLIA/small/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--media--rc--keymaps--rc-lirc.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "incremental",
+      "bytes": 3246,
+      "sha256": "eaf149e22f60ab635ee09617c8f89d53d9cd2f2517cd6f59b5d1a36e2dbbd5b3",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "0057f104e2bd93507af67a80935ad4b655ddfe7e74fb88411823b37a91f1695c",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLRA/small/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.pals_lcr-var-start-time.6_false-unreach-call.1.ufo.BOUNDED-12.pals.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "incremental",
+      "bytes": 452516,
+      "sha256": "984473b1bb28008ab551fc5ed039789d2509c8e09bfbe32e3f08dc7226556192",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "0093070519af82d1d06fad72316fe1a333a6f4ae852698daf052209cc69b55ab",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLRA/medium/quoted-name"
+    },
+    {
+      "file": "incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.pals_floodmax.5_false-unreach-call.1.ufo.BOUNDED-10.pals.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "incremental",
+      "bytes": 1112872,
+      "sha256": "53eebd8c195df591e55e02433b4f762d4ca6f1cd4b7021470cd1876e1a5d37a3",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "0164cf0c74f24350e8e6d2c240fd05f461692c49bd0d4e2fadd7491663fb3c99",
+      "sources": [],
+      "sample_cell": "incremental/QF_UFLRA/large/quoted-name"
+    },
+    {
+      "file": "incremental/UF/20190906-CLEARSY/0016/00865.smt2",
+      "logic": "UF",
+      "kind": "incremental",
+      "bytes": 112925,
+      "sha256": "944d209a30d8779b151b5027b2a4eb3d5ab1e5b0ffea3ac817f282d8fb466211",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "0007b5c973fe92c058051031ff2dd55487a858f3b0b11566261d263554a626a8",
+      "sources": [],
+      "sample_cell": "incremental/UF/medium/binder"
+    },
+    {
+      "file": "incremental/UF/20190906-CLEARSY/0016/00946.smt2",
+      "logic": "UF",
+      "kind": "incremental",
+      "bytes": 49065,
+      "sha256": "64e03340d74f380e6c89147f96f75659fe2f1d6a0fca0ae30785433c9b0a0bbf",
+      "size": "small",
+      "structure": "binder",
+      "rank": "00185727834b1cc467916ce5f12632702178c2e553f9c7ffb508abe06c23fe87",
+      "sources": [],
+      "sample_cell": "incremental/UF/small/binder"
+    },
+    {
+      "file": "incremental/UF/20190906-CLEARSY/0024/00258.smt2",
+      "logic": "UF",
+      "kind": "incremental",
+      "bytes": 1189956,
+      "sha256": "6a683f2656e3b3a43885abff6f976b0c35d167d389c3fc2cd87b28e0a9110213",
+      "size": "large",
+      "structure": "binder",
+      "rank": "0303eebe6b62c1c0e6095d4a68337c39f78f3cd82ae9b67b15603c25c1c2bbf0",
+      "sources": [],
+      "sample_cell": "incremental/UF/large/binder"
+    },
+    {
+      "file": "non-incremental/QF_LIA/20180326-Bromberger/more_slacked/CAV_2009_benchmarks/smt/45-vars/v45_problem__020.smt2.slack.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 23408,
+      "sha256": "b6e9bf51e8a4427fdc44ca8088eb7a7b477ac357d298e4db13d1c8bdccc33781",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "e7c9c025620e9d93b20301c97987edceb2e9605021e2cab4a4ac0881789c85b1",
+      "sources": [
+        "incremental-preservation-qf_lia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/2019-cmodelsdiff/hamiltonianCircuit/14.lp.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 352386,
+      "sha256": "237d9e17e72ab43b6feb8acd435ff1d2645e76c209e7133507f6467e34a056d1",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "2d76bbae3259f276ec3343459ebd14079ed7b167e76533e7e48c9463252d5436",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/2019-ezsmt/travellingSalesperson/SCC/rand_80_340_1159656267_11.lp.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 1495950,
+      "sha256": "5d942d9940952146d66736f20b45b88c08ee9d9918f3efd1715a0e28f176b71b",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "cfd293dde89b701458c040d985e595c56c2a3475576097ad7914b4501f6f227e",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 3774187,
+      "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+      "size": "large",
+      "structure": "binder",
+      "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/large/binder"
+    },
+    {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/in-de42-O0.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 403473,
+      "sha256": "28c8618d17a555d23c4e3d0799a0b73a4992f90c61e24425546c594eacd0bf25",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "6653f1b2d48579b3fffcaafc840a47e385b54d72b4e7200fdfac6772d9809320",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/BART-PT-030/RC-12.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 685333,
+      "sha256": "7a7007b855a880762dd3011f643e2e50eaf136b762363f6524bd3d8e03700620",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "002a44658aaed3ee520d16e19f226dadf74c690b5439e3fb3b6016e1094e0754",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/medium/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/DatabaseWithMutex-PT-02/RC-07.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 6251,
+      "sha256": "6be1515d6cc63de50dbcc0dc1e3021e267511b1bd594674c07501517826e75ec",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "0007ba58eb13f59a6bdeb97258af1d49758a40c5e793a6e9e00ea99f847766b9",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/small/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/Diffusion2D-PT-D50N100/RF-03.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 373552,
+      "sha256": "97798ef07bcd0aa027f552a82cbabb26b9fe790557aff2799f0598fcd1e674e0",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "d1602ee4feaca6414863d0fa8ac135255b936b5920a4e419764b4623a7665424",
+      "sources": [
+        "incremental-preservation-qf_lia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/RwMutex-PT-r0010w2000/RC-09.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 2104559,
+      "sha256": "0f16131ef2cf42bf1695625e9295d28d6bff9cdc5029d8dec8161b47148163dd",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "002ef6d15dfb05ceebc292e409cfa598f0f48adf5a1d6f560168fe762d22448c",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/large/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LIA/20231117-c_inference/50_50_81_19_sat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 273467,
+      "sha256": "91073d33b333afe621d86ff1c3836d480e3a16c2971a6d4ac39855fd68db32c0",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "a0b6a6754c1c75f17c3af5da321e6fa994f28f36f5ecf9ded1c9611a52161f12",
+      "sources": [
+        "incremental-preservation-qf_lia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/Averest/parallel_prefix_sum/ParallelPrefixSum_safe_blmc002.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 399157,
+      "sha256": "2371225bc622aa414b21a0a3982aae520185f7f7902359d7710c765c1f4c73f8",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "3dd239e6d98ebe2392f77a0cc411e69090e4d7ed939936948e1db6ad4aeb926c",
+      "sources": [
+        "incremental-preservation-qf_lia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/CAV_2009_benchmarks/smt/20-vars/problem__030.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 7560,
+      "sha256": "7468ccbfdb410c6562e52a725468d91545e191b8e63cc2e46644964cfee82908",
+      "size": "small",
+      "structure": "binder",
+      "rank": "daf2233e72f453eb4cf3858f43e337025e207363c1227bcbf41618c53b96607e",
+      "sources": [
+        "incremental-preservation-qf_lia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_6.msat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 14923,
+      "sha256": "d548b2e6fc03f72cb351609ae7bf39365d87e292869fb03f350b50c45f4eb46d",
+      "size": "small",
+      "structure": "binder",
+      "rank": "95e92cf0ab7ffe5be5b596b5e0b29c0290554de5211af50d226ee388571e793a",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/RTCL/b04_tf_20/ckt_PROP0_tf_20.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 22042,
+      "sha256": "6f983886a5f5cca40604e76bb1998def6ce23bb623bb4ef8669525be0ecf2a93",
+      "size": "small",
+      "structure": "binder",
+      "rank": "3c9b145791449e9a036c8cb6a4966333afbb1ccccef951f14b5f5a756973af3e",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/RWS/Example_4.txt.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 149771,
+      "sha256": "64287c8422f950e51285a6919d6e64e79bea33a826540c706134ada7d46cdfea",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "624d6c496595ef3be442b8d98a876cd757acd1d81b8f6a8baba67f6cd685bf50",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/arctic-matrix/constraint-394240.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 299913,
+      "sha256": "8d91164c36184f41e0d3e304178ef6e6cf7d2f28e81a8164d9882e699eea818a",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "6d7655df0cb97fd7168a2ce78e4a10fc580281ae9dc72b23d27ed491b7229c7c",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/bofill-scheduling/SMT_real_LIA/ex6800_2400_100.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 59418,
+      "sha256": "be9c28a8cdd1649b5d41d82cd8a8af491f57a3eb880f3d0fbdbc9ed39b292089",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "f0a32648de6599be62abbcb7763b844c641dff41382b1c90c75283ae7cbdbd69",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/calypto/problem-006045.cvc.1.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 4012,
+      "sha256": "50b5d8ff7058d100a46b8ce1bcb2c6c0c0df6fd172bbe012b8099f311548e322",
+      "size": "small",
+      "structure": "binder",
+      "rank": "a642d6b117be295e3e5dfe0dd55d45698a51e9ce636382d5dec699edd6464c7e",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/convert/convert-jpg2gif-query-1182.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 74056,
+      "sha256": "bd71ffba05f2f7722bb7eeb753ccb4c46ab0be9c1fbff95c7dceb550e484aef0",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "5c778e0af9c5d502f24465db1b599cc1634d1b22f2fd3148b4a48fb3974fe8f3",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/cut_lemmas/15-vars/cut_lemma_01_012.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 1972,
+      "sha256": "eb9d9de2145d899ec1d389bb4fd44ca4f57e84e25d57c5b69aad20ed55240578",
+      "size": "small",
+      "structure": "binder",
+      "rank": "3e4e5bed43638631d949107afce739757f283d343ef7ed8f701ba889e9101fc0",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/dillig/35-8.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 8896,
+      "sha256": "8a06641928f51011559e1916a913d6528d356c3a1a69947d2126e139c5627c05",
+      "size": "small",
+      "structure": "binder",
+      "rank": "3b6150ad9d1771c208c8cbb6ea6c194436d30a7314b68512242758c1330b079d",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/fft/Sz32_456.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 19636,
+      "sha256": "7f9caa748c390295808d99fc3138a97799ece78769f9bbea5a4dd587c499002f",
+      "size": "small",
+      "structure": "binder",
+      "rank": "6a0979daea8a151cbcdf1f5beb6b0415eee3f8d3ee735065d80dc2e220f411b9",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/mathsat/FISCHER11-9-fair.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 408526,
+      "sha256": "dff8e04553067fa33e68dd3d36c14e8f52f83c609fccc82c1c668f8529a867d9",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "dd6d7ba5e5aa174d52a8f9ae70f57b844e0ff145d0b47d48ea3747a569a9c33c",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/miplib2003/harp2.sat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 418372,
+      "sha256": "c718f70ad515582ec084a1110218889239ce4126425c769c6300c5675d7a1b29",
+      "size": "medium",
+      "structure": "decimal",
+      "rank": "03a9ba53afd29a7767a29daa13f8d0b09cb9563b87605ce07a7509ffeb536f6f",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/medium/decimal"
+    },
+    {
+      "file": "non-incremental/QF_LIA/miplib2003/p2756.sat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 399818,
+      "sha256": "e8c5b5dd0f1577e15b2b76213c44b2725554ae500dba900197b31d13014632dc",
+      "size": "medium",
+      "structure": "decimal",
+      "rank": "bbe3ffd86b896176a9dbe13cc4cd9eaa5985324867bd9f5a988a3d346e737e87",
+      "sources": [
+        "incremental-preservation-qf_lia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LIA/nec-smt/large/handler_sigchld/prp-15-48.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 175965,
+      "sha256": "6f5323d3000d3ce55f6bb9468ae9ff86edbfa1cddb9dfa9d72ce42a06d565c3a",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "00063318859fe5dc53bf3e9b10069235f07d6555e830af2b4c58402ccda5780f",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/medium/binder"
+    },
+    {
+      "file": "non-incremental/QF_LIA/pb2010/normalized-j12045_10-sat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 6727315,
+      "sha256": "d458738821eb59e5a2da4db2d39432cc75c4708a9e6f7e38a57880be7276d49f",
+      "size": "large",
+      "structure": "decimal",
+      "rank": "03240b354a5b8e0712be10e518dafcad046c4fd1863906e437fcddca30e47c26",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/large/decimal"
+    },
+    {
+      "file": "non-incremental/QF_LIA/rings_preprocessed/ring_2exp4_9vars_6ite_unsat.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 12670,
+      "sha256": "27bfa773814ad650ce4743d3095632ba0d7deb75f64ed30208800fdf1f89593a",
+      "size": "small",
+      "structure": "binder",
+      "rank": "00379bde9922b037551cc79aa7f15bc5363da180ac5de9880d555e5ed5edff03",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/small/binder"
+    },
+    {
+      "file": "non-incremental/QF_LIA/slacks/20-20.slack.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 9054,
+      "sha256": "7a070381bdd86d86a0b280630bc75ff7e3fea494aaf146bba89fefc43144c4aa",
+      "size": "small",
+      "structure": "decimal",
+      "rank": "0006efab918970fd7116f645874084b32aca68940cf94a29779f2b332f6847df",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/small/decimal"
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_fragtest_simple.i_4_5_4.bpl_7.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 911197,
+      "sha256": "e2aa76cefda80cb1e48b1105478abc074c8e01d93529c3fa5f5ded92a8bffe58",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "022f1b056001a2c4a47e1e31fc1a9b0fe8969486dded22f01447c01128b3cee7",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/medium/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_hhk2008.c.i_3_3_2.bpl_7.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 161716,
+      "sha256": "b04959c003b6f0e07282753c5fc5387a8e44ebf98c96db7dd67d2d2db1317f11",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "6da90d612033b92e3224a98c142e89d59a11715a1aeb35b76a2c58c1e310b91c",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 2048075,
+      "sha256": "84d1312fdc5c575e662277fcdf67114f73a0440afdfd108805d3cf4388ae617d",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "007774d24d6232e204daa710e3f0c743a9ad6aa50d3156f1d3a56a9b2677ba44",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/large/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_standard_two_index_05.i_3_2_2.bpl_7.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 101714,
+      "sha256": "4ca3c0e431448d0af8fd948d05dcf81c56e3d036e5bc3d9699bf5568544763ab",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "100ea54caa3c4a87e3efee3373da1440021471f694a72b6b8633b34824b9f38c",
+      "sources": [
+        "incremental-preservation-qf_lra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/2019-ezsmt/routingMin/SCC_strong/d60.2.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 239942,
+      "sha256": "ec2e711a1e47fe20d7c3d1c5d19e8dd65fd936c8afcd469e378f2ec64d6289a4",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "386ff8b5056b341161ef13961743b494c2ae366436a6d1559729deefab8307fb",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/2019-ezsmt/travellingSalesperson/rand_80_340_1159656267_11.lp.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 1775394,
+      "sha256": "97ca5941262287270fac6981d79b7c28fb11344953646b75551497e27508f1fc",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "78fdf53010ed4d78f17a3ed635247e5a3959dd6507e091db644dbf7568ba36a9",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tempo-depth-150.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 162164,
+      "sha256": "564a755cc6058455c1e67b323b8bfe6900520fd8f81c16fc923d3fb1c51a7fcb",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "ac4bf67fdff36ca107de77049b02fc42e20081fb42daa5c1be1926cd0890a8d5",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tempo-matrix6x6.pddl.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 160895,
+      "sha256": "d2578d1a61ab295023d00a304de6de30535371525d4125e2fc285c37e7ca62e7",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "77b85d9e94a6de97ca3128aeb6ac093ffe1bf4a86b2f20dbb66243ef6133a9b4",
+      "sources": [
+        "incremental-preservation-qf_lra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/DTP-Scheduling/constraints-tms-2-3-light-09.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 10500,
+      "sha256": "0bdd1832ebb01d55c008238e6daf3249378690f228a0b3942308dc350f244b00",
+      "size": "small",
+      "structure": "binder",
+      "rank": "01479a663f854e0e09f56c88b87f73811344a57a5c7fcd822fecf5f7b8ee2844",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/small/binder"
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/ludcmp.t2.c_Iteration8_Loop_6-phaseTemplate.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 2035752,
+      "sha256": "ddc46c562c3efdc85dd5d2dd2d4dc4c7244ab9b7fb54ca572078e1c5ecadfe79",
+      "size": "large",
+      "structure": "binder",
+      "rank": "1e7678d30a7d27d0cdb3533928f5cc3dfdcb7e6f3ac37bbb543fb21bf3719784",
+      "sources": [
+        "incremental-preservation-qf_lra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/smagillc-fail.t2.c_Iteration1_Loop_7-phaseTemplate.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 781390,
+      "sha256": "4c4c89c1679e5180c75350d6b003ccd94db985740c2955de2c5bb48b490249df",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "6ac2dedbca5ce14216855e0bed9170d2cb93b4364ea6882cfb58ffb7d4251c2f",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/BradleyMannaSipma-2005CAV-Fig1_true-termination.c_Iteration1_Lasso_6-phaseTemplate.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 1554003,
+      "sha256": "556a4b33b6e6ef9d32f07331c4ee54dcf543a38a9ad978ba08bd3c99544be092",
+      "size": "large",
+      "structure": "binder",
+      "rank": "000273b08fb0b7793d61939e72a1b6a7993e9b7d4614cf8816485cd5aaa1a4b5",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/large/binder"
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/LeeJonesBen-Amram-2001POPL-Ex6_true-termination.c_Iteration2_Lasso_7-phaseTemplate.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 361063,
+      "sha256": "f66a964cb1926bbf939fe89dbed32b0261ee452b900fe5823163dcfe9ed076e1",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "017933cab1bdd0544449015be416ac953e0b8cdc084f70f8eaa8cef3f7517745",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/medium/binder"
+    },
+    {
+      "file": "non-incremental/QF_LRA/TM/p3-zenonumeric_s5.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 188142,
+      "sha256": "71168e5d6f2509ebc6547affc9d01822c656638320802a68f87a1f149b899a19",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "9b1992ffa02291b3cddf43f3e57c9d906db1925b7416108048729db0963c13d5",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/TM/p6-driverlogNumeric_s5.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 182713,
+      "sha256": "41924d87c457468140759a08a0e1dbb4f3ee97f842fa45cec60e1366b90f3ea8",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "9301518423274df39125f1459ee7c346e0d4a33f34a55495ca46464b56da5e92",
+      "sources": [
+        "incremental-preservation-qf_lra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/clock_synchro/clocksynchro_6clocks.worst_case_skew.induct.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 13337,
+      "sha256": "5618dc4f9edd091b435c9c3dd268670d6482b9d957480052454641eae7097e59",
+      "size": "small",
+      "structure": "binder",
+      "rank": "974f8f450d5918ff7991cc65c1f441ccd6fccf75ef4507fc3279c82a31da039e",
+      "sources": [
+        "incremental-preservation-qf_lra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/clock_synchro/clocksynchro_8clocks.worst_case_skew.induct.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 18575,
+      "sha256": "689eba82fbf36013792e81410e5c6121945b7bfb3ed03a41522b89fba9429082",
+      "size": "small",
+      "structure": "binder",
+      "rank": "8e74a54bcae73b2ac9c4a40a299488e88d0a94243a90da4131af6bacc208361b",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/latendresse/ecoliFBAyicesTest-1875-2.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 250756,
+      "sha256": "07db0f563ebaff838375b18a369d47a62b7b69d0f3548036e5ce3feb9820daf8",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "5abd54f80556bc9f75519b17c8b67e55dc6fab8c105050c0c891b8096d3cc068",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/latendresse/ecoliFBAyicesTest-500.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 250756,
+      "sha256": "8111a4c67d496553c020bc4ed7bbb0cca93e09fe633beca49331b892d94a975d",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "59ef1da25340f4ed9d916598edda12c278e659689e7c04a5c9f4c5dfd68f54e8",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/meti-tarski/sin/problem/8/weak/sin-problem-8-weak-chunk-0023.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 927,
+      "sha256": "ffa6876f24606c35eb8083e342ca4dbee9e724deac91f81066a6fb2363dd1fd8",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "000c2cca723572b291826691223cce064a676cb8bb47c4f0d24f01772f032752",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LRA/small/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_LRA/miplib/danoint-50.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 114055,
+      "sha256": "1b2da071fdf8b32b28c63fe9576b9856179a36cb41c266afaa0dd8ee88f2519f",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "ae6c0838adc509797294a18d054c435f4db6d931424c776a3f5ca167850e1d27",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/miplib/opt1217--1.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 223894,
+      "sha256": "39883404840a5e9580e6cd9f2b7f2f4e1ff7454e793a36682e14cfc50ee63c30",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "d6c7df34713797dd46ec44e9d1a4df4b4238b92e698d558f1f6b2a0fb9b25d8c",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/sal/pursuit/pursuit-safety-17.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 45869,
+      "sha256": "a799f0cf2907f270711c46e0b587b867e05e00dec943a4cbb74db0bac0c66018",
+      "size": "small",
+      "structure": "binder",
+      "rank": "116ba3e46ce7ebd6c364cf900ce9530c39b68b870ba85bfb2b872f39433c2ea0",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/sc/sc-33.induction2.cvc.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 83696,
+      "sha256": "d037ac38ae59d13ebe01dff9810d161b9038e8d06bdbd36435e1c9eefffe91ea",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "7c53fcaf544601a43d481e3b7c688774f7435d57c0ebe8d5a7c303ce9c3a608c",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/tta_startup/simple_startup_8nodes.synchro.base.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 64646,
+      "sha256": "6470068192d9ad6782f0db113fe09f91bb3bda6d59916f22d02db78b251c025f",
+      "size": "small",
+      "structure": "binder",
+      "rank": "d968beccb547f12f8f0031454f87c278c8899a02c83ecd87f8dab93ff3fa3746",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_LRA/uart/uart-9.induction.cvc.smt2",
+      "logic": "QF_LRA",
+      "kind": "non-incremental",
+      "bytes": 34615,
+      "sha256": "3f52430b91f118afb429fa99d5685cf365eb86d373d2cc5156ea9dff52ff3008",
+      "size": "small",
+      "structure": "binder",
+      "rank": "ea7f6501eb214fb1a228f853cac353a810014ac0c6f6b058167e071b9f910b89",
+      "sources": [
+        "incremental-preservation-qf_lra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_firewire_tree.1.prop1_ab_cti_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 1778858,
+      "sha256": "b8b8b6cf6908301c2a5058ce84698eb484d9b53446a4e1edba8c97f8e3ecf4c2",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "021dc8ebca92635d7c35603d5326f5b8c27e80d5658fea5ce37a7fdd4f190a55",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/large/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_frogs.1.prop1_ab_br_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 3457384,
+      "sha256": "bfb3748e4f7f3a55771036d2307e05e70bad8ce5f6bfb0c0c031123c098c1101",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "3a2f588b269e05797e32b9ee1b2dfd1a1d1ecd4566e8c1a4dac04b9830c9a9e2",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_hanoi.1.prop1_ab_reg_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 79365,
+      "sha256": "f805b236553dd2fe389c3f4bbe5b68b592c2fdfd3c1594ca9eff69c5c000d9f3",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "003937b673d95c36299b18a918db66c2ee40b65bb056bf6f7e6a860a41300ef0",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/medium/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_needham.4.prop2_ab_cti_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 464933,
+      "sha256": "c7bd4caf6b531710491ce773f4aad62955603aae1dcaf76713c856ba5cf1e0f3",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "b9d2c8ba46952414f5c383906ff69b06b8b956cf7cd532531f77c6940e62500d",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_pgm_protocol.6.prop5_ab_cti_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 695856,
+      "sha256": "c187c60df09ccc23cd14c364f817408ec123ef9b08fc56732d03bf4b3d5594e6",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "2664612659c333342a273de3f130649160d54756c4901317b0f6d7db1253ba62",
+      "sources": [
+        "incremental-preservation-qf_uf.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_rether.4.prop1_ab_cti_max.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 500114,
+      "sha256": "ba93748e481b364f466f4267a9efdd96dcbb0623214498dbb162f20562deeab7",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "29c17758ef36ad9a135591dad2c2adb83cc55d31825111e091339b1a31eb5b8e",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/NEQ/NEQ016_size6.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 17048,
+      "sha256": "84ec9e1e6e44ff3309c1ad281a00e5c12fe4b9f9c16ec76ee3c7c03aab7d9ce2",
+      "size": "small",
+      "structure": "binder",
+      "rank": "bfc3d4a38ef8eee5981c6e71e24099b97ea5db168fef00a4fdee17058165edec",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/NEQ/NEQ023_size5.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 39328,
+      "sha256": "e6c0b378f2f650db7eeb279fe2543dd76445d8addfdce02fb16b495551e0dc8c",
+      "size": "small",
+      "structure": "binder",
+      "rank": "ee56573bdd785ac2aebbf22537193d5b0ca807e9e82483e5ade64950e89413d6",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/NEQ/NEQ033_size4.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 163996,
+      "sha256": "69531ba737b2b2960ced97c1da673755f011ea2f720ccdfc684e82b3530fb881",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "abb5068552f13cfc278f6d1120f3d39d299671f6a618a67cdbd8af7bcd7bf054",
+      "sources": [
+        "incremental-preservation-qf_uf.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/NEQ/NEQ046_size4.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 350697,
+      "sha256": "07a2e54e1a16b3e8b18a43ecc2e3dea4d9436488e3ac9cca01f759394c47b8c3",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "5abb7f59cbeb51434c74071c5f0ddacb10ca4fc2df06725214f4bb2cb332bf30",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/PEQ/PEQ004_size8.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 98416,
+      "sha256": "eeee4fb1e2592f01f6ac1a3d8f04390640b9c9214bf252df735c52202043d3cb",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "236ac98a3e135b5cf41d9369622408d0d882fcfd46759021cab80539657316b0",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/PEQ/PEQ012_size4.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 13230,
+      "sha256": "7cb5c7c9dd566639e84c2e943ec573c98cb5a1d68a573c39e0dfc94b97e7b850",
+      "size": "small",
+      "structure": "binder",
+      "rank": "0cf52a803e3b48374e3fc405d9d5392b5a0b965f9bb030d8af3c0805e0b52e15",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/PEQ/PEQ012_size5.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 24902,
+      "sha256": "87678f1c29cd49c0f8d5bc358227a0d138b1d4a719ba186bb7b7d6cf121379be",
+      "size": "small",
+      "structure": "binder",
+      "rank": "0a10a50f96bcd576bad6492e609e0353a0adecff18e0d8d711bd3ce00c499f35",
+      "sources": [
+        "incremental-preservation-qf_uf.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/PEQ/PEQ018_size5.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 9044,
+      "sha256": "1cf86c8fcee644456bc8fc26994da84baf32d4db658a14ba2888e91938300a84",
+      "size": "small",
+      "structure": "binder",
+      "rank": "77962f3049bd554623f7a0cecf3bbf3a20f8aaf4a1da0df770b01ef608295347",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/loops6/dead_dnd003.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 62087,
+      "sha256": "49d8fec3069a3427193a3857749a66c79f335a9583cc1a90e9141924d947f607",
+      "size": "small",
+      "structure": "binder",
+      "rank": "001c0637ccaf7b208ffae620c030372b65fc1d57a67e2c2ac6dd611943499ee4",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/small/binder"
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg5/gensys_brn377.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 51143,
+      "sha256": "e292dffb50c40e7c185a753d92f3d6063be4fecc1daa44c537242ae49fe72d70",
+      "size": "small",
+      "structure": "binder",
+      "rank": "d3dbb5543ff943787ee254f217cb31b31b1ab30fac15417f96c77a3b829ad08f",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg5/gensys_icl082.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 52255,
+      "sha256": "36c7ad77e5249b24cd07617d52326c572f7a66f6779c10f4fa09effb8c82c2d3",
+      "size": "small",
+      "structure": "binder",
+      "rank": "2710d99c8df9b7344a7767a981e5af0a047ffa8cd70bd7dea5f09a2cb3272997",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg5/gensys_icl608.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 47577,
+      "sha256": "04e76a54cc7ae87612cde5114df03f7c28955ebc539deeac830b2618ba5595c9",
+      "size": "small",
+      "structure": "binder",
+      "rank": "e6f5be069a16937b25c948a184c45177297f0a09dca484439ea38f57ccdd1f50",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg6/iso_brn_nogen016.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 661431,
+      "sha256": "75f1ef497fa4149363723e4afae80cb7881fba921d9963c81ae1902f183bf2ff",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "00869450081439f9dfab83e66c42823d6ecf302b8d8a524d56d33188435262c4",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/medium/binder"
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 6014808,
+      "sha256": "7694815fb54c8f9a1602fe561fde5d8cb5f6cfa160347e5e1cac9784a30c5aa2",
+      "size": "large",
+      "structure": "binder",
+      "rank": "020c0b43c5adfe65a2694b697c5a9c80a151b3fe8097d77708b05010544526f0",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/large/binder"
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_sk028.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 43633,
+      "sha256": "275ab1b3e4125c814e2e2a8a9c46db11ba62a828b0230516a00201061a352e65",
+      "size": "small",
+      "structure": "binder",
+      "rank": "c2a65188c07ddbe4b66209288957d11c4945d8ab2d2d7547e90e6b7dc69a223a",
+      "sources": [
+        "incremental-preservation-qf_uf.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/SEQ/SEQ005_size8.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 84606,
+      "sha256": "1465dd85b78f8c958857199b0552e40525eb35bdb6d1edd779b4034fe45f87f3",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "f2ee20421677f85b17512f700edd0ea5429e7b9aa297a9b2eb730c8ed2c7ccba",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/SEQ/SEQ009_size9.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 21567,
+      "sha256": "a0eb917e54e049ab2c29d2151b52a901e6fb612273698063df5474ef8eb2f4db",
+      "size": "small",
+      "structure": "binder",
+      "rank": "3e3b910f0db6879cc62f10acd71ed38e9dc238a1b7933c80ab3ade8d1f046a52",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/SEQ/SEQ018_size7.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 45028,
+      "sha256": "10386ecc1089e648516ccd8dbd8bb00a917ce02400f3f5033e874d3ef51ba292",
+      "size": "small",
+      "structure": "binder",
+      "rank": "baae9c81b20e376c6fd16b1d67a5e53da44a69bb6d31959ccbe91d423e969ce3",
+      "sources": [
+        "incremental-preservation-qf_uf.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/SEQ/SEQ026_size4.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 34480,
+      "sha256": "9c389209b6070d117026fa2cf8e6337b995a5d9c40bef211f9771c9151b938ab",
+      "size": "small",
+      "structure": "binder",
+      "rank": "5582ce3c7b94c34194a610457d36f9890ffecc3f983dbaa14b7ed837d4188e6c",
+      "sources": [
+        "incremental-preservation-qf_uf.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UF/eq_diamond/eq_diamond33.smt2",
+      "logic": "QF_UF",
+      "kind": "non-incremental",
+      "bytes": 4617,
+      "sha256": "c3c9e99d0a37c8c4a87322899b2a064852f88d82bd642f89942e43f1ca687d4c",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "000babc09b3fe2d480717c2529b30e768c4cd35b454a93b58e70211b6bcb1c0d",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UF/small/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/39657_2866defdd1f2434b69ab_47_QF_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 102743,
+      "sha256": "c68e77db3bc6cd15daebe8fcffb9d445bca654c6b2fcc47a8b65d27c3074e182",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "0be58335465a80e883fd48068b69a43d5b37f3794ce1f2a737d16ecc11316414",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/medium/binder"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 4652673,
+      "sha256": "364a034db86beb7a2ada96956f82cfc4a19f71c4b6c08d22daec9b6d5d427de2",
+      "size": "large",
+      "structure": "binder",
+      "rank": "04029bd3688deacb7f3c8cd5930b2b2ad272e0030fbf0dc79a3fc0bf85634b82",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/large/binder"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/63058_aa742630eef64f949de269382c1f9035_25_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 68459,
+      "sha256": "217dc9cacd1f312bf0fa58ba1cb25bfbf1f4d89629c8ea285a77298d4ccc02af",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "376019c7fc82fd86d6e33df8f9e910f6c32ac07b86668bac0a870b464c48f1b0",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/65782_cd31513fdcd15701933b_6_QF_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 25605,
+      "sha256": "96a8408ca44eb53bf21ea3adcfb740dc6122740da06cac7f87fb416125f2c304",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "a63a958207ef2fc163b7c44ca43f581aa773faab05addc7da362f684a0a90c5d",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 6421535,
+      "sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "0c9699d2128ae43e05f8347054b6f2fac2f6b701f1ed0e3d629fd931b8f29d50",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/large/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 281539,
+      "sha256": "85fcc5130efe15a399385cc3b811f7c95a4d050e1953069957502b11c73b0d73",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "071d50aecf5162b4e455384d9c3578cc0c2d40511f8d8d794b174ce77d64c48a",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/medium/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/TwoSquares/smtlib.675513.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 674,
+      "sha256": "e6cec62c938d8c9e59c281aaa609e64ed669db0761e73c147006dce16d0f66e8",
+      "size": "small",
+      "structure": "binder",
+      "rank": "25ca7e6faab4fbb00b7d416161bbc4389dcd73a21ea47f5d9ffcccfa1fdd73ab",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/TwoSquares/smtlib.688318.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 577,
+      "sha256": "34dc654cd5394ad942914d830e61874df58edbfb171a4b0bb074f77c73aa481e",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "108230ea8c8dd07f18413f21c200e364de1e419f74e9d3c7378a1cac90377851",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/small/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_05_06.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 5989,
+      "sha256": "610bfde305bc74e31779f6485acfd952ce8608ccc5d3932ba82c487625eb2951",
+      "size": "small",
+      "structure": "binder",
+      "rank": "43c1e3f8f2caf3c699de21bd630a06ec8f4aab1fcc25261b86dce39f62c7bb5d",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_05_07.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 6865,
+      "sha256": "1319bc8ec941f0dea2168c474332d00ebbe5df7daf58f2ba8d2d2cc5dce44f24",
+      "size": "small",
+      "structure": "binder",
+      "rank": "28e2e846e0898effd79169d316d2f7f9bb72236b6ec89902836cf989fce2ddaa",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_07_10.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 17756,
+      "sha256": "1c9812d9bf14fe2d110d577e4bd99e3752028e1bacb5f66c00359042c3f91944",
+      "size": "small",
+      "structure": "binder",
+      "rank": "62301f917365e02a52ba24ecc019bd7593d3c147efc268e811a23c722abd388b",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_09_07.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 20536,
+      "sha256": "43640479282ca3e640286df42a1f3adda06da4b7fe252742e325afb52b16f605",
+      "size": "small",
+      "structure": "binder",
+      "rank": "83d8a059a8ac8fd2c20e349331f6bb2e9b5cba307079ac693b75eec7dcf4408e",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Hash/hash_sat_09_20.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 57480,
+      "sha256": "cb64fc6b13285f58297741d916c80cf732cf7976662406f8d35cd5ce06ea03dc",
+      "size": "small",
+      "structure": "binder",
+      "rank": "0001c395bd085fa8a2db2aaaf47ac44926761d47525b6066934be442a6f7ae7d",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLIA/small/binder"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-13-05-5-4-1-5.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 7472,
+      "sha256": "313fc311bcdebfd9bc9d954c547af5b2527dc371e7691a4eb08267b7d85dfe11",
+      "size": "small",
+      "structure": "binder",
+      "rank": "52c64085eb765f3fb91f812a95adc0f69abcf8e7c51f62cc6df1feb385d2cb54",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-14-07-1-4-1-3.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 7957,
+      "sha256": "270ca32d5e0923a13024bbb06c00a9ee39c81f1d50d50a997071dfc8dc94b3ce",
+      "size": "small",
+      "structure": "binder",
+      "rank": "5b440b984befbc51f4c6e5ce69d0fae152fbd98ab0ef0ecacd4c7a057a09a6f6",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-18-08-4-5-2-5.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 9978,
+      "sha256": "5439bfda6e497eb47d18c10b9d7c26b8a5afbe2e1bdb126b455dfddad8c2df3d",
+      "size": "small",
+      "structure": "binder",
+      "rank": "be5cb78c2b33c70e2195d7e61ba5a005ec471be0ff9e787a3c0881bcd40824a8",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-20-10-5-5-5-4.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 11003,
+      "sha256": "e1ca054fab29c33db5644f89b8aa959689d4174c06eaf97c9b4ec00db61cb3e5",
+      "size": "small",
+      "structure": "binder",
+      "rank": "76df2b195cdcb9355f41b59aebe707494d0e00b49c481efc0ad81c6a7847c86b",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/mathsat/Wisa/xs-20-18-3-4-5-4.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 11003,
+      "sha256": "aed518b53f32a84e4d549c542588d58258a09798912c01c36e6169bb9eaeb82a",
+      "size": "small",
+      "structure": "binder",
+      "rank": "09462815deeac661a6d6776d2e3f40b428a5ec62521518b95f3318cea95d508d",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_14_19.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 8688,
+      "sha256": "be3571282fd94e83d9c7775e17a0e0df4bf2fc28e2674f4bf88c46f7d919a2c4",
+      "size": "small",
+      "structure": "binder",
+      "rank": "c580d05e0168ef8904c18f7f0b666746a1ef8e8e59ae8be21fe55b784a88a255",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_14_24.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 8688,
+      "sha256": "47929afe8ff752079ea9673ad1eea06859bac1e181d0655b37cba550b605d7d4",
+      "size": "small",
+      "structure": "binder",
+      "rank": "d355813daff602dcc37f3f86d53616fcc1acddb4a7a173206e8930ac22807546",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_17_27.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 10362,
+      "sha256": "20ee6d03f3aa3dadf04fa5ef43280417fb22d4d331e346d7a809749d30ea1ee2",
+      "size": "small",
+      "structure": "binder",
+      "rank": "f52b91086029adfb4ad3934c8a148e2f40403a383a45f39214815b93f5b40a78",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_25_35.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 14828,
+      "sha256": "5690f67a2e02051ff2dc9551f95562aec690b35550cad1bb2b5471772a780335",
+      "size": "small",
+      "structure": "binder",
+      "rank": "685919fd4932460cc336d582735c0d439e3f6d475d754a6fce2c7b71671c74c1",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_30_30.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 17621,
+      "sha256": "a7b9792da3516f223e65feb159af2503f20e0a314261109d03b293be07cd7b21",
+      "size": "small",
+      "structure": "binder",
+      "rank": "aa2d41c9c5db9f6635c39a9e132d82412483d555cfb38a628c289961f2aaa7fe",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_31_41.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 18179,
+      "sha256": "207e3bf7410fc140dab429a747ba66102b4b9fddc9569d3548ed21163fa56cee",
+      "size": "small",
+      "structure": "binder",
+      "rank": "23b6deb9b138998491421e561e1a660284f30150480a873cef35f178494a392a",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_37_37.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 21530,
+      "sha256": "3cdf2e00509115f2cbf6bc29ed9c12f13f34b19bccfefba68be6574576f17198",
+      "size": "small",
+      "structure": "binder",
+      "rank": "677f5a922c92517da849231deb9a8c484f77fd6f99885e3070f52ac1f0febf5e",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/wisas/xs_9_19.smt2",
+      "logic": "QF_UFLIA",
+      "kind": "non-incremental",
+      "bytes": 5966,
+      "sha256": "16d0c78d09b3229c2010369e42b31c897879cc26fc4a769b9f770c2493e54786",
+      "size": "small",
+      "structure": "binder",
+      "rank": "cb8a4f188d1bd48231fb154614f55dc5bd0ef9c03fb77f487d08737ba379716c",
+      "sources": [
+        "incremental-preservation-qf_uflia.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.diskperf_false-unreach-call.i.cil.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 248892,
+      "sha256": "fd5ea8bee5cffaa9f25cc7f38ee88c50d6f8149e6c294a5f009825c39ec16ee2",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "4fc93645f853311e47be9a2582ea43d200948ec2e0c6385e93c7326288d9e3ca",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.floppy_false-unreach-call.i.cil.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 390710,
+      "sha256": "43265e802f3342f0ccf1b61616538dba2c9e4048ce9e889a5415b0ece73050f2",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "5d5502c147d5b2583349eb6c5a1ba7204fe0c0f94fff11f7ef020a98a7329efd",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--input--keyboard--xtkbd.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 126254,
+      "sha256": "16b7a817243c0f01c3d7be498f9c4209b74a6bfcd8b9ff9de5f5f7bb57e4d9af",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "2cf5169f4d9f250ecc58a1b0841957a51d7afcb9a8475334b3417eba9d95da84",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--input--misc--apanel.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 130889,
+      "sha256": "3024a26b2fa8e6dd2386ec948792ddd59f14bbe4902b146d024704c2e3fd5ca5",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "163268b01a0aa19e990350bf436026a52935da23bcf443955f916cdd97efcf08",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--media--dvb--dvb-usb--dvb-usb-az6027.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 357812,
+      "sha256": "9ea696d16b1147a4965dfca8d47ebdfda4d2089606bec81eed8d15e08b0666ad",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "624ac3160a56fa68ff57da2f0320e70fc3d8939ba3b1ffc41ef3e1c4c2387489",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--media--dvb--dvb-usb--dvb-usb-nova-t-usb2.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 125779,
+      "sha256": "965db974d6acc5e12e76bcc0828618ec66ff48a37df4b19abf9861182d8978ee",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "a2c4ea61d1f3ed0afcc3f26d6fd707edba6493fdaff468226c33080d4c91efed",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--regulator--max1586.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 356490,
+      "sha256": "dc3aa0deaf4b3cb4af1d68eb1a9a445792d1b02b8d0f24d672269d2b5d092cf1",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "371e4bc22313d80dbd121113f7b01ad239b1a060c6442a1dce2b6025eae22dff",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_1_cilled_true-unreach-call_ok_nondet_linux-3.4-32_1-drivers--usb--storage--ums-sddr09.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 88908,
+      "sha256": "ede0c5cb0382a812757fee68833187c935e3e6fec293d3c895ade6eb624de7d2",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "1685c51f03f175a4d207086e0a283656c86fc5d30bceca859baa37b1c3592d2c",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 6364681,
+      "sha256": "85e2ce4adf10ffc88a897e9e3a2d0967b015f5e0020aa5c1285a35734a55617e",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "0172036237f81b455720234da51c9347d804b4db58a8855ee4cf15503d60a8da",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLRA/large/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem03_30_true-unreach-call.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 831701,
+      "sha256": "c3a3340f2b66d22fd51fdb26631440dc2b8ac419c2f3e10039a853b5566ed727",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "7a805bc61761810aba11fa6bfb559a049d3214d2d23891dc5b28606bb7a5db4a",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem04_10_true-unreach-call.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 2526336,
+      "sha256": "329e6b37e64b466a1eb85fc71a388480ecb1e49c4f941abb043d31ac7ab2cb37",
+      "size": "large",
+      "structure": "quoted-name",
+      "rank": "48f0529ac7f1a01d58e9ed2ac902e7b5eb3ffc78e7a65bed0912008b1e186f5a",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem15_60_false-unreach-call.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 414762,
+      "sha256": "2e63a2b9eb54ac60eb8d370bf1394054b0c340d62b8f3ce224f5f357086ab9c8",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "8021bd2c34c7909c692320cb4d335234ee5e5cca301407c1a34bf1faafcf6505",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.minepump_spec1_product52_false-unreach-call.cil.c.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 77859,
+      "sha256": "6d3c6f6f457062b0cdb940399d9548fff3022fb4153506233d9d0b8c5ade788b",
+      "size": "medium",
+      "structure": "quoted-name",
+      "rank": "03151f7458bd55ed4eb9340802d24f41b1ee8131369e0d8ffdc0caf293b77011",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLRA/medium/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.module_get_put-drivers-block-drbd-drbd.ko_false-unreach-call.cil.out.i.pp.i.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 31242,
+      "sha256": "9ab29dd616d80e623c7b59f886d5b23e56d50d89a8155c1e57a4a609d3b27e0f",
+      "size": "small",
+      "structure": "quoted-name",
+      "rank": "01533855fd55280272c05bcf66388ad5008a75215cf42f98d609eccbdb0d00ce",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLRA/small/quoted-name"
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomCoupled/pb_real_30_0900_10_12.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 44931,
+      "sha256": "edb8f6119dc344929a9fb266a4ec762b45739d193990651a931bce4dda82c4c1",
+      "size": "small",
+      "structure": "binder",
+      "rank": "e5b21ae2709b0e37ce15dc34706ed32dd06a2de4dc9d6b967c74f4ce46e568b1",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomCoupled/pb_real_40_0800_10_10.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 44568,
+      "sha256": "5d796e905bb6fd301c24970ca1cfcf855260d0fd2a69b2dfba8e3002038c1704",
+      "size": "small",
+      "structure": "binder",
+      "rank": "8a868aa4cb5d0d246623ec21bcd815a0d9263ab02d2ddebdbeae0edc80957fc3",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomCoupled/pb_real_40_1000_10_22.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 52437,
+      "sha256": "e3bc7f75b935571717d3dc4fe5d54f275807f65fc68e1cda98e3502e52a709a6",
+      "size": "small",
+      "structure": "binder",
+      "rank": "1961a1f64c0c4471e390a29259ff6334036ec46011cdf19f1e97d37f6b120621",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomCoupled/pb_real_40_1000_10_24.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 52096,
+      "sha256": "a38b7e7ba0c7514a8946f0a2da4ed1ddbffb614fec04e848d095bec82fb655cc",
+      "size": "small",
+      "structure": "binder",
+      "rank": "baf101e36e730b96ed594d9186140727b0da0fdc28d4c71d1cdc96b1473d895c",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_40_80_60_04.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 25036,
+      "sha256": "f6a86affc2ff407c3528c0f610202c0f58905d9315bb0e15be9eb1751969d127",
+      "size": "small",
+      "structure": "binder",
+      "rank": "594b8fdcbdfcde5f2d8f21a2af8f27d282f23cbc235689ee2b5c756633b93f58",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_100_30_02.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 31492,
+      "sha256": "4232075f1b2fd9cb7b500d154859c72e22bfe9a186a193ea834109fa21ceb3c9",
+      "size": "small",
+      "structure": "binder",
+      "rank": "169e18cabb46e4e6c722f448b7815612b30cc635f5a361eb5420d89f27a8bc15",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt",
+        "incremental-parser-real-25.json"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_100_30_12.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 31475,
+      "sha256": "faeaeff009f2079e649bfc8320cdd32333b868cdda3fb1dc9c3ac68129af7179",
+      "size": "small",
+      "structure": "binder",
+      "rank": "6c37d7d80c98fda166fe919d9eb5e7f41db3f0804659d3fc4c581ac8809cb6f5",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_100_30_70.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 31375,
+      "sha256": "d3347a87901ff0880bed4c4e9c1ac3b676c6de8fea122d91898198fd73a43b1d",
+      "size": "small",
+      "structure": "binder",
+      "rank": "0005cdc12d6cc2aea1a0680445556a07014a7a8248a5f0c53b29300bd0c1b8c7",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_UFLRA/small/binder"
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_150_30_04.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 41761,
+      "sha256": "497a9ec6ad1a2865fda8346c6b17ecac104638a1a79d5aa060889005ed74e319",
+      "size": "small",
+      "structure": "binder",
+      "rank": "d715635ca4b710bc73f045c79f20cca331b3febf433d115dca2dcd46c6927873",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/mathsat/RandomDecoupled/pb_real_50_150_30_23.smt2",
+      "logic": "QF_UFLRA",
+      "kind": "non-incremental",
+      "bytes": 41950,
+      "sha256": "ac96b65d35edb276e9f3f0f42422726e4cc6de9b29d952ea0c5e677b76343d6c",
+      "size": "small",
+      "structure": "binder",
+      "rank": "21a130ae87af01b0375690836e856af7858e72933c9bca23e40f9b1e1e8acd50",
+      "sources": [
+        "incremental-preservation-qf_uflra.txt"
+      ]
+    },
+    {
+      "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/sorted_list_operations/x2015_09_10_16_47_18_073_1042735.smt_in.smt2",
+      "logic": "UF",
+      "kind": "non-incremental",
+      "bytes": 70851,
+      "sha256": "f1fd036756ea8d14791742ee0301b9a8bbe9c8d34f4bc53799df4f48c8309d63",
+      "size": "medium",
+      "structure": "binder",
+      "rank": "000d775462501aad7ebd9c366480fca5be11730817ed1da250bd95cfd66dc135",
+      "sources": [],
+      "sample_cell": "non-incremental/UF/medium/binder"
+    },
+    {
+      "file": "non-incremental/UF/sledgehammer/Fundamental_Theorem_Algebra/uf.1274404.smt2",
+      "logic": "UF",
+      "kind": "non-incremental",
+      "bytes": 21696,
+      "sha256": "5050f3754ca99a3f63b51479334c43c56518225e0dcdfedb0e1a2bec6a02230c",
+      "size": "small",
+      "structure": "binder",
+      "rank": "00182f3165affe4879472fc201896320cf68cf5064a3ce09cd92aae9694aa5cd",
+      "sources": [],
+      "sample_cell": "non-incremental/UF/small/binder"
+    }
+  ]
+}

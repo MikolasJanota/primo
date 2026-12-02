@@ -972,6 +972,56 @@ void solved_constant_substitution_eliminates_acyclic_definition() {
         result.assertions.end());
 }
 
+void conjunction_scans_handle_deep_terms() {
+  RealFixture fixture;
+  const primo::core::TermId x = fixture.constant(fixture.x);
+  const primo::core::TermId y = fixture.constant(fixture.y);
+  const primo::core::TermId five = fixture.rational(5);
+  const primo::core::TermId six = fixture.rational(6);
+  const primo::core::TermId first = fixture.terms.mk_eq(x, five);
+  const primo::core::TermId second = fixture.terms.mk_eq(y, six);
+  const primo::core::TermId p = fixture.terms.mk_constant(
+      fixture.symbols.declare_constant("deep_conjunct_p", fixture.symbols.bool_sort()));
+  primo::core::TermId chain = fixture.terms.mk_and({first, second});
+  for (std::size_t depth = 0; depth < 50000; ++depth) {
+    chain = fixture.terms.mk_and({chain, p});
+  }
+  for (const bool gaussian : {false, true}) {
+    const auto result = primo::smt::substitute_solved_constants(fixture.terms, {chain}, gaussian);
+    check(result.candidates == (gaussian ? 4 : 2));
+    check(result.gaussian_candidates == (gaussian ? 2 : 0));
+    check(result.accepted == 2);
+    check(result.assertions == std::vector{p});
+  }
+  const auto units = primo::smt::propagate_boolean_units(fixture.terms, {chain});
+  check(units.units == 1);
+  check(std::find(units.assertions.begin(), units.assertions.end(), p) != units.assertions.end());
+}
+
+void conjunction_scans_preserve_order_sharing_and_scope() {
+  Fixture fixture;
+  const primo::core::TermId a = fixture.constant(fixture.a);
+  const primo::core::TermId b = fixture.constant(fixture.b);
+  const primo::core::TermId x = fixture.constant(fixture.x);
+  const primo::core::TermId y = fixture.constant(fixture.y);
+  const primo::core::TermId pa = fixture.pred(fixture.p, a);
+  const primo::core::TermId pb = fixture.pred(fixture.p, b);
+  const primo::core::TermId first = fixture.terms.mk_eq(x, a);
+  const primo::core::TermId second = fixture.terms.mk_eq(x, b);
+  const primo::core::TermId shared = fixture.terms.mk_and({first, pa});
+  const primo::core::TermId guarded = fixture.terms.mk_or({fixture.terms.mk_eq(y, a), pa});
+  const primo::core::TermId root =
+      fixture.terms.mk_and({shared, fixture.terms.mk_and({second, pb}), guarded});
+  const auto result = primo::smt::substitute_solved_constants(fixture.terms, {root, shared});
+  check(result.candidates == 3);
+  check(result.accepted == 1);
+  check((result.substitutions ==
+         std::vector<std::pair<primo::core::TermId, primo::core::TermId>>{{x, a}}));
+  const primo::core::TermId rewritten =
+      fixture.terms.mk_and({pa, fixture.terms.mk_and({fixture.terms.mk_eq(a, b), pb}), guarded});
+  check(result.assertions == std::vector({rewritten, pa}));
+}
+
 void solved_constant_substitution_rejects_cycles() {
   Fixture fixture;
   const primo::core::TermId x = fixture.constant(fixture.x);
@@ -2308,6 +2358,8 @@ int main() {
   ground_unit_substitution_rewrites_applications_and_preserves_units();
   ground_unit_substitution_uses_conjunctive_units_and_drops_true_parts();
   solved_constant_substitution_eliminates_acyclic_definition();
+  conjunction_scans_handle_deep_terms();
+  conjunction_scans_preserve_order_sharing_and_scope();
   solved_constant_substitution_rejects_cycles();
   solved_constant_substitution_eliminates_real_equality_definition();
   gaussian_elimination_solves_joint_linear_system();

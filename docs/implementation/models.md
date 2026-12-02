@@ -274,6 +274,13 @@ without treating it as a cyclic conversion to replay.
 
 ## Freezing, checking, and printing
 
+{parsersource}`smtlib::print_model <src/smtlib/printer.cpp>` accepts an explicit
+`LanguagePolicy` alongside the immutable model. Strict mode writes the standard
+list of definitions; the default compatibility policy retains the historical
+`(model ...)` marker. Symbol rendering uses the selected version's reserved
+vocabulary and strict representability checks. The session passes this policy
+when serializing the completed model; printing retains no term-manager borrow.
+
 After replay, the builders construct `shared_ptr<const core::Model>`.
 Construction checks its structure; subsequent evaluation and printing cannot
 complete or repair it. This prevents output order from changing the meaning

@@ -1,0 +1,915 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "baseline": "qualified version-aware tree95b9e282, immutable original measurement binaries",
+  "build_jobs": "476229,476230,476233,476234 allCOMPLETED0:0,3m29\u20133m31; separate fresh workspaces; association retained in preparation logs/source banners, not inferred from allocation order",
+  "build_command": "slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs4 --extra-targetall --extra-targetprimo_parser_probe; matching compiler header manifest",
+  "gate_workflow": "scripts/slurm_parser_candidate_gate.sbatch (tests,ASan,ReleaseONdiagnostics,fresh1000fuzz sequential in oneallocation); freshhelpercheck-only beforeeachsbatch",
+  "resources": "Build4CPU8GiB30min; gate4CPU8GiB45min; static/reference4CPU8GiB30min; childreferencefixture10s,fuzz5s; no headline timing concurrently",
+  "raw_artifacts": "results/parser-candidates-20261129/{subtree,byteclass,scratch,borrow}; prepared isolated candidate workspaces/results/candidate-qualification; scheduler-status.txt",
+  "whole_tree_baseline": "Prior134TUconfigured/static baseline qualified475976; current5affectedTUscans per independent candidate plus unchanged-native SHA map and full rebuild/test/ASan. No source from another SMT solver used.",
+  "entries": [
+    {
+      "id": "subtree",
+      "source_snapshot": "f848114b4df59b40b0fd3a78fd3ddaacb0d76ff4",
+      "code_commit": "8392a9e2",
+      "baseline_source": "bcea582e (native unchanged95b9e282)",
+      "qualified_native_paths": 238,
+      "changed_native_files": [
+        {
+          "file": "src/smtlib/parser.cpp",
+          "baseline_sha256": "06731b88f4e0ca168885af403d9df58bcb2ebeefa4f6f3491a9ded5217eaef87",
+          "candidate_sha256": "85cddd544eec55464004b55803f24cd62b93a8224d9ff63719efd79f7441227f"
+        },
+        {
+          "file": "src/smtlib/parser.hpp",
+          "baseline_sha256": "0a1d366c08b7669c6b8824995ddcd48cbe89d16c18d61358cedb0d7fb6917920",
+          "candidate_sha256": "3eeb8ec75d7f50b42a40a2f9c815f56913c6f203856513bbfc6ad7bf1334aee5"
+        },
+        {
+          "file": "tests/unit/smtlib_parser_tests.cpp",
+          "baseline_sha256": "c5c5959cde02f1a476619e34e19c8a9bbfb8e3373244c501fe0fa171d3ac93d7",
+          "candidate_sha256": "18a99f265c6a77d47823a6dd21fc514a19cad6849c48f859df816c9b261c0aac"
+        }
+      ],
+      "unchanged_native_path_count": 235,
+      "jobs": {
+        "full_gate": "476259",
+        "static_and_references": "476266"
+      },
+      "release_cpp_tests": 46,
+      "python_tests": 324,
+      "manual_probe_smoke": "pass",
+      "asan_tests": 47,
+      "asan_ctest_seconds": 109.03,
+      "diagnostic_release_tests": 2,
+      "fuzz": {
+        "source_commit": "f848114b",
+        "generator": "generated_alias_cases",
+        "seed": 20261129,
+        "count": 1000,
+        "timeout_seconds": 5.0,
+        "slurm_job": "476259",
+        "tools": {
+          "solver": {
+            "sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89",
+            "version": "primo 0.2.0\ngit: f848114b\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+          },
+          "reference": {
+            "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "version": "Z3 version 5.1.0 - 64 bit\n"
+          }
+        },
+        "solver_command": [
+          "primo",
+          "--quiet",
+          "--max-theory-conflicts=1000",
+          "--smtlib-version=VERSION_OR_AUTO",
+          "STRICT_IF_SELECTED"
+        ],
+        "reference_command": [
+          "z3",
+          "-smt2",
+          "-in"
+        ],
+        "summary": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "static": {
+        "configured_and_advisory_scans": [
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-004.log"
+          },
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-004.log"
+          }
+        ],
+        "identity": {
+          "source_commit": "f848114b",
+          "slurm_job": "476266",
+          "inventory_sha256": "82363e86039318791cf11f02440a1f6e5659f6e8c8af93cdf7603d291b5ba883",
+          "sources": [
+            "src/smtlib/ast.cpp",
+            "src/smtlib/lexer.cpp",
+            "src/smtlib/parser.cpp",
+            "tests/unit/smtlib_parser_tests.cpp",
+            "tests/parser_probe.cpp"
+          ],
+          "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+        },
+        "advisories": "Existing enum-width/cold ParseError string-copy suggestions and direct-provider hints through paired/public headers, including ranges binary_search despite direct <algorithm>. Inspected: no real unused include/dead helper or blocking diagnostic. Source kept fixed for independent timing; these are not warning-free logs."
+      },
+      "reference_comparison": {
+        "cases": 132,
+        "successful_paired_event_streams": 85,
+        "matching_payload_category_parentheses": 85,
+        "triage": {
+          "reference_identities_match": true,
+          "counts": {
+            "pass": 117,
+            "lexical-boundary-interpretation": 4,
+            "legacy-alphabet-reference-policy": 3,
+            "permissive-validator-policy": 4,
+            "retained-primo-fragment-restriction": 4
+          },
+          "unresolved": 0,
+          "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim."
+        }
+      },
+      "evidence_hashes": {
+        "tests/check.log": "ef6dd1a56dcd424edf15985bac30f116849694e6af13065f6816be1ecc4d312f",
+        "asan/asan.log": "17f1894728a35a06575f9d4cbae0e0a4f17e91667f8e45ffcd31620b51306545",
+        "diagnostic/tests.log": "6fd0d12ea0cf790c8f129e983fbcd07923d6575af0b1deff20897abddb75f9e8",
+        "fuzz/matrix/metadata.json": "085144078173e433a1c9c583e672859c447a9a440f04d999dd6920bf0035a099",
+        "fuzz/matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+        "static/identity.json": "ba215d002a9712e57f9f9f1d96d0c0b37730575f5dce4c642d8047f16d8d6555",
+        "static/summary.json": "54899aa5991fcf6b0821ffd96165965a951d6ec501cbc0be3850907576dc60f9",
+        "references/metadata.json": "bdf3a5ec3aec4eb4084e19df09e7db32ee49621dd62102c3901edbc712668e59",
+        "references/summary.json": "582c3a3f1a6c47f8af45d937f87a105a71bc9dbc2bb85182024cbacb21d2a1b6",
+        "reference-triage.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae"
+      },
+      "status": "qualified for measurement; not accepted or promoted; production model coverage applies only after candidate solves are measured"
+    },
+    {
+      "id": "byteclass",
+      "source_snapshot": "932975db95433e658dcb7bc4d81575ff98273c2e",
+      "code_commit": "ef968311",
+      "baseline_source": "bcea582e (native unchanged95b9e282)",
+      "qualified_native_paths": 238,
+      "changed_native_files": [
+        {
+          "file": "src/smtlib/lexer.cpp",
+          "baseline_sha256": "a75cdf47ec8b7007926bbab93150cf4b944cdea493767994972286aa1f9d44a0",
+          "candidate_sha256": "cecade9ef950ba9c44e3dbc055dadad31a836b7ce2ab91930027f3eae93463c8"
+        },
+        {
+          "file": "src/smtlib/parser_metrics.hpp",
+          "baseline_sha256": "55af191eb10151a43adc790b63cd3327b210555f9dd400de654bd7308f28a496",
+          "candidate_sha256": "2bc8a2c8ef4eb3ed87eaf723893cdc401806e934e9cc306223e4cc2e4edee51a"
+        },
+        {
+          "file": "tests/parser_probe.cpp",
+          "baseline_sha256": "857e20117e49870cc8db0ee377dc14cb5d8bc799c885f1e329857a0423cc0521",
+          "candidate_sha256": "0365b3c86517e497a96bb91e1a792340806cb2e4d7473293be6264bb786cd8f9"
+        },
+        {
+          "file": "tests/unit/smtlib_parser_tests.cpp",
+          "baseline_sha256": "c5c5959cde02f1a476619e34e19c8a9bbfb8e3373244c501fe0fa171d3ac93d7",
+          "candidate_sha256": "4d8a9d78cd6e516e1d015878163191ac4d2a33387ba0b051f634c0640ffc7ce2"
+        }
+      ],
+      "unchanged_native_path_count": 234,
+      "jobs": {
+        "full_gate": "476261",
+        "static_and_references": "476263"
+      },
+      "release_cpp_tests": 46,
+      "python_tests": 324,
+      "manual_probe_smoke": "pass",
+      "asan_tests": 47,
+      "asan_ctest_seconds": 110.9,
+      "diagnostic_release_tests": 2,
+      "fuzz": {
+        "source_commit": "932975db",
+        "generator": "generated_alias_cases",
+        "seed": 20261129,
+        "count": 1000,
+        "timeout_seconds": 5.0,
+        "slurm_job": "476261",
+        "tools": {
+          "solver": {
+            "sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b",
+            "version": "primo 0.2.0\ngit: 932975db\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+          },
+          "reference": {
+            "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "version": "Z3 version 5.1.0 - 64 bit\n"
+          }
+        },
+        "solver_command": [
+          "primo",
+          "--quiet",
+          "--max-theory-conflicts=1000",
+          "--smtlib-version=VERSION_OR_AUTO",
+          "STRICT_IF_SELECTED"
+        ],
+        "reference_command": [
+          "z3",
+          "-smt2",
+          "-in"
+        ],
+        "summary": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "static": {
+        "configured_and_advisory_scans": [
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-004.log"
+          },
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-004.log"
+          }
+        ],
+        "identity": {
+          "source_commit": "932975db",
+          "slurm_job": "476263",
+          "inventory_sha256": "82363e86039318791cf11f02440a1f6e5659f6e8c8af93cdf7603d291b5ba883",
+          "sources": [
+            "src/smtlib/ast.cpp",
+            "src/smtlib/lexer.cpp",
+            "src/smtlib/parser.cpp",
+            "tests/unit/smtlib_parser_tests.cpp",
+            "tests/parser_probe.cpp"
+          ],
+          "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+        },
+        "advisories": "Existing enum-width/cold ParseError string-copy suggestions and direct-provider hints through paired/public headers, including ranges binary_search despite direct <algorithm>. Inspected: no real unused include/dead helper or blocking diagnostic. Source kept fixed for independent timing; these are not warning-free logs."
+      },
+      "reference_comparison": {
+        "cases": 132,
+        "successful_paired_event_streams": 85,
+        "matching_payload_category_parentheses": 85,
+        "triage": {
+          "reference_identities_match": true,
+          "counts": {
+            "pass": 117,
+            "lexical-boundary-interpretation": 4,
+            "legacy-alphabet-reference-policy": 3,
+            "permissive-validator-policy": 4,
+            "retained-primo-fragment-restriction": 4
+          },
+          "unresolved": 0,
+          "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim."
+        }
+      },
+      "evidence_hashes": {
+        "tests/check.log": "6c0762bdaa329c5c5f51e79d13ffa500c3ed807b25ca2130a4c8f63ab0693a07",
+        "asan/asan.log": "ab5ee8eefbb8531ce015503194014f2ab4b70a643f8824a551851522ffcdc2b2",
+        "diagnostic/tests.log": "033477bb01e8eaa465ee4774aa8a5a3f7d7e9361319b3bdae67c1f684c48151a",
+        "fuzz/matrix/metadata.json": "7f6e70fa273eb17f26751d32baeb3fbcf48d5f8af339a1f2d0ecb12b1b29af90",
+        "fuzz/matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+        "static/identity.json": "a08f0d64ada9df4363dba846de46bb1513aff169783c971b15172013cb840a5b",
+        "static/summary.json": "54899aa5991fcf6b0821ffd96165965a951d6ec501cbc0be3850907576dc60f9",
+        "references/metadata.json": "68f521a1f4e5102730b73404d1130b73445ac189dfed52f0dba4b8212e497aec",
+        "references/summary.json": "582c3a3f1a6c47f8af45d937f87a105a71bc9dbc2bb85182024cbacb21d2a1b6",
+        "reference-triage.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae"
+      },
+      "status": "qualified for measurement; not accepted or promoted; production model coverage applies only after candidate solves are measured"
+    },
+    {
+      "id": "scratch",
+      "source_snapshot": "a622336a2f2e3c3278ae207ad738065ba739a2c6",
+      "code_commit": "52de6a57",
+      "baseline_source": "bcea582e (native unchanged95b9e282)",
+      "qualified_native_paths": 238,
+      "changed_native_files": [
+        {
+          "file": "src/smtlib/parser.cpp",
+          "baseline_sha256": "06731b88f4e0ca168885af403d9df58bcb2ebeefa4f6f3491a9ded5217eaef87",
+          "candidate_sha256": "4484f98c1e49dd39970a6673da7f18bd30f042c00cdcd4c41383a4b4641a9d8b"
+        },
+        {
+          "file": "src/smtlib/parser.hpp",
+          "baseline_sha256": "0a1d366c08b7669c6b8824995ddcd48cbe89d16c18d61358cedb0d7fb6917920",
+          "candidate_sha256": "2a4d581051f80a1fdd877a03f3d60f75fa4180fb36362fc143aa2f33bf445e0e"
+        },
+        {
+          "file": "src/smtlib/parser_metrics.hpp",
+          "baseline_sha256": "55af191eb10151a43adc790b63cd3327b210555f9dd400de654bd7308f28a496",
+          "candidate_sha256": "6782687a7e17620ae38f9c75c99fd881b5dd4b3336220150e4f2869e9e98c8e5"
+        },
+        {
+          "file": "tests/parser_probe.cpp",
+          "baseline_sha256": "857e20117e49870cc8db0ee377dc14cb5d8bc799c885f1e329857a0423cc0521",
+          "candidate_sha256": "8a3e324f2f7ba3aaaf9af38478c00d693848c1036bae265309d8f25894bd9034"
+        },
+        {
+          "file": "tests/unit/smtlib_parser_tests.cpp",
+          "baseline_sha256": "c5c5959cde02f1a476619e34e19c8a9bbfb8e3373244c501fe0fa171d3ac93d7",
+          "candidate_sha256": "c49517a6f988b550aa44bcab688cb01c7b9fc5376f040466819a4d41bc21cc79"
+        }
+      ],
+      "unchanged_native_path_count": 233,
+      "jobs": {
+        "full_gate": "476262",
+        "static_and_references": "476264"
+      },
+      "release_cpp_tests": 46,
+      "python_tests": 324,
+      "manual_probe_smoke": "pass",
+      "asan_tests": 47,
+      "asan_ctest_seconds": 110.3,
+      "diagnostic_release_tests": 2,
+      "fuzz": {
+        "source_commit": "a622336a",
+        "generator": "generated_alias_cases",
+        "seed": 20261129,
+        "count": 1000,
+        "timeout_seconds": 5.0,
+        "slurm_job": "476262",
+        "tools": {
+          "solver": {
+            "sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d",
+            "version": "primo 0.2.0\ngit: a622336a\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+          },
+          "reference": {
+            "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "version": "Z3 version 5.1.0 - 64 bit\n"
+          }
+        },
+        "solver_command": [
+          "primo",
+          "--quiet",
+          "--max-theory-conflicts=1000",
+          "--smtlib-version=VERSION_OR_AUTO",
+          "STRICT_IF_SELECTED"
+        ],
+        "reference_command": [
+          "z3",
+          "-smt2",
+          "-in"
+        ],
+        "summary": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "static": {
+        "configured_and_advisory_scans": [
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-004.log"
+          },
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-004.log"
+          }
+        ],
+        "identity": {
+          "source_commit": "a622336a",
+          "slurm_job": "476264",
+          "inventory_sha256": "82363e86039318791cf11f02440a1f6e5659f6e8c8af93cdf7603d291b5ba883",
+          "sources": [
+            "src/smtlib/ast.cpp",
+            "src/smtlib/lexer.cpp",
+            "src/smtlib/parser.cpp",
+            "tests/unit/smtlib_parser_tests.cpp",
+            "tests/parser_probe.cpp"
+          ],
+          "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+        },
+        "advisories": "Existing enum-width/cold ParseError string-copy suggestions and direct-provider hints through paired/public headers, including ranges binary_search despite direct <algorithm>. Inspected: no real unused include/dead helper or blocking diagnostic. Source kept fixed for independent timing; these are not warning-free logs."
+      },
+      "reference_comparison": {
+        "cases": 132,
+        "successful_paired_event_streams": 85,
+        "matching_payload_category_parentheses": 85,
+        "triage": {
+          "reference_identities_match": true,
+          "counts": {
+            "pass": 117,
+            "lexical-boundary-interpretation": 4,
+            "legacy-alphabet-reference-policy": 3,
+            "permissive-validator-policy": 4,
+            "retained-primo-fragment-restriction": 4
+          },
+          "unresolved": 0,
+          "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim."
+        }
+      },
+      "evidence_hashes": {
+        "tests/check.log": "e5730e811b9e842aec8cc6366e6b61f7d2cbc3b2776e1f732ea4c3c82182375d",
+        "asan/asan.log": "9bdb2841a12916cbe0f36e1afaae3c8e98fa68dc7c84480075010167e0255428",
+        "diagnostic/tests.log": "b259730ef7fccbc03a8f471557bfab43467eec3a7cff45adae0cba0b756e5f14",
+        "fuzz/matrix/metadata.json": "1eb47d5a58b444f0a572fb6c05cca733a211207cf2b74b10570529b53ae6a913",
+        "fuzz/matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+        "static/identity.json": "1a17913771f54a87d999b1d113ad1c9e9fc2751ac59b1ed6b4c71600120cd3d9",
+        "static/summary.json": "54899aa5991fcf6b0821ffd96165965a951d6ec501cbc0be3850907576dc60f9",
+        "references/metadata.json": "59829ce8b27d4d3e49cb195ce0a18237ba57ad8050d1e3fd936c6cd8a2cab9c9",
+        "references/summary.json": "582c3a3f1a6c47f8af45d937f87a105a71bc9dbc2bb85182024cbacb21d2a1b6",
+        "reference-triage.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae"
+      },
+      "status": "qualified for measurement; not accepted or promoted; production model coverage applies only after candidate solves are measured"
+    },
+    {
+      "id": "borrow",
+      "source_snapshot": "2fb22a8f6d5f4c5098b7f44e0413ec926ce24e90",
+      "code_commit": "108c3536",
+      "baseline_source": "bcea582e (native unchanged95b9e282)",
+      "qualified_native_paths": 238,
+      "changed_native_files": [
+        {
+          "file": "src/smtlib/lexer.cpp",
+          "baseline_sha256": "a75cdf47ec8b7007926bbab93150cf4b944cdea493767994972286aa1f9d44a0",
+          "candidate_sha256": "642d59eced5204d0e2a6a6b35e70f0b9c0f89ab0e716a14dcc7ce727434cd621"
+        },
+        {
+          "file": "src/smtlib/lexer.hpp",
+          "baseline_sha256": "daceda2fb479cccf21fe435eaaef57c0da6f3f3a9a730ea8f62ed2f9e1f4cdfe",
+          "candidate_sha256": "7a11137293d4cce33a3a5c8153b3cf2b2b8085a5803648493702f8bab321f688"
+        },
+        {
+          "file": "src/smtlib/parser.cpp",
+          "baseline_sha256": "06731b88f4e0ca168885af403d9df58bcb2ebeefa4f6f3491a9ded5217eaef87",
+          "candidate_sha256": "49ff505c3901879481a91e44aa35b3007225313e8fcfdef3c2464ba7d79ce272"
+        },
+        {
+          "file": "tests/parser_probe.cpp",
+          "baseline_sha256": "857e20117e49870cc8db0ee377dc14cb5d8bc799c885f1e329857a0423cc0521",
+          "candidate_sha256": "46f99ebda2a35ec9ebaeef4027db12207399b8c92e7233fbc4e00ea33118f4ea"
+        },
+        {
+          "file": "tests/unit/smtlib_parser_tests.cpp",
+          "baseline_sha256": "c5c5959cde02f1a476619e34e19c8a9bbfb8e3373244c501fe0fa171d3ac93d7",
+          "candidate_sha256": "6b083401bb5d6c67b627d6f036234932381bb233f2c1d44ef53a3fbbcd8a2c56"
+        }
+      ],
+      "unchanged_native_path_count": 233,
+      "jobs": {
+        "full_gate": "476260",
+        "static_and_references": "476265"
+      },
+      "release_cpp_tests": 46,
+      "python_tests": 324,
+      "manual_probe_smoke": "pass",
+      "asan_tests": 47,
+      "asan_ctest_seconds": 112.26,
+      "diagnostic_release_tests": 2,
+      "fuzz": {
+        "source_commit": "2fb22a8f",
+        "generator": "generated_alias_cases",
+        "seed": 20261129,
+        "count": 1000,
+        "timeout_seconds": 5.0,
+        "slurm_job": "476260",
+        "tools": {
+          "solver": {
+            "sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c",
+            "version": "primo 0.2.0\ngit: 2fb22a8f\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07\n"
+          },
+          "reference": {
+            "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "version": "Z3 version 5.1.0 - 64 bit\n"
+          }
+        },
+        "solver_command": [
+          "primo",
+          "--quiet",
+          "--max-theory-conflicts=1000",
+          "--smtlib-version=VERSION_OR_AUTO",
+          "STRICT_IF_SELECTED"
+        ],
+        "reference_command": [
+          "z3",
+          "-smt2",
+          "-in"
+        ],
+        "summary": {
+          "counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "candidate_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "reference_counts": {
+            "pass": 1000,
+            "wrong-answer": 0,
+            "crash": 0,
+            "parser-or-type-error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "process-error": 0,
+            "unknown": 0,
+            "reference-disagreement": 0
+          },
+          "matrix": {
+            "2.0/compat/pass": 125,
+            "2.5/compat/pass": 125,
+            "2.6/compat/pass": 125,
+            "2.7/compat/pass": 125,
+            "2.0/strict/pass": 125,
+            "2.5/strict/pass": 125,
+            "2.6/strict/pass": 125,
+            "2.7/strict/pass": 125
+          },
+          "total": 1000
+        }
+      },
+      "static": {
+        "configured_and_advisory_scans": [
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "tidy",
+            "exit": 0,
+            "log": "tidy-004.log"
+          },
+          {
+            "file": "src/smtlib/ast.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-000.log"
+          },
+          {
+            "file": "src/smtlib/lexer.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-001.log"
+          },
+          {
+            "file": "src/smtlib/parser.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-002.log"
+          },
+          {
+            "file": "tests/unit/smtlib_parser_tests.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-003.log"
+          },
+          {
+            "file": "tests/parser_probe.cpp",
+            "mode": "includes",
+            "exit": 0,
+            "log": "includes-004.log"
+          }
+        ],
+        "identity": {
+          "source_commit": "2fb22a8f",
+          "slurm_job": "476265",
+          "inventory_sha256": "82363e86039318791cf11f02440a1f6e5659f6e8c8af93cdf7603d291b5ba883",
+          "sources": [
+            "src/smtlib/ast.cpp",
+            "src/smtlib/lexer.cpp",
+            "src/smtlib/parser.cpp",
+            "tests/unit/smtlib_parser_tests.cpp",
+            "tests/parser_probe.cpp"
+          ],
+          "clang_tidy_version": "LLVM (http://llvm.org/):\n  LLVM version 18.1.8\n  Optimized build.\n"
+        },
+        "advisories": "Existing enum-width/cold ParseError string-copy suggestions and direct-provider hints through paired/public headers, including ranges binary_search despite direct <algorithm>. Inspected: no real unused include/dead helper or blocking diagnostic. Source kept fixed for independent timing; these are not warning-free logs."
+      },
+      "reference_comparison": {
+        "cases": 132,
+        "successful_paired_event_streams": 85,
+        "matching_payload_category_parentheses": 85,
+        "triage": {
+          "reference_identities_match": true,
+          "counts": {
+            "pass": 117,
+            "lexical-boundary-interpretation": 4,
+            "legacy-alphabet-reference-policy": 3,
+            "permissive-validator-policy": 4,
+            "retained-primo-fragment-restriction": 4
+          },
+          "unresolved": 0,
+          "scope": "Only the recorded external-tool admission differences, with exact input hashes, failure sets and reference identities. No Primo failure may be waived. No solver answer or model correctness claim."
+        }
+      },
+      "evidence_hashes": {
+        "tests/check.log": "490d1cc2d4d58dc66902b8acf13386f21261bd67bb889f1158a1ed85969c3f0c",
+        "asan/asan.log": "f1912e3e93170447df63e2b9d3e738361d64b17d736d6effadd070b2d49298fc",
+        "diagnostic/tests.log": "23c2c4fdca68a3135a896edddfaf53a00d0f987e468c422a6c226297b67757a1",
+        "fuzz/matrix/metadata.json": "0dfad489ff7303fda0333b0ca7419d0d12a9ad5bf7bd8407c1ab525ede7705bd",
+        "fuzz/matrix/summary.json": "8f8eab5c4c7ecd3b287b0a7e831c4750c645446298bc47963d907a5cc7250b51",
+        "static/identity.json": "205a7bdbf158e19c2b46099130de3f35e5851de3bee2372674672fcb1b55cf70",
+        "static/summary.json": "54899aa5991fcf6b0821ffd96165965a951d6ec501cbc0be3850907576dc60f9",
+        "references/metadata.json": "c8fd78e59c0ad4c78be22bd323172a7b7ab5763cd74cb92d05fe6a87c7e0bd82",
+        "references/summary.json": "582c3a3f1a6c47f8af45d937f87a105a71bc9dbc2bb85182024cbacb21d2a1b6",
+        "reference-triage.json": "f2fc5fde51b5d96f3fe5739d367f881b2b0b1950c0482c14b4601f6c43928dae"
+      },
+      "status": "qualified for measurement; not accepted or promoted; production model coverage applies only after candidate solves are measured"
+    }
+  ],
+  "performance_status": "no candidate measurements or accept/reject decisions yet; original qualified tree remains the default"
+}

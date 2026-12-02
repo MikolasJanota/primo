@@ -120,6 +120,10 @@ def write_json(path: Path, value: object) -> None:
 COMMAND_TOKEN = re.compile(
     r'\s+|;[^\n]*(?:\n|$)|[()]|"(?:[^"]|"")*"|\|[^|]*\||[^\s();"|]+'
 )
+LEGACY_COMMAND_TOKEN = re.compile(
+    r'\s+|;[^\n]*(?:\n|$)|[()]|"(?:[^"\\]|\\.)*"|\|[^|]*\||[^\s();"|]+',
+    re.DOTALL,
+)
 
 
 def command_spans(text: str) -> list[tuple[int, int, tuple[str, ...]]]:
@@ -127,8 +131,9 @@ def command_spans(text: str) -> list[tuple[int, int, tuple[str, ...]]]:
     commands = []
     position = depth = start = 0
     head: list[str] = []
+    tokens = COMMAND_TOKEN
     while position < len(text):
-        match = COMMAND_TOKEN.match(text, position)
+        match = tokens.match(text, position)
         if match is None:
             raise ValueError(f"unterminated string/symbol at offset {position}")
         token = match.group()
@@ -147,6 +152,10 @@ def command_spans(text: str) -> list[tuple[int, int, tuple[str, ...]]]:
                 if not head:
                     raise ValueError("empty command")
                 commands.append((start, position, tuple(head)))
+                if len(commands) == 1 and head == ["set-info", ":smt-lib-version", "2.0"]:
+                    tokens = LEGACY_COMMAND_TOKEN
+                if head == ["exit"]:
+                    break
         elif depth == 0:
             raise ValueError("expected a top-level command")
         elif depth == 1 and len(head) < 3:
@@ -168,8 +177,16 @@ def adapt_model_commands(text: str, *, request_model: bool) -> str:
     ):
         raise ValueError("incremental/assumption queries need query-aware validation")
     query_start = queries[0][0]
-    pieces = ["(set-option :produce-models true)\n(set-option :print-success false)\n"]
+    # A language declaration must remain first. Disabling success output before
+    # enabling models also works with the 2.0/2.5 default of print-success=true.
+    prelude = "(set-option :print-success false)\n(set-option :produce-models true)\n"
+    pieces = []
     cursor = 0
+    if commands[0][2][:2] == ("set-info", ":smt-lib-version"):
+        cursor = commands[0][1]
+        pieces.append(text[:cursor] + "\n")
+        commands = commands[1:]
+    pieces.append(prelude)
     for start, end, head in commands:
         kind = head[0]
         if start > query_start and kind not in {"get-model", "exit"}:
@@ -198,6 +215,11 @@ def model_problem_text(text: str) -> str:
 
 def solver_problem_text(text: str) -> str:
     return adapt_model_commands(text, request_model=True)
+
+
+def without_leading_successes(text: str) -> str:
+    """Adapt optional acknowledgements, preserving the model and raw log elsewhere."""
+    return re.sub(r"\A(?:\s*success(?=\s|$))+\s*", "", text)
 
 
 def first_answer(stdout: str) -> str:
@@ -606,7 +628,9 @@ def main() -> int:
             failures += 1
             continue
 
-        response_path.write_text(solver_stdout, encoding="utf-8")
+        # Dolmen's response reader expects the query result first. An initial
+        # legacy version declaration can acknowledge success before our override.
+        response_path.write_text(without_leading_successes(solver_stdout), encoding="utf-8")
         dolmen_exit: int | None = None
         z3_exit: int | None = None
         validator = "dolmen"
