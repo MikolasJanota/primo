@@ -3,6 +3,138 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-02",
+      "status": "completed",
+      "job": 483798,
+      "scope": "Four NEC QF_LIA LRAT-reader allocation failures at the original failing line",
+      "checker_git": "e363b097c91f6109d989f5f32f910f63884bb62e",
+      "limits": {
+        "process_address_bytes": 5368709120,
+        "slurm_memory_gib": 6,
+        "job_minutes": 10
+      },
+      "method": "GDB at libc exit in the raw producer, with proof stdout discarded. Live allocation sizes are capacities times element sizes for disjoint structures. The remainder of VmSize includes uncounted heap and non-heap mappings; requested bytes do not measure RSS.",
+      "workflow": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/live-budget.tar.gz",
+      "cases": [
+        {
+          "vm": {
+            "VmPeak": 5365456896,
+            "VmSize": 5365456896,
+            "VmRSS": 4737032192
+          },
+          "requested_bytes": {
+            "clause_headers": 1049429808,
+            "clause_index": 268435456,
+            "clause_payloads": 36763888,
+            "kernel_theorems": 679715232,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 0,
+            "instance_cache": 0,
+            "assignment_arrays": 6480720,
+            "theory_node_pages": 518498232
+          },
+          "counts": {
+            "clause_count": 9369909,
+            "initial_clauses": 4521318,
+            "theorem_capacity": 21241101,
+            "slot_capacity": 33554432,
+            "header_size": 112
+          },
+          "unavailable": {},
+          "index": 1394,
+          "diagnostic_line": 9087320
+        },
+        {
+          "vm": {
+            "VmPeak": 5366185984,
+            "VmSize": 5366185984,
+            "VmRSS": 4733845504
+          },
+          "requested_bytes": {
+            "clause_headers": 1041137776,
+            "clause_index": 268435456,
+            "clause_payloads": 39858896,
+            "kernel_theorems": 672799104,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 0,
+            "instance_cache": 0,
+            "assignment_arrays": 6476592,
+            "theory_node_pages": 517436328
+          },
+          "counts": {
+            "clause_count": 9295873,
+            "initial_clauses": 4472931,
+            "theorem_capacity": 21024972,
+            "slot_capacity": 33554432,
+            "header_size": 112
+          },
+          "unavailable": {},
+          "index": 1489,
+          "diagnostic_line": 8989444
+        },
+        {
+          "vm": {
+            "VmPeak": 5359067136,
+            "VmSize": 5359067136,
+            "VmRSS": 4724027392
+          },
+          "requested_bytes": {
+            "clause_headers": 1040872672,
+            "clause_index": 268435456,
+            "clause_payloads": 36334032,
+            "kernel_theorems": 672799136,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 0,
+            "instance_cache": 0,
+            "assignment_arrays": 6476640,
+            "theory_node_pages": 512632368
+          },
+          "counts": {
+            "clause_count": 9293506,
+            "initial_clauses": 4472866,
+            "theorem_capacity": 21024973,
+            "slot_capacity": 33554432,
+            "header_size": 112
+          },
+          "unavailable": {},
+          "index": 1513,
+          "diagnostic_line": 8987224
+        },
+        {
+          "vm": {
+            "VmPeak": 5367144448,
+            "VmSize": 5367144448,
+            "VmRSS": 4952276992
+          },
+          "requested_bytes": {
+            "clause_headers": 867858992,
+            "clause_index": 134217728,
+            "clause_payloads": 100017232,
+            "kernel_theorems": 806390496,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 0,
+            "instance_cache": 0,
+            "assignment_arrays": 15192768,
+            "theory_node_pages": 511297168
+          },
+          "counts": {
+            "clause_count": 7748741,
+            "initial_clauses": 3089935,
+            "theorem_capacity": 25199703,
+            "slot_capacity": 33554432,
+            "header_size": 112
+          },
+          "unavailable": {},
+          "index": 427,
+          "diagnostic_line": 6798880
+        }
+      ]
+    },
+    {
       "date": "2026-12-01",
       "status": "completed",
       "scope": "Size measurement and deletion-record batching trial on the four LRAT reader OOM cases",
