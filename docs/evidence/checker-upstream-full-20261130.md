@@ -248,3 +248,42 @@ recovery under a cap. It does not estimate a corpus-wide success rate.
 The {download}`definition-index receipts <../../contrib/patches/micromath/definition-index-v4/verification.json>`
 and {download}`theorem-array receipts <../../contrib/patches/micromath/array-retry-v5/verification.json>`
 include paired input digests, exact revisions, limits and kernel outcomes.
+
+### Where the remaining two producers used memory
+
+Job 484071 stopped the unmodified v5 producer at its allocation diagnostic,
+before teardown, on the same saved challenge and certificate as job 483906.
+The table reports MiB of **virtual address space**. Rows are rounded
+independently. A walk of every occupied LRAT bucket measured owned clause
+storage. Kernel and term array sizes come from the live capacities. The
+allocator's own report separates free heap space from other retained memory.
+
+| At producer failure (MiB) | prp-33-40 | prp-26-40 |
+| --- | ---: | ---: |
+| LRAT clauses, clause index and replay arrays | 1,012 | 1,040 |
+| Kernel theorem bodies | 915 | 915 |
+| Slot bookkeeping and free-run pages | 802 | 802 |
+| Term nodes and definition index | 779 | 780 |
+| Reconstructed Boolean encoding tables and vectors | 447 | 447 |
+| Loaded challenge metadata tables, indexes and strings | 44 | 44 |
+| Shared theorem and instance hash tables | 108 | 76 |
+| Free chunks reported by glibc | 449 | 426 |
+| Other allocator usage, unattributed | 499 | 517 |
+| Mappings outside the allocator | 38 | 38 |
+| **Virtual address space used** | **5,092** | **5,086** |
+| **Headroom to the 5,120 MiB cap** | **28** | **34** |
+
+The growth code allocates a replacement table and rehashes before freeing
+the old one. On `prp-33-40`, doubling the 44 MiB instance table requested
+88 MiB at once. On `prp-26-40`, doubling the 32 MiB theorem-handle table
+requested 64 MiB. The largest free chunks listed by glibc were respectively
+2.50 and 1.75 MiB. The allocator's top chunk was below 0.13 MiB in both.
+Approximately 495 and 573 MiB respectively lay above the highest slot extent
+in the kernel and bookkeeping arrays combined. Those bytes are already included
+in the table. They measure reserved capacity at this instant; reducing that
+reserve would require a different growth policy.
+
+The {download}`snapshot procedures and byte counts <../../benchmarks/checker-regressions/checker-upstream-full-20261130/followup/sharing-allocation-budget.tar.gz>`
+include the allocator reports and the aggregation script. The profiler
+sent the raw proof stream to `/dev/null` as it was generated. The preceding paired replays
+establish the same failure with the kernel connected.

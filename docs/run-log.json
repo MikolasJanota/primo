@@ -5,6 +5,197 @@
     {
       "date": "2026-12-02",
       "status": "completed",
+      "scope": "Stopped-producer memory budgets for the two remaining NEC QF_LIA int_from_list failures",
+      "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
+      "jobs": {
+        "uninstrumented": 483906,
+        "initial_snapshot": 484069,
+        "allocation_walk": 484071
+      },
+      "limits": {
+        "address_bytes_per_process": 5368709120,
+        "slurm_memory_gib": 6,
+        "job_minutes": 10
+      },
+      "command": "prlimit --as=5368709120 -- gdb -q -batch -x detail.gdb --args ./smt/prove-lia; inferior: CHALLENGE WITNESS - --raw --cadical CADICAL > /dev/null",
+      "method": "GDB at libc exit before teardown. Size/capacity globals and a walk of every live LRAT bucket, encoding and metadata allocations. glibc chunk footprints include rounding for individually measured blocks. malloc_info free bytes are allocator-reported; nonallocator mappings and remaining allocator usage reconcile groups to observed VmSize. No proof verification attempted in diagnostic run.",
+      "results": {
+        "expected_producer_failures": 2,
+        "timeouts": 0
+      },
+      "workflow": "benchmarks/checker-regressions/checker-upstream-full-20261130/followup/sharing-allocation-budget.tar.gz",
+      "cases": [
+        {
+          "index": 1586,
+          "case": "prp-33-40",
+          "challenge_sha256": "2c6c5ee0600f523268428af106383cfe58ecc04ff8270b62b193cb9f75a7d37f",
+          "certificate_sha256": "ebc7fd591589337dab09dd49bc3d2322543e202c10a838bf2d5b619d2d4722d5",
+          "binary_sha256": "39cbb7ba2045e5d4f0d95cdb828c3578f6986c3c5ec30252e2064da188fac67f",
+          "diagnostic": "shared instances allocation",
+          "vm_bytes": {
+            "VmPeak": 5339578368,
+            "VmSize": 5339578368,
+            "VmRSS": 4963663872
+          },
+          "address_space_groups_bytes": {
+            "theorem_bodies": 959921856,
+            "slot_bookkeeping": 840960008,
+            "term_nodes_and_definition_index": 816377400,
+            "lrat_clauses_and_replay_arrays": 1061137424,
+            "sharing_tables": 113246208,
+            "encoding": 468298000,
+            "challenge_metadata": 45794928,
+            "allocator_free": 470454783,
+            "outside_allocator": 40009728,
+            "remaining_allocator_bytes": 523378033
+          },
+          "base_requested_bytes": {
+            "clause_headers": 540089312,
+            "clause_index": 268435456,
+            "clause_payloads": 28459872,
+            "kernel_theorems": 959921856,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 67108864,
+            "instance_cache": 46137344,
+            "assignment_arrays": 8119680,
+            "free_link_pages": 2099208,
+            "theory_node_pages": 547941944
+          },
+          "detail_chunk_bytes": {
+            "header_rounding": 114217472,
+            "lr_literals": 8352176,
+            "lr_goal_masks": 6945520,
+            "lr_proof_nodes": 70069808,
+            "lr_deferred": 13739984,
+            "lr_filtered": 2702288,
+            "lr_small": 0,
+            "lr_buckets": 2448,
+            "lr_leaf_index": 3408,
+            "encoding_tables": 332378128,
+            "encoding_vectors": 135919872,
+            "metadata_tables": 9163984,
+            "metadata_indexes": 25181280,
+            "metadata_strings": 11449664
+          },
+          "counts": {
+            "clause_count": 4822226,
+            "initial_clauses": 4173118,
+            "theorem_capacity": 29997558,
+            "slot_capacity": 33554432,
+            "header_size": 112,
+            "shared_count": 3946096,
+            "instance_count": 262144,
+            "shared_capacity": 8388608,
+            "instance_capacity": 524288,
+            "slot_extent": 22449559,
+            "reserved_count": 22368716,
+            "scratch_live": 80842,
+            "definition_count": 16954335,
+            "symbol_count": 16984255,
+            "instance_size": 88,
+            "handle_size": 8,
+            "slots_per_theorem": 32
+          },
+          "bytes_until_cap": 29130752,
+          "failed_calloc_bytes": 92274688,
+          "old_table_bytes": 46137344,
+          "allocator_snapshot": {
+            "arena_bytes": 2203648000,
+            "mmap_bytes": 3095920640,
+            "reported_free_bytes": 470454783,
+            "largest_listed_chunk_bytes": 2621473,
+            "top_chunk_bytes": 134384
+          }
+        },
+        {
+          "index": 1609,
+          "case": "prp-26-40",
+          "challenge_sha256": "95ed2172ec5a69d2b74d9198a9924cc5e9f9bc2fed0ff2cd28398a7605ed30cc",
+          "certificate_sha256": "da8de93a0bfbe8083071f8cbdb7a7f9e16c89075b5f493ed715feb8d8945db4e",
+          "binary_sha256": "39cbb7ba2045e5d4f0d95cdb828c3578f6986c3c5ec30252e2064da188fac67f",
+          "diagnostic": "shared theorem allocation",
+          "vm_bytes": {
+            "VmPeak": 5355905024,
+            "VmSize": 5332832256,
+            "VmRSS": 4935688192
+          },
+          "address_space_groups_bytes": {
+            "theorem_bodies": 959922272,
+            "slot_bookkeeping": 840962064,
+            "term_nodes_and_definition_index": 818200616,
+            "lrat_clauses_and_replay_arrays": 1090493728,
+            "sharing_tables": 79691776,
+            "encoding": 468297936,
+            "challenge_metadata": 45794944,
+            "allocator_free": 447128838,
+            "outside_allocator": 40009728,
+            "remaining_allocator_bytes": 542330354
+          },
+          "base_requested_bytes": {
+            "clause_headers": 544454400,
+            "clause_index": 268435456,
+            "clause_payloads": 32551120,
+            "kernel_theorems": 959922272,
+            "slot_metadata": 838860800,
+            "definition_index": 268435456,
+            "theorem_cache": 33554432,
+            "instance_cache": 46137344,
+            "assignment_arrays": 8119680,
+            "free_link_pages": 2101264,
+            "theory_node_pages": 549765160
+          },
+          "detail_chunk_bytes": {
+            "header_rounding": 115018448,
+            "lr_literals": 9593424,
+            "lr_goal_masks": 8319216,
+            "lr_proof_nodes": 82642336,
+            "lr_deferred": 16240656,
+            "lr_filtered": 5113808,
+            "lr_small": 0,
+            "lr_buckets": 2144,
+            "lr_leaf_index": 3040,
+            "encoding_tables": 332378128,
+            "encoding_vectors": 135919808,
+            "metadata_tables": 9163984,
+            "metadata_indexes": 25181280,
+            "metadata_strings": 11449680
+          },
+          "counts": {
+            "clause_count": 4861200,
+            "initial_clauses": 4173117,
+            "theorem_capacity": 29997571,
+            "slot_capacity": 33554432,
+            "header_size": 112,
+            "shared_count": 2097152,
+            "instance_count": 134853,
+            "shared_capacity": 4194304,
+            "instance_capacity": 524288,
+            "slot_extent": 21019842,
+            "reserved_count": 20939304,
+            "scratch_live": 80522,
+            "definition_count": 17010806,
+            "symbol_count": 17039953,
+            "instance_size": 88,
+            "handle_size": 8,
+            "slots_per_theorem": 32
+          },
+          "bytes_until_cap": 35876864,
+          "failed_calloc_bytes": 67108864,
+          "old_table_bytes": 33554432,
+          "allocator_snapshot": {
+            "arena_bytes": 2230452224,
+            "mmap_bytes": 3062370304,
+            "reported_free_bytes": 447128838,
+            "largest_listed_chunk_bytes": 1835057,
+            "top_chunk_bytes": 134480
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "status": "completed",
       "scope": "Targeted uM allocation replay on saved NEC QF_LIA challenges, array-retry-v5",
       "checker_git": "f5fdf636e94fb0310db6ca37f5f4ff5488d52e22",
       "baseline_git": "550c68f86d414382bfcb3a218b7850b1b1e4530b",
