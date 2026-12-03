@@ -3,6 +3,93 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-03",
+      "status": "verified",
+      "scope": "Paired QF_LIA v3 and Alethe prepared-CNF replay under a 5 GiB child address limit",
+      "primo": "5cc1c68f4fcf98b9619471a1c8dd05d592967f19",
+      "checker_git": "6c421fa0d5d57998e702965b3a708623d1b8da49",
+      "jobs": {
+        "paired": 486528,
+        "check": "486530_0",
+        "asan": "486530_1",
+        "fuzz": 486529
+      },
+      "command": "sbatch scripts/slurm_qualify_alethe_lia.sbatch",
+      "evidence": "docs/evidence/alethe-lia-baseline.json",
+      "paired": {
+        "verified": 5,
+        "lost": 0,
+        "matched": "ordered clauses, typed declarations and signed theory lemmas",
+        "carcara_parity": "valid",
+        "rejected_controls": [
+          "multiplier",
+          "reference",
+          "polarity"
+        ]
+      },
+      "fuzz": {
+        "command": "PRIMO_ALETHE_UM=$UM sbatch scripts/slurm_lia_split_fuzz.sbatch",
+        "reference_command": "z3 INPUT",
+        "generator": "scripts/fuzz_lia_split_certificates.py",
+        "array": 486529,
+        "timeout_seconds": 15,
+        "artifact_directory": "fuzz-results/lia-split-486529/shard-{0,1,2,3}",
+        "shards": [
+          {
+            "job": "486532",
+            "seed": 202611130,
+            "count": 250,
+            "counts": {
+              "verified": 145,
+              "sat_agrees": 105
+            }
+          },
+          {
+            "job": "486533",
+            "seed": 202611131,
+            "count": 250,
+            "counts": {
+              "verified": 148,
+              "sat_agrees": 102
+            }
+          },
+          {
+            "job": "486534",
+            "seed": 202611132,
+            "count": 250,
+            "counts": {
+              "verified": 152,
+              "sat_agrees": 98
+            }
+          },
+          {
+            "job": "486529",
+            "seed": 202611133,
+            "count": 250,
+            "counts": {
+              "verified": 146,
+              "sat_agrees": 104
+            }
+          }
+        ],
+        "totals": {
+          "kernel_verified_unsat": 591,
+          "sat_agrees": 409,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "binary_sha256": {
+          "solver": "76d7a75c19c500c37ae9d8bc3e7d7b0db3eebda9f7af5927abbef072293761c7",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+        }
+      }
+    },
+    {
       "date": "2026-12-02",
       "status": "submitted",
       "scope": "Replay the 297 remaining arithmetic certificate failures with uM v8",

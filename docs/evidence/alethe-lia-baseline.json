@@ -1,0 +1,342 @@
+{
+  "job": "486528",
+  "address_bytes": 5368709120,
+  "timeout_per_stage": 240,
+  "rows": [
+    {
+      "file": "parity.smt2",
+      "input_sha256": "649c203f02e630cd28a29617c7c29807fce9070e166eb990256c813d646cc795",
+      "stages": {
+        "export-cnf": {
+          "seconds": 0.07308166567236185,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "export-alethe": {
+          "seconds": 0.08472685189917684,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "prove-v3": {
+          "seconds": 0.24260975513607264,
+          "peak_rss_kib": 8064,
+          "exit": 0
+        },
+        "kernel-v3": {
+          "seconds": 0.09711260674521327,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "prove-alethe": {
+          "seconds": 0.23998290486633778,
+          "peak_rss_kib": 8064,
+          "exit": 0
+        },
+        "kernel-alethe": {
+          "seconds": 0.09682909492403269,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        }
+      },
+      "clauses": 2,
+      "lemmas": 1,
+      "v3_bytes": 461,
+      "statement_bytes": 211,
+      "alethe_bytes": 1321,
+      "statement_sha256": "26714427ba8760c41948f310e563c16cc97a78b76c35f034d0be198770395c59",
+      "sidecar_sha256": "821c39bef57bedc5eeae043f19d5e8ad25cf5ab488c56a47902c6189fc6de7eb",
+      "native_sha256": "a4078b3bd6a6113d8dafbfe3d7b00643d68612d2bc8f45790e3907d1224d061e",
+      "v3_proof_bytes": 3834723,
+      "alethe_proof_bytes": 3834723,
+      "controls_rejected": [
+        "weight",
+        "reference",
+        "polarity"
+      ],
+      "status": "verified"
+    },
+    {
+      "file": "branching.smt2",
+      "input_sha256": "8233d8448a43ac39abf64632a7cfe83c32f9f437f2e3f85f6d08f105d22dba31",
+      "stages": {
+        "export-cnf": {
+          "seconds": 0.07240797346457839,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "export-alethe": {
+          "seconds": 0.08495726389810443,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "prove-v3": {
+          "seconds": 0.24368541780859232,
+          "peak_rss_kib": 8064,
+          "exit": 0
+        },
+        "kernel-v3": {
+          "seconds": 0.09808065835386515,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "prove-alethe": {
+          "seconds": 0.24421467632055283,
+          "peak_rss_kib": 8064,
+          "exit": 0
+        },
+        "kernel-alethe": {
+          "seconds": 0.09748374111950397,
+          "peak_rss_kib": 7824,
+          "exit": 0
+        }
+      },
+      "clauses": 4,
+      "lemmas": 2,
+      "v3_bytes": 568,
+      "statement_bytes": 278,
+      "alethe_bytes": 1544,
+      "statement_sha256": "6573dbb50e8e3d7d7364818a806e76a2fbd1a58783d70df175a445554bce9401",
+      "sidecar_sha256": "cb5141dcdd501963c628cb0099d6af954ae8f70917b41bf7e0409f3bf1bb6fc4",
+      "native_sha256": "f721aeaffc761bf5217c83ef7e613355086f85003dcaa1fbb4d67c626fee7c34",
+      "v3_proof_bytes": 3921465,
+      "alethe_proof_bytes": 3921465,
+      "abstraction_sat": [
+        "without-theory",
+        "without-first"
+      ],
+      "status": "verified"
+    },
+    {
+      "file": "boolean-only.smt2",
+      "input_sha256": "8c5ce26542d47bc47681c6f9741e82bf7f49e244eb138f86298b360d07291863",
+      "stages": {
+        "export-cnf": {
+          "seconds": 0.07251142663881183,
+          "peak_rss_kib": 7832,
+          "exit": 0
+        },
+        "export-alethe": {
+          "seconds": 0.08267385605722666,
+          "peak_rss_kib": 7832,
+          "exit": 0
+        },
+        "prove-v3": {
+          "seconds": 0.07699061930179596,
+          "peak_rss_kib": 7832,
+          "exit": 0
+        },
+        "kernel-v3": {
+          "seconds": 0.06606527883559465,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        },
+        "prove-alethe": {
+          "seconds": 0.07668507425114512,
+          "peak_rss_kib": 7836,
+          "exit": 0
+        },
+        "kernel-alethe": {
+          "seconds": 0.06582615990191698,
+          "peak_rss_kib": 7828,
+          "exit": 0
+        }
+      },
+      "clauses": 4,
+      "lemmas": 0,
+      "v3_bytes": 233,
+      "statement_bytes": 257,
+      "alethe_bytes": 0,
+      "statement_sha256": "ba562dd5cb691b7a7baeb0cfbb607eacf946dfa4fb5529d6f9fc31bce7bee2b9",
+      "sidecar_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_sha256": "849f0afa4acafc32842954e1853014b80ccfeb1c372628103567332f86f375ac",
+      "v3_proof_bytes": 98321,
+      "alethe_proof_bytes": 98321,
+      "status": "verified"
+    },
+    {
+      "file": "ring_2exp10_4vars_3ite_unsat.smt2",
+      "input_sha256": "adba34c66c688ad7b93ad4c5cb42342cf160bdd6cfe388a0a2eab73914082402",
+      "stages": {
+        "export-cnf": {
+          "seconds": 7.066511079668999,
+          "peak_rss_kib": 8960,
+          "exit": 0
+        },
+        "export-alethe": {
+          "seconds": 7.401532975025475,
+          "peak_rss_kib": 8960,
+          "exit": 0
+        },
+        "prove-v3": {
+          "seconds": 11.842966333031654,
+          "peak_rss_kib": 73472,
+          "exit": 0
+        },
+        "kernel-v3": {
+          "seconds": 2.99865730619058,
+          "peak_rss_kib": 11648,
+          "exit": 0
+        },
+        "prove-alethe": {
+          "seconds": 13.46039224602282,
+          "peak_rss_kib": 448000,
+          "exit": 0
+        },
+        "kernel-alethe": {
+          "seconds": 2.9786262027919292,
+          "peak_rss_kib": 11648,
+          "exit": 0
+        }
+      },
+      "clauses": 180,
+      "lemmas": 1567,
+      "v3_bytes": 2419215,
+      "statement_bytes": 17269,
+      "alethe_bytes": 16686197,
+      "statement_sha256": "c69a441d6a06c7597e56e706b2ab86e75d270cedc3e0624465baef797347f9c6",
+      "sidecar_sha256": "9968cae39a7f033a88d993c0bcf526fbb5246b4e888a40d6e44c0c7e5bfb15f0",
+      "native_sha256": "f4ef74ea9b5a54569260cb761b7790b7e21bc4ca4f24b4c1edaaf527c4bd102d",
+      "v3_proof_bytes": 342391214,
+      "alethe_proof_bytes": 342391214,
+      "status": "verified"
+    },
+    {
+      "file": "ring_2exp14_4vars_3ite_unsat.smt2",
+      "input_sha256": "001f346fef84c391bf48db45c04212b4b642b39ea359e515f23fa827d02803a6",
+      "stages": {
+        "export-cnf": {
+          "seconds": 7.184687878005207,
+          "peak_rss_kib": 8960,
+          "exit": 0
+        },
+        "export-alethe": {
+          "seconds": 7.454600599594414,
+          "peak_rss_kib": 8960,
+          "exit": 0
+        },
+        "prove-v3": {
+          "seconds": 12.238797016907483,
+          "peak_rss_kib": 73472,
+          "exit": 0
+        },
+        "kernel-v3": {
+          "seconds": 3.0706825428642333,
+          "peak_rss_kib": 11816,
+          "exit": 0
+        },
+        "prove-alethe": {
+          "seconds": 13.850390777923167,
+          "peak_rss_kib": 448000,
+          "exit": 0
+        },
+        "kernel-alethe": {
+          "seconds": 3.0935484999790788,
+          "peak_rss_kib": 11648,
+          "exit": 0
+        }
+      },
+      "clauses": 180,
+      "lemmas": 1567,
+      "v3_bytes": 2455983,
+      "statement_bytes": 17494,
+      "alethe_bytes": 17013991,
+      "statement_sha256": "e97cf71716c9d548af63d7921d029498ea7ab37b1639e24e6d60a4518e6a2a45",
+      "sidecar_sha256": "4dfa4c91ee32cc00785679e80d36c39c7d78c97e5e525131a2cc1b83b680696d",
+      "native_sha256": "a6d19ebabff27f7b5fb14c43651e3b1a49292e9564f8a1932373f63f2264011b",
+      "v3_proof_bytes": 353092399,
+      "alethe_proof_bytes": 353092399,
+      "status": "verified"
+    }
+  ],
+  "binaries": {
+    "primo": "76d7a75c19c500c37ae9d8bc3e7d7b0db3eebda9f7af5927abbef072293761c7",
+    "prove-lia": "1105b023ee2d958db7fec69362c6e79ac27be4e5aba13e77c2ed4181b6c47855",
+    "check-solution": "e32f633a29054f5253a4903086bcf91101a709a680e9a4f4e8a3d472253aef33",
+    "build-lia-challenge": "8c7e00d3306e94225ad994855d7323760b5e09904464dc1150189f03d809d387",
+    "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+    "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda"
+  },
+  "primo": "5cc1c68f4fcf98b9619471a1c8dd05d592967f19",
+  "micromath": "6c421fa0d5d57998e702965b3a708623d1b8da49",
+  "medium_reference": "benchmarks/checker-regressions/checker-upstream-full-20261130/results.csv",
+  "carcara_parity": "valid",
+  "kernel_verdict_both_routes": "challenge proven",
+  "command": "sbatch scripts/slurm_qualify_alethe_lia.sbatch",
+  "matching": "ordered prepared clauses, declarations, final signed theory clauses",
+  "scope": "single-query prepared QF_LIA",
+  "fuzz": {
+    "command": "PRIMO_ALETHE_UM=$UM sbatch scripts/slurm_lia_split_fuzz.sbatch",
+    "reference_command": "z3 INPUT",
+    "generator": "scripts/fuzz_lia_split_certificates.py",
+    "array": 486529,
+    "timeout_seconds": 15,
+    "artifact_directory": "fuzz-results/lia-split-486529/shard-{0,1,2,3}",
+    "shards": [
+      {
+        "job": "486532",
+        "seed": 202611130,
+        "count": 250,
+        "counts": {
+          "verified": 145,
+          "sat_agrees": 105
+        }
+      },
+      {
+        "job": "486533",
+        "seed": 202611131,
+        "count": 250,
+        "counts": {
+          "verified": 148,
+          "sat_agrees": 102
+        }
+      },
+      {
+        "job": "486534",
+        "seed": 202611132,
+        "count": 250,
+        "counts": {
+          "verified": 152,
+          "sat_agrees": 98
+        }
+      },
+      {
+        "job": "486529",
+        "seed": 202611133,
+        "count": 250,
+        "counts": {
+          "verified": 146,
+          "sat_agrees": 104
+        }
+      }
+    ],
+    "totals": {
+      "kernel_verified_unsat": 591,
+      "sat_agrees": 409,
+      "wrong_answer": 0,
+      "crash": 0,
+      "parser_or_type_error": 0,
+      "timeout": 0,
+      "unsupported": 0,
+      "reference_disagreement": 0
+    },
+    "binary_sha256": {
+      "solver": "76d7a75c19c500c37ae9d8bc3e7d7b0db3eebda9f7af5927abbef072293761c7",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+    }
+  },
+  "checks": {
+    "make check": {
+      "job": "486530_0",
+      "ctest": 50,
+      "python_tests": 451,
+      "python_skipped": 2
+    },
+    "make asan-test": {
+      "job": "486530_1",
+      "ctest": 50
+    },
+    "make lint": "passed",
+    "make docs": "passed"
+  }
+}

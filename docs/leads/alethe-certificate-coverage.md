@@ -24,7 +24,7 @@ cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antece
 | v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. The experimental exporter and reader below implement this conversion. Broader qualification is tracked separately. |
 | none, CORE, MUS and coefficient minimization | Emit proofs for the selected lemmas and their actual weights. Activation variables and optimization queries are private. The UNSAT proof need not establish subset minimality. | Same selection can feed both outputs. |
 | Propositional UNSAT, including Boolean-only cases | Generate a trace for the exact Boolean abstraction of the exported clauses and proved theory lemmas. Replay LRAT directly in uM. For optional complete Alethe output, translate supported additions into resolution steps. Require a final empty clause. | Actual three-addition trace translated by hand and checked below. Automatic generation of a complete Alethe SAT suffix remains open. |
-| Upstream hybrid LIA splits (integration work) | Bind each new SAT atom to the ground integer comparison when it is created. Resolve on that comparison or discharge the branch assumption. A learned failed-choice clause requires a derivation. | Parity proof uses a comparison absent from the input. Collection from a live upstream split remains open. |
+| Upstream hybrid LIA splits (integration work) | Bind each new SAT atom to the ground integer comparison when it is created. Resolve on that comparison or discharge the branch assumption. A learned failed-choice clause requires a derivation. | Parity proof uses a comparison absent from the input. The late-split fixture generates two new comparisons and a failed choice. Its two retained clauses close the prepared challenge in uM. |
 
 The existing formats also leave source preprocessing, clausification and the optional sort-erasure transformation uncertified. Proving the original SMT-LIB assertions UNSAT would require a separate connection to those assertions. Keep that claim separate from verifying the exported CNF. The three format contracts give the supported input fragments and the single-query restrictions. [UF v1](../reference/qf-uf-conflicts.md) · [LRA v2](../reference/qf-lra-certificates.md) · [LIA v3](../reference/qf-lia-certificates.md)
 
@@ -77,10 +77,10 @@ cvc5 provides an architectural precedent. Its preprocessing passes track reasons
 - [ ] Rebuild clauses and signs from the frozen exported statement and retained lemmas; test empty input clauses, reordered and duplicate literals and nontrivial theory-atom bindings.
 - [ ] For optional complete Alethe output, translate a real RUP trace automatically, exercise deletions, unit dependencies and weakening, and reject stale IDs, malformed hints and unsupported additions.
 - [ ] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each logic. Require uM’s kernel verdict. For the optional complete Alethe file also require Carcara’s fully checked verdict without allowed-rule overrides or holes.
-- [ ] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
-- [ ] Translate a retained integer theory clause from Alethe into uM and close the Boolean refutation through direct LRAT replay. Require a matching challenge and the kernel verdict `challenge proven`. Include a Boolean-only case with zero theory lemmas.
+- [x] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
+- [x] Translate a retained integer theory clause from Alethe into uM and close the Boolean refutation through direct LRAT replay. Require a matching challenge and the kernel verdict `challenge proven`. Include a Boolean-only case with zero theory lemmas.
 - [ ] In a subsequent source-proof milestone, use a minimal source fixture with one derived CNF clause and every other used input clause already a source assertion. Check the same SAT suffix against the original statement in uM.
-- [ ] Compare output size, peak memory and checking time against the existing replay on the same core and statement.
+- [x] Compare output size, peak memory and checking time against v3 on the same core and statement for the five QF_LIA baseline inputs.
 
 ## Sources and implementation status
 
@@ -140,6 +140,26 @@ proves the theory conflicts selected by its LRAT dependency scan, and passes
 the resulting theorem handles to direct LRAT replay. The kernel verdict
 applies to the exported statement. Derivations connecting its assertions to
 the original source remain open.
+
+### Paired LIA replay
+
+On 3 December 2026 both readers proved all five prepared challenges at Primo
+`5cc1c68f` and uM `6c421fa0`. The two medium ring inputs each had 180
+prepared clauses and 1,567 retained lemmas. For the exponents 10 and 14,
+respectively, Alethe sidecars were 16.69 and 17.01 MB. The complete v3 files
+were 2.42 and 2.46 MB. The Alethe prover peaked at 437.5 MiB on both inputs,
+compared with 71.75 MiB for v3. Prover times were 13.46 and 13.85 seconds
+with Alethe and 11.84 and 12.24 seconds with v3. Both routes generated the
+same proof byte count per case. These are single-run stage measurements on
+two previously verified inputs under the 5 GiB per-process address limit.
+
+Carcara accepted the completed parity proof. uM rejected independently
+corrupted weights, references and signs. Removing one retained branching
+lemma made the abstraction SAT. The Boolean-only proof used zero lemmas.
+On 1,000 generated inputs, 591 UNSAT challenges passed kernel replay and
+409 SAT answers agreed with Z3. The [qualification record](../evidence/alethe-lia-baseline.json)
+gives the input and binary hashes, ordered-clause checks, per-stage measurements,
+fuzz seeds and SLURM jobs.
 
 ## Generated integer split atoms
 
