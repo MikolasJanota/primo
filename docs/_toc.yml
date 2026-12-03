@@ -75,6 +75,7 @@ parts:
       - file: leads/theory-lemmas
       - file: leads/theory-lemma-reduction
       - file: leads/lra-conflict-certificates
+      - file: leads/alethe-certificate-coverage
       - file: leads/farkas-coefficient-minimization
       - file: leads/lia-conflict-certificates
       - file: leads/lia-split-elimination
