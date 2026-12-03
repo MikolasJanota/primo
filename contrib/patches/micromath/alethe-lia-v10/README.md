@@ -22,3 +22,8 @@ ordinary `check-solution` binary. The existing arithmetic theorem builder
 and LRAT replay consume the resulting closed clauses. The source change is
 in patches 0009 and 0010. This package is prepared for handoff. Delivery or upstream
 integration has not been observed.
+
+The [paired and fuzz qualification record](../../../../docs/evidence/alethe-lia-baseline.json)
+identifies the producer, binaries, test data, limits and per-stage results.
+The five paired replays ran in SLURM job 486528. Array 486529 exercised
+1,000 generated inputs against Z3.

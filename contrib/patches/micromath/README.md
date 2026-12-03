@@ -1,10 +1,14 @@
 # uM changes for Mirek
 
-The retained downstream version is [go-growth-v8](go-growth-v8/README.md),
+The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
 sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays
 verified eight additional QF_LIA cases, bringing cumulative coverage to
 3,442 of 3,739. [Full sweep and replay evidence](../../../docs/evidence/checker-upstream-full-20261130.md)
+
+The [Alethe LIA v10 queue](alethe-lia-v10/README.md) extends that baseline
+with checked integer theory proofs. Its [qualification record](../../../docs/evidence/alethe-lia-baseline.json)
+covers five paired kernel replays and a separate 1,000-input fuzz gate.
 
 Primo is maintained on the owner's GitHub fork. uM is maintained separately on
 Mirek's server. These versioned patch queues preserve our proposed uM changes
