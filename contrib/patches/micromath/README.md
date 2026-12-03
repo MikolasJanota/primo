@@ -92,3 +92,6 @@ and object equality proofs to the v10 integer reader.
 The [v13 source-prefix queue](source-prefix-v13/README.md) checks signed
 QF_LRA clauses and Boolean preprocessing contradictions against the original
 source challenge.
+
+The [v14 mixed-prefix queue](source-prefix-v14/README.md) connects retained
+Alethe Real theory clauses to original-source LRAT replay.

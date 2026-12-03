@@ -16,7 +16,8 @@ def problem(rng, index):
     names = [f"p{index}_{j}" for j in range(count)]
     rng.shuffle(names)
     a, b = names[:2]
-    arithmetic = index % 3 == 0
+    family = index % 4
+    arithmetic = family in (0, 3)
     decls = [(n, "Bool") for n in names]
     if arithmetic:
         x, y = f"x{index}", f"y{index}"
@@ -24,7 +25,12 @@ def problem(rng, index):
         if rng.randrange(2):
             x, y = y, x
         assertions = [f"(= {x} {y})", f"(not (<= {y} {x}))"]
-    elif index % 3 == 1:
+        if family == 3:
+            z = f"z{index}"
+            decls.append((z, "Real"))
+            last = f"(< {z} {x})" if rng.randrange(2) else f"(not (<= {x} {z}))"
+            assertions = [f"(= {x} {y})", f"(<= {y} {z})", last]
+    elif family == 1:
         spare = f"q{index}"
         decls.append((spare, "Bool"))
         gate = "(and " + " ".join(names) + ")"
@@ -116,7 +122,7 @@ def main():
                         [args.um / "smt/build-lra-challenge", axioms, source, challenge]
                     )
                     category = "invalid_proof"
-                    run(
+                    replay = run(
                         [
                             args.um / "smt/prove-lra",
                             challenge,
@@ -131,6 +137,10 @@ def main():
                         [args.um / "check-solution", challenge, solution]
                     ):
                         raise ValueError("missing kernel verdict")
+                    if i % 4 == 3:
+                        if "arithmetic theorem at LRAT input" not in replay:
+                            raise ValueError("mixed instance did not consume its theory theorem")
+                        totals["mixed_unsat"] += 1
                 totals["pass"] += 1
                 totals[actual] += 1
             except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:

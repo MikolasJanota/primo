@@ -214,6 +214,13 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
                                        std::chrono::steady_clock::now() - started)
                                        .count());
   };
+  atoms_.clear();
+  for (const auto& atom : clausifier.theory_atoms()) {
+    const int variable = atom.lit.value > 0 ? atom.lit.value : -atom.lit.value;
+    if (!atoms_.emplace(variable, std::make_pair(atom.term, atom.lit.value)).second) {
+      throw std::logic_error("duplicate atom mapping in QF_UF conflict export");
+    }
+  }
   if (document_.is_source_prefix()) {
     const auto variables = clausifier.sat_variable_terms();
     for (std::size_t i = 1; i < variables.size(); ++i) {
@@ -240,13 +247,6 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
     return;
   }
   append_signature(terms_.symbols(), document_, erase_sorts_, theory_);
-  atoms_.clear();
-  for (const auto& atom : clausifier.theory_atoms()) {
-    const int variable = atom.lit.value > 0 ? atom.lit.value : -atom.lit.value;
-    if (!atoms_.emplace(variable, std::make_pair(atom.term, atom.lit.value)).second) {
-      throw std::logic_error("duplicate atom mapping in QF_UF conflict export");
-    }
-  }
   std::unordered_set<std::string> names;
   for (const auto& symbol : terms_.symbols().symbols()) names.insert(symbol.name);
   for (const auto& sort : terms_.symbols().sorts()) names.insert(sort.name);
@@ -429,7 +429,12 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
     for (const auto& weight : witness.weights)
       largest_weight_bytes = std::max(largest_weight_bytes, weight.to_string().size());
     document_.conflict([&](std::ostream& output) {
-      if (document_.is_alethe()) {
+      if (document_.is_source_prefix()) {
+        output << " (clause";
+        for (auto lit : clause) output << ' ' << lit.value;
+        output << ")\n";
+      }
+      if (document_.is_alethe() || document_.is_source_prefix()) {
         write_alethe_real_lemma(output, position, terms_, facts, witness.weights);
         return;
       }
@@ -793,9 +798,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     outcome.statistics.set(util::StatKey::ExportTheoryConflictsRemoved, collected - retained);
     outcome.statistics.set(util::StatKey::ExportCnfClauses, document.clause_count());
     outcome.statistics.set(util::StatKey::ExportTheoryConflicts, retained);
-    if (outcome.result == CheckSatResult::Unsat && options.export_source_prefix && retained)
-      throw UnsupportedInput("source prefix v1 does not encode retained theory conflict clauses");
-    if (outcome.result == CheckSatResult::Unsat && !options.export_source_prefix &&
+    if (outcome.result == CheckSatResult::Unsat &&
         (theory != ExportCnfTheory::Uf || options.export_alethe)) {
       diagnostics.enter(ExportDiagnostics::Reconstruct);
       const auto started = std::chrono::steady_clock::now();

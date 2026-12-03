@@ -7,7 +7,7 @@
 #SBATCH --error=logs/%x-%j.err
 set -euo pipefail
 cd "${PRIMO_WORKDIR:?qualified Primo workspace}"
-queue=$PWD/contrib/patches/micromath/source-prefix-v13
+queue=$PWD/contrib/patches/micromath/source-prefix-v14
 out=$PWD/results/source-prefix-$SLURM_JOB_ID
 mkdir -p "$out"
 (cd "$queue" && sha256sum -c SHA256SUMS)

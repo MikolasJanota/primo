@@ -173,10 +173,15 @@ class ConflictSpool::Implementation {
       }
     }
     if (format == ConflictFormat::SourcePrefix) {
-      output << "(primo-source-prefix-v1 (bindings";
+      output << (conflict_count ? "(primo-source-prefix-v2 (bindings"
+                                : "(primo-source-prefix-v1 (bindings");
       signature.copy(output, 0, signature.bytes());
       output << ")\n  (cnf";
       clauses.copy(output, 0, clauses.bytes());
+      if (conflict_count) {
+        output << ")\n  (theory";
+        conflicts.copy(output, 0, conflicts.bytes());
+      }
       output << "))\n";
       if (!output) throw std::runtime_error("write source prefix");
       return;
@@ -233,7 +238,9 @@ void ConflictSpool::conflict(const std::function<void(std::ostream&)>& facts) {
   state.append([&] {
     const auto start = state.conflicts.bytes();
     auto& output = state.conflicts.output();
-    if (!is_alethe())
+    if (is_source_prefix())
+      output << "\n    (lemma";
+    else if (!is_alethe())
       output << (state.format == ConflictFormat::QfUfV1    ? "\n    (conflict"
                  : state.format == ConflictFormat::QfLraV2 ? "\n    (conflict-lra"
                                                            : "\n    (conflict-lia");

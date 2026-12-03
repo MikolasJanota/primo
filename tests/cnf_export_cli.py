@@ -577,14 +577,34 @@ def source_prefix_regressions(solver: str, directory: Path) -> None:
                 doc[1][1:] == [["<=", "x", "y"], ["<=", "y", "x"]],
                 "unexpected order bindings",
             )
-    saved = prefix.read_bytes()
-    source = (fixtures.parents[2] / "docs/examples/alethe/real-strict.smt2").read_text()
-    for unsupported in (source, "(set-logic QF_UF)(assert false)(check-sat)"):
-        result = invoke(command, unsupported)
+    for reduction in ("none", "core", "mus"):
+        mixed = (fixtures / "mixed-branches.smt2").read_text()
+        result = invoke([*command, "--export-cnf-reduction=" + reduction], mixed)
         require(
-            result.returncode != 0 and prefix.read_bytes() == saved,
-            "published unsupported prefix",
+            result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
         )
+        version, bindings, _, theory = parse(prefix.read_text())
+        require(
+            version == "primo-source-prefix-v2" and len(theory) >= 3,
+            "missing mixed conflicts",
+        )
+        for i, (tag, row, *steps) in enumerate(theory[1:]):
+            require(tag == "lemma" and row[0] == "clause", "missing theory clause")
+            final = steps[-1]
+            literals = [
+                bindings[abs(int(n))] if int(n) > 0 else ["not", bindings[-int(n)]]
+                for n in row[1:]
+            ]
+            require(
+                final[:3] == ["step", f"lemma.{i}", ["cl", *literals]],
+                "signed Alethe conclusion mismatch",
+            )
+    saved = prefix.read_bytes()
+    result = invoke(command, "(set-logic QF_UF)(assert false)(check-sat)")
+    require(
+        result.returncode != 0 and prefix.read_bytes() == saved,
+        "published unsupported prefix",
+    )
 
 
 def alethe_regressions(solver: str, directory: Path) -> None:

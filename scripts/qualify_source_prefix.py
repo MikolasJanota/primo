@@ -2,6 +2,7 @@
 """Check signed Primo clauses against independent original QF_LRA challenges."""
 
 import argparse
+import copy
 import os
 import subprocess
 from pathlib import Path
@@ -11,10 +12,11 @@ from check_lra_certificate import parse, spelling
 
 def fixed_suffix(cadical, prefix, run):
     """Produce LRAT once, then require byte-identical DIMACS on every replay."""
-    _, bindings, clauses = parse(prefix.read_text())
+    _, bindings, clauses, *theory = parse(prefix.read_text())
+    rows = clauses[1:] + ([lemma[1] for lemma in theory[0][1:]] if theory else [])
     cnf = prefix.with_suffix(".cnf")
-    lines = [f"p cnf {len(bindings) - 1} {len(clauses) - 1}"]
-    lines.extend(" ".join([*clause[1:], "0"]) for clause in clauses[1:])
+    lines = [f"p cnf {len(bindings) - 1} {len(rows)}"]
+    lines.extend(" ".join([*clause[1:], "0"]) for clause in rows)
     cnf.write_text("\n".join(lines) + "\n")
     trace = prefix.with_suffix(".lrat")
     run(
@@ -62,7 +64,7 @@ def main():
 
     axioms = out / "axioms.umd"
     run("axioms", [um / "build-axioms", "--fragment", "finitary", axioms])
-    for name in ("order", "gate", "early"):
+    for name in ("order", "gate", "early", "mixed", "mixed-branches"):
         source = fixtures / (name + ".smt2")
         prefix = out / (name + ".prefix")
         challenge = out / (name + ".umd")
@@ -76,6 +78,7 @@ def main():
                 solver,
                 "--quiet",
                 "--preprocessing-mode=off",
+                "--export-cnf-reduction=core",
                 "--export-source-prefix",
                 prefix,
                 source,
@@ -97,6 +100,8 @@ def main():
                 "order": "source projection",
                 "gate": "Boolean theorem",
                 "early": "direct preprocessing contradiction",
+                "mixed": "arithmetic theorem",
+                "mixed-branches": "arithmetic theorem",
             }[name],
         )
         run(
@@ -104,6 +109,46 @@ def main():
             [um / "check-solution", challenge, solution],
             marker="challenge proven",
         )
+
+        if name.startswith("mixed"):
+            _, bindings, inputs, theory = doc = parse(prefix.read_text())
+            bound = str(bindings.index(["<=", "x", "y"]))
+            proof_log = (out / (name + "-prove.log")).read_text()
+            source_id = inputs.index(["clause", bound]) - 1
+            if f"input.{source_id}: source projection" not in proof_log:
+                raise RuntimeError(
+                    "trace did not consume the bound derived from source equality"
+                )
+            if len(theory) != (2 if name == "mixed" else 3):
+                raise RuntimeError("unexpected retained conflict count")
+            for i, _ in enumerate(theory[1:]):
+                if (
+                    f"lemma.{i}: arithmetic theorem at LRAT input {len(inputs) + i}"
+                    not in proof_log
+                ):
+                    raise RuntimeError("trace omitted a required arithmetic theorem")
+            # Leave every DIMACS byte intact while corrupting the weighted sum.
+            corrupt = copy.deepcopy(doc)
+            corrupt[3][1][2][-1][0] = "2.0"
+            invalid = out / (name + "-weight.prefix")
+            invalid.write_text(spelling(corrupt))
+            run(
+                name + "-bad-weight",
+                [prove, challenge, invalid, negative_solution, *tail],
+                reject=True,
+                marker="weighted variables do not cancel",
+            )
+            corrupt = copy.deepcopy(doc)
+            row = corrupt[3][1][1]
+            row[1] = str(-int(row[1]))
+            invalid = out / (name + "-sign.prefix")
+            invalid.write_text(spelling(corrupt))
+            run(
+                name + "-bad-sign",
+                [prove, challenge, invalid, negative_solution, *tail],
+                reject=True,
+                marker="signed literal differs from Alethe conclusion",
+            )
 
         if name == "gate":
             doc = parse(prefix.read_text())
@@ -136,7 +181,7 @@ def main():
         else:
             weakened = out / (name + "-weakened.smt2")
             old = (
-                "(assert (= x y))" if name == "order" else "(assert (not (or a true)))"
+                "(assert (= x y))" if name != "early" else "(assert (not (or a true)))"
             )
             weakened.write_text(source.read_text().replace(old, "(assert true)"))
             weaker = out / (name + "-weakened.umd")
@@ -150,10 +195,10 @@ def main():
                 name + "-weakened-prover",
                 [prove, weaker, prefix, negative_solution, *tail],
                 reject=True,
-                marker="cannot justify" if name == "order" else "tautology",
+                marker="cannot justify" if name != "early" else "tautology",
             )
     print(
-        "All three source challenges and rejection checks passed",
+        "All five source challenges and rejection checks passed",
         os.getenv("SLURM_JOB_ID", ""),
     )
 

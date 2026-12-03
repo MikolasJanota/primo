@@ -341,7 +341,7 @@ and uM can do here. This remains an open experiment.
 ### Replaying a source prefix
 
 For a single QF_LRA query, build the challenge from the **original** SMT-LIB
-file. Run the following in the v13 uM checkout with Primo on the search path.
+file. Run the following in the v14 uM checkout with Primo on the search path.
 
 ```sh
 primo --quiet --preprocessing-mode=off --export-source-prefix proof.prefix problem.smt2
@@ -372,9 +372,48 @@ The artifact `(primo-source-prefix-v1 (bindings (:early-false)) (cnf (clause)))`
 requests a direct Boolean proof of contradiction from the source conjunction.
 It bypasses CaDiCaL. The uM prover constructs the derivation with its bounded Boolean proof search.
 Other preprocessing contradictions can require additional theory reasoning.
-Version 1 rejects retained theory conflict clauses. The source reconstruction
+Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. The source reconstruction
 can also fail on an otherwise valid Primo export when a needed clause uses an
 unsupported transformation or exceeds the Boolean proof budget. A successful
 source certificate requires the final kernel verdict `challenge proven`.
 
-The reproduction script is {download}`scripts/qualify_source_prefix.py <../../scripts/qualify_source_prefix.py>`. The {download}`v13 recovery instructions <../../contrib/patches/micromath/source-prefix-v13/README.md>` identify the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.
+The reproduction script is {download}`scripts/qualify_source_prefix.py <../../scripts/qualify_source_prefix.py>`. The {download}`v14 recovery instructions <../../contrib/patches/micromath/source-prefix-v14/README.md>` identify the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.
+
+### Joining a Real theory clause to the source prefix
+
+The design uses the Alethe specification, rules 11, 33 and 34. A positive
+combination of the negated clause literals must cancel all variables and yield
+a contradiction, including a positively weighted strict premise for a strict
+zero sum. Weakening may add literals and reordering permutes their positions.
+
+- Retain the query's actual SAT variable bindings. After core selection,
+  append each retained conflict in order with its signed DIMACS clause and its
+  closed Alethe derivation. Source input IDs precede all theory inputs.
+- At import, check every signed conflict literal against the conclusion at
+  the same position in the original declaration environment. The prefix owns
+  its SAT IDs and the arithmetic checker owns a separate literal table.
+- After LRAT planning, use a source projection or Boolean theorem for a
+  required ordinary clause and a global rational theorem for a required
+  conflict. The checker must retain the witness symbols through replay.
+  Scanning the signed clause mappings costs linear time in their output size.
+- Require the original-source kernel verdict for a refutation using both
+  mechanisms. Reuse an identical SAT suffix on a weakened source and test
+  rejection of wrong weights and disagreement between the two literal tables.
+
+The v2 document adds a `theory` section after the ordinary `cnf`. Each
+`lemma` starts with its signed `clause`, followed by the Alethe steps for
+that clause. The checker validates every included witness at import and builds
+the global arithmetic theorems requested by LRAT. The version-1 reader in
+the v13 queue remains suitable for files with the v1 header.
+
+For example, the source assertions `x = y`, `y ≤ z` and `z < x` require
+both parts. The source equality supplies `x ≤ y`. Summing the three bounds
+with unit weights gives the strict contradiction `0 < 0`, which proves the
+clause denying their conjunction. The mixed fixture has four ordinary clauses,
+including the reverse bound from the equality, followed by that theory clause
+at LRAT input 5. The companion disjunctive fixture needs two arithmetic
+clauses. Both fixtures replay a fixed DIMACS and LRAT file under the original
+guard. Removing the source equality or changing a multiplier must invalidate
+reconstruction. The initial theory fragment is restricted to affine Real
+inequalities. Additional source preprocessing can still exceed the supported
+source projections and Boolean proof budget.
