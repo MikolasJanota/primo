@@ -180,6 +180,13 @@ bound rounding and primitive rows disabled, both polarities of the generated
 comparison $y\le0$ occur in the retained clauses. The source reference for
 each of the four original assertions remains available in the challenge.
 
+SLURM job 486550 verified the late-split regression and both medium rings
+after the upstream merge. It retained 2,223 and 2,377 theory clauses on
+the exponent-10 and exponent-14 cases respectively. Each pair matched
+before kernel replay. The [integration record](../evidence/alethe-integer-splits.json)
+includes stage measurements, the split options, the independent fuzz array,
+and the full check and sanitizer jobs.
+
 ## Real weighted clauses
 
 Alethe rule 11 takes one Real multiplier per literal. The QF_LRA
@@ -203,6 +210,20 @@ fractional weights, unused strict premises, and malformed weights or
 references. The integer strengthening part of rule 11 applies only on the
 integer route. [Alethe specification, rules 11, 33 and 34](https://alethe-proofs.github.io/specification.pdf)
 
+For real arithmetic the export accepts QF_LRA and affine Real inequalities.
+The real reader keeps the parsed file in memory and checks
+one clause at a time. When weakening is present, it matches literal
+occurrences before reconstructing weights in the final order. This match
+can require quadratic time in the width of that clause.
+
+```sh
+build/primo --quiet --preprocessing-mode=off --export-cnf-reduction core --export-alethe statement docs/examples/alethe/real-strict.smt2
+"$um/build-axioms" --fragment finitary axioms.umd
+"$um/smt/build-lra-challenge" axioms.umd statement challenge.umd
+"$um/smt/prove-lra" challenge.umd statement.alethe solution.ump --alethe
+"$um/check-solution" challenge.umd solution.ump
+```
+
 ## Ground object equalities
 
 Use the proof-path construction in Primo's [EUF design](../implementation/euf.md)
@@ -222,22 +243,14 @@ conclusions and failure on a changed reference. The reader must validate
 the proof in its scope before passing the conflict to the native uM prover.
 
 
-For real arithmetic the export accepts QF_LRA and affine Real inequalities.
-Use the LIA replay command sequence above with `smt/build-lra-challenge` and
-`smt/prove-lra`. The real reader keeps the parsed file in memory and checks
-one clause at a time. When weakening is present, it matches literal
-occurrences before reconstructing weights in the final order. This match
-can require quadratic time in the width of that clause.
-
 For QF_UF, `CnfConflictCollector` replays each selected numeric clause on
 the ground equality forest. `EqualityProof` owns the union-find and proof
 edges for that clause. Each search starts with a fresh forest.
 The prepared signature may contain nullary Booleans and object functions
-over a single object sort. An explicit sort-erasure request can supply the
-single-sort statement from a multisorted input.
+over a single object sort.
 In the following commands, `statement` is the output of
 `primo --export-alethe statement --export-cnf-reduction core source.smt2`
-and `um` names the recovered v11 checkout.
+and `um` names the recovered v12 checkout.
 
 ```sh
 "$um/smt/translate-alethe-uf" statement statement.alethe checked.primo
@@ -250,7 +263,7 @@ and `um` names the recovered v11 checkout.
 
 The Python reader checks every equality inference, all references, and the
 scope and signs of the final conclusion. It passes the exact ordered input
-clauses and conflicting facts to native uM, which independently derives each
-theory clause by congruence and checks the direct LRAT trace. Input ordinal
+clauses and conflicting facts to native uM, which checks every conflict by congruence, then constructs kernel theorems for the
+clauses used by the direct LRAT trace. Input ordinal
 `N` maps to the native symbol `cl(N+1)`. The original source-to-CNF
-derivation remains open. See the [v11 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v11).
+derivation remains open. See the [v12 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v12).

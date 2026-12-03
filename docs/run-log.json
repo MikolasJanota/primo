@@ -5,6 +5,75 @@
     {
       "date": "2026-12-03",
       "status": "verified",
+      "scope": "Alethe integer replay after merging upstream integrality",
+      "primo": "d287a267",
+      "checker": "6c421fa0d5d57998e702965b3a708623d1b8da49",
+      "evidence": "docs/evidence/alethe-integer-splits.json",
+      "paired_job": 486550,
+      "late_split": {
+        "input": "docs/examples/alethe/late-split.smt2",
+        "producer_args": "--quiet --stats --preprocessing-mode=off --lia-branching=hybrid --lia-private-branch-factor=0 --lia-patch-limit=0 --lia-gomory-cut-limit=0 --lia-cube=off --no-lia-round-integer-bounds --no-lia-primitive-int-rows --export-cnf-reduction=core --export-alethe FILE",
+        "unique_atoms": 2,
+        "choice_conflicts": 1,
+        "prepared_clauses": 4,
+        "retained_and_used": 2,
+        "signed_comparison": "(<= y 0)",
+        "kernel": "challenge proven"
+      },
+      "checks": {
+        "make check": "486552_0, 54 CTest and 562 Python tests, 2 skipped",
+        "make asan-test": "486552_1, 54 CTest"
+      },
+      "fuzz": {
+        "array": 486551,
+        "command": "PRIMO_ALETHE_UM=$UM sbatch scripts/slurm_lia_split_fuzz.sbatch",
+        "reference": "z3 INPUT",
+        "timeout": 15,
+        "artifact_directory": "fuzz-results/lia-split-486551",
+        "shards": [
+          {
+            "seed": 202611130,
+            "count": 250,
+            "counts": {
+              "verified": 145,
+              "sat_agrees": 105
+            },
+            "job": "486553"
+          },
+          {
+            "seed": 202611131,
+            "count": 250,
+            "counts": {
+              "verified": 148,
+              "sat_agrees": 102
+            },
+            "job": "486554"
+          },
+          {
+            "seed": 202611132,
+            "count": 250,
+            "counts": {
+              "verified": 152,
+              "sat_agrees": 98
+            },
+            "job": "486555"
+          },
+          {
+            "seed": 202611133,
+            "count": 250,
+            "counts": {
+              "verified": 146,
+              "sat_agrees": 104
+            },
+            "job": "486551"
+          }
+        ],
+        "failures": 0
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "status": "verified",
       "scope": "Paired QF_LIA v3 and Alethe prepared-CNF replay under a 5 GiB child address limit",
       "primo": "5cc1c68f4fcf98b9619471a1c8dd05d592967f19",
       "checker_git": "6c421fa0d5d57998e702965b3a708623d1b8da49",
