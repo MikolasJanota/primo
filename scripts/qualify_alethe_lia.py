@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 from check_lia_certificate import validate
@@ -75,16 +76,11 @@ def main():
         (args.out / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
 
     def run(folder, stage, command, *, code=0, marker=None):
-        timing = folder / (stage + ".time")
+        started = time.monotonic()
         log = folder / (stage + ".log")
         with log.open("w") as stream:
-            proc = subprocess.run(
+            proc = subprocess.Popen(
                 [
-                    "/usr/bin/time",
-                    "-f",
-                    "%e %M",
-                    "-o",
-                    timing,
                     "prlimit",
                     "--as=5368709120",
                     "--",
@@ -96,18 +92,18 @@ def main():
                 ],
                 stdout=stream,
                 stderr=subprocess.STDOUT,
-                check=False,
             )
+            _, status, usage = os.wait4(proc.pid, 0)
+            proc.returncode = os.waitstatus_to_exitcode(status)
         output = log.read_text()
         ok = proc.returncode != 0 if code is None else proc.returncode == code
         require(
             ok and (marker is None or marker in output),
             f"{stage}: exit {proc.returncode}, expected {code}, {marker!r}; {output[-1800:]}",
         )
-        seconds, kib = timing.read_text().splitlines()[-1].split()
         return {
-            "seconds": float(seconds),
-            "peak_rss_kib": int(kib),
+            "seconds": time.monotonic() - started,
+            "peak_rss_kib": usage.ru_maxrss,
             "exit": proc.returncode,
         }
 
