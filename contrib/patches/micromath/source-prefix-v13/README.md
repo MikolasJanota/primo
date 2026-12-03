@@ -15,3 +15,9 @@ The incremental bundle preserves exact commit IDs. Applying the patches in
 The [source-prefix qualification](../../../../docs/leads/alethe-certificate-coverage.md#replaying-a-source-prefix)
 describes the producer, theorem obligations, kernel command and limitations.
 External handoff and upstream incorporation are unconfirmed.
+
+From a qualified Primo workspace submit the [fixture suite](../../../../scripts/slurm_qualify_source_prefix.sbatch)
+with `sbatch scripts/slurm_qualify_source_prefix.sbatch`. Set `PRIMO_WORKDIR`,
+`PRIMO_CXX_HEADER_MANIFEST` and `PRIMO_SAT_SOLVER` as described in the script.
+It rebuilds uM from the recovery archive and records the three challenges and
+their kernel and rejection logs under `results/source-prefix-JOB/fixtures/`.

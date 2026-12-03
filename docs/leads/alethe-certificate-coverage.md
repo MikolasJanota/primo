@@ -354,7 +354,7 @@ smt/prove-lra challenge.umd proof.prefix solution.ump --source-prefix --cadical 
 In `primo-source-prefix-v1`, the first formula under `bindings` denotes SAT
 variable 1. Negative literals negate the corresponding formula. The first
 `clause` under `cnf` is LRAT input 1 (printed as `input.0` in the prover log).
-The collector in {source}`src/smt/cnf_export.cpp` asks `BooleanClausifier::sat_variable_terms` for an owning
+The collector in {download}`src/smt/cnf_export.cpp <../../src/smt/cnf_export.cpp>` asks `BooleanClausifier::sat_variable_terms` for an owning
 snapshot of term IDs and serializes the formulas before that clausifier goes
 out of scope. The uM prover compiles them in the original declaration
 environment, writes the listed integers to CaDiCaL, and supplies a checked
@@ -377,4 +377,4 @@ can also fail on an otherwise valid Primo export when a needed clause uses an
 unsupported transformation or exceeds the Boolean proof budget. A successful
 source certificate requires the final kernel verdict `challenge proven`.
 
-The reproduction script is {source}`scripts/qualify_source_prefix.py`. The {source}`v13 recovery queue <contrib/patches/micromath/source-prefix-v13/README.md>` contains the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.
+The reproduction script is {download}`scripts/qualify_source_prefix.py <../../scripts/qualify_source_prefix.py>`. The {download}`v13 recovery instructions <../../contrib/patches/micromath/source-prefix-v13/README.md>` identify the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.

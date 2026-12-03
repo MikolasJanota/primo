@@ -5,6 +5,123 @@
     {
       "date": "2026-12-03",
       "status": "verified",
+      "scope": "Original single-query QF_LRA challenges: Real equality-to-order, Boolean gates, direct early Boolean contradiction",
+      "primo": "ff0694ebdfd6df0292ac2a7a735c4790edc4fedf",
+      "revision_scope": "Primo binary and initial fixture/fuzz scripts. The later fixed-suffix fixture harness is identified separately by its content hash.",
+      "um_git": "638ab4beacdde6e13b6678c31b435008d86f8443",
+      "queue": "contrib/patches/micromath/source-prefix-v13",
+      "jobs": {
+        "build": "486798",
+        "offline_checker_and_fixtures": "486803",
+        "fuzz": "486804_0-9",
+        "make_check": "486805_0",
+        "make_asan_test": "486805_1",
+        "fixed_lrat_fixtures": "486819"
+      },
+      "commands": {
+        "fixtures": "sbatch scripts/slurm_qualify_source_prefix.sbatch",
+        "fixed_lrat": "python3 scripts/qualify_source_prefix.py --solver $PRIMO --um $UM --cadical $CADICAL --out $OUT",
+        "fixed_lrat_script_sha256": "b31d3ef6e49416dd569084c4f1173ba80c59cb0c493f13fa72afbba12f8e5968",
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8",
+        "verification": [
+          "make check",
+          "make asan-test",
+          "make lint",
+          "make docs"
+        ]
+      },
+      "artifacts": {
+        "restored_checker": "results/source-prefix-486803/um",
+        "fixed_lrat": "results/fixed-suffix-486819",
+        "local_receipts": "results/source-prefix-v13",
+        "fuzz": "results/source-prefix-fuzz-486804/shard-{0..9}"
+      },
+      "fixture_resources": {
+        "offline_checker_and_fixtures": {"cores": 4, "memory": "6G", "wall_minutes": 20},
+        "fixed_lrat_fixtures": {"cores": 1, "memory": "2G", "wall_minutes": 7},
+        "timeout_seconds_per_subprocess": 120
+      },
+      "fixtures": {
+        "order": {
+          "source": "benchmarks/smoke/source-prefix/order.smt2",
+          "prefix_sha256": "9916f6ed63a6c5f31b4a3a6e37589bfcae74e1a24686b4b959c43bf0bff407fd",
+          "kernel": "challenge proven",
+          "proof_bytes": 2773361,
+          "dimacs_sha256": "7161edb07ab33f7f2c2a75756d6b40d4b62635d64f130d783bf378017d1d64b0",
+          "lrat_sha256": "c01579b3ef81b2b32286078b2acd69e78165d57c8595fcc2e003763f69b2cb64"
+        },
+        "gate": {
+          "source": "benchmarks/smoke/source-prefix/gate.smt2",
+          "prefix_sha256": "2c496f65b8f1f6e986272910ccab1570a07185fcc161da37c2cf6b543a0c8777",
+          "kernel": "challenge proven",
+          "proof_bytes": 19669,
+          "dimacs_sha256": "a538b242cf5145c9001b4e8b88a7ed20663f9bddcab83728af3a99b566276b77",
+          "lrat_sha256": "f42a042de1749d0827e187a6234ea385888dccb2b9c0525bc408037c5d325285"
+        },
+        "early": {
+          "source": "benchmarks/smoke/source-prefix/early.smt2",
+          "prefix_sha256": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+          "kernel": "challenge proven",
+          "proof_bytes": 1481
+        }
+      },
+      "negative_controls": [
+        "Original equality removed: the same DIMACS and LRAT cannot prove the satisfiable challenge.",
+        "Conjunction binding negated: the uM prover rejects a used clause before kernel checking with the signed clauses and LRAT fixed.",
+        "Unbound literal rejected before SAT replay.",
+        "Direct early proof succeeds with a nonexistent SAT executable. A satisfiable replacement source rejects both replay and the original proof."
+      ],
+      "fuzz": {
+        "generator": "scripts/fuzz_source_prefix.py",
+        "command": "sbatch scripts/slurm_fuzz_source_prefix.sbatch",
+        "reference": "z3 -smt2 INPUT",
+        "producer": "primo --quiet --preprocessing-mode=off --export-source-prefix PREFIX INPUT",
+        "seeds": [
+          2026120300,
+          2026120301,
+          2026120302,
+          2026120303,
+          2026120304,
+          2026120305,
+          2026120306,
+          2026120307,
+          2026120308,
+          2026120309
+        ],
+        "cases_per_seed": 100,
+        "timeout_seconds_per_subprocess": 60,
+        "resources_per_task": {
+          "cores": 1,
+          "memory": "3G",
+          "wall_minutes": 28
+        },
+        "counts": {
+          "pass": 1000,
+          "sat": 510,
+          "unsat": 490,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "unsat_acceptance": "One independently built source challenge and check-solution kernel verdict per UNSAT case."
+      },
+      "tool_sha256": {
+        "primo": "0acb64db03a4c569cc885d224294a22dae552e0adeed4a02248f7d401caf69e6",
+        "prove-lra": "29ff9454e5b6662e40ca6d314b4099803bae337f9708f636e4b282317cbba3f9",
+        "build-lra-challenge": "dc6d291b0da85d94ffbffb2603f603d2fa916c08e965c65683e1c1b425d9b11e",
+        "check-solution": "a47d2beddbde0bb12d38ee41c916af438ba6f58060267473bf1c534eaab6c307",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+      },
+      "limitations": "Three bounded source proof mechanisms, with zero retained theory conflicts. Symmetry breaking and general preprocessing equivalence are outside this result."
+    },
+    {
+      "date": "2026-12-03",
+      "status": "verified",
       "scope": "Alethe theory clauses through direct native LRAT, prepared QF_LIA, QF_LRA and ground single-sort QF_UF",
       "primo": "b0b5b7ee",
       "um_git": "4e76b0cc286bda2fce38f43b8a851fe4f538f58f",

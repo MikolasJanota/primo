@@ -88,3 +88,7 @@ measured alternatives to v6.
 
 The [v12 Alethe queue](alethe-real-uf-v12/README.md) adds real arithmetic
 and object equality proofs to the v10 integer reader.
+
+The [v13 source-prefix queue](source-prefix-v13/README.md) checks signed
+QF_LRA clauses and Boolean preprocessing contradictions against the original
+source challenge.
