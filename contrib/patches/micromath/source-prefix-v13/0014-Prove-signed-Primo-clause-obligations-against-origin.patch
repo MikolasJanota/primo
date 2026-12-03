@@ -1,0 +1,358 @@
+From 638ab4beacdde6e13b6678c31b435008d86f8443 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 15:05:57 +0100
+Subject: [PATCH 14/14] Prove signed Primo clause obligations against original
+ QF_LRA challenges
+
+---
+ Makefile              |   2 +
+ smt/LRA.md            |  22 +++++++-
+ smt/lra-boolean.c     |   7 ++-
+ smt/lra-boolean.h     |   1 +
+ smt/prove-lra.c       |  57 ++++++++++++++++---
+ smt/source-prefix.inc | 128 ++++++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 205 insertions(+), 12 deletions(-)
+ create mode 100644 smt/source-prefix.inc
+
+diff --git a/Makefile b/Makefile
+index 2bdcb70..fe9ad19 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,6 +178,8 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
++build/smt/prove-lra.o: smt/source-prefix.inc
++
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 1240a39..3b25f4a 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -30,9 +30,10 @@ at most one, while the remaining assertions force it to exceed two.
+ `prove-lra` finds `sat/cadical/build/cadical`, falling back to `cadical` on
+ `PATH`. Use `--cadical PATH` to choose another build. It requests textual,
+ RUP-only LRAT and deletes its temporary CNF/LRAT files after completion.
+-The certificate producer's CNF is ignored: the prover establishes the
+-Boolean conversion of the original source itself.
+-Both LRA and LIA readers scan this ignored section without allocating its
++In native conflict-witness mode the prover reconstructs Boolean clauses from the
++source. [Original-source prefix replay](#original-source-prefix-replay) accepts
++separately supplied, signed clause obligations.
++Both native LRA and LIA readers scan the ignored CNF section without allocating its
+ syntax tree. Lexical validation and section presence/duplicate checks remain;
+ source expressions, declarations and theory witnesses are still retained.
+ Boolean selection releases excess vector capacity after removing intermediate
+@@ -329,3 +330,18 @@ A weakening followed by reordering may add unused inequalities. The
+ kernel prover keeps those literals in the guard and derives the weighted
+ contradiction from its positive-weight assumptions. The ordinary
+ CaDiCaL and LRAT stages complete the proof of the prepared statement.
++
++### Original-source prefix replay
++
++Build a QF_LRA challenge from the original SMT-LIB file. Run
++`smt/prove-lra challenge.umd prefix.sexp proof.ump --source-prefix`
++with Primo's `--export-source-prefix` artifact and check the solution against
++that same challenge. A v1 prefix gives one Boolean formula per positive SAT ID
++and signed clauses in LRAT input order. The prover checks selected clauses by
++Boolean tautology, source projection or the rational equality-to-order bridge.
++A preprocessing contradiction with the early-false marker requires a direct
++Boolean proof and bypasses SAT. Unknown bindings, missing source derivations
++and failed Boolean proofs stop replay. The first fragment admits no additional
++theory conflict clauses.
++
++[Prefix reconstruction](source-prefix.inc) builds the input theorems for [LRAT replay](../sat/lrat.c). The kernel checks the resulting proof stream.
+diff --git a/smt/lra-boolean.c b/smt/lra-boolean.c
+index 88b9284..a6f1f99 100644
+--- a/smt/lra-boolean.c
++++ b/smt/lra-boolean.c
+@@ -62,7 +62,8 @@ static Theorem gate_selection(LraBoolean gate,Theorem eq) {
+   return proof_trans(eq,proof_congruence(boolean.Or,proof_refl(term(boolean.And,a,b)),right));
+ }
+ static Theorem gate_equation(LraBoolean gate) {
+-  for (size_t i=0;i<alias_count;++i) if (aliases[i].s==gate.s) return gate_selection(gate,aliases[i].proof);
++  Theorem alias_proof=lra_boolean_alias_proof(gate.s);
++  if (alias_proof) return gate_selection(gate,alias_proof);
+   Symbol a=gate.a?lra_literal(gate.a):boolean.False,b=gate.b?lra_literal(gate.b):boolean.False;
+   if (gate.kind==LRA_EQUIV) {
+     Theorem first=lra_proposition(a),second=lra_proposition(b);
+@@ -270,6 +271,10 @@ Theorem lra_prove_boolean_clause(size_t index) {
+   }
+   free_trees();return theory_scratch_return(mark,result);
+ }
++Theorem lra_boolean_alias_proof(Symbol s) {
++  for (size_t i=0;i<alias_count;++i) if (aliases[i].s==s) return aliases[i].proof;
++  return 0;
++}
+ void lra_boolean_alias(Symbol s,Theorem proof) {
+   theory_require(get_thm(proof)->out==s && get_thm(proof)->x==X && get_thm(proof)->y==Y,"LRA Boolean gate equation");
+   aliases=realloc(aliases,(alias_count+1)*sizeof(*aliases));theory_require(aliases!=NULL,"LRA Boolean aliases");
+diff --git a/smt/lra-boolean.h b/smt/lra-boolean.h
+index df0306a..5c8d046 100644
+--- a/smt/lra-boolean.h
++++ b/smt/lra-boolean.h
+@@ -8,6 +8,7 @@ void lra_boolean_proofs_end(void);
+ void lra_boolean_proofs_select(const bool *needed,size_t count);
+ /* Roundedness is proved once per expression, including named input aliases. */
+ Theorem lra_proposition(Symbol);
++Theorem lra_boolean_alias_proof(Symbol); /* borrowed, zero if absent */
+ void lra_boolean_alias(Symbol,Theorem exact);
+ /* Global Tseitin clause, or source=>assertion clause in SAT meet form. */
+ Theorem lra_prove_boolean_clause(size_t);
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 196c557..c01cf8c 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -54,7 +54,10 @@ static void usage(FILE *out) {
+   fputs("Usage: " PROGRAM " CHALLENGE.umd CERTIFICATE.sexp SOLUTION.ump[.zst] [OPTIONS]\n"
+         "Prove a QF_" LABEL " source challenge using version-2 Primo conflict witnesses.\n"
+         "  --alethe       Read Primo Alethe " LABEL " theory clauses.\n"
+-        "The producer CNF is ignored; the original source is clausified with proofs.\n"
++#ifndef MICROMATH_LIA
++        "  --source-prefix  Read signed source-prefix v1 obligations in place of conflicts.\n"
++#endif
++        "In conflict-witness mode the prover reconstructs the CNF from the challenge.\n"
+         "  --cadical PATH   SAT solver (default: local sat/cadical/build/cadical)\n"
+         "  --save FILE.umd  Save the developed theory and reusable calculation cache\n"
+         "  --raw            Stream all executed kernel steps\n"
+@@ -88,6 +91,10 @@ static void solve(const char *chosen) {
+   }
+   theory_require(!fclose(log),"close SAT log");
+ }
++static void open_sat_workspace(void) {
++  strcpy(workspace,"/tmp/micromath-linear-XXXXXX");theory_require(mkdtemp(workspace)!=NULL,"temporary SAT workspace");atexit(cleanup);
++  snprintf(cnf_path,sizeof(cnf_path),"%s/problem.cnf",workspace);snprintf(lrat_path,sizeof(lrat_path),"%s/problem.lrat",workspace);
++}
+ static void write_cnf(const LraCertificate *certificate) {
+   FILE *out=cli_fopen(cnf_path,"w");theory_require(out!=NULL,"open SAT abstraction");
+   fprintf(out,"p cnf %zu %zu\n",lra_boolean_count(),lra_clause_count()+certificate->count);
+@@ -134,12 +141,24 @@ static void prepare_rationals(DefinitionState *s) {
+   }
+ }
+ #endif
++static void finish_challenge(Theorem conclusion) {
++  Symbol challenge=lra_challenge();Theorem final=theory_scratch_reserve(1),identity=proof_refl(lra_assertions());
++  theory_require(rule_substitute2(theory_node(challenge).definition,identity,identity,conclusion,final),LABEL " final challenge equality");
++  ThmBody h=*get_thm(final);theory_require(h.out==boolean.True && h.f==challenge && h.x==X && h.y==Y,LABEL " challenge proven");
++}
++
++#ifndef MICROMATH_LIA
++#include "source-prefix.inc"
++#endif
+ int main(int argc,char **argv) {
+   if (argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout);return 0; }
+   if (argc<4) { usage(stderr);return 1; }
+-  bool alethe=false;
++  bool alethe=false,source_prefix=false;
+   bool raw=false;int level=19;const char *solver=NULL,*save=NULL;
+   for (int i=4;i<argc;++i) {
++#ifndef MICROMATH_LIA
++    if (!strcmp(argv[i],"--source-prefix")) { source_prefix=true;continue; }
++#endif
+     if (!strcmp(argv[i],"--alethe")) { alethe=true;continue; }
+     if (!strcmp(argv[i],"--raw")) raw=true;
+     else if (!strcmp(argv[i],"--cadical") && i+1<argc) solver=argv[++i];
+@@ -148,6 +167,7 @@ int main(int argc,char **argv) {
+       char *end;long n=strtol(argv[++i],&end,10);if (*end || n<1 || n>19) { usage(stderr);return 1; }level=(int)n;
+     } else { usage(stderr);return 1; }
+   }
++  if (source_prefix && (alethe || save)) { usage(stderr);return 1; }
+   for (int i=1;i<3;++i) if ((!strcmp(argv[3],"-")?false:same_file(argv[i],argv[3])) || (save && same_file(argv[i],save))) {
+     fputs("Proof and theory outputs must differ from the inputs\n",stderr);return 1;
+   }
+@@ -162,7 +182,13 @@ int main(int argc,char **argv) {
+   ScratchMark proof_scope=theory_scratch_mark();
+   lra_encoding_import();
+   uint64_t encoding_definitions=record_proof_input_steps();
+-  input=cli_fopen(argv[2],"r");if (!input) return 1;LraCertificate certificate=read_witness(input,argv[2]);theory_require(!fclose(input),"close certificate");
++  input=cli_fopen(argv[2],"r");if (!input) return 1;LraCertificate certificate={0};
++#ifndef MICROMATH_LIA
++  SourcePrefix prefix={0};
++  if (source_prefix) prefix=prefix_read(input,argv[2]);else
++#endif
++  { certificate=read_witness(input,argv[2]); }
++  theory_require(!fclose(input),"close certificate");
+   uint64_t witness_definitions=record_proof_input_steps()-encoding_definitions;
+   axioms_prove_equality_metadata();proof_cache_begin(4096);proof_recipes_begin_standard(512,true);lra_boolean_proofs_begin(state);
+   bool arithmetic=certificate.count!=0;
+@@ -174,11 +200,28 @@ int main(int argc,char **argv) {
+   signed_begin();signed_prepare();uint64_t library=record_proof_input_steps()-encoding_definitions-witness_definitions,after_library=record_proof_input_steps();
+   LraNormalizer *normal=arithmetic?lra_normalizer_begin(state):NULL;
+   if (arithmetic) lra_prepare_bridges(state,normal);else lra_clausify();
++#ifndef MICROMATH_LIA
++  if (source_prefix) {
++    ProofRoots live={0};
++    lra_encoding_visit_symbols(proof_root,&live);
++    for (size_t i=0;i<prefix.variables;++i) proof_root(&live,prefix.vars[i]);
++    if (prefix.clauses) for (size_t i=0;i<prefix.count;++i) proof_root(&live,prefix.clauses[i].body);
++    live.roots=theory_roots(live.symbols,live.count);
++    finish_challenge(prefix_prove(&prefix,solver));
++    theory_roots_end(live.roots);free(live.symbols);
++    if (prefix.early) signed_end();
++    theory_require(record_proof_end() && proof_file_close(&output),"finish source-prefix proof");
++    if (prefix.clauses) for (size_t i=0;i<prefix.count;++i) free(prefix.clauses[i].lits);
++    free(prefix.clauses);free(prefix.vars);
++    lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);
++    proof_recipes_end();proof_cache_end();lra_encoding_end();theory_scratch_reset(proof_scope);
++    definitions_end(state);free_theorem_metadata(&metadata);return 0;
++  }
++#endif
+   uint64_t bridges=record_proof_input_steps()-after_library;
+   Theorem *conflicts=calloc(certificate.count?certificate.count:1,sizeof(*conflicts));Symbol *conflict_terms=calloc(certificate.count?certificate.count:1,sizeof(*conflict_terms));
+   theory_require(conflicts && conflict_terms,LABEL " conflict results");
+-  strcpy(workspace,"/tmp/micromath-linear-XXXXXX");theory_require(mkdtemp(workspace)!=NULL,"temporary SAT workspace");atexit(cleanup);
+-  snprintf(cnf_path,sizeof(cnf_path),"%s/problem.cnf",workspace);snprintf(lrat_path,sizeof(lrat_path),"%s/problem.lrat",workspace);
++  open_sat_workspace();
+   write_cnf(&certificate);solve(solver);
+   Symbol *variables=calloc(lra_boolean_count()?lra_boolean_count():1,sizeof(*variables));theory_require(variables!=NULL,"SAT variables");
+   for (size_t i=0;i<lra_boolean_count();++i) variables[i]=lra_boolean(i).s;
+@@ -230,9 +273,7 @@ int main(int argc,char **argv) {
+   start=record_proof_input_steps();
+   Theorem falsity=sat_lrat_replay(input,lrat_path);theory_require(!fclose(input),"close generated LRAT");
+   Theorem conclusion=proof_rewrite_arguments(sat_not(boolean.False),falsity,falsity);
+-  Symbol challenge=lra_challenge();Theorem final=theory_scratch_reserve(1),identity=proof_refl(lra_assertions());
+-  theory_require(rule_substitute2(theory_node(challenge).definition,identity,identity,conclusion,final),LABEL " final challenge equality");
+-  ThmBody h=*get_thm(final);theory_require(h.out==boolean.True && h.f==challenge && h.x==X && h.y==Y,LABEL " challenge proven");
++  finish_challenge(conclusion);
+   uint64_t sat=record_proof_input_steps()-start;
+   theory_require(record_proof_end() && proof_file_close(&output),"finish " LABEL " certificate");
+   SatLratStats stats=sat_lrat_stats();
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+new file mode 100644
+index 0000000..c5c791e
+--- /dev/null
++++ b/smt/source-prefix.inc
+@@ -0,0 +1,128 @@
++/* QF_LRA source-prefix v1. The input describes proof obligations. Only
++ * kernel theorems under lra_assertions(), or global tautologies, enter LRAT.
++ * See Primo's source-prefix checklist and Reynolds et al., CPC section 3.2. */
++#include "prover/logic/boolean-prover.h"
++#include "prover/logic/meet.h"
++
++typedef struct { size_t n;int64_t *lits;Symbol body; } PrefixClause;
++typedef struct {
++  Symbol *vars;size_t variables;
++  PrefixClause *clauses;size_t count;
++  bool early;
++} SourcePrefix;
++
++static int64_t prefix_literal(const LraExpr *e,size_t variables) {
++  theory_require(e->text && !e->quoted && !e->string,"expected signed prefix literal");
++  char *end=NULL;errno=0;long value=strtol(e->text,&end,10);
++  theory_require(!errno && end!=e->text && !*end && value && value>=-INT_MAX &&
++                 value<=INT_MAX && (size_t)labs(value)<=variables,"unbound source-prefix literal");
++  return value;
++}
++static Symbol prefix_disjunction(const SourcePrefix *p,const int64_t *ls,size_t n) {
++  if (!n) return boolean.False;
++  if (n==1) {
++    Symbol var=p->vars[(size_t)llabs(*ls)-1];
++    return *ls<0?unary(boolean.Not,var):var;
++  }
++  size_t left=(n+1)/2;
++  Symbol a=prefix_disjunction(p,ls,left),b=prefix_disjunction(p,ls+left,n-left);
++  return term(boolean.Or,a,b);
++}
++static SourcePrefix prefix_read(FILE *in,const char *path) {
++  LraExpr *file=lra_read(in,path);
++  theory_require(file->n==1,"one source-prefix document");
++  LraExpr *root=file->items[0];
++  theory_require(lra_form(root,"primo-source-prefix-v1") && root->n==3,"source-prefix v1 header");
++  LraExpr *bindings=root->items[1],*cnf=root->items[2];
++  theory_require(lra_form(bindings,"bindings") && lra_form(cnf,"cnf"),"prefix bindings and clauses");
++  SourcePrefix p={.variables=bindings->n-1,.count=cnf->n-1};
++  p.early=p.variables==1 && lra_form(bindings->items[1],":early-false");
++  if (p.early) {
++    theory_require(bindings->items[1]->n==1 && p.count==1 && lra_form(cnf->items[1],"clause") &&
++                   cnf->items[1]->n==1,"early-false shape");
++    p.variables=0;
++  } else {
++    theory_require(p.variables<=INT_MAX,"prefix variable count");
++    p.vars=calloc(p.variables?p.variables:1,sizeof(*p.vars));
++    p.clauses=calloc(p.count?p.count:1,sizeof(*p.clauses));
++    theory_require(p.vars && p.clauses,"prefix table allocation");
++    for (size_t i=0;i<p.variables;++i) {
++      LraValue v=lra_compile(bindings->items[i+1]);
++      theory_require(v.sort==LRA_BOOL,"prefix SAT variable must denote a Boolean");p.vars[i]=v.s;
++    }
++    for (size_t i=0;i<p.count;++i) {
++      LraExpr *e=cnf->items[i+1];theory_require(lra_form(e,"clause"),"expected prefix clause");
++      PrefixClause *c=p.clauses+i;c->n=e->n-1;c->lits=calloc(c->n?c->n:1,sizeof(*c->lits));
++      theory_require(c->lits!=NULL,"prefix literal allocation");
++      for (size_t j=0;j<c->n;++j) c->lits[j]=prefix_literal(e->items[j+1],p.variables);
++      c->body=prefix_disjunction(&p,c->lits,c->n);
++    }
++  }
++  lra_expr_free(file);return p;
++}
++/* Project an existing source clause. A rational equality alias is an actual
++ * recorded eq-order equation whose RHS has the two checked order bounds. */
++static Theorem prefix_projection(Symbol target,const Symbol *atoms,size_t count) {
++  for (size_t i=0;i<lra_clause_count();++i) {
++    LraClause c=lra_clause(i);if (c.global) continue;
++    if (c.source==target) return lra_prove_boolean_clause(i);
++    Theorem alias=lra_boolean_alias_proof(c.source);
++    if (alias) {
++      Theorem d=theory_node(get_thm(alias)->f).definition;
++      if (d && get_thm(d)->f==boolean.And) {
++        ThmBody h=*get_thm(d);
++        if (h.x==target || h.y==target) {
++          Theorem pair=meet_rewrite(lra_prove_boolean_clause(i),alias);
++          return meet_chain(pair,meet_projection(h.x,h.y,h.y==target));
++        }
++      }
++    }
++    Theorem equivalent=0;
++    if (boolean_equal(c.source,target,count,atoms,BOOLEAN_DEFAULT_BUDGET,&equivalent)==BOOLEAN_PROVED)
++      return meet_rewrite(lra_prove_boolean_clause(i),equivalent);
++  }
++  return 0;
++}
++static Theorem prefix_prove(SourcePrefix *p,const char *solver) {
++  size_t atom_count=0;Symbol *atoms=calloc(lra_boolean_count()+1,sizeof(*atoms));
++  theory_require(atoms!=NULL,"prefix Boolean schema vocabulary");
++  for (size_t i=0;i<lra_boolean_count();++i) {
++    LraBoolean b=lra_boolean(i);if (b.kind==LRA_LEAF) atoms[atom_count++]=b.s;
++  }
++  Symbol guard=lra_assertions();Theorem conclusion;
++  if (p->early) {
++    Theorem expanded=proof_equation(theory_node(guard).definition);
++    Symbol body=get_thm(expanded)->f;
++    Theorem truth=boolean_tautology(unary(boolean.Not,body),atom_count,atoms);
++    conclusion=proof_trans(truth,proof_diagonal_congruence(boolean.Not,proof_symm(expanded)));
++    conclusion=proof_as_application(conclusion,boolean.Not,guard,guard);
++    fputs("Source prefix: direct preprocessing contradiction\n",stderr);
++  } else {
++    open_sat_workspace();
++    FILE *cnf=cli_fopen(cnf_path,"w");theory_require(cnf!=NULL,"open prefix CNF");
++    fprintf(cnf,"p cnf %zu %zu\n",p->variables,p->count);
++    for (size_t i=0;i<p->count;++i) {
++      PrefixClause *c=p->clauses+i;
++      for (size_t j=0;j<c->n;++j) fprintf(cnf,"%" PRId64 " ",c->lits[j]);
++      fputs("0\n",cnf);
++    }
++    theory_require(!ferror(cnf) && !fclose(cnf),"write prefix CNF");solve(solver);
++    FILE *lrat=cli_fopen(lrat_path,"rb");theory_require(lrat!=NULL,"read prefix LRAT");
++    sat_lrat_begin(guard,p->variables,p->vars);
++    for (size_t i=0;i<p->count;++i) sat_lrat_declare(i+1,p->clauses[i].lits,p->clauses[i].n);
++    sat_lrat_plan(lrat,lrat_path);
++    for (size_t i=0;i<p->count;++i) if (sat_lrat_needed(i+1)) {
++      ScratchMark mark=theory_scratch_mark();PrefixClause *c=p->clauses+i;Theorem proof=0;
++      bool global=boolean_prove(c->body,atom_count,atoms,BOOLEAN_DEFAULT_BUDGET,&proof)==BOOLEAN_PROVED;
++      if (!global) proof=prefix_projection(c->body,atoms,atom_count);
++      if (!proof) fprintf(stderr,"Unsupported source-prefix input.%zu\n",i);
++      theory_require(proof!=0,"cannot justify prepared clause from original assertions");
++      fprintf(stderr,"Source prefix input.%zu: %s\n",i,global?"Boolean theorem":"source projection");
++      sat_lrat_add(i+1,c->lits,c->n,c->body,proof,global);theory_scratch_reset(mark);
++    }
++    Theorem falsity=sat_lrat_replay(lrat,lrat_path);theory_require(!fclose(lrat),"close prefix LRAT");
++    conclusion=proof_rewrite_arguments(sat_not(boolean.False),falsity,falsity);
++    sat_lrat_end();
++  }
++  free(atoms);return conclusion;
++}
+-- 
+2.53.0
+

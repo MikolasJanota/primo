@@ -43,6 +43,9 @@ class BooleanClausifier {
   BooleanClausifier(const BooleanClausifier&) = delete;
   BooleanClausifier& operator=(const BooleanClausifier&) = delete;
 
+  // Positive meanings of SAT variables allocated during this clausification.
+  // Entry zero and any unmapped entries contain kInvalidTermId.
+  std::vector<core::TermId> sat_variable_terms() const;
   void assert_formula(core::TermId term);
   // Full unconditional definitions, with only the root guarded by selector.
   void assert_guarded_formula(core::TermId term, sat::Lit selector);

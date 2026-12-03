@@ -11,7 +11,15 @@
 
 namespace primo::smtlib {
 
-enum class ConflictFormat { QfUfV1, QfLraV2, QfLiaV3, AletheLia, AletheLra, AletheUf };
+enum class ConflictFormat {
+  QfUfV1,
+  QfLraV2,
+  QfLiaV3,
+  AletheLia,
+  AletheLra,
+  AletheUf,
+  SourcePrefix
+};
 
 // Version-1/2/3 section spools, independent of solver objects and IDs. Callbacks
 // borrow a stream only for the call; they must not retain it or reenter this
@@ -28,6 +36,7 @@ class ConflictSpool {
   void declaration(std::string_view text);
   void clause(const std::function<void(std::ostream&)>& literals, std::size_t arity);
   void conflict(const std::function<void(std::ostream&)>& facts);
+  bool is_source_prefix() const;
   bool is_alethe() const;
   void publish_alethe(const std::filesystem::path& statement_path);
   void seal();

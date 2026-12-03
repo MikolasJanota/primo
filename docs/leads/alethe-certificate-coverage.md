@@ -6,7 +6,7 @@ For one UNSAT query, Primo currently exports the prepared CNF and selected theor
 
 The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.
 
-A complete Alethe refutation remains an optional interchange target for consumers such as Carcara. Only that target needs to elaborate the final LRAT into Alethe resolution. The examples below explore this optional translation. On the uM route the replay owns the DIMACS mapping and trace together. Its initial clause IDs must refer to the exact input or derived uM theorems with matching atoms and signs. This boundary also works when future preprocessing proofs supply those input theorems from a source-level challenge. The implemented integer subset is described below. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
+A complete Alethe refutation remains an optional interchange target for consumers such as Carcara. Only that target needs to elaborate the final LRAT into Alethe resolution. The examples below explore this optional translation. On the uM route the replay owns the DIMACS mapping and trace together. Its initial clause IDs must refer to the exact input or derived uM theorems with matching atoms and signs. The [source-prefix route](#replaying-a-source-prefix) supplies input theorems from an original QF_LRA challenge for a first fragment. The implemented integer subset is described below. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
 
 cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antecedents from callbacks are used to reconstruct internal chain-resolution proof nodes when a SAT proof is requested. Its default propositional proof mode is `proof`. The alternative `--prop-proof-mode=sat-external-prove` leaves a step for an external prover, with an option to minimize the emitted DIMACS. This is a precedent for separating the SAT obligation. In Primo’s uM route the LRAT replay actually discharges it. [cvc5 proof tracer](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/prop/cadical/proof_tracer.cpp) · [cvc5 proof options](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/options/proof_options.toml)
 
@@ -61,7 +61,7 @@ carcara check parity.smt2.alethe parity.smt2
 
 ## Designing for source preprocessing
 
-Keep a stable proof reference for each CNF clause entering the Boolean refutation. Today it can reference an assumption of the exported statement. Later it can reference a derivation from original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
+Keep a stable proof reference for each CNF clause entering the Boolean refutation. The prepared route references assumptions of the exported statement. The [source-prefix route](#replaying-a-source-prefix) reconstructs selected input clauses from the original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
 
 | Future transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
 |---|---|---|
@@ -79,7 +79,7 @@ cvc5 provides an architectural precedent. Its preprocessing passes track reasons
 - [x] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each implemented fragment. Require uM’s kernel verdict. For the optional complete Alethe file also require Carcara’s fully checked verdict without allowed-rule overrides or holes.
 - [x] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
 - [x] Translate a retained integer theory clause from Alethe into uM and close the Boolean refutation through direct LRAT replay. Require a matching challenge and the kernel verdict `challenge proven`. Include a Boolean-only case with zero theory lemmas.
-- [ ] In a subsequent source-proof milestone, use a minimal source fixture with one derived CNF clause and every other used input clause already a source assertion. Check the same SAT suffix against the original statement in uM.
+- [x] Check the [Real equality fixture](#replaying-a-source-prefix) against the original source with the SAT input IDs and literal signs preserved. The uM prover projects each requested order bound from the source equality and checks the negative unit against the source.
 - [x] Compare output size, peak memory and checking time against v3 on the same core and statement for the five QF_LIA baseline inputs.
 
 ## Sources and implementation status
@@ -302,3 +302,79 @@ The UF fixture checked nested congruence, symmetry and transitivity.
 The reader rejected a bad premise reference and an unused reflexivity
 step on an undeclared term. The real fixture also rejected an invalid
 reordering reference.
+
+## Source-prefix implementation checklist
+
+For the first QF_LRA fragment the statement is the original, single-query SMT-LIB
+file. Only the arithmetic equality, Boolean clausification and early Boolean
+contradiction cases below are in scope. Reynolds et al., *The Cooperating Proof
+Calculus*, CAV 2026, §§3.2, 3.4–3.5 (DOI 10.1007/978-3-032-32526-6_9), use
+Boolean formulas as SAT atoms and check theory-specific equalities separately.
+
+- Freeze the signed SAT variable to ground formula mapping while Primo's
+  clausifier is live. Preserve the order, signs and boundaries of its clauses.
+  Reading the literal table and clauses costs linear time in their serialized size.
+- In uM, interpret the terms under the declarations of the original challenge.
+  Project a source conjunct, or expand a Real equality into the conjunction
+  of both order bounds and project the requested bound. A gate clause must be
+  valid for its expanded Boolean formula. Attach each used theorem at its exact
+  input ID before direct LRAT replay. The SAT premise is the original source
+  conjunction for a projection and a global theorem for a gate.
+- For an early contradiction derive falsity under the original source guard
+  directly. Exercise this path with the SAT executable unavailable.
+- Check all three positive results with the uM kernel. Remove the equality,
+  negate the formula bound to a gate while preserving its signed clauses and substitute a satisfiable source in the early case
+  to test rejection. A producer record alone establishes no theorem.
+
+### Deferred symmetry-breaking experiment
+
+A symmetry-breaking constraint can discard source models. A future experiment
+could use the generic uM checker to certify a renaming or permutation that maps
+each source model to a representative satisfying the extra constraint. Record
+the admissible permutations, show that the original assertions are invariant,
+and prove that the selected representatives cover every orbit. Then an UNSAT
+result for the restricted problem transfers back to the source. CPC §5 reports
+that cvc5 disabled QF_UF symmetry breaking in its proof configuration. A
+kernel-checked example with a measured comparison would establish what Primo
+and uM can do here. This remains an open experiment.
+
+### Replaying a source prefix
+
+For a single QF_LRA query, build the challenge from the **original** SMT-LIB
+file. Run the following in the v13 uM checkout with Primo on the search path.
+
+```sh
+primo --quiet --preprocessing-mode=off --export-source-prefix proof.prefix problem.smt2
+./build-axioms --fragment finitary axioms.umd
+smt/build-lra-challenge axioms.umd problem.smt2 challenge.umd
+smt/prove-lra challenge.umd proof.prefix solution.ump --source-prefix --cadical /path/to/cadical
+./check-solution challenge.umd solution.ump
+```
+
+In `primo-source-prefix-v1`, the first formula under `bindings` denotes SAT
+variable 1. Negative literals negate the corresponding formula. The first
+`clause` under `cnf` is LRAT input 1 (printed as `input.0` in the prover log).
+The collector in {source}`src/smt/cnf_export.cpp` asks `BooleanClausifier::sat_variable_terms` for an owning
+snapshot of term IDs and serializes the formulas before that clausifier goes
+out of scope. The uM prover compiles them in the original declaration
+environment, writes the listed integers to CaDiCaL, and supplies a checked
+theorem for each initial clause selected by the resulting LRAT trace.
+
+For example, the source conjunction can contain both `(= x y)` and
+`(not (<= x y))`. The real-equality bridge rewrites the first assertion to
+the conjunction of the forward and reverse order bounds. Projecting the forward
+bound supplies the positive unit clause. In the Boolean fixture the gate
+denotes `(and a b)` and its negative literal together with positive `a` forms
+a globally valid clause. The uM prover uses the Boolean library to justify
+that clause independently of the source assertions.
+
+The artifact `(primo-source-prefix-v1 (bindings (:early-false)) (cnf (clause)))`
+requests a direct Boolean proof of contradiction from the source conjunction.
+It bypasses CaDiCaL. The uM prover constructs the derivation with its bounded Boolean proof search.
+Other preprocessing contradictions can require additional theory reasoning.
+Version 1 rejects retained theory conflict clauses. The source reconstruction
+can also fail on an otherwise valid Primo export when a needed clause uses an
+unsupported transformation or exceeds the Boolean proof budget. A successful
+source certificate requires the final kernel verdict `challenge proven`.
+
+The reproduction script is {source}`scripts/qualify_source_prefix.py`. The {source}`v13 recovery queue <contrib/patches/micromath/source-prefix-v13/README.md>` contains the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.

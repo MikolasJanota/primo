@@ -172,6 +172,15 @@ class ConflictSpool::Implementation {
         first = false;
       }
     }
+    if (format == ConflictFormat::SourcePrefix) {
+      output << "(primo-source-prefix-v1 (bindings";
+      signature.copy(output, 0, signature.bytes());
+      output << ")\n  (cnf";
+      clauses.copy(output, 0, clauses.bytes());
+      output << "))\n";
+      if (!output) throw std::runtime_error("write source prefix");
+      return;
+    }
     output << (format == ConflictFormat::QfUfV1
                    ? "(primo-conflicts\n  (version 1)\n  (logic QF_UF)\n  (signature"
                : format == ConflictFormat::QfLraV2
@@ -233,6 +242,9 @@ void ConflictSpool::conflict(const std::function<void(std::ostream&)>& facts) {
     if (state.indexed) state.records.push_back({start, state.conflicts.bytes() - start});
     ++state.conflict_count;
   });
+}
+bool ConflictSpool::is_source_prefix() const {
+  return implementation_->format == ConflictFormat::SourcePrefix;
 }
 bool ConflictSpool::is_alethe() const {
   return implementation_->format == ConflictFormat::AletheUf ||

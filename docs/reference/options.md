@@ -2,7 +2,7 @@
 
 Run `./build/primo --help` for the complete option inventory of your binary.
 The {download}`captured help <../examples/primo-help.txt>` belongs to the
-previous captured implementation; it does not yet include `--export-alethe`, `--export-cnf-reduction` or
+previous captured implementation; it does not yet include `--export-source-prefix`, `--export-alethe`, `--export-cnf-reduction` or
 `--experimental-export-erase-sorts`.
 Source metadata is centralized in the review ledger. This page explains the
 common controls; the frozen inventory below supplies accepted values and defaults
@@ -19,6 +19,7 @@ for that capture.
 | `--stats` | Off | Write query statistics to stderr. See [](../reference/statistics.md). |
 | `--export-cnf FILE` | Off | Write one UNSAT CNF/conflict artifact for QF_UF (version 1), experimental QF_LRA (version 2), or bounded experimental QF_LIA (version 3). See [](qf-uf-conflicts.md), [](qf-lra-certificates.md) and [](qf-lia-certificates.md). Incremental solving is unsupported. |
 | `--export-alethe FILE` | Off | Write the prepared SMT-LIB statement and its retained theory proofs to `FILE` and `FILE.alethe` for one UNSAT query. Supports bounded integer proofs, affine real inequalities and ground object equalities. See [](../leads/alethe-certificate-coverage.md). |
+| `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe`. Version 1 accepts zero retained theory conflicts and disables UF symmetry breaking. See [](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix). |
 | `--export-cnf-reduction=none\|core\|mus` | `none` | With `--export-cnf` or `--export-alethe`, retain all theory lemmas, an UNSAT core, or a subset-minimal set relative to fixed input CNF. See [](qf-uf-conflicts.md#reducing-theory-lemmas). |
 | `--experimental-export-erase-sorts` | Off | Temporary QF_UF external-checker experiment; requires `--export-cnf`. Print one fresh object sort, preserving `Bool`; QF_LRA rejects it. See [](qf-uf-conflicts.md#temporary-object-sort-erasure). |
 | `--check-model` | Off | Check original assertions against a requested model. Set `:produce-models true` separately; see [](../guide/models.md). |

@@ -15,6 +15,7 @@
 #include <optional>
 #include <ostream>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -206,6 +207,38 @@ void CnfConflictCollector::record_input_clause(const sat::Clause& clause) {
 void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
   const auto started = std::chrono::steady_clock::now();
   if (bound_) throw std::logic_error("CNF export cannot bind multiple solver goals");
+  const auto finish = [&] {
+    bound_ = true;
+    input_format_microseconds_ =
+        static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                       std::chrono::steady_clock::now() - started)
+                                       .count());
+  };
+  if (document_.is_source_prefix()) {
+    const auto variables = clausifier.sat_variable_terms();
+    for (std::size_t i = 1; i < variables.size(); ++i) {
+      if (variables[i] == core::kInvalidTermId)
+        throw UnsupportedInput("source prefix has an unmapped SAT variable");
+      std::ostringstream binding;
+      smtlib::print_ground_term(binding, terms_, variables[i]);
+      document_.declaration(binding.str());
+    }
+    for (std::size_t i = 0; i < input_clauses_->size(); ++i) {
+      const auto clause = input_clauses_->read(i);
+      document_.clause(
+          [&](std::ostream& out) {
+            for (auto lit : clause) {
+              const auto id = static_cast<std::size_t>(lit.value < 0 ? -lit.value : lit.value);
+              if (id == 0 || id >= variables.size())
+                throw UnsupportedInput("source prefix clause uses an unmapped SAT variable");
+              out << ' ' << lit.value;
+            }
+          },
+          clause.size());
+    }
+    finish();
+    return;
+  }
   append_signature(terms_.symbols(), document_, erase_sorts_, theory_);
   atoms_.clear();
   for (const auto& atom : clausifier.theory_atoms()) {
@@ -258,14 +291,18 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
         clause.size());
   }
   if (reduction_ == ExportCnfReduction::None) input_clauses_.reset();
-  bound_ = true;
-  input_format_microseconds_ =
-      static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
-                                     std::chrono::steady_clock::now() - started)
-                                     .count());
+  finish();
 }
 
 void CnfConflictCollector::record_preprocessing_unsat() {
+  if (document_.is_source_prefix()) {
+    if (bound_) throw std::logic_error("multiple source-prefix goals");
+    document_.declaration("(:early-false)");
+    document_.clause([](std::ostream&) {}, 0);
+    record_input_clause({});
+    bound_ = true;
+    return;
+  }
   // Native preprocessing returned false without invoking SAT. Use the same
   // clausifier to serialize that prepared result; conversion proof is deferred.
   sat::CadicalBackend backend;
@@ -641,9 +678,15 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
 
     if (theory != ExportCnfTheory::Uf && options.experimental_export_erase_sorts)
       throw UnsupportedInput("sort erasure is only supported for QF_UF export");
+    if (options.export_source_prefix) {
+      if (theory != ExportCnfTheory::Lra)
+        throw UnsupportedInput("source prefix v1 requires QF_LRA");
+      options.uf_symmetry_breaking = false;
+    }
     smtlib::ConflictSpool document(
         theory == ExportCnfTheory::Uf && options.export_cnf_reduction != ExportCnfReduction::None,
-        options.export_alethe && theory == ExportCnfTheory::Uf ? smtlib::ConflictFormat::AletheUf
+        options.export_source_prefix ? smtlib::ConflictFormat::SourcePrefix
+        : options.export_alethe && theory == ExportCnfTheory::Uf ? smtlib::ConflictFormat::AletheUf
         : options.export_alethe
             ? (theory == ExportCnfTheory::Lra ? smtlib::ConflictFormat::AletheLra
                                               : smtlib::ConflictFormat::AletheLia)
@@ -750,7 +793,9 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     outcome.statistics.set(util::StatKey::ExportTheoryConflictsRemoved, collected - retained);
     outcome.statistics.set(util::StatKey::ExportCnfClauses, document.clause_count());
     outcome.statistics.set(util::StatKey::ExportTheoryConflicts, retained);
-    if (outcome.result == CheckSatResult::Unsat &&
+    if (outcome.result == CheckSatResult::Unsat && options.export_source_prefix && retained)
+      throw UnsupportedInput("source prefix v1 does not encode retained theory conflict clauses");
+    if (outcome.result == CheckSatResult::Unsat && !options.export_source_prefix &&
         (theory != ExportCnfTheory::Uf || options.export_alethe)) {
       diagnostics.enter(ExportDiagnostics::Reconstruct);
       const auto started = std::chrono::steady_clock::now();

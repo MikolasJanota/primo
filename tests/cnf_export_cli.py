@@ -544,6 +544,49 @@ def fuzz(args: argparse.Namespace) -> None:
     require(summary["pass"] + summary["timeout"] == args.fuzz_count, "incomplete gate")
 
 
+def source_prefix_regressions(solver: str, directory: Path) -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "benchmarks/smoke/source-prefix"
+    prefix = directory / "source.prefix"
+    command = [
+        solver,
+        "--quiet",
+        "--preprocessing-mode=off",
+        "--export-source-prefix",
+        str(prefix),
+    ]
+    for name in ("gate", "order", "early"):
+        result = invoke(command, (fixtures / (name + ".smt2")).read_text())
+        require(
+            result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
+        )
+        doc = parse(prefix.read_text())
+        require(doc[0] == "primo-source-prefix-v1", "wrong prefix version")
+        if name == "early":
+            require(
+                doc[1:] == [["bindings", [":early-false"]], ["cnf", ["clause"]]],
+                "bad early prefix",
+            )
+        elif name == "gate":
+            binding = doc[1].index(["and", "a", "b"])
+            require(
+                ["clause", str(-binding), str(doc[1].index("a"))] in doc[2],
+                "missing signed gate clause",
+            )
+        else:
+            require(
+                doc[1][1:] == [["<=", "x", "y"], ["<=", "y", "x"]],
+                "unexpected order bindings",
+            )
+    saved = prefix.read_bytes()
+    source = (fixtures.parents[2] / "docs/examples/alethe/real-strict.smt2").read_text()
+    for unsupported in (source, "(set-logic QF_UF)(assert false)(check-sat)"):
+        result = invoke(command, unsupported)
+        require(
+            result.returncode != 0 and prefix.read_bytes() == saved,
+            "published unsupported prefix",
+        )
+
+
 def alethe_regressions(solver: str, directory: Path) -> None:
     fixtures = Path(__file__).resolve().parents[1] / "docs/examples/alethe"
     source = (fixtures / "parity.smt2").read_text()
@@ -639,6 +682,7 @@ def main() -> None:
         regressions(args.solver, Path(directory))
         sort_erasure_regressions(args.solver, Path(directory))
         alethe_regressions(args.solver, Path(directory))
+        source_prefix_regressions(args.solver, Path(directory))
     if args.fuzz_count:
         fuzz(args)
 

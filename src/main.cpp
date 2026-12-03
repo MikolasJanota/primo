@@ -399,6 +399,12 @@ int run_main(int argc, char** argv) {
          "proofs to FILE.alethe")
       ->type_name("FILE")
       ->excludes("--export-cnf");
+  std::string source_prefix_path;
+  app.add_option("--export-source-prefix", source_prefix_path,
+                 "EXPERIMENTAL: export signed QF_LRA clause obligations for original-source replay")
+      ->type_name("FILE")
+      ->excludes("--export-cnf")
+      ->excludes("--export-alethe");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,
                   primo::cli::kExportCnfReductionNames,
                   "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS");
@@ -1089,7 +1095,8 @@ int run_main(int argc, char** argv) {
     if (name == "-q" || name == "--quiet" || name == "--stats" || name == "--version" ||
         name == "--help" || name == "--preprocess-only" || name == "--cancel-grace-seconds" ||
         name == "--check-model" || starts_with(name, "--export-cnf") || name == "--export-alethe" ||
-        name == "--experimental-export-erase-sorts" || name == "files") {
+        name == "--export-source-prefix" || name == "--experimental-export-erase-sorts" ||
+        name == "files") {
       return kGroupProcedural;
     }
     if (starts_with(name, "--experimental-")) {
@@ -1361,6 +1368,12 @@ int run_main(int argc, char** argv) {
     if (!files.empty() && std::filesystem::exists(alethe_path + ".alethe") &&
         std::filesystem::equivalent(files.front(), alethe_path + ".alethe"))
       throw std::runtime_error("theory proof output must differ from the input file");
+  }
+  if (app.get_option("--export-source-prefix")->count()) {
+    if (source_prefix_path.empty())
+      throw std::runtime_error("--export-source-prefix requires a nonempty output filename");
+    solver_options.export_cnf = source_prefix_path;
+    solver_options.export_source_prefix = true;
   }
   if (app.get_option("--export-cnf-reduction")->count() && solver_options.export_cnf.empty())
     throw std::runtime_error("--export-cnf-reduction requires --export-cnf or --export-alethe");

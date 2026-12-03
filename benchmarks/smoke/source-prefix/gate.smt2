@@ -1,0 +1,8 @@
+(set-logic QF_LRA)
+(declare-const a Bool)
+(declare-const b Bool)
+(declare-const c Bool)
+(assert (or (and a b) c))
+(assert (not c))
+(assert (not a))
+(check-sat)

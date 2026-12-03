@@ -31,6 +31,21 @@ struct BooleanClausifier::Implementation {
         theory_atom_by_term_(terms.size(), kNoTheoryAtom),
         polarity_seen_by_term_(terms.size(), 0) {}
 
+  std::vector<core::TermId> sat_variable_terms() const {
+    std::vector<core::TermId> result(1, core::kInvalidTermId);
+    auto bind = [&](int literal, core::TermId term) {
+      auto variable = static_cast<std::size_t>(literal);
+      if (variable >= result.size()) result.resize(variable + 1, core::kInvalidTermId);
+      result[variable] = term;
+    };
+    for (core::TermId id = 0; id < lit_by_term_.size(); ++id) {
+      if (lit_by_term_[id].value > 0 && terms_.get(id).kind != core::TermKind::Not)
+        bind(lit_by_term_[id].value, id);
+    }
+    if (true_lit_.value) bind(true_lit_.value, terms_.mk_bool(true));
+    return result;
+  }
+
   void assert_formula(core::TermId term) {
     if (terms_.get(term).sort != terms_.symbols().bool_sort()) {
       throw UnsupportedInput("assertion is not Boolean");
@@ -533,6 +548,10 @@ struct BooleanClausifier::Implementation {
   std::unordered_set<core::TermId> registered_boolean_argument_terms_;
   sat::Lit true_lit_{0};
 };
+
+std::vector<core::TermId> BooleanClausifier::sat_variable_terms() const {
+  return implementation_->sat_variable_terms();
+}
 
 BooleanClausifier::BooleanClausifier(sat::IpasirUpBackend& backend, core::TermManager& terms,
                                      bool top_level_or_tseitin, ClauseObserver observer)

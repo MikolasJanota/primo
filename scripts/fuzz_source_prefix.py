@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Check bounded original-source prefix cases with Z3 and the uM kernel."""
+
+import argparse
+import json
+import os
+import random
+import subprocess
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def problem(rng, index):
+    count = rng.randint(2, 5)
+    names = [f"p{index}_{j}" for j in range(count)]
+    rng.shuffle(names)
+    a, b = names[:2]
+    arithmetic = index % 3 == 0
+    decls = [(n, "Bool") for n in names]
+    if arithmetic:
+        x, y = f"x{index}", f"y{index}"
+        decls.extend([(x, "Real"), (y, "Real")])
+        if rng.randrange(2):
+            x, y = y, x
+        assertions = [f"(= {x} {y})", f"(not (<= {y} {x}))"]
+    elif index % 3 == 1:
+        spare = f"q{index}"
+        decls.append((spare, "Bool"))
+        gate = "(and " + " ".join(names) + ")"
+        assertions = [f"(or {gate} {spare})", f"(not {spare})", f"(not {a})"]
+    else:
+        assertions = [f"(not (or {a} true))"]
+    if rng.randrange(2):
+        assertions.pop(rng.randrange(len(assertions)))
+    assertions += [f"(or {b} (not {b}))"] * rng.randrange(3)
+    rng.shuffle(decls)
+    rng.shuffle(assertions)
+    return "\n".join(
+        [
+            "(set-logic QF_LRA)",
+            *(f"(declare-const {n} {s})" for n, s in decls),
+            *(f"(assert {a})" for a in assertions),
+            "(check-sat)",
+            "",
+        ]
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("solver", "reference", "um", "cadical", "out"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--count", type=int, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=False)
+    totals = Counter(
+        dict.fromkeys(
+            (
+                "pass",
+                "sat",
+                "unsat",
+                "wrong_answer",
+                "crash",
+                "invalid_proof",
+                "parser_error",
+                "timeout",
+                "unsupported",
+                "reference_disagreement",
+            ),
+            0,
+        )
+    )
+
+    def run(cmd):
+        p = subprocess.run(cmd, check=False, capture_output=True, timeout=60, text=True)
+        if p.returncode:
+            raise RuntimeError(f"{cmd[0]} returned {p.returncode}: {p.stderr[-1000:]}")
+        return p.stdout.strip() + "\n" + p.stderr.strip()
+
+    rng = random.Random(args.seed)
+    with TemporaryDirectory() as work:
+        d = Path(work)
+        source, prefix, axioms, challenge, solution = [
+            d / n for n in ("source", "prefix", "axioms", "challenge", "proof")
+        ]
+        run([args.um / "build-axioms", "--fragment", "finitary", axioms])
+        for i in range(args.count):
+            source.write_text(problem(rng, i))
+            prefix.unlink(missing_ok=True)
+            category = "reference_disagreement"
+            try:
+                expected = run([args.reference, "-smt2", source]).splitlines()[0]
+                if expected not in ("sat", "unsat"):
+                    raise ValueError(f"reference: {expected}")
+                category = "crash"
+                actual = run(
+                    [
+                        args.solver,
+                        "--quiet",
+                        "--preprocessing-mode=off",
+                        "--export-source-prefix",
+                        prefix,
+                        source,
+                    ]
+                ).splitlines()[0]
+                category = "unsupported" if actual == "unsupported" else "wrong_answer"
+                if actual != expected or prefix.exists() != (actual == "unsat"):
+                    raise ValueError(
+                        f"Primo {actual}, Z3 {expected}, prefix {prefix.exists()}"
+                    )
+                if actual == "unsat":
+                    category = "parser_error"
+                    run(
+                        [args.um / "smt/build-lra-challenge", axioms, source, challenge]
+                    )
+                    category = "invalid_proof"
+                    run(
+                        [
+                            args.um / "smt/prove-lra",
+                            challenge,
+                            prefix,
+                            solution,
+                            "--source-prefix",
+                            "--cadical",
+                            args.cadical,
+                        ]
+                    )
+                    if "challenge proven" not in run(
+                        [args.um / "check-solution", challenge, solution]
+                    ):
+                        raise ValueError("missing kernel verdict")
+                totals["pass"] += 1
+                totals[actual] += 1
+            except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                if isinstance(exc, subprocess.TimeoutExpired):
+                    category = "timeout"
+                totals[category] += 1
+                (args.out / f"case-{i}.smt2").write_bytes(source.read_bytes())
+                if prefix.exists():
+                    (args.out / f"case-{i}.prefix").write_bytes(prefix.read_bytes())
+                (args.out / f"case-{i}.error").write_text(str(exc))
+                break
+    report = {
+        "seed": args.seed,
+        "requested": args.count,
+        "job": os.getenv("SLURM_JOB_ID"),
+        "counts": totals,
+    }
+    (args.out / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
+    if totals["pass"] != args.count:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
