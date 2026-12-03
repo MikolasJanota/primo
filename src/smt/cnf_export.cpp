@@ -177,14 +177,15 @@ CnfConflictCollector::CnfConflictCollector(core::TermManager& terms,
       erase_sorts_(erase_sorts),
       theory_(theory) {
   input_clauses_ = std::make_unique<NumericClauseSpool>(false);
-  if (theory_ != ExportCnfTheory::Uf || reduction != ExportCnfReduction::None)
+  if (document_.is_alethe() || theory_ != ExportCnfTheory::Uf ||
+      reduction != ExportCnfReduction::None)
     numeric_ = std::make_unique<NumericClauseSpool>(reduction != ExportCnfReduction::None);
 }
 
 CnfConflictCollector::~CnfConflictCollector() = default;
 
 std::size_t CnfConflictCollector::collected_count() const {
-  return theory_ != ExportCnfTheory::Uf ? numeric_->size() : document_.conflict_count();
+  return numeric_ ? numeric_->size() : document_.conflict_count();
 }
 
 void CnfConflictCollector::register_integer_split(core::TermId term, sat::Lit literal) {
@@ -277,7 +278,7 @@ void CnfConflictCollector::record_preprocessing_unsat() {
 void CnfConflictCollector::record(const sat::Clause& clause) {
   const auto started = std::chrono::steady_clock::now();
   if (numeric_) numeric_->append(clause);
-  if (theory_ == ExportCnfTheory::Uf)
+  if (theory_ == ExportCnfTheory::Uf && !document_.is_alethe())
     document_.conflict([&](std::ostream& output) {
       for (const auto literal : clause) {
         const int variable = literal.value > 0 ? literal.value : -literal.value;
@@ -303,6 +304,26 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
                                        util::Statistics& statistics) {
   if (!numeric_) return true;
   if (theory_ == ExportCnfTheory::Lia) return reconstruct_lia(selected, cancelled, statistics);
+  if (theory_ == ExportCnfTheory::Uf) {
+    const auto retained = selected ? selected->size() : numeric_->size();
+    statistics.set(util::StatKey::ExportReconstructionSelected, retained);
+    for (std::size_t i = 0; i < retained; ++i) {
+      if (cancelled && cancelled()) return false;
+      std::vector<std::pair<core::TermId, bool>> facts;
+      for (const auto lit : numeric_->read(selected ? (*selected)[i] : i)) {
+        const auto [term, positive] = atoms_.at(lit.value > 0 ? lit.value : -lit.value);
+        facts.emplace_back(term, lit.value == positive);
+      }
+      bool complete = false;
+      document_.conflict([&](std::ostream& out) {
+        complete = write_alethe_equality_lemma(out, i, terms_, facts, cancelled);
+      });
+      if (!complete) return false;
+      statistics.set(util::StatKey::ExportReconstructionLemmas, i + 1);
+    }
+    statistics.set(util::StatKey::ExportReconstructionCompleted, 1);
+    return true;
+  }
   using theory::arithmetic::LraCertificatePremise;
   using theory::arithmetic::LraCertificateStatus;
   const auto poll = [&] { return cancelled && cancelled(); };
@@ -368,7 +389,13 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
     nonzeros += witness.nonzeros;
     entries += witness.weights.size();
     largest_variables = std::max(largest_variables, witness.variables);
+    for (const auto& weight : witness.weights)
+      largest_weight_bytes = std::max(largest_weight_bytes, weight.to_string().size());
     document_.conflict([&](std::ostream& output) {
+      if (document_.is_alethe()) {
+        write_alethe_real_lemma(output, position, terms_, facts, witness.weights);
+        return;
+      }
       for (std::size_t i = 0; i < facts.size(); ++i) {
         output << " (";
         if (facts[i].second) output << "(not ";
@@ -376,7 +403,6 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
         if (facts[i].second) output << ')';
         const auto& value = witness.weights[i];
         const auto text = value.to_string();
-        largest_weight_bytes = std::max(largest_weight_bytes, text.size());
         const auto slash = text.find('/');
         if (slash == std::string::npos) {
           output << ' ' << text;
@@ -615,11 +641,12 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
 
     if (theory != ExportCnfTheory::Uf && options.experimental_export_erase_sorts)
       throw UnsupportedInput("sort erasure is only supported for QF_UF export");
-    if (options.export_alethe && theory != ExportCnfTheory::Lia)
-      throw UnsupportedInput("--export-alethe requires QF_LIA");
     smtlib::ConflictSpool document(
         theory == ExportCnfTheory::Uf && options.export_cnf_reduction != ExportCnfReduction::None,
-        options.export_alethe            ? smtlib::ConflictFormat::AletheLia
+        options.export_alethe && theory == ExportCnfTheory::Uf ? smtlib::ConflictFormat::AletheUf
+        : options.export_alethe
+            ? (theory == ExportCnfTheory::Lra ? smtlib::ConflictFormat::AletheLra
+                                              : smtlib::ConflictFormat::AletheLia)
         : theory == ExportCnfTheory::Uf  ? smtlib::ConflictFormat::QfUfV1
         : theory == ExportCnfTheory::Lra ? smtlib::ConflictFormat::QfLraV2
                                          : smtlib::ConflictFormat::QfLiaV3);
@@ -629,6 +656,21 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       for (const auto& sort : symbols.sorts()) {
         if (sort.kind == core::SortKind::Uninterpreted)
           throw UnsupportedInput("uninterpreted sorts are unsupported in arithmetic certificates");
+      }
+    }
+    if (options.export_alethe && theory == ExportCnfTheory::Uf) {
+      const auto count = std::ranges::count_if(symbols.sorts(), [](const auto& sort) {
+        return sort.kind == core::SortKind::Uninterpreted;
+      });
+      if (count > 1 && !options.experimental_export_erase_sorts)
+        throw UnsupportedInput(
+            "Alethe UF replay requires one object sort or explicit sort erasure");
+      for (const auto& symbol : symbols.symbols()) {
+        if (!symbol.arg_sorts.empty() &&
+            (symbol.result_sort == symbols.bool_sort() ||
+             std::ranges::find(symbol.arg_sorts, symbols.bool_sort()) != symbol.arg_sorts.end()))
+          throw UnsupportedInput(
+              "Alethe UF replay requires object-valued functions over object arguments");
       }
     }
     const auto require_sort = [&](core::SortId id) {
@@ -708,7 +750,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     outcome.statistics.set(util::StatKey::ExportTheoryConflictsRemoved, collected - retained);
     outcome.statistics.set(util::StatKey::ExportCnfClauses, document.clause_count());
     outcome.statistics.set(util::StatKey::ExportTheoryConflicts, retained);
-    if (outcome.result == CheckSatResult::Unsat && theory != ExportCnfTheory::Uf) {
+    if (outcome.result == CheckSatResult::Unsat &&
+        (theory != ExportCnfTheory::Uf || options.export_alethe)) {
       diagnostics.enter(ExportDiagnostics::Reconstruct);
       const auto started = std::chrono::steady_clock::now();
       bool timed_out = false;

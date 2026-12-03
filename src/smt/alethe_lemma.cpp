@@ -47,6 +47,41 @@ std::string inequality(const core::TermManager& terms, const LiaCertificatePremi
 }
 }  // namespace
 
+// Alethe rules 11, 33 and 34. Only a strictly positive multiplier can
+// contribute strictness at a zero weighted bound.
+void write_alethe_real_lemma(std::ostream& out, std::size_t index, const core::TermManager& terms,
+                             std::span<const std::pair<core::TermId, bool>> facts,
+                             std::span<const util::Rational> weights) {
+  const auto name = "lemma." + std::to_string(index);
+  std::ostringstream used, unused, original, args;
+  bool needs_weakening = false;
+  for (std::size_t i = 0; i < facts.size(); ++i) {
+    std::ostringstream text;
+    if (!facts[i].second) text << "(not ";
+    smtlib::print_ground_term(text, terms, facts[i].first);
+    if (!facts[i].second) text << ')';
+    original << ' ' << text.str();
+    if (weights[i].is_zero()) {
+      unused << ' ' << text.str();
+      needs_weakening = true;
+    } else {
+      used << ' ' << text.str();
+      if (args.tellp() > 0) args << ' ';
+      const auto weight = weights[i].to_string();
+      args << weight;
+      if (weight.find('/') == std::string::npos) args << ".0";
+    }
+  }
+  out << "(step " << name << (needs_weakening ? ".sum" : "") << " (cl" << used.str()
+      << ") :rule la_generic :args (" << args.str() << "))\n";
+  if (needs_weakening) {
+    out << "(step " << name << ".weak (cl" << used.str() << unused.str()
+        << ") :rule weakening :premises (" << name << ".sum))\n";
+    out << "(step " << name << " (cl" << original.str() << ") :rule reordering :premises (" << name
+        << ".weak))\n";
+  }
+}
+
 // Alethe specification, rules 4, 5, 7, 10 and 11. Each multiplication of
 // the negated rounded bound by its divisor establishes one cut implication.
 void write_alethe_lemma(std::ostream& out, std::size_t index, const core::TermManager& terms,
@@ -85,21 +120,35 @@ void write_alethe_lemma(std::ostream& out, std::size_t index, const core::TermMa
   out << "(step " << prefix << "gap (cl " << bad.literal(true)
       << ") :rule la_generic :args (1.0))\n"
       << "(step " << prefix << "empty (cl) :rule resolution :premises (" << prefix << "gap "
-      << bad.id << "))\n(step " << prefix << "discharge (cl";
-  for (std::size_t i = 0; i < facts.size(); ++i) out << " (not " << rows[i].literal() << ')';
+      << bad.id << "))\n";
+  std::vector<std::string> ids, signed_facts, complements;
+  for (std::size_t i = 0; i < facts.size(); ++i) {
+    ids.push_back(rows[i].id);
+    signed_facts.push_back(rows[i].literal());
+    complements.push_back(rows[i].literal(true));
+  }
+  write_alethe_discharge(out, lemma, ids, signed_facts, complements);
+}
+
+void write_alethe_discharge(std::ostream& out, const std::string& lemma,
+                            std::span<const std::string> ids, std::span<const std::string> facts,
+                            std::span<const std::string> complements) {
+  const auto prefix = lemma + ".";
+  out << "(step " << prefix << "discharge (cl";
+  for (const auto& fact : facts) out << " (not " << fact << ')';
   out << " false) :rule subproof :discharge (";
-  for (std::size_t i = 0; i < facts.size(); ++i) out << (i ? " " : "") << rows[i].id;
+  for (std::size_t i = 0; i < ids.size(); ++i) out << (i ? " " : "") << ids[i];
   out << "))\n(step " << prefix << "false (cl (not false)) :rule false)\n";
   std::ostringstream simplifications;
-  for (std::size_t i = 0; i < facts.size(); ++i) {
-    if (!rows[i].negative) continue;
-    const auto id = rows[i].id + ".dn";
-    out << "(step " << id << " (cl (not (not " << rows[i].literal() << ")) " << rows[i].atom
+  for (std::size_t i = 0; i < ids.size(); ++i) {
+    if (!facts[i].starts_with("(not ")) continue;
+    const auto id = ids[i] + ".dn";
+    out << "(step " << id << " (cl (not (not " << facts[i] << ")) " << complements[i]
         << ") :rule not_not)\n";
     simplifications << ' ' << id;
   }
   out << "(step " << lemma << " (cl";
-  for (std::size_t i = 0; i < facts.size(); ++i) out << ' ' << rows[i].literal(true);
+  for (const auto& lit : complements) out << ' ' << lit;
   out << ") :rule resolution :premises (" << prefix << "discharge " << prefix << "false"
       << simplifications.str() << "))\n";
 }

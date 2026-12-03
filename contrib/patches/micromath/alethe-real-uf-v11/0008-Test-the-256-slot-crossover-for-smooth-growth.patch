@@ -1,0 +1,29 @@
+From f7d01659baefa7cff96f7ceac38ccd1b0a538f22 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 2 Dec 2026 15:45:15 +0100
+Subject: [PATCH 08/11] Test the 256-slot crossover for smooth growth
+
+---
+ prover/core/theory.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/prover/core/theory.c b/prover/core/theory.c
+index 8be39a7..4e4598b 100644
+--- a/prover/core/theory.c
++++ b/prover/core/theory.c
+@@ -338,10 +338,10 @@ static void release_slots(size_t first,size_t count) {
+ }
+ 
+ static void grow_slots(void) {
+-  /* Go's nextslicecap transition, scaled to the producer's slot threshold.
++  /* Go's nextslicecap transition with its 256-element threshold.
+    * Beyond the threshold the increment tapers from 100% towards 25%.
+    * Splitting off the constant avoids overflow inside the division. */
+-  const size_t threshold=1u << 20;
++  const size_t threshold=256;
+   size_t old=slot_capacity;
+   size_t increment=old < threshold ? old : old/4 + 3*(threshold/4);
+   size_t next=old ? old+increment : 64;
+-- 
+2.53.0
+

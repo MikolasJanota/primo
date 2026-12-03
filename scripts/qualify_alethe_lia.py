@@ -118,7 +118,8 @@ def main():
     )
     fixtures = Path(__file__).resolve().parents[1] / "docs/examples/alethe"
     for source in [
-        fixtures / (name + ".smt2") for name in ("parity", "branching", "boolean-only")
+        fixtures / (name + ".smt2")
+        for name in ("parity", "branching", "boolean-only", "late-split")
     ] + args.medium:
         folder = args.out / source.stem
         folder.mkdir()
@@ -127,12 +128,25 @@ def main():
         save()
         native, smt = folder / "native.sexp", folder / "prepared.smt2"
         proof = folder / "prepared.smt2.alethe"
+        extra = []
+        if source.stem == "late-split":
+            extra = [
+                "--stats",
+                "--lia-branching=hybrid",
+                "--lia-private-branch-factor=0",
+                "--lia-patch-limit=0",
+                "--lia-gomory-cut-limit=0",
+                "--lia-cube=off",
+                "--no-lia-round-integer-bounds",
+                "--no-lia-primitive-int-rows",
+            ]
         for fmt, target in (("cnf", native), ("alethe", smt)):
             row["stages"]["export-" + fmt] = run(
                 folder,
                 "export-" + fmt,
                 [
                     args.solver,
+                    *extra,
                     "--quiet",
                     "--preprocessing-mode=off",
                     "--export-cnf-reduction=core",
@@ -265,6 +279,24 @@ def main():
                 )
                 run(folder, label, [args.cadical, cnf], code=10, marker="s SATISFIABLE")
             row["abstraction_sat"] = ["without-theory", "without-first"]
+        elif source.stem == "late-split":
+            stats = (folder / "export-alethe.log").read_text()
+            for key in ("unique-atoms", "choice-conflicts"):
+                value = re.search(
+                    rf"^:lia\.branching\.{key} ([1-9]\d*)$", stats, re.MULTILINE
+                )
+                require(value, f"late-split regression missing {key}")
+                row[key] = int(value[1])
+            split = ["<=", "y", "0"]
+            require(
+                any(split in clause for clause in lemmas)
+                and any(["not", split] in clause for clause in lemmas),
+                "late comparison did not appear on both sides of the retained proof",
+            )
+            require(
+                "(<= y 0)" not in smt.read_text(),
+                "temporary choice escaped into statement",
+            )
         elif source.stem == "boolean-only":
             require(
                 not lemmas and proof.stat().st_size == 0, "nonempty Boolean sidecar"

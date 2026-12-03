@@ -949,3 +949,5 @@ This page is an original output-format and adapter design note. The adapter
 reuses Primo's normal solver pipeline and the ground term printer; it introduces no new
 congruence-closure or proof algorithm. The external checking route above covers
 the stated subset; a checker for the full format remains future work.
+
+The experimental Alethe sidecar can also supply the retained clauses for direct uM replay. [Emitted proof rules and replay commands](../leads/alethe-certificate-coverage.md#ground-object-equalities)

@@ -12,7 +12,7 @@ set -euo pipefail
 : "${QF_LIA_ROOT:?qualified QF_LIA corpus}"
 : "${PRIMO_CXX_HEADER_MANIFEST:?matching native headers}"
 cd "$PRIMO_WORKDIR"
-queue="$PWD/contrib/patches/micromath/alethe-lia-v10"
+queue="$PWD/contrib/patches/micromath/alethe-real-uf-v11"
 out="$PWD/results/alethe-$SLURM_JOB_ID"
 mkdir -p "$out"
 (cd "$queue" && sha256sum -c SHA256SUMS)
@@ -27,7 +27,7 @@ while IFS= read -r root; do
 done < "$PRIMO_CXX_HEADER_MANIFEST"
 export C_INCLUDE_PATH="$c_headers"
 make -C "$out/um" -j4 CPPFLAGS="-I. -Isat -I$PWD/contrib/local/include" LDFLAGS="-L$PWD/contrib/local/lib" \
-  build-axioms smt/build-lia-challenge smt/prove-lia check-solution > "$out/um.build" 2>&1
+  build-axioms smt/build-lia-challenge smt/prove-lia smt/build-lra-challenge smt/prove-lra smt/build-challenge smt/prove-cnf smt/prove-lrat check-solution > "$out/um.build" 2>&1
 python3 scripts/qualify_alethe_lia.py --solver "$PWD/build-slurm-rel/primo" \
   --um "$out/um" --cadical "$PRIMO_SAT_SOLVER" --carcara "$CARCARA" \
   --out "$out/comparison" \

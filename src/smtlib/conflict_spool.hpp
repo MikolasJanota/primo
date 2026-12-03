@@ -11,7 +11,7 @@
 
 namespace primo::smtlib {
 
-enum class ConflictFormat { QfUfV1, QfLraV2, QfLiaV3, AletheLia };
+enum class ConflictFormat { QfUfV1, QfLraV2, QfLiaV3, AletheLia, AletheLra, AletheUf };
 
 // Version-1/2/3 section spools, independent of solver objects and IDs. Callbacks
 // borrow a stream only for the call; they must not retain it or reenter this

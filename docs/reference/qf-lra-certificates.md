@@ -1312,3 +1312,5 @@ executables and qualifying the streaming path on small unresolved inputs.
 Transport tests in the {arithmeticstreamsource}`transport tests <tests/python/test_stream_arithmetic_certificate.py>` cover exact prefix
 replay, quoted/non-ASCII symbols, version adaptation, inventory identity,
 exclusion of verified instances, and rejection of nonzero exits after output.
+
+The experimental Alethe sidecar can also supply the retained clauses for direct uM replay. [Emitted proof rules and replay commands](../leads/alethe-certificate-coverage.md#real-weighted-clauses)

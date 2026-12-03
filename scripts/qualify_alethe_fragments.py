@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Replay real and ground-object Alethe certificates and compare both exports in SLURM."""
+
+import argparse
+import itertools
+import json
+import os
+import random
+import re
+import runpy
+import subprocess
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from check_lra_certificate import parse, require, spelling
+from micromath_stress import digest
+from qualify_alethe_lia import opposite
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def uf_case(rng, index):
+    count = rng.randrange(3, 10)
+    names = [f"a{n}" for n in range(count)]
+    rng.shuffle(names)
+    left, right = names[0], names[-1]
+    declarations = ["(declare-sort U 0)", "(declare-fun f (U U) U)"]
+    declarations.extend(f"(declare-const {name} U)" for name in names)
+    edges = list(itertools.pairwise(names))
+    if index % 4 == 0:
+        del edges[rng.randrange(len(edges))]
+    obligations = []
+    for a, b in edges:
+        if rng.randrange(2):
+            a, b = b, a
+        obligations.append(f"(assert (= {a} {b}))")
+    for _ in range(rng.randrange(1, 5)):
+        arg = rng.choice(names)
+        left, right = f"(f {arg} {left})", f"(f {arg} {right})"
+    obligations.append(f"(assert (not (= {left} {right})))")
+    rng.shuffle(obligations)
+    return "\n".join(["(set-logic QF_UF)", *declarations, *obligations, "(check-sat)"])
+
+
+def run(cmd, marker=None, code=0):
+    proc = subprocess.run(cmd, text=True, capture_output=True, timeout=30, check=False)
+    output = proc.stdout + proc.stderr
+    require(
+        proc.returncode == code and (marker is None or marker in output),
+        f"{cmd[0]} exited {proc.returncode}, expected {code} and {marker!r}: {output[-1800:]}",
+    )
+    return proc.stdout.strip()
+
+
+def compare(native, prepared, sidecar, logic):
+    doc = parse(native.read_text())
+    cmds = parse("(" + prepared.read_text() + "\n)")
+    require(
+        [c for c in cmds if c[0].startswith("declare-")] == doc[3][1:],
+        "signature changed",
+    )
+    assertions = [c[1] for c in cmds if c[0] == "assert"]
+    require(
+        assertions
+        == [
+            "false" if not lits else lits[0] if len(lits) == 1 else ["or", *lits]
+            for _, *lits in doc[4][1:]
+        ],
+        "prepared clauses changed",
+    )
+    expected = [
+        [opposite(p[0] if logic == "lra" else p) for p in record[1:]]
+        for record in doc[5][1:]
+    ]
+    lemmas = [
+        parse(line)[2][1:]
+        for line in sidecar.read_text().splitlines()
+        if re.match(r"^\(step lemma\.\d+ ", line)
+    ]
+    require(lemmas == expected, "retained theory clauses differ")
+    return assertions, lemmas
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--logic", choices=("lra", "uf"), required=True)
+    parser.add_argument("--count", type=int, default=250)
+    parser.add_argument("--seed", type=int, required=True)
+    args = parser.parse_args()
+    require(os.environ.get("SLURM_JOB_ID"), "qualification requires SLURM")
+    args.out.mkdir(parents=True, exist_ok=False)
+    u = args.um
+    lra = args.logic == "lra"
+    rng = random.Random(args.seed)
+    counts = Counter()
+    report = {
+        "job": os.environ["SLURM_JOB_ID"],
+        "seed": args.seed,
+        "count": args.count,
+        "logic": args.logic,
+        "timeout_per_stage": 30,
+        "solver_version": run([args.solver, "--version"]),
+        "binary_sha256": {
+            p.name: digest(p)
+            for p in (
+                args.solver,
+                args.reference,
+                args.cadical,
+                args.carcara,
+                u / "check-solution",
+                u / "smt/prove-lra" if lra else u / "smt/translate-alethe-uf",
+            )
+        },
+    }
+    axioms = args.out / "axioms.umd"
+    run([u / "build-axioms", "--fragment", "finitary" if lra else "equality", axioms])
+    generate_real = runpy.run_path(str(ROOT / "tests/lra_export_cli.py"))["generate"]
+    fixture = (
+        ROOT
+        / "docs/examples/alethe"
+        / ("real-strict.smt2" if lra else "uf-equality.smt2")
+    ).read_text()
+    for i in range(-1, args.count):
+        with TemporaryDirectory(dir=args.out) as temp:
+            d = Path(temp)
+            source = d / "source.smt2"
+            source.write_text(
+                fixture
+                if i < 0
+                else generate_real(i, rng)[0]
+                if lra
+                else uf_case(rng, i)
+            )
+            prepared, native, challenge, sol = (
+                d / name
+                for name in ("prepared.smt2", "native", "challenge", "solution")
+            )
+            sidecar = Path(str(prepared) + ".alethe")
+            try:
+                answer = run([args.reference, source])
+                require(answer in ("sat", "unsat"), "inconclusive reference")
+                for fmt, target in (("cnf", native), ("alethe", prepared)):
+                    result = run(
+                        [
+                            args.solver,
+                            "--quiet",
+                            "--preprocessing-mode=off",
+                            "--export-" + fmt,
+                            target,
+                            "--export-cnf-reduction="
+                            + ("core" if i < 0 else ("none", "core", "mus")[i % 3]),
+                            source,
+                        ]
+                    )
+                    require(result == answer, f"reference {answer}, producer {result}")
+                if answer == "sat":
+                    require(
+                        not any(p.exists() for p in (native, prepared, sidecar)),
+                        "SAT published proof",
+                    )
+                else:
+                    assertions, lemmas = compare(native, prepared, sidecar, args.logic)
+                    if lra:
+                        run(
+                            [u / "smt/build-lra-challenge", axioms, prepared, challenge]
+                        )
+                        run(
+                            [
+                                u / "smt/prove-lra",
+                                challenge,
+                                sidecar,
+                                sol,
+                                "--alethe",
+                                "--cadical",
+                                args.cadical,
+                            ]
+                        )
+                    else:
+                        checked = d / "checked.primo"
+                        run([u / "smt/translate-alethe-uf", prepared, sidecar, checked])
+                        run([u / "smt/build-challenge", axioms, checked, challenge])
+                        run(
+                            [
+                                u / "smt/prove-cnf",
+                                checked,
+                                d / "bool.cnf",
+                                d / "bool.lrat",
+                                "--cadical",
+                                args.cadical,
+                            ]
+                        )
+                        run(
+                            [
+                                u / "smt/prove-lrat",
+                                challenge,
+                                checked,
+                                d / "bool.lrat",
+                                sol,
+                            ]
+                        )
+                    run([u / "check-solution", challenge, sol], "challenge proven")
+                    if i < 0:
+                        require(len(lemmas) == 1, "fixture must need one theory clause")
+                        complete = d / "complete.alethe"
+                        header = "".join(
+                            f"(assume i{k} {spelling(a)})\n"
+                            for k, a in enumerate(assertions)
+                        )
+                        suffix = (
+                            "(step end (cl) :rule resolution :premises (lemma.0 "
+                            + " ".join(
+                                f"i{assertions.index(opposite(lit))}"
+                                for lit in lemmas[0]
+                            )
+                            + "))\n"
+                        )
+                        complete.write_text(header + sidecar.read_text() + suffix)
+                        run([args.carcara, "check", complete, prepared], "valid\n")
+                        if lra:
+                            a, b = map(spelling, lemmas[0])
+                            unused = "(< x y)"
+                            weighted = (
+                                f"(step lemma.0.sum (cl {a} {b}) :rule la_generic :args (1/2 1/2))\n"
+                                f"(step lemma.0.weak (cl {a} {b} {unused}) :rule weakening :premises (lemma.0.sum))\n"
+                                f"(step lemma.0 (cl {unused} {a} {b}) :rule reordering :premises (lemma.0.weak))\n"
+                            )
+                            # A new guard changes the theorem. Check the theory proof directly
+                            # in Carcara with the guard's complement added as a problem assumption.
+                            guarded = d / "guarded.smt2"
+                            guarded.write_text(
+                                prepared.read_text().replace(
+                                    "(check-sat)", "(assert (not (< x y)))\n(check-sat)"
+                                )
+                            )
+                            complete.write_text(
+                                header
+                                + "(assume extra (not (< x y)))\n"
+                                + weighted
+                                + suffix.replace("lemma.0 ", "lemma.0 extra ")
+                            )
+                            run([args.carcara, "check", complete, guarded], "valid\n")
+                            sidecar.write_text(weighted)
+                            run(
+                                [
+                                    u / "smt/build-lra-challenge",
+                                    axioms,
+                                    guarded,
+                                    challenge,
+                                ]
+                            )
+                            run(
+                                [
+                                    u / "smt/prove-lra",
+                                    challenge,
+                                    sidecar,
+                                    sol,
+                                    "--alethe",
+                                    "--cadical",
+                                    args.cadical,
+                                ]
+                            )
+                            run(
+                                [u / "check-solution", challenge, sol],
+                                "challenge proven",
+                            )
+                            bad = weighted.replace("lemma.0.weak))", "unbound))")
+                            sidecar.write_text(bad)
+                            run(
+                                [
+                                    u / "smt/prove-lra",
+                                    challenge,
+                                    sidecar,
+                                    sol,
+                                    "--alethe",
+                                ],
+                                "step lemma.0:",
+                                1,
+                            )
+                        else:
+                            text = sidecar.read_text()
+                            require(
+                                ":rule symm" in text
+                                and ":rule trans" in text
+                                and ":rule cong" in text,
+                                "missing equality rules",
+                            )
+                            sidecar.write_text(
+                                text.replace(
+                                    ":rule trans :premises (",
+                                    ":rule trans :premises (unbound ",
+                                    1,
+                                )
+                            )
+                            run(
+                                [
+                                    u / "smt/translate-alethe-uf",
+                                    prepared,
+                                    sidecar,
+                                    d / "bad",
+                                ],
+                                "reference",
+                                1,
+                            )
+                        report["fixture"] = {
+                            "carcara": "valid",
+                            "kernel": "challenge proven",
+                            "negative_reference": "rejected",
+                        }
+                if i >= 0:
+                    counts[answer] += 1
+            except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                import shutil
+
+                shutil.copytree(d, args.out / "failure")
+                counts[
+                    "timeout" if isinstance(exc, subprocess.TimeoutExpired) else "error"
+                ] += 1
+                report["failure"] = {"index": i, "diagnostic": str(exc)}
+                raise
+            finally:
+                report["counts"] = dict(counts)
+                (args.out / "summary.json").write_text(
+                    json.dumps(report, indent=2) + "\n"
+                )
+
+
+if __name__ == "__main__":
+    main()

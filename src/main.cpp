@@ -395,7 +395,8 @@ int run_main(int argc, char** argv) {
   std::string alethe_path;
   app.add_option(
          "--export-alethe", alethe_path,
-         "EXPERIMENTAL: write one prepared QF_LIA query to FILE and theory proofs to FILE.alethe")
+         "EXPERIMENTAL: write one prepared QF_UF, QF_LRA or QF_LIA query to FILE and theory "
+         "proofs to FILE.alethe")
       ->type_name("FILE")
       ->excludes("--export-cnf");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,

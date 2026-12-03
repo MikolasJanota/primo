@@ -235,7 +235,9 @@ void ConflictSpool::conflict(const std::function<void(std::ostream&)>& facts) {
   });
 }
 bool ConflictSpool::is_alethe() const {
-  return implementation_->format == ConflictFormat::AletheLia;
+  return implementation_->format == ConflictFormat::AletheUf ||
+         implementation_->format == ConflictFormat::AletheLia ||
+         implementation_->format == ConflictFormat::AletheLra;
 }
 
 void ConflictSpool::publish_alethe(const std::filesystem::path& statement_path) {
@@ -260,7 +262,11 @@ void ConflictSpool::publish_alethe(const std::filesystem::path& statement_path) 
   proof.exceptions(std::ios::badbit | std::ios::failbit);
   statement.open(smt);
   proof.open(theory);
-  statement << "(set-logic QF_LIA)\n(set-info :primo-input-refs true)";
+  statement << "(set-logic "
+            << (state.format == ConflictFormat::AletheUf    ? "QF_UF"
+                : state.format == ConflictFormat::AletheLra ? "QF_LRA"
+                                                            : "QF_LIA")
+            << ")\n(set-info :primo-input-refs true)";
   state.signature.copy(statement, 0, state.signature.bytes());
   state.clauses.copy(statement, 0, state.clauses.bytes());
   statement << "\n(check-sat)\n";

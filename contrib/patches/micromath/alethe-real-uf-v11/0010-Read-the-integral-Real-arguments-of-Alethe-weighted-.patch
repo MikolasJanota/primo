@@ -1,0 +1,91 @@
+From 6c421fa0d5d57998e702965b3a708623d1b8da49 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 11:57:35 +0100
+Subject: [PATCH 10/11] Read the integral Real arguments of Alethe weighted
+ arithmetic
+
+---
+ smt/LIA.md         |  6 +++---
+ smt/lia-alethe.inc | 18 ++++++++++++++----
+ 2 files changed, 17 insertions(+), 7 deletions(-)
+
+diff --git a/smt/LIA.md b/smt/LIA.md
+index 1133ad2..359eb39 100644
+--- a/smt/LIA.md
++++ b/smt/LIA.md
+@@ -40,8 +40,8 @@ Boolean inputs use `roundBool`. All integer arithmetic definitions are loaded
+ before the problem-specific definitions. Arithmetic operations and comparisons
+ use infix notation; the SMT printer preset also recognizes numeral expressions.
+ 
+-The challenge negates the **original source assertions** and stores only their
+-source-variable mappings, not SAT encoding metadata. The prover reconstructs
++The challenge negates the **original source assertions** and stores their
++source-variable mappings and, when requested, references to the prepared assertions. The prover reconstructs
+ its temporary SAT state from the expressions. Tseitin clauses and
+ arithmetic equality/`ite` bridges are proved, never added as axioms. A producer's
+ `cnf` section cannot replace the source statement.
+@@ -232,7 +232,7 @@ Pass the sidecar to `smt/prove-lia CHALLENGE.umd FILE.alethe SOLUTION.ump
+ --alethe`. An empty file supplies zero integer lemmas. Each other fragment
+ must follow Primo's canonical lemma/premise/cut numbering and its sequence of
+ local assumptions, weighted implications, unit resolutions, contradiction,
+-discharge and final resolution. The reader checks the polynomial of every
++discharge and final resolution. Rule 11 multipliers are nonnegative integral decimals such as `2.0`. The reader checks the polynomial of every
+ rounded conclusion, local scope and exact signed literals, then uses the
+ existing integer theorem builder and direct LRAT replay. Use
+ `check-solution CHALLENGE.umd SOLUTION.ump` to check the resulting proof.
+diff --git a/smt/lia-alethe.inc b/smt/lia-alethe.inc
+index 3440a85..a77b833 100644
+--- a/smt/lia-alethe.inc
++++ b/smt/lia-alethe.inc
+@@ -20,6 +20,16 @@ static LraExpr *alist(AletheReader *r,size_t line,size_t n,...) {
+   for (size_t i=0;i<n;++i) node->expr.items[i]=va_arg(args,LraExpr *);
+   va_end(args);return &node->expr;
+ }
++/* Rule 11 arguments have sort Real. The producer's nonnegative integral
++ * multipliers use an exact decimal with one zero digit after the point. */
++static LraExpr *decimal_multiplier(AletheReader *r,const LraExpr *arg) {
++  if (!arg->text || arg->quoted || arg->string) error(arg->line,"expected a decimal weight");
++  size_t digits=strspn(arg->text,"0123456789");
++  if (!digits || strcmp(arg->text+digits,".0")) error(arg->line,"expected an integral decimal weight");
++  LraExpr *number=alist(r,arg->line,0);
++  number->text=alloc(digits+1,1);memcpy(number->text,arg->text,digits);
++  return number;
++}
+ static void append_expr(LraExpr *e,LraExpr *item) {
+   if (e->n>=e->cap) {
+     if (e->n>=SIZE_MAX/2/sizeof(*e->items)) error(e->line,"too many proof steps");
+@@ -107,7 +117,7 @@ static LiaConflict read_lemma(AletheReader *r) {
+     if (cl->n!=args->n+1 || !args->n) error(imp->line,"unmatched arithmetic weights");
+     if (args->n==1) {
+       expect_id(imp->items[1],r->lemma,".gap");
+-      if (!lra_atom(args->items[0],"1")) error(imp->line,"expected unit contradiction weight");
++      if (!lra_atom(args->items[0],"1.0")) error(imp->line,"expected unit contradiction weight");
+       LraExpr *empty=take_command(r,"step");require_rule(empty,"resolution",":premises");
+       expect_id(empty->items[1],r->lemma,".empty");
+       require_arity(empty->items[2],1);LraExpr *refs=empty->items[6];require_arity(refs,2);
+@@ -125,11 +135,11 @@ static LiaConflict read_lemma(AletheReader *r) {
+     LraExpr *rounded=cl->items[cl->n-1];
+     if (!same_expr(unit->items[2]->items[1],rounded) || !same_expr(refs->items[0],imp->items[1]))
+       error(unit->line,"cut resolution conclusion or implication mismatch");
+-    LraExpr *cut=alist(r,imp->line,3,&cut_word,unit->items[1],args->items[args->n-1]);
++    LraExpr *cut=alist(r,imp->line,3,&cut_word,unit->items[1],decimal_multiplier(r,args->items[args->n-1]));
+     for (size_t j=1;j<refs->n;++j) {
+       size_t ref=row_reference(refs->items[j],r->lemma,assumptions,i);
+       if (!opposite(rows->items[ref],cl->items[j])) error(unit->line,"cut pivot mismatch");
+-      append_expr(cut,alist(r,imp->line,2,refs->items[j],args->items[j-1]));
++      append_expr(cut,alist(r,imp->line,2,refs->items[j],decimal_multiplier(r,args->items[j-1])));
+     }
+     append_expr(rows,rounded);append_expr(proof,cut);append_expr(implications,imp);
+   }
+@@ -165,7 +175,7 @@ static LiaConflict read_lemma(AletheReader *r) {
+   LiaConflict c=conflict(alist(r,anchor->line,3,&conflict_word,ps,proof),
+                          (const LraExpr *const *)implications->items);
+   while (r->nodes) {
+-    AletheNode *next=r->nodes->next;free(r->nodes->expr.items);free(r->nodes);r->nodes=next;
++    AletheNode *next=r->nodes->next;free(r->nodes->expr.text);free(r->nodes->expr.items);free(r->nodes);r->nodes=next;
+   }
+   alethe_step=NULL;return c;
+ }
+-- 
+2.53.0
+

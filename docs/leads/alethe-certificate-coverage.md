@@ -19,8 +19,8 @@ cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antece
 | Version, logic, typed signature, quoted names | Select the reader by version. Write the logic, uninterpreted sorts and function declarations or arithmetic and Boolean constants in the SMT-LIB problem. Preserve distinct sorts and symbol identity. For experimental sort erasure, use the exported signature and record the choice as provenance. | Bool and Int constants exercised. Full signature round-trip open. |
 | Input CNF, including Tseitin clauses, Boolean argument proxies and lowered equality or ite definitions | Assert each exported clause, with a matching top-level proof assumption. For multiple literals use an SMT-LIB disjunction and Alethe’s `or` rule to obtain a clause. A singleton is an asserted literal. An empty clause becomes an assertion of `false`, from which the empty clause must be derived. An empty CNF contributes zero assumptions. | Nonempty clauses and units checked. Test false, Boolean constants, duplicates, tautologies and auxiliary-name collisions. |
 | Retained theory conflicts and propagation reasons | Derive the clause of the **complements** of the signed premises. Complementing a negative premise yields its positive atom. Only input assertions may be introduced as top-level assumptions. A theory clause must have its own justification. | Polarity exercised in the integer example. |
-| v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. General UF reconstruction and compatibility tests open. |
-| v2 real inequalities and exact Farkas weights | Use `la_generic` on the complement clause with exact coefficient arguments aligned to its literal order. Preserve strictness when the weighted bound is zero. Omit unused zero-weight entries from the arithmetic step and weaken back to the full retained clause if necessary. | Rule 11 covers the arithmetic. Test signed strict bounds, fractional weights and zero-weight strict entries in Carcara. |
+| v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. The object-equality export below covers nested object functions, equality paths and nullary Boolean auxiliaries. Predicate and Boolean-argument theory explanations are open. |
+| v2 real inequalities and exact Farkas weights | Use `la_generic` on the complement clause with exact coefficient arguments aligned to its literal order. Preserve strictness when the weighted bound is zero. Omit unused zero-weight entries from the arithmetic step and weaken back to the full retained clause if necessary. | The real writer and reader below cover signed strict bounds, fractional weights and weakening. |
 | v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. The experimental exporter and reader below implement this conversion. Broader qualification is tracked separately. |
 | none, CORE, MUS and coefficient minimization | Emit proofs for the selected lemmas and their actual weights. Activation variables and optimization queries are private. The UNSAT proof need not establish subset minimality. | Same selection can feed both outputs. |
 | Propositional UNSAT, including Boolean-only cases | Generate a trace for the exact Boolean abstraction of the exported clauses and proved theory lemmas. Replay LRAT directly in uM. For optional complete Alethe output, translate supported additions into resolution steps. Require a final empty clause. | Actual three-addition trace translated by hand and checked below. Automatic generation of a complete Alethe SAT suffix remains open. |
@@ -179,3 +179,78 @@ factor, patching and Gomory cuts set to zero, cube search off, and integer
 bound rounding and primitive rows disabled, both polarities of the generated
 comparison $y\le0$ occur in the retained clauses. The source reference for
 each of the four original assertions remains available in the challenge.
+
+## Real weighted clauses
+
+Alethe rule 11 takes one Real multiplier per literal. The QF_LRA
+reconstruction already returns a verified vector of exact, nonnegative
+rational weights for the selected signed facts. The writer must negate each
+fact, retain its index, and place the positive-weight literals in one
+`la_generic` step. A zero-weight strict premise cannot supply strictness to
+the sum. Omit those unused premises from the arithmetic proof. Rule 33
+can append their complements and rule 34 can recover the original literal
+order. For each lemma this takes linear passes over its facts and temporary
+space proportional to their printed size. These operations apply to affine
+Real inequalities. Equality atoms are lowered before reconstruction.
+
+The downstream reader must check the step names, the single backward
+reference on each structural step, the literal prefix for weakening,
+and the permutation with multiplicities for reordering. Preserve all final
+signed literals in the theorem guard while summing only the nonzero
+contributors. Require complete variable cancellation and either a positive
+constant or strictness with zero constant. Test strict zero bounds, exact
+fractional weights, unused strict premises, and malformed weights or
+references. The integer strengthening part of rule 11 applies only on the
+integer route. [Alethe specification, rules 11, 33 and 34](https://alethe-proofs.github.io/specification.pdf)
+
+## Ground object equalities
+
+Use the proof-path construction in Primo's [EUF design](../implementation/euf.md)
+with Alethe rules 22–24 and 112. For each selected lemma, keep a forest of
+equalities on its ground subterms. Each directed edge has a unit proof in
+the current assumption scope. Connect asserted positive equations first.
+For two applications with the same symbol and equal corresponding arguments,
+recover the ordered argument paths and use congruence to connect their
+results. A reverse edge needs symmetry. A longer path needs transitivity.
+When a negative equality's endpoints become connected, resolve it against
+the path proof. Discharge every fact and simplify the resulting clause to its
+exact signed literals. The simple closure scans pairs again after successful
+merges and adds at most one forest edge per merge. It targets the native
+uM object-function fragment, with Boolean auxiliaries in the prepared CNF.
+Test nested congruence, symmetry, shared arguments, transitivity, signed
+conclusions and failure on a changed reference. The reader must validate
+the proof in its scope before passing the conflict to the native uM prover.
+
+
+For real arithmetic the export accepts QF_LRA and affine Real inequalities.
+Use the LIA replay command sequence above with `smt/build-lra-challenge` and
+`smt/prove-lra`. The real reader keeps the parsed file in memory and checks
+one clause at a time. When weakening is present, it matches literal
+occurrences before reconstructing weights in the final order. This match
+can require quadratic time in the width of that clause.
+
+For QF_UF, `CnfConflictCollector` replays each selected numeric clause on
+the ground equality forest. `EqualityProof` owns the union-find and proof
+edges for that clause. Each search starts with a fresh forest.
+The prepared signature may contain nullary Booleans and object functions
+over a single object sort. An explicit sort-erasure request can supply the
+single-sort statement from a multisorted input.
+In the following commands, `statement` is the output of
+`primo --export-alethe statement --export-cnf-reduction core source.smt2`
+and `um` names the recovered v11 checkout.
+
+```sh
+"$um/smt/translate-alethe-uf" statement statement.alethe checked.primo
+"$um/build-axioms" --fragment equality axioms.umd
+"$um/smt/build-challenge" axioms.umd checked.primo challenge.umd
+"$um/smt/prove-cnf" checked.primo boolean.cnf boolean.lrat --cadical cadical
+"$um/smt/prove-lrat" challenge.umd checked.primo boolean.lrat solution.ump
+"$um/check-solution" challenge.umd solution.ump
+```
+
+The Python reader checks every equality inference, all references, and the
+scope and signs of the final conclusion. It passes the exact ordered input
+clauses and conflicting facts to native uM, which independently derives each
+theory clause by congruence and checks the direct LRAT trace. Input ordinal
+`N` maps to the native symbol `cl(N+1)`. The original source-to-CNF
+derivation remains open. See the [v11 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v11).
