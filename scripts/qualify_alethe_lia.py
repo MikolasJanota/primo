@@ -98,6 +98,7 @@ def main():
                 ],
                 stdout=stream,
                 stderr=subprocess.STDOUT,
+                check=False,
             )
         output = log.read_text()
         ok = proc.returncode != 0 if code is None else proc.returncode == code
