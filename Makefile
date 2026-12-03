@@ -13,6 +13,13 @@ STATIC_BUILD_DIR ?= build-static
 STATIC_RUN_STAMP := $(shell date -u +%Y%m%dT%H%M%SZ)
 STATIC_REPORT_DIR ?= results/static-$(STATIC_RUN_STAMP)
 STATIC_JOBS ?= 2
+ifeq ($(strip $(SLURM_JOB_ID)),)
+# Worktrees of the same repository share the laptop's single clang-tidy slot.
+override TIDY_LAUNCH = flock "$(shell git rev-parse --git-common-dir)/primo-clang-tidy.lock" nice -n 15
+override TIDY_JOBS := 1
+else
+TIDY_JOBS := $(STATIC_JOBS)
+endif
 STATIC_CXX ?= clang++-18
 CLANG_TIDY ?= clang-tidy-18
 RUN_CLANG_TIDY ?= /usr/bin/python3 /usr/bin/run-clang-tidy-18
@@ -134,11 +141,11 @@ analysis-db:
 	$(PYTHON) scripts/prepare_static_analysis.py --build "$(STATIC_BUILD_DIR)" --out "$(STATIC_REPORT_DIR)/database"
 
 tidy: analysis-db
-	@status=0; $(RUN_CLANG_TIDY) -p "$(STATIC_REPORT_DIR)/database" -j $(STATIC_JOBS) -clang-tidy-binary "$(CLANG_TIDY)" -export-fixes "$(STATIC_REPORT_DIR)/tidy.yaml" > "$(STATIC_REPORT_DIR)/tidy.log" 2>&1 || status=$$?; \
+	@status=0; $(TIDY_LAUNCH) $(RUN_CLANG_TIDY) -p "$(STATIC_REPORT_DIR)/database" -j $(TIDY_JOBS) -clang-tidy-binary "$(CLANG_TIDY)" -export-fixes "$(STATIC_REPORT_DIR)/tidy.yaml" > "$(STATIC_REPORT_DIR)/tidy.log" 2>&1 || status=$$?; \
 	$(PYTHON) scripts/summarize_static_analysis.py --manifest "$(STATIC_REPORT_DIR)/database/manifest.json" --log "$(STATIC_REPORT_DIR)/tidy.log" --exit-code $$status --reject-unused-includes --out "$(STATIC_REPORT_DIR)/tidy-summary.json"
 
 include-cleaner: analysis-db
-	@status=0; $(RUN_CLANG_TIDY) -p "$(STATIC_REPORT_DIR)/database" -j $(STATIC_JOBS) -clang-tidy-binary "$(CLANG_TIDY)" '-checks=-*,clang-diagnostic-*,misc-include-cleaner' -export-fixes "$(STATIC_REPORT_DIR)/includes.yaml" > "$(STATIC_REPORT_DIR)/includes.log" 2>&1 || status=$$?; \
+	@status=0; $(TIDY_LAUNCH) $(RUN_CLANG_TIDY) -p "$(STATIC_REPORT_DIR)/database" -j $(TIDY_JOBS) -clang-tidy-binary "$(CLANG_TIDY)" '-checks=-*,clang-diagnostic-*,misc-include-cleaner' -export-fixes "$(STATIC_REPORT_DIR)/includes.yaml" > "$(STATIC_REPORT_DIR)/includes.log" 2>&1 || status=$$?; \
 	$(PYTHON) scripts/summarize_static_analysis.py --manifest "$(STATIC_REPORT_DIR)/database/manifest.json" --log "$(STATIC_REPORT_DIR)/includes.log" --exit-code $$status --reject-unused-includes --out "$(STATIC_REPORT_DIR)/includes-summary.json"
 
 check-headers: analysis-db

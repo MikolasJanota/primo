@@ -16,8 +16,8 @@ Python helpers themselves use only the standard library.
 
 ```bash
 make lint
-make tidy STATIC_JOBS=2
-make include-cleaner STATIC_JOBS=2
+make tidy
+make include-cleaner
 make check-headers STATIC_JOBS=2
 ```
 
@@ -25,12 +25,18 @@ Each static target creates a timestamped directory under `results/`. Set
 `STATIC_REPORT_DIR=results/my-static-attempt` to choose a durable name, using
 a fresh name for each attempt. Override `STATIC_CXX`, `CLANG_TIDY`,
 `RUN_CLANG_TIDY`, and `STATIC_BUILD_DIR` when the installed paths differ.
-`STATIC_JOBS` bounds concurrent analyzer/compiler processes; it does not impose
-a memory limit. For example, in Bash, a scan can inherit an 8 GiB per-process
-address-space limit and a 30-minute overall deadline:
+Outside a SLURM allocation, `make tidy` and `make include-cleaner` each use one
+worker at reduced CPU priority (`nice -n 15`). Both acquire the same `flock`
+lock across the repository's worktrees, so a second scan waits its turn. These
+local targets require `flock` and `nice`. Inside a SLURM job, set
+`STATIC_JOBS` to the desired worker count within the allocation (default 2).
+`make check-headers` uses `STATIC_JOBS` in either environment.
+
+For a separate 8 GiB per-process address-space limit and a 30-minute deadline
+in Bash, run
 
 ```bash
-(ulimit -v 8388608; timeout -k 10s 30m make tidy STATIC_JOBS=2)
+(ulimit -v 8388608; timeout -k 10s 30m make tidy)
 ```
 
 The {diagnosticsource}`Makefile` static targets depend on `analysis-db`, which configures
