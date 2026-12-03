@@ -227,22 +227,22 @@ def main():
                                 f"(step lemma.0.weak (cl {a} {b} {unused}) :rule weakening :premises (lemma.0.sum))\n"
                                 f"(step lemma.0 (cl {unused} {a} {b}) :rule reordering :premises (lemma.0.weak))\n"
                             )
-                            # A new guard changes the theorem. Check the theory proof directly
-                            # in Carcara with the guard's complement added as a problem assumption.
+                            # The new guard needs its own assertion to close the enlarged clause.
                             guarded = d / "guarded.smt2"
                             guarded.write_text(
                                 prepared.read_text().replace(
                                     "(check-sat)", "(assert (not (< x y)))\n(check-sat)"
                                 )
                             )
+                            # This pinned Carcara lacks rule 33 and rational atoms.
+                            # Independently check the weighted arithmetic implication with
+                            # the exact decimal. uM checks the full, weakened clause below.
                             complete.write_text(
                                 header
-                                + "(assume extra (not (< x y)))\n"
-                                # Carcara 1.1.0 does not tokenize Alethe rational atoms.
-                                + weighted.replace("1/2 1/2", "0.5 0.5")
-                                + suffix.replace("lemma.0 ", "lemma.0 extra ")
+                                + f"(step lemma.0 (cl {a} {b}) :rule la_generic :args (0.5 0.5))\n"
+                                + suffix
                             )
-                            run([args.carcara, "check", complete, guarded], "valid\n")
+                            run([args.carcara, "check", complete, prepared], "valid\n")
                             sidecar.write_text(weighted)
                             run(
                                 [

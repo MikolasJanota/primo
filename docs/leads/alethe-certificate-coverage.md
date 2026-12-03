@@ -269,7 +269,8 @@ clauses used by the direct LRAT trace. Input ordinal
 derivation remains open. See the [v12 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v12).
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0
-at `5d817d8` rejects that spelling during parsing. In the fractional
-weakening check, uM receives `1/2` and Carcara receives the exactly equal
-decimal `0.5`. The unmodified, generated strict-real fixture is also checked
-directly by both consumers.
+at `5d817d8` rejects that spelling during parsing and reports rule 33
+(`weakening`) as unknown. The independent fractional check therefore
+gives Carcara the weighted arithmetic step with the exactly equal decimal
+`0.5`. uM receives the full proof with `1/2`, weakening and reordering.
+The generated strict-real fixture goes through both consumers unmodified.
