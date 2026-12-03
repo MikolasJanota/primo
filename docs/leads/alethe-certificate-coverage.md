@@ -2,6 +2,14 @@
 
 The proposed target is a pair of files for one UNSAT query. An SMT-LIB problem contains the signature and the exported CNF. An Alethe proof derives the empty clause from those assertions. This preserves the starting point of the existing exported-CNF verification route. The current Primo file contains the input clauses and selected theory conflicts. The propositional refutation is produced separately during replay.
 
+## From Primo to the uM kernel
+
+The intended path is **Primo → Alethe → uM proof → uM kernel**. The first deliverable is an SMT-LIB statement and a self-contained Alethe refutation. Initially the statement is the exported CNF. A separate translator consumes both files, builds a uM proof against the challenge for that statement, and submits it to `check-solution`. Acceptance requires the kernel verdict `challenge proven`. Carcara provides an independent check of the intermediate file while developing the producer and translator.
+
+LRAT already serves as an intermediate for the Boolean part of uM replay. On the proposed producer path, elaborate RUP into ordinary Alethe resolution so another consumer can check the same file. On the consumer path, bind Alethe assumptions to the challenge and map derived clause IDs to uM theorems. One way to reuse uM’s existing replay is to lower a supported binary resolution to a RUP addition: under the negation of the resolvent, its two parents force opposite values of the pivot. For example, parents `p ∨ q` and `¬p ∨ r` force `p` and `¬p` under `¬q, ¬r`. Expand longer chains into binary steps or implement them directly with uM Boolean lemmas. Validate the pivots, signs and resulting clause in either case. Before importing a clause from an Alethe subproof into global SAT replay, discharge its local assumptions or include their complements as guards. Arithmetic and UF steps need their own uM derivations. The supported Alethe proof and its statement should suffice for translation even if the producer’s LRAT scratch file is gone.
+
+The existing uM entry points consume Primo conflict witnesses or DIMACS/LRAT. Translating Alethe steps to their theorem-building operations is new work. The initial translator should report the first unsupported rule and step ID. For source-level checking later, generate the challenge independently from the original assertions, and bind top-level proof assumptions only to assertions in that challenge. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
+
 ## What must cross the format boundary?
 
 “Checked” below means that Carcara accepted the particular hand-written example linked on this page. The other mappings are design obligations. Primo currently has no Alethe exporter.
@@ -51,12 +59,27 @@ carcara check square.smt2.alethe square.smt2
 carcara check parity.smt2.alethe parity.smt2
 ```
 
+## Designing for source preprocessing
+
+Keep a stable proof reference for each CNF clause entering the Boolean refutation. Today it can reference an assumption of the exported statement. Later it can reference a derivation from original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
+
+| Future transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
+|---|---|---|
+| Boolean rewriting and clausification | Derive the clauses used by SAT, including the root clause. | Connective-specific rules such as `and`, `or`, `equiv_pos1`, and resolution. Lift a proved subterm equality through its enclosing term with `cong` and compose rewrites with `trans`. |
+| Substitution using an asserted or learned equality | Retain a proof of the equality and use it in the affected assertions. | Congruence and equality reasoning. A contextual rewrite needs its premise in scope. |
+| Tseitin names, Boolean proxies, and term-valued ite lowering | Give each fresh name a scoped definition or expand it to its defining term. Justify every defining clause used. | For a fresh name standing for `ite(c,s,t)`, recover the two guarded equalities from the conditional’s semantics. Boolean ITE clause rules alone do not prove these equalities at an arbitrary result sort. Test freshness and typing in both consumers. |
+| Theory simplification, early contradiction and equisatisfiable transformations | Provide a checked rewrite, consequence, or extension argument appropriate to the pass. A preprocessor that returns false must derive false from the source. | Qualify arithmetic normalization and integer lowering per operation. Experimental sort erasure needs its own signature-change argument or a source-proof mode that preserves sorts. |
+
+cvc5 provides an architectural precedent. Its preprocessing passes track reasons for replacements and additional formulas, and a lazy proof generator assembles the needed derivations. The Alethe specification supplies congruence, transitivity, connective-specific clausification and rules for reasoning under contexts. Coverage still needs checking per rule and consumer. In cvc5’s published 1.4.2 Alethe example, the step rewriting `ite(d,c,false)` to `and(d,c)` is printed as a `hole`, while the subsequent congruence, transitivity and resolution steps are explicit. For Primo, that rewrite needs an explicit derivation acceptable to uM. [Barbosa et al., §5.1](https://gereon-kremer.de/static/2022-ijcar-cvc5-proofs.pdf#page=11) · [cvc5 Alethe example](https://cvc5.github.io/docs/cvc5-1.4.2/proofs/output_alethe.html) · [Alethe specification](https://alethe-proofs.github.io/specification.pdf)
+
 ## Acceptance checklist for an exporter
 
 - [ ] Rebuild clauses and signs from the frozen exported statement and retained lemmas; test empty input clauses, reordered and duplicate literals and nontrivial theory-atom bindings.
 - [ ] Translate a real RUP trace automatically, exercise deletions, unit dependencies and weakening, and reject stale IDs, malformed hints and unsupported additions.
 - [ ] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each logic. Require Carcara’s fully checked verdict without allowed-rule overrides or holes.
 - [ ] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
+- [ ] Translate the checked Boolean and integer Alethe fixtures to uM using only the statement, proof, and standard theory library. Require a matching challenge and the kernel verdict `challenge proven`. Repeat on the mixed proofs.
+- [ ] In a subsequent source-proof milestone, use a minimal source fixture with one derived CNF clause and every other used input clause already a source assertion. Check the same SAT suffix against the original statement in uM.
 - [ ] Compare output size, peak memory and checking time against the existing replay on the same core and statement.
 
 ## Sources and implementation status
