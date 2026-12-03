@@ -267,3 +267,9 @@ clauses and conflicting facts to native uM, which checks every conflict by congr
 clauses used by the direct LRAT trace. Input ordinal
 `N` maps to the native symbol `cl(N+1)`. The original source-to-CNF
 derivation remains open. See the [v12 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v12).
+
+The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0
+at `5d817d8` rejects that spelling during parsing. In the fractional
+weakening check, uM receives `1/2` and Carcara receives the exactly equal
+decimal `0.5`. The unmodified, generated strict-real fixture is also checked
+directly by both consumers.

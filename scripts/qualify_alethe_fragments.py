@@ -238,7 +238,8 @@ def main():
                             complete.write_text(
                                 header
                                 + "(assume extra (not (< x y)))\n"
-                                + weighted
+                                # Carcara 1.1.0 does not tokenize Alethe rational atoms.
+                                + weighted.replace("1/2 1/2", "0.5 0.5")
                                 + suffix.replace("lemma.0 ", "lemma.0 extra ")
                             )
                             run([args.carcara, "check", complete, guarded], "valid\n")
