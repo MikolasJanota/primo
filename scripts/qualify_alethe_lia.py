@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -76,10 +77,12 @@ def main():
         (args.out / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
 
     def run(folder, stage, command, *, code=0, marker=None):
+        rss = folder / (stage + ".rss")
+        meter = Path(__file__).parent / "qualification/shared_assignment/record_rss.py"
         started = time.monotonic()
         log = folder / (stage + ".log")
         with log.open("w") as stream:
-            proc = subprocess.Popen(
+            proc = subprocess.run(
                 [
                     "prlimit",
                     "--as=5368709120",
@@ -88,13 +91,14 @@ def main():
                     "-k",
                     "2",
                     str(args.timeout),
+                    sys.executable,
+                    meter,
+                    rss,
                     *command,
                 ],
                 stdout=stream,
                 stderr=subprocess.STDOUT,
             )
-            _, status, usage = os.wait4(proc.pid, 0)
-            proc.returncode = os.waitstatus_to_exitcode(status)
         output = log.read_text()
         ok = proc.returncode != 0 if code is None else proc.returncode == code
         require(
@@ -103,7 +107,7 @@ def main():
         )
         return {
             "seconds": time.monotonic() - started,
-            "peak_rss_kib": usage.ru_maxrss,
+            "peak_rss_kib": int(rss.read_text().strip().split("=")[1]),
             "exit": proc.returncode,
         }
 
@@ -183,7 +187,7 @@ def main():
         if source.stem == "parity":
             fragment = proof.read_text()
             require(
-                fragment.count(":args (1 2)") == 2 and len(lemmas) == 1,
+                fragment.count(":args (1.0 2.0)") == 2 and len(lemmas) == 1,
                 "parity rounding",
             )
             complete = folder / "complete.alethe"
@@ -204,7 +208,7 @@ def main():
             )
             controls = {
                 "weight": (
-                    fragment.replace(":args (1 2)", ":args (3 2)", 1),
+                    fragment.replace(":args (1.0 2.0)", ":args (3.0 2.0)", 1),
                     "step lemma.0.s0.imp",
                 ),
                 "reference": (

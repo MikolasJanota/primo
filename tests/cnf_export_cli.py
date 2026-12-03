@@ -555,7 +555,7 @@ def alethe_regressions(solver: str, directory: Path) -> None:
         require(
             result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
         )
-        require(sidecar.read_text().count(":args (1 2)") == 2, "lost parity cuts")
+        require(sidecar.read_text().count(":args (1.0 2.0)") == 2, "lost parity cuts")
         require("; input.0" in statement.read_text(), "missing stable input reference")
     saved = statement.read_bytes(), sidecar.read_bytes()
     for bad in (source + "(check-sat)", source.replace("QF_LIA", "QF_LRA")):

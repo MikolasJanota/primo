@@ -1,11 +1,16 @@
 #include "smt/alethe_lemma.hpp"
 
+#include <cstddef>
 #include <ostream>
+#include <span>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "core/ids.hpp"
 #include "smtlib/term_printer.hpp"
+#include "theory/arithmetic/lia_certificate.hpp"
 #include "util/rational.hpp"
 
 namespace primo::smt {
@@ -67,17 +72,18 @@ void write_alethe_lemma(std::ostream& out, std::size_t index, const core::TermMa
     for (const auto& [ref, weight] : cut.antecedents) {
       if (weight.is_zero()) continue;
       out << ' ' << rows.at(ref).literal(true);
-      weights << weight.to_string() << ' ';
+      weights << weight.to_string() << ".0 ";
       references << ' ' << rows.at(ref).id;
     }
     out << ' ' << derived.atom << ") :rule la_generic :args (" << weights.str()
-        << cut.divisor.to_string() << "))\n";
+        << cut.divisor.to_string() << ".0))\n";
     out << "(step " << derived.id << " (cl " << derived.atom << ") :rule resolution :premises ("
         << derived.id << ".imp" << references.str() << "))\n";
     rows.push_back(std::move(derived));
   }
   const auto& bad = rows.at(proof.contradiction);
-  out << "(step " << prefix << "gap (cl " << bad.literal(true) << ") :rule la_generic :args (1))\n"
+  out << "(step " << prefix << "gap (cl " << bad.literal(true)
+      << ") :rule la_generic :args (1.0))\n"
       << "(step " << prefix << "empty (cl) :rule resolution :premises (" << prefix << "gap "
       << bad.id << "))\n(step " << prefix << "discharge (cl";
   for (std::size_t i = 0; i < facts.size(); ++i) out << " (not " << rows[i].literal() << ')';

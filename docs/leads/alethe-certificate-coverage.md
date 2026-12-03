@@ -104,7 +104,7 @@ The [Alethe writer](https://github.com/MikolasJanota/primo/blob/docs/qf-uf-confl
 printed rows for the current lemma. For a cut with divisor *d*, its
 `la_generic` implication lists the complements of the contributing rows
 followed by the rounded inequality. Its weights are the positive source
-multipliers followed by *d*. Integer strengthening of the negated conclusion
+multipliers followed by *d*, each written as a Real decimal such as `2.0`. Integer strengthening of the negated conclusion
 establishes the implication. Resolution with the referenced units produces
 the new row. For example, from $2x+2y\le3$, divisor 2 gives $x+y\le1$.
 Negating that conclusion gives $x+y\ge2$. Multiplying by 2 gives $2x+2y\ge4$, which contradicts the premise.
@@ -130,7 +130,7 @@ build/primo --quiet --export-alethe prepared.smt2 --export-cnf-reduction core \
 "$um/check-solution" challenge.umd solution.ump
 ```
 
-The [downstream reader](https://github.com/MikolasJanota/primo/tree/docs/qf-uf-conflict-format/contrib/patches/micromath/alethe-lia-v9) accepts this canonical naming and step order. It
+The [downstream reader](https://github.com/MikolasJanota/primo/tree/docs/qf-uf-conflict-format/contrib/patches/micromath/alethe-lia-v10) accepts this canonical naming and step order. It
 compares signed literals and local references structurally, reconstructs the
 weighted cuts with uM's existing integer normalizer, and compares each claimed
 rounded row with the recomputed polynomial. It translates each closed lemma
