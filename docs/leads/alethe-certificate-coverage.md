@@ -179,3 +179,10 @@ factor, patching and Gomory cuts set to zero, cube search off, and integer
 bound rounding and primitive rows disabled, both polarities of the generated
 comparison $y\le0$ occur in the retained clauses. The source reference for
 each of the four original assertions remains available in the challenge.
+
+SLURM job 486550 verified the late-split regression and both medium rings
+after the upstream merge. It retained 2,223 and 2,377 theory clauses on
+the exponent-10 and exponent-14 cases respectively. Each pair matched
+before kernel replay. The [integration record](../evidence/alethe-integer-splits.json)
+includes stage measurements, the split options, the independent fuzz array,
+and the full check and sanitizer jobs.
