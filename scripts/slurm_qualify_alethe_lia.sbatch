@@ -12,7 +12,7 @@ set -euo pipefail
 : "${QF_LIA_ROOT:?qualified QF_LIA corpus}"
 : "${PRIMO_CXX_HEADER_MANIFEST:?matching native headers}"
 cd "$PRIMO_WORKDIR"
-queue="$PWD/contrib/patches/micromath/alethe-lia-v9"
+queue="$PWD/contrib/patches/micromath/alethe-lia-v10"
 out="$PWD/results/alethe-$SLURM_JOB_ID"
 mkdir -p "$out"
 (cd "$queue" && sha256sum -c SHA256SUMS)
