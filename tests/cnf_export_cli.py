@@ -580,6 +580,37 @@ def alethe_regressions(solver: str, directory: Path) -> None:
     result = invoke(command, (fixtures / "boolean-only.smt2").read_text())
     require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
     require(sidecar.read_bytes() == b"", "Boolean refutation retained theory steps")
+    late = (fixtures / "late-split.smt2").read_text()
+    late_args = [
+        "--stats",
+        "--preprocessing-mode=off",
+        "--lia-branching=hybrid",
+        "--lia-private-branch-factor=0",
+        "--lia-patch-limit=0",
+        "--lia-gomory-cut-limit=0",
+        "--lia-cube=off",
+        "--no-lia-round-integer-bounds",
+        "--no-lia-primitive-int-rows",
+        "--export-cnf-reduction=core",
+    ]
+    result = invoke([*command, *late_args], late)
+    require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
+    for key in ("unique-atoms", "choice-conflicts"):
+        require(
+            any(
+                line.startswith(f":lia.branching.{key} ") and int(line.split()[-1]) > 0
+                for line in result.stderr.splitlines()
+            ),
+            f"missing late split evidence: {key}",
+        )
+    require(
+        "(<= y 0)" not in statement.read_text(),
+        "temporary choice became an input assumption",
+    )
+    require(
+        "(<= y 0)" in sidecar.read_text(),
+        "late comparison missing from retained clauses",
+    )
     sidecar.unlink()
     sidecar.mkdir()
     saved_statement = statement.read_bytes()

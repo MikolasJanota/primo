@@ -100,14 +100,14 @@ struct ExportDiagnostics {
   void append(util::Statistics& statistics) const {
     static constexpr std::array<std::string_view, 7> names{
         "parse", "solve", "core", "reconstruct", "publish", "complete", "failure"};
-    statistics.set(":export.failed-phase", failed_phase);
+    statistics.set(util::StatKey::ExportFailedPhase, failed_phase);
     for (std::size_t i = 0; i < samples.size(); ++i) {
       const auto& value = samples[i];
       if (!value.captured) continue;
       const auto prefix = std::string(":export.memory.") + std::string(names[i]);
-      statistics.set(prefix + ".rss-kib", value.rss);
-      statistics.set(prefix + ".virtual-kib", value.virtual_size);
-      statistics.set(prefix + ".peak-rss-kib", value.peak_rss);
+      statistics.set_dynamic(prefix + ".rss-kib", value.rss);
+      statistics.set_dynamic(prefix + ".virtual-kib", value.virtual_size);
+      statistics.set_dynamic(prefix + ".peak-rss-kib", value.peak_rss);
     }
   }
 };
@@ -185,6 +185,16 @@ CnfConflictCollector::~CnfConflictCollector() = default;
 
 std::size_t CnfConflictCollector::collected_count() const {
   return theory_ != ExportCnfTheory::Uf ? numeric_->size() : document_.conflict_count();
+}
+
+void CnfConflictCollector::register_integer_split(core::TermId term, sat::Lit literal) {
+  if (!bound_ || theory_ != ExportCnfTheory::Lia || literal.value == 0)
+    throw std::logic_error("late split outside a bound integer certificate");
+  const int var = literal.value < 0 ? -literal.value : literal.value;
+  const auto entry = std::make_pair(term, literal.value);
+  const auto [found, inserted] = atoms_.emplace(var, entry);
+  if (!inserted && found->second != entry)
+    throw std::logic_error("inconsistent signed binding for generated integer atom");
 }
 
 void CnfConflictCollector::record_input_clause(const sat::Clause& clause) {
@@ -296,11 +306,11 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
   using theory::arithmetic::LraCertificatePremise;
   using theory::arithmetic::LraCertificateStatus;
   const auto poll = [&] { return cancelled && cancelled(); };
-  statistics.set(":export.spool.numeric-lemma-bytes", numeric_->bytes());
+  statistics.set(util::StatKey::ExportSpoolNumericLemmaBytes, numeric_->bytes());
   const auto retained = selected ? selected->size() : numeric_->size();
-  statistics.set(":export.reconstruction.selected", retained);
-  statistics.set(":export.reconstruction.completed", 0);
-  statistics.set(":export.reconstruction.lemmas", 0);
+  statistics.set(util::StatKey::ExportReconstructionSelected, retained);
+  statistics.set(util::StatKey::ExportReconstructionCompleted, 0);
+  statistics.set(util::StatKey::ExportReconstructionLemmas, 0);
   std::size_t pivots = 0;
   std::size_t entries = 0;
   std::size_t nonzeros = 0;
@@ -349,7 +359,7 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
       premises.push_back(std::move(premise));
       facts.emplace_back(atom, negative);
     }
-    statistics.set(":export.reconstruction.attempted", position + 1);
+    statistics.set(util::StatKey::ExportReconstructionAttempted, position + 1);
     const auto witness = theory::arithmetic::reconstruct_lra_certificate(premises, cancelled);
     if (witness.status == LraCertificateStatus::Interrupted) return false;
     if (witness.status != LraCertificateStatus::Verified)
@@ -376,18 +386,18 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
         output << ')';
       }
     });
-    statistics.set(":export.reconstruction.lemmas", position + 1);
-    statistics.set(":export.reconstruction.pivots", pivots);
-    statistics.set(":export.reconstruction.entries", entries);
-    statistics.set(":export.reconstruction.nonzeros", nonzeros);
-    statistics.set(":export.reconstruction.max-variables", largest_variables);
-    statistics.set(":export.reconstruction.max-weight-bytes", largest_weight_bytes);
+    statistics.set(util::StatKey::ExportReconstructionLemmas, position + 1);
+    statistics.set(util::StatKey::ExportReconstructionPivots, pivots);
+    statistics.set(util::StatKey::ExportReconstructionEntries, entries);
+    statistics.set(util::StatKey::ExportReconstructionNonzeros, nonzeros);
+    statistics.set(util::StatKey::ExportReconstructionMaxVariables, largest_variables);
+    statistics.set(util::StatKey::ExportReconstructionMaxWeightBytes, largest_weight_bytes);
   }
-  statistics.set(":export.reconstruction.pivots", pivots);
-  statistics.set(":export.reconstruction.entries", entries);
-  statistics.set(":export.reconstruction.nonzeros", nonzeros);
+  statistics.set(util::StatKey::ExportReconstructionPivots, pivots);
+  statistics.set(util::StatKey::ExportReconstructionEntries, entries);
+  statistics.set(util::StatKey::ExportReconstructionNonzeros, nonzeros);
   if (poll()) return false;
-  statistics.set(":export.reconstruction.completed", 1);
+  statistics.set(util::StatKey::ExportReconstructionCompleted, 1);
   return true;
 }
 
@@ -398,10 +408,10 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
   using theory::arithmetic::LiaCertificateStatus;
   const auto poll = [&] { return cancelled && cancelled(); };
   const auto retained = selected ? selected->size() : numeric_->size();
-  statistics.set(":export.spool.numeric-lemma-bytes", numeric_->bytes());
-  statistics.set(":export.reconstruction.selected", retained);
-  statistics.set(":export.reconstruction.completed", 0);
-  statistics.set(":export.reconstruction.lemmas", 0);
+  statistics.set(util::StatKey::ExportSpoolNumericLemmaBytes, numeric_->bytes());
+  statistics.set(util::StatKey::ExportReconstructionSelected, retained);
+  statistics.set(util::StatKey::ExportReconstructionCompleted, 0);
+  statistics.set(util::StatKey::ExportReconstructionLemmas, 0);
   std::size_t cuts = 0;
   std::size_t pairs = 0;
   std::size_t projections = 0;
@@ -459,7 +469,7 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
       premises.push_back(std::move(premise));
       facts.emplace_back(atom, negative);
     }
-    statistics.set(":export.reconstruction.attempted", position + 1);
+    statistics.set(util::StatKey::ExportReconstructionAttempted, position + 1);
     const auto proof = theory::arithmetic::reconstruct_lia_certificate(premises, cancelled);
     cuts += proof.generated_steps;
     pairs += proof.pairs;
@@ -474,19 +484,19 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
     split_refutations += proof.split_refutations;
     split_cuts += proof.split_cuts;
     split_successes += proof.split_successes;
-    statistics.set(":export.reconstruction.lia-generated-cuts", cuts);
-    statistics.set(":export.reconstruction.lia-pairs", pairs);
-    statistics.set(":export.reconstruction.lia-projections", projections);
-    statistics.set(":export.reconstruction.lia-exact-projections", exact_projections);
-    statistics.set(":export.reconstruction.lia-linear-checks", linear_checks);
-    statistics.set(":export.reconstruction.lia-linear-pivots", linear_pivots);
-    statistics.set(":export.reconstruction.lia-pruned-cuts", pruned);
-    statistics.set(":export.reconstruction.lia-split-checks", split_checks);
-    statistics.set(":export.reconstruction.lia-split-model-checks", split_model_checks);
-    statistics.set(":export.reconstruction.lia-split-model-pivots", split_model_pivots);
-    statistics.set(":export.reconstruction.lia-split-refutations", split_refutations);
-    statistics.set(":export.reconstruction.lia-split-cuts", split_cuts);
-    statistics.set(":export.reconstruction.lia-split-successes", split_successes);
+    statistics.set(util::StatKey::ExportReconstructionLiaGeneratedCuts, cuts);
+    statistics.set(util::StatKey::ExportReconstructionLiaPairs, pairs);
+    statistics.set(util::StatKey::ExportReconstructionLiaProjections, projections);
+    statistics.set(util::StatKey::ExportReconstructionLiaExactProjections, exact_projections);
+    statistics.set(util::StatKey::ExportReconstructionLiaLinearChecks, linear_checks);
+    statistics.set(util::StatKey::ExportReconstructionLiaLinearPivots, linear_pivots);
+    statistics.set(util::StatKey::ExportReconstructionLiaPrunedCuts, pruned);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitChecks, split_checks);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitModelChecks, split_model_checks);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitModelPivots, split_model_pivots);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitRefutations, split_refutations);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitCuts, split_cuts);
+    statistics.set(util::StatKey::ExportReconstructionLiaSplitSuccesses, split_successes);
     if (proof.status == LiaCertificateStatus::Interrupted) return false;
     if (proof.status == LiaCertificateStatus::ResourceLimit)
       throw CertificateUnavailable("LIA cut reconstruction limit reached; no artifact written",
@@ -523,11 +533,11 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
       output << "\n        (contradiction " << name(proof.contradiction) << "))";
     });
     entries += premises.size();
-    statistics.set(":export.reconstruction.entries", entries);
-    statistics.set(":export.reconstruction.lemmas", position + 1);
+    statistics.set(util::StatKey::ExportReconstructionEntries, entries);
+    statistics.set(util::StatKey::ExportReconstructionLemmas, position + 1);
   }
   if (poll()) return false;
-  statistics.set(":export.reconstruction.completed", 1);
+  statistics.set(util::StatKey::ExportReconstructionCompleted, 1);
   return true;
 }
 
@@ -642,23 +652,26 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       for (const auto& sort : frontend.terms().symbols().sorts()) {
         if (sort.kind == core::SortKind::Uninterpreted) ++original_sorts;
       }
-      outcome.statistics.set(":export.sort-erasure.enabled", 1);
-      outcome.statistics.set(":export.sort-erasure.input-sorts", original_sorts);
+      outcome.statistics.set(util::StatKey::ExportSortErasureEnabled, 1);
+      outcome.statistics.set(util::StatKey::ExportSortErasureInputSorts, original_sorts);
     }
     outcome.statistics.set(
-        ":export.solve-and-collect.us",
+        util::StatKey::ExportSolveAndCollectUs,
         static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                        std::chrono::steady_clock::now() - solve_started)
                                        .count()));
-    outcome.statistics.set(":export.main-unsat", outcome.result == CheckSatResult::Unsat ? 1 : 0);
-    outcome.statistics.set(":export.format-input.us", collector.input_format_microseconds());
-    outcome.statistics.set(":export.format-conflicts.us", collector.conflict_format_microseconds());
-    outcome.statistics.set(":export.spool.signature-bytes", document.signature_bytes());
-    outcome.statistics.set(":export.spool.cnf-bytes", document.clause_bytes());
-    outcome.statistics.set(":export.spool.conflict-bytes", document.conflict_bytes());
+    outcome.statistics.set(util::StatKey::ExportMainUnsat,
+                           outcome.result == CheckSatResult::Unsat ? 1 : 0);
+    outcome.statistics.set(util::StatKey::ExportFormatInputUs,
+                           collector.input_format_microseconds());
+    outcome.statistics.set(util::StatKey::ExportFormatConflictsUs,
+                           collector.conflict_format_microseconds());
+    outcome.statistics.set(util::StatKey::ExportSpoolSignatureBytes, document.signature_bytes());
+    outcome.statistics.set(util::StatKey::ExportSpoolCnfBytes, document.clause_bytes());
+    outcome.statistics.set(util::StatKey::ExportSpoolConflictBytes, document.conflict_bytes());
     const auto collected = collector.collected_count();
     std::optional<std::vector<std::size_t>> selected;
-    outcome.statistics.set(":export.theory.conflicts-collected", collected);
+    outcome.statistics.set(util::StatKey::ExportTheoryConflictsCollected, collected);
     if (outcome.result == CheckSatResult::Unsat &&
         options.export_cnf_reduction != ExportCnfReduction::None) {
       SolveTerminator terminator(options.cancelled, outcome.statistics);
@@ -666,17 +679,17 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       const auto reduce_started = std::chrono::steady_clock::now();
       auto reduction = collector.reduce(&terminator);
       outcome.statistics.set(
-          ":export.reduction.us",
+          util::StatKey::ExportReductionUs,
           static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                          std::chrono::steady_clock::now() - reduce_started)
                                          .count()));
-      outcome.statistics.set(":export.reduction.sat-calls", reduction.sat_calls);
-      outcome.statistics.set(":export.reduction.core-removed", reduction.core_removed);
-      outcome.statistics.set(":export.reduction.block-queries",
+      outcome.statistics.set(util::StatKey::ExportReductionSatCalls, reduction.sat_calls);
+      outcome.statistics.set(util::StatKey::ExportReductionCoreRemoved, reduction.core_removed);
+      outcome.statistics.set(util::StatKey::ExportReductionBlockQueries,
                              reduction.progression.block_queries);
-      outcome.statistics.set(":export.reduction.binary-queries",
+      outcome.statistics.set(util::StatKey::ExportReductionBinaryQueries,
                              reduction.progression.binary_queries);
-      outcome.statistics.set(":export.reduction.max-block-size",
+      outcome.statistics.set(util::StatKey::ExportReductionMaxBlockSize,
                              reduction.progression.max_block_size);
       if (reduction.result == sat::SatResult::Sat) {
         throw std::logic_error("captured CNF plus theory lemmas is propositionally SAT");
@@ -687,14 +700,14 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
         outcome.reason = terminator.cancelled_reached() ? InconclusiveReason::Cancelled
                                                         : InconclusiveReason::Unknown;
       } else {
-        outcome.statistics.set(":export.reduction.completed", 1);
+        outcome.statistics.set(util::StatKey::ExportReductionCompleted, 1);
         selected = std::move(reduction.selected);
       }
     }
     const auto retained = selected ? selected->size() : collected;
-    outcome.statistics.set(":export.theory.conflicts-removed", collected - retained);
-    outcome.statistics.set(":export.cnf.clauses", document.clause_count());
-    outcome.statistics.set(":export.theory.conflicts", retained);
+    outcome.statistics.set(util::StatKey::ExportTheoryConflictsRemoved, collected - retained);
+    outcome.statistics.set(util::StatKey::ExportCnfClauses, document.clause_count());
+    outcome.statistics.set(util::StatKey::ExportTheoryConflicts, retained);
     if (outcome.result == CheckSatResult::Unsat && theory != ExportCnfTheory::Uf) {
       diagnostics.enter(ExportDiagnostics::Reconstruct);
       const auto started = std::chrono::steady_clock::now();
@@ -725,11 +738,11 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
         outcome.message = error.what();
       }
       outcome.statistics.set(
-          ":export.reconstruction.us",
+          util::StatKey::ExportReconstructionUs,
           static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                          std::chrono::steady_clock::now() - started)
                                          .count()));
-      outcome.statistics.set(":export.spool.conflict-bytes", document.conflict_bytes());
+      outcome.statistics.set(util::StatKey::ExportSpoolConflictBytes, document.conflict_bytes());
     }
     if (outcome.result == CheckSatResult::Unsat) {
       diagnostics.enter(ExportDiagnostics::Publish);
@@ -749,7 +762,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
           throw std::runtime_error("cannot write CNF output file: " + options.export_cnf);
       }
       outcome.statistics.set(
-          ":export.final-write.us",
+          util::StatKey::ExportFinalWriteUs,
           static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                          std::chrono::steady_clock::now() - write_started)
                                          .count()));

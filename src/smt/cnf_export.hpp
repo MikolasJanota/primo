@@ -38,6 +38,7 @@ class CnfConflictCollector {
                        bool erase_sorts = false, ExportCnfTheory theory = ExportCnfTheory::Uf);
   ~CnfConflictCollector();
   void record_preprocessing_unsat();
+  void register_integer_split(core::TermId term, sat::Lit literal);
   void record_input_clause(const sat::Clause& clause);
   void bind(const BooleanClausifier& clausifier);
   void record(const sat::Clause& clause);

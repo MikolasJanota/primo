@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -98,7 +99,11 @@ class PartitionComponent final : public theory::TheoryComponent {
            (owns_equalities && terms_.get(atom).kind == core::TermKind::Equality);
   }
   std::vector<core::TermId> interface_variables(core::TermId atom) const override {
-    assert(atom == marker_);
+    if (atom != marker_) {
+      assert(owns_equalities && terms_.get(atom).kind == core::TermKind::Equality);
+      const auto& children = terms_.get(atom).children;
+      return {children[0], children[1]};
+    }
     std::vector<core::TermId> result;
     for (const auto& restriction : restrictions_) {
       result.insert(result.end(), restriction.terms.begin(), restriction.terms.end());
@@ -132,8 +137,11 @@ class PartitionComponent final : public theory::TheoryComponent {
   std::optional<theory::TheoryCheckResult> propagate() override {
     return std::exchange(pending_propagation, std::nullopt);
   }
-  theory::TheoryCheckResult check(theory::TheoryCheckEffort, std::uint64_t epoch,
+  theory::TheoryCheckResult check(theory::TheoryCheckEffort effort, std::uint64_t epoch,
                                   std::span<const theory::InterfaceRelation> arrangement) override {
+    if (effort == theory::TheoryCheckEffort::FullModel && pending_equalities.has_value()) {
+      return std::exchange(pending_equalities, std::nullopt).value();
+    }
     ++checks;
     theory::TheoryCheckResult result;
     result.status = theory::TheoryCheckStatus::Consistent;
@@ -222,6 +230,7 @@ class PartitionComponent final : public theory::TheoryComponent {
   mutable std::size_t care_calls = 0;
   std::vector<theory::InterfacePair> suggested_pairs;
   std::optional<theory::TheoryCheckResult> pending_propagation;
+  std::optional<theory::TheoryCheckResult> pending_equalities;
 
  private:
   core::TermManager& terms_;
@@ -458,7 +467,7 @@ void exhaustive_three_and_four_component_sat() {
           recipe.online = online;
           recipe.model_guided = guided;
           recipe.decision_budget = 100;
-          recipe.timing_prefix = ":time.partition-test.";
+
           std::vector<core::TermId> assertions;
           for (std::size_t index = 0; index < count; ++index) {
             assertions.push_back(f.atoms[index].term);
@@ -616,9 +625,12 @@ void external_clause_retention_follows_recipe_policy() {
     assert(dispatcher.cb_has_external_clause(observed));
     assert(observed == forgettable);
     assert(observed_clauses.empty());
+    assert(dispatcher.clause_stream_open());
     assert(dispatcher.cb_add_external_clause_lit() == -1);
     assert(observed_clauses.empty());
+    assert(dispatcher.clause_stream_open());
     assert(dispatcher.cb_add_external_clause_lit() == 0);
+    assert(!dispatcher.clause_stream_open());
     assert(observed_clauses.size() == 1 && observed_clauses[0].size() == 1);
     assert(observed_clauses[0][0].value == -1);
   }
@@ -964,7 +976,7 @@ void queued_lemmas_are_drained_at_the_growth_boundary() {
     if (scenario == Scenario::NotConsultedMidSearch) {
       recipe.online_order = {1, 0};
     }
-    recipe.timing_prefix = ":time.lemma-test.";
+
     bool prepared_new_atom = false;
     recipe.prepare_boolean = [&](smt::BooleanClausifier& clausifier) {
       for (const auto& atom : clausifier.theory_atoms()) {
@@ -1075,6 +1087,40 @@ void driver_owned_booleans_are_observed_without_component_routing() {
   }
 }
 
+void component_resource_failure_precedes_optional_growth() {
+  Fixture f;
+  const auto marker = f.variable("marker", f.symbols.bool_sort());
+  smt::CombinationRecipe recipe;
+  recipe.online = true;
+  recipe.online_order = {0};
+  recipe.model_guided = false;
+  bool pending = true;
+  std::size_t grows = 0;
+  recipe.growth_pending = [&] { return pending; };
+  recipe.grow = [&](smt::BooleanClausifier&, const auto&) {
+    ++grows;
+    pending = false;
+  };
+  recipe.factories = {[&](bool) {
+    auto component = std::make_unique<PartitionComponent>(f.terms, "resource", marker,
+                                                          std::vector<Restriction>{});
+    component->corrupt = [](theory::TheoryCheckResult& result) {
+      result.status = theory::TheoryCheckStatus::ResourceLimit;
+      result.diagnostic = "test component resource limit";
+    };
+    return component;
+  }};
+  smt::CheckSatOptions options;
+  util::Statistics statistics;
+  const std::vector assertions{marker};
+  const auto result =
+      smt::solve_component_recipe(f.terms, assertions, {}, options, statistics, recipe);
+  assert(result.result == smt::CheckSatResult::Unknown);
+  assert(result.reason == smt::InconclusiveReason::ResourceLimit);
+  assert(result.message == "test component resource limit");
+  assert(grows == 0);
+}
+
 void empty_component_conflicts_respect_the_aggregate_budget() {
   for (const bool online : {false, true}) {
     for (const bool limited : {false, true}) {
@@ -1084,7 +1130,7 @@ void empty_component_conflicts_respect_the_aggregate_budget() {
       recipe.online = online;
       recipe.online_order = {0};
       recipe.model_guided = false;
-      recipe.timing_prefix = ":time.empty-conflict-test.";
+
       recipe.factories = {[&](bool) {
         auto component = std::make_unique<PartitionComponent>(f.terms, "empty-conflict", marker,
                                                               std::vector<Restriction>{});
@@ -1108,9 +1154,153 @@ void empty_component_conflicts_respect_the_aggregate_budget() {
   }
 }
 
+void explained_batches_validate_scope_reasons_and_progress() {
+  Fixture f;
+  const auto sort = f.symbols.int_sort();
+  const auto x = f.variable("x", sort);
+  const auto y = f.variable("y", sort);
+  const auto z = f.variable("z", sort);
+  const auto foreign = f.variable("foreign", sort);
+  for (int index = 0; index < 2; ++index) f.add({{{x, y, z}, partitions(3)}});
+  f.owned[0]->properties.capabilities.equality_propagation =
+      theory::EqualityPropagationStrength::Opportunistic;
+  smt::TheoryCombinationPlan plan(f.terms, f.components, f.atoms, true);
+  for (std::size_t index = 0; index < f.components.size(); ++index)
+    f.components[index]->register_interface(plan.component_scopes(index));
+  smt::ComponentModelCoordinator coordinator;
+  const auto resolver = [](const theory::InterfacePair&) { return std::optional<sat::Lit>{}; };
+  for (const int fault : {-1, 0, 1, 2, 3, 4}) {
+    f.owned[0]->corrupt = [=](auto& checked) {
+      checked.status = theory::TheoryCheckStatus::EntailedEqualities;
+      checked.equalities = {{{x, y, sort}, {sat::Lit{1}}}, {{y, z, sort}, {sat::Lit{-2}}}};
+      if (fault == 0) checked.equalities.clear();
+      if (fault == 1) checked.equalities[0].reasons = {sat::Lit{0}};
+      if (fault == 2) checked.equalities[0].pair.rhs = foreign;
+      if (fault == 3) checked.equalities.push_back(checked.equalities.front());
+      if (fault == 4) checked.equalities[0].pair.rhs = x;
+    };
+    const auto result = coordinator.reconcile(plan, 7, f.components, {}, resolver);
+    assert(result.status == (fault == -1 ? smt::ModelBasedCombinationStatus::PropagateEqualities
+                                         : smt::ModelBasedCombinationStatus::Unknown));
+    if (fault == -1) {
+      assert(result.equalities.size() == 2);
+      assert(result.equalities[1].reasons[0].value == -2);
+      assert(coordinator.model_tokens()[0].component.empty());
+    }
+  }
+  f.owned[0]->corrupt = [=](auto& checked) {
+    checked.status = theory::TheoryCheckStatus::EntailedEqualities;
+    checked.equalities = {{{x, y, sort}, {sat::Lit{1}}}};
+  };
+  for (const bool already_true : {false, true}) {
+    const std::vector arrangement{
+        theory::InterfaceRelation{x, y, sort, sat::Lit{42},
+                                  already_true ? theory::InterfaceRelationValue::Equal
+                                               : theory::InterfaceRelationValue::Disequal}};
+    const auto result = coordinator.reconcile(plan, 7, f.components, arrangement, resolver);
+    assert(result.status == (already_true ? smt::ModelBasedCombinationStatus::Unknown
+                                          : smt::ModelBasedCombinationStatus::PropagateEqualities));
+  }
+}
+
+void explained_batches_materialize_before_learning_without_model_queries() {
+  for (const bool online : {false, true}) {
+    for (const bool conflicting : {false, true}) {
+      for (const bool learn : {false, true}) {
+        Fixture f;
+        const auto sort = f.symbols.int_sort();
+        const auto x = f.variable("x", sort);
+        const auto y = f.variable("y", sort);
+        const auto z = f.variable("z", sort);
+        const auto first = f.variable("first", f.symbols.bool_sort());
+        const auto second = f.variable("second", f.symbols.bool_sort());
+        const auto equality = f.terms.mk_eq(x, y);
+        const std::vector<core::TermId> all{x, y, z};
+        smt::CombinationRecipe recipe;
+        recipe.online = online;
+        recipe.online_order = {0, 1};
+        recipe.model_guided = true;
+        recipe.learn_exported_equalities = learn;
+        recipe.decision_budget = 8;
+        recipe.factories = {
+            [&](bool) {
+              auto component = std::make_unique<PartitionComponent>(
+                  f.terms, "producer", first,
+                  std::vector<Restriction>{{all, {Partition{0, 0, 0}}}});
+              component->properties.capabilities.equality_propagation =
+                  theory::EqualityPropagationStrength::Opportunistic;
+              theory::TheoryCheckResult batch;
+              batch.status = theory::TheoryCheckStatus::EntailedEqualities;
+              // First is the first encoded SAT atom and is asserted false. This
+              // checks that negative TRUE antecedents survive both translations.
+              batch.equalities = {{{x, y, sort}, {sat::Lit{-1}}}, {{y, z, sort}, {sat::Lit{-1}}}};
+              component->pending_equalities = std::move(batch);
+              return component;
+            },
+            [&](bool) {
+              auto component = std::make_unique<PartitionComponent>(
+                  f.terms, "observer", second, std::vector<Restriction>{{all, partitions(3)}});
+              component->owns_equalities = true;
+              return component;
+            }};
+        std::vector assertions{f.terms.mk_not(first), second};
+        if (conflicting) assertions.push_back(f.terms.mk_not(equality));
+        util::Statistics statistics;
+        if (!learn && conflicting) {
+          bool rejected = false;
+          try {
+            static_cast<void>(
+                smt::solve_component_recipe(f.terms, assertions, {}, {}, statistics, recipe));
+          } catch (const std::logic_error&) {
+            rejected = true;
+          }
+          assert(rejected);  // Naming-only batches must never revisit an existing pair.
+          continue;
+        }
+        const auto result =
+            smt::solve_component_recipe(f.terms, assertions, {}, {}, statistics, recipe);
+        assert(result.result ==
+               (conflicting ? smt::CheckSatResult::Unsat : smt::CheckSatResult::Sat));
+        assert(result.statistics.get(":combination.equality.batches") == 1);
+        assert(result.statistics.get(":combination.equality.clauses") == (learn ? 2 : 0));
+        assert(result.statistics.get(":combination.equality.named-without-proof") ==
+               (learn ? 0 : 2));
+        assert(result.statistics.get(":combination.equality.fresh-pairs") == (conflicting ? 1 : 2));
+        assert(result.statistics.get(":combination.equality.conflicts") == (conflicting ? 1 : 0));
+        if (learn) assert(result.statistics.get(":combination.model.decisions") == 0);
+      }
+    }
+  }
+}
+
+void integer_split_is_forwarded_without_model_acceptance() {
+  Fixture f;
+  const auto x = f.variable("private_int", f.symbols.int_sort());
+  auto& producer = f.add({});
+  const smt::TheoryCombinationPlan plan(f.terms, f.components, f.atoms, false);
+  theory::TheoryCheckResult request;
+  request.status = theory::TheoryCheckStatus::IntegerSplit;
+  request.integer_split = {x, util::Rational(-4)};
+  producer.pending_equalities = request;
+  smt::ComponentModelCoordinator coordinator;
+  const auto result =
+      coordinator.reconcile(plan, 1, f.components, {},
+                            [](const theory::InterfacePair&) { return std::optional<sat::Lit>{}; });
+  assert(result.status == smt::ModelBasedCombinationStatus::IntegerSplit);
+  assert(result.integer_split.term == x);
+  assert(result.integer_split.floor == util::Rational(-4));
+  assert(result.clause.empty() && result.equalities.empty());
+  assert(coordinator.model_tokens()[0].component.empty());
+}
+
 }  // namespace
 
 int main() {
+  component_resource_failure_precedes_optional_growth();
+  integer_split_is_forwarded_without_model_acceptance();
+  explained_batches_validate_scope_reasons_and_progress();
+  explained_batches_materialize_before_learning_without_model_queries();
+
   driver_owned_booleans_are_observed_without_component_routing();
   external_clause_retention_follows_recipe_policy();
   empty_component_conflicts_respect_the_aggregate_budget();

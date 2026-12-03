@@ -140,3 +140,22 @@ proves the theory conflicts selected by its LRAT dependency scan, and passes
 the resulting theorem handles to direct LRAT replay. The kernel verdict
 applies to the exported statement. Derivations connecting its assertions to
 the original source remain open.
+
+## Generated integer split atoms
+
+The integrality branch uses ordinary splitting on demand as described in
+the [hybrid integer branching design](lia-hybrid-branching.md). At the creation
+of a comparison, the component solver copies the term ID and signed SAT
+literal from the clausifier into the certificate collector. The binding
+remains available to retained-lemma reconstruction after the SAT session.
+A temporary choice lives in the SAT assumption stack. Failed-choice blocking
+clauses follow from the permanent input and theory clauses, so the final LRAT
+run can rediscover them without adding a choice to the SMT-LIB statement.
+
+The [late-split fixture](../examples/alethe/late-split.smt2) bounds an integer
+$y$ by $1\le 3y\le2$. A separate half-integral lower bound on $x$ exercises
+failed-choice recovery before the global contradiction. With private branch
+factor, patching and Gomory cuts set to zero, cube search off, and integer
+bound rounding and primitive rows disabled, both polarities of the generated
+comparison $y\le0$ occur in the retained clauses. The source reference for
+each of the four original assertions remains available in the challenge.

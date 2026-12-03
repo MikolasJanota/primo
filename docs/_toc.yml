@@ -45,10 +45,24 @@ parts:
     chapters:
       - file: implementation/theory-interface
       - file: implementation/euf
-      - file: implementation/lra
-      - file: implementation/lia
+      - file: implementation/arithmetic/index
+        sections:
+          - file: implementation/lra
+            sections:
+              - file: implementation/arithmetic/lra/tableau
+              - file: implementation/arithmetic/lra/feasibility
+              - file: implementation/arithmetic/lra/propagation
+              - file: implementation/arithmetic/lra/search
+          - file: implementation/lia
+            sections:
+              - file: implementation/arithmetic/lia/preparation
+              - file: implementation/arithmetic/lia/repair
+              - file: implementation/arithmetic/lia/cubes-and-cuts
+              - file: implementation/arithmetic/lia/branching
       - file: implementation/quantifiers
       - file: implementation/combination
+        sections:
+          - file: implementation/uflia-equality-propagation
   - caption: Literature
     chapters:
       - file: literature
@@ -59,7 +73,10 @@ parts:
       - file: papers/arithmetic-certificate-optimization
       - file: papers/cooperating-proof-calculus
       - file: papers/lia-primal-heuristics
+      - file: papers/mip-presolve-integrality
       - file: papers/yices
+      - file: papers/arithmetic-phase-control
+      - file: papers/csp-restarts-phase-control
       - file: papers/clause-forgetting
       - file: papers/conflict-explanation-minimization
       - file: papers/polarity-aware-cnf
@@ -86,6 +103,8 @@ parts:
       - file: leads/arithmetic-symmetry
       - file: leads/lra-floating-point
       - file: leads/lra-equality-basis
+      - file: leads/arithmetic-equality-exploitation
+      - file: leads/arithmetic-efficiency-followups
       - file: leads/lra-column-coefficients
       - file: leads/lia-extended-gcd
       - file: leads/lia-patching
@@ -94,6 +113,8 @@ parts:
       - file: leads/care-guided-combination
       - file: leads/real-combination-migration
       - file: leads/model-based-combination
+      - file: leads/search-diversification
+      - file: leads/portfolio
       - file: leads/quantifier-instantiation
       - file: leads/quantifier-nnf
       - file: leads/asserted-quantifiers
@@ -101,22 +122,72 @@ parts:
       - file: leads/compact-distinct
       - file: leads/incremental-equations
       - file: leads/shared-euf-structure
-  - caption: Active work
+  - caption: Project work
     chapters:
+      - file: work/merge-readiness
       - file: work/publication
       - file: work/github-handoff
       - file: work/documentation
       - file: work/evidence
       - file: work/results-storage
-  - caption: Evidence and history
+  - caption: Evidence and completed investigations
     chapters:
-      - file: evidence/evaluation-refresh
-      - file: evidence/long-limits
-      - file: evidence/publication
-      - file: evidence/publication-followups
-      - file: evidence/static-analysis
-      - file: evidence/assignment
-      - file: evidence/arithmetic
+      - file: evidence/index
+        sections:
+          - file: evidence/ground-comparison
+            sections:
+              - file: evidence/evaluation-refresh
+              - file: evidence/long-limits
+              - file: evidence/uniform120
+          - file: evidence/arithmetic
+            sections:
+              - file: evidence/lra-regressions
+              - file: evidence/arithmetic-efficiency-20261108
+              - file: evidence/arithmetic-overhead-20261109
+          - file: evidence/qf-lia-progress
+            sections:
+              - file: evidence/qf-lia-defaults-20261119
+              - file: evidence/lia-cubes
+              - file: evidence/lia-hybrid-20261111
+              - file: evidence/lia-tuning-pilot
+              - file: leads/lia-cube-test
+              - file: leads/lia-hybrid-branching
+          - file: evidence/bound-propagation
+            sections:
+              - file: evidence/bound-behavior
+              - file: evidence/bound-repairs
+              - file: evidence/propagation-redundancy
+              - file: evidence/arithmetic-combinations
+              - file: leads/root-bound-detection
+              - file: leads/preprocessing-bound-tightening
+              - file: leads/bound-propagation-improvements
+          - file: evidence/euf-performance-fixes
+            sections:
+              - file: evidence/conflict-ackermann
+              - file: leads/conflict-ackermann-prototype
+              - file: leads/euf-performance-fixes
+              - file: leads/uf-symmetry-composition
+          - file: evidence/qf-uflia-progress
+            sections:
+              - file: evidence/qf-uflia-equality-sharing
+              - file: evidence/qf-uflia-equality-ablation
+              - file: implementation/uflia-equality-ablation
+              - file: evidence/uflia-gaps-20261110
+              - file: evidence/model-repair-20261110
+              - file: evidence/uflia-model-unit-20261111
+              - file: evidence/uflia-smtcomp2026-20261111
+              - file: evidence/certora-paper-20261111
+              - file: leads/adaptive-phase-probe
+              - file: leads/phase-region-simulation
+          - file: evidence/publication
+            sections:
+              - file: evidence/publication-followups
+              - file: evidence/static-analysis
+              - file: evidence/assignment
+              - file: evidence/quantifiers
+              - file: evidence/merge-readiness-20261119
+              - file: evidence/archive
+              - file: review-history
       - file: evidence/arithmetic-families-20261115
       - file: evidence/checker-update-20261124
       - file: evidence/um-memory-profile-20261127
@@ -132,10 +203,6 @@ parts:
       - file: evidence/checker-medium-comparison-20261111
       - file: evidence/checker-gprof-20261111
       - file: evidence/checker-attribution-20261112
-      - file: evidence/lra-regressions
-      - file: evidence/quantifiers
-      - file: evidence/archive
-      - file: review-history
   - caption: Documentation review
     chapters:
       - file: review

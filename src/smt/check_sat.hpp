@@ -12,6 +12,7 @@
 
 #include "core/model.hpp"
 #include "smt/inconclusive_reason.hpp"
+#include "smt/lia_settings_policy.hpp"
 #include "smt/preprocessing.hpp"
 #include "theory/quantifiers/tuple_orders.hpp"
 #include "util/statistics.hpp"
@@ -20,6 +21,11 @@ namespace primo::smt {
 
 enum class IncrementalMode { Rebuild, Assumptions };
 enum class ExportCnfReduction { None, Core, Mus };
+
+// Experimental filters/delivery controls for the existing QF_UFLIA producer.
+// The separate enable Boolean stays off by default; see uflia-equality-ablation.md.
+enum class QfUfliaEqualityPolicy { All, Scan, Names, Fixed };
+enum class QfUfliaEqualityProducer { Legacy, ModelUnit };
 
 enum class PreprocessingMode {
   Off,
@@ -241,6 +247,10 @@ struct CheckSatOptions {
   NelsonOppenPropagationMode nelson_oppen_propagation = NelsonOppenPropagationMode::Final;
   bool euf_dynamic_ackermann_shadow = false;
   bool euf_diseq_ackermann = false;
+  bool euf_conflict_ackermann = false;
+  bool euf_conflict_ackermann_diagnostics = false;
+  bool euf_conflict_ackermann_demand_atoms = false;
+  std::size_t euf_conflict_ackermann_atom_limit = 4096;
   AutoBudget euf_propagation_budget;
   AutoBudget euf_propagation_delivery{AutoBudget::Kind::Fixed, 1000};
   // QF_LRA same-slack bound propagation (Milestone 3b: Dutertre & de Moura
@@ -358,44 +368,11 @@ struct CheckSatOptions {
   // zero wrong answers, against a promotion bar of +200, and 38% less time on
   // the files both configurations solve.
   bool cite_simplification = true;
-  // QF_LIA branch-and-bound's node cap (docs/qf-lia-branch-and-bound.md).
-  // Plain branch-and-bound has no completeness argument of its own -- an
-  // unbounded integer-infeasible polytope can branch forever -- so this is
-  // what turns that into a reported Unknown instead of a hang. Not yet
-  // empirically tuned; picked generously enough to clear small/medium
-  // QF_LIA instances while still bailing out in reasonable time.
-  std::size_t lia_branch_limit = 100000;
-  // QF_LIA Gomory-cut budget (docs/qf-lia-branch-and-bound.md, stage 3):
-  // caps how many cut-and-recheck rounds apply_gomory_cuts attempts
-  // before falling through to branch-and-bound regardless. Gomory's
-  // method has no anti-cycling guarantee as implemented here (that would
-  // need a specific lexicographic discipline this project does not
-  // attempt), so an unbounded loop is not safe. Not yet empirically
-  // tuned; picked to be cheap relative to lia_branch_limit, since each
-  // cut round is itself a full check() re-solve.
-  std::size_t lia_gomory_cut_limit = 100;
-  // QF_LIA conflict generalization (docs/open-leads.md lead 12d): emit the
-  // integer stages' own derivation-based explanation as the round's theory
-  // lemma instead of the coarse clause naming every arithmetic atom in the
-  // problem. The coarse clause excludes exactly one Boolean assignment, so
-  // without this the outer loop degenerates into model enumeration --
-  // measured at 219 literals per lemma over 6,528 rounds on
-  // calypto/problem-001542 where the derivation used 4 bounds, and 1,266
-  // literals over 19,630 rounds on convert/convert-jpg2gif-query-1141
-  // where it used ~19. On by default; kept switchable because it changes
-  // search trajectories and so needs to stay A/B-measurable. Turning it
-  // off restores the pre-generalization coarse clause exactly.
-  bool lia_conflict_generalization = true;
-  // QF_LIA patching budget (docs/qf-lia-branch-and-bound.md, stage 5;
-  // Bjorner & Nachmanson Sect. 4.1): caps how many individual nonbasic moves
-  // patch_integer_variables may take per round. Patching is the paper's FIRST
-  // waterfall layer and the only one Primo has that tries to *find* an integer
-  // model rather than refute a candidate -- which is where the measured gap
-  // is, since the full corpus puts Primo ahead of cvc5 on unsat and 661 solves
-  // behind on sat. Each move costs a scan over the Int variables to score it,
-  // so this is a real budget rather than a safety valve. **Setting it to 0
-  // disables patching**, which is the A/B control. Not yet empirically tuned.
-  std::size_t lia_patch_limit = 100;
+  // LIA engine settings the caller requested explicitly (command line or
+  // test). The engine never reads these: make_session_solver_strategy resolves
+  // them per solver route with resolve_lia_settings (lia_settings_policy.hpp),
+  // and each LIA solver step carries its resolved LiaSettings by value.
+  LiaSettingOverrides lia;
   // The same declared-QF_LRA rebuild policy as lra_model_phase. Assumptions
   // sessions cannot use assertion-dependent elimination; their automatic policy
   // is off and explicit enabling remains rejected. See docs/arithmetic.md.
@@ -427,6 +404,14 @@ struct CheckSatOptions {
   // Integer completion remains a final, non-convex check on a private tableau
   // copy, and sparse growth retains the complete-arrangement restart.
   bool qf_uflia_online_components = true;
+  // Export explained tableau equalities before integer completion. Opt-in:
+  // the initial paired evaluation regresses native QF_UFLIA search strongly.
+  bool qf_uflia_tableau_equalities = false;
+  QfUfliaEqualityPolicy qf_uflia_equality_policy = QfUfliaEqualityPolicy::All;
+  // Discovery is independent of delivery policy. ModelUnit reuses CAV 2024
+  // Section 3.2 on the rationally feasible tableau before integer completion.
+  // Selecting a producer alone does not enable equality export.
+  QfUfliaEqualityProducer qf_uflia_lia_equality_producer = QfUfliaEqualityProducer::Legacy;
   std::size_t qf_uflia_model_decision_budget = 512;
   bool qf_uflra_online_euf = false;
   bool top_level_or_tseitin = false;
@@ -441,6 +426,10 @@ struct CheckSatOptions {
   QfUfPortfolioMode qf_uf_portfolio = QfUfPortfolioMode::Off;
   // Diagnostic: stop before search; quantified input stops after the frontend.
   bool preprocess_only = false;
+  // Detection only, on original unconditional input literals before rewriting.
+  bool arithmetic_bound_diagnostics = false;
+  bool preprocess_bound_tightening = false;
+  std::size_t preprocess_bound_work_limit = 100000;
   std::size_t euf_propagation_interval = 32;
   double euf_propagation_assign_threshold = 0.25;
   std::size_t euf_diseq_ackermann_max_width = 3;
