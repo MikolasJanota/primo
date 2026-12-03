@@ -607,9 +607,16 @@ def alethe_regressions(solver: str, directory: Path) -> None:
         "(<= y 0)" not in statement.read_text(),
         "temporary choice became an input assumption",
     )
+    split = ["<=", "y", "0"]
+    conclusions = [
+        parse(line)[2][1:]
+        for line in sidecar.read_text().splitlines()
+        if re.match(r"^\(step lemma\.\d+ ", line)
+    ]
     require(
-        "(<= y 0)" in sidecar.read_text(),
-        "late comparison missing from retained clauses",
+        any(split in clause for clause in conclusions)
+        and any(["not", split] in clause for clause in conclusions),
+        "retained clauses must resolve both signs of the late comparison",
     )
     sidecar.unlink()
     sidecar.mkdir()

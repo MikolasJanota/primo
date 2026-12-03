@@ -186,6 +186,13 @@ void exporter() {
     std::ofstream stream(path);
     stream << "preserve";
   }
+  // Exercise private split elimination with the original four-row conflict.
+  // Hybrid search can prove this input using smaller, individually linear lemmas.
+  options.lia.hybrid_branching = false;
+  options.lia.round_integer_bounds = false;
+  options.lia.primitive_int_rows = false;
+  options.lia.patch_integral_moves = false;
+  options.lia.cube_mode = primo::theory::arithmetic::LiaCubeMode::Off;
   const auto recovered = check_sat_smtlib(incomplete, options);
   assert(recovered.result == CheckSatResult::Unsat);
   assert(recovered.statistics.get(":export.main-unsat") == 1);
