@@ -150,6 +150,61 @@ def main():
                 marker="signed literal differs from Alethe conclusion",
             )
 
+        if name == "mixed":
+            # Give an unused reverse bound zero weight and put it first in the
+            # final clause. The checker must retain that literal in the theorem.
+            extended = copy.deepcopy(doc)
+            lemma = extended[3][1]
+            reverse = bindings.index(["<=", "y", "x"])
+            extra = ["not", bindings[reverse]]
+            original = lemma[2][2][1:]
+            lemma[1].insert(1, str(-reverse))
+            lemma[2][1] = "lemma.0.sum"
+            lemma.extend(
+                [
+                    [
+                        "step",
+                        "lemma.0.weak",
+                        ["cl", *original, extra],
+                        ":rule",
+                        "weakening",
+                        ":premises",
+                        ["lemma.0.sum"],
+                    ],
+                    [
+                        "step",
+                        "lemma.0",
+                        ["cl", extra, *original],
+                        ":rule",
+                        "reordering",
+                        ":premises",
+                        ["lemma.0.weak"],
+                    ],
+                ]
+            )
+            variant = out / "mixed-extra-bound.prefix"
+            variant.write_text(spelling(extended))
+            fixed = fixed_suffix(cadical, variant, run)
+            proof = out / "mixed-extra-bound.ump"
+            run(
+                "mixed-extra-bound-prove",
+                [
+                    prove,
+                    challenge,
+                    variant,
+                    proof,
+                    "--source-prefix",
+                    "--cadical",
+                    fixed,
+                ],
+                marker="arithmetic theorem",
+            )
+            run(
+                "mixed-extra-bound-kernel",
+                [um / "check-solution", challenge, proof],
+                marker="challenge proven",
+            )
+
         if name == "gate":
             doc = parse(prefix.read_text())
             gate = doc[1].index(["and", "a", "b"])

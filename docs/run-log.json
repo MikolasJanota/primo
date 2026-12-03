@@ -5,6 +5,149 @@
     {
       "date": "2026-12-03",
       "status": "verified",
+      "scope": "Original-source QF_LRA refutations combining source projections, closed Alethe affine Real theory clauses and direct LRAT. No default changes.",
+      "primo": "ff802e64782aa5bf446dd0356dc348791846a74c",
+      "um_git": "4001400cc75608d77e50b0a1e6138f2170c24c4c",
+      "queue": "contrib/patches/micromath/source-prefix-v14",
+      "jobs": {
+        "build": "487224",
+        "offline_um_and_fixtures": "487226",
+        "fuzz": "487227_0-9",
+        "make_check": "487228_0",
+        "make_asan_test": "487228_1",
+        "extended_fixed_lrat": "487229"
+      },
+      "commands": {
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8",
+        "fixtures": "sbatch scripts/slurm_qualify_source_prefix.sbatch",
+        "extended_fixed_lrat": "python3 scripts/qualify_source_prefix.py --solver $PRIMO --um $RESTORED_UM --cadical $CADICAL --out $OUT",
+        "extended_harness_sha256": "dc0a611a5022434c06dec5c9efe19e89d1407fc3c4ce190c22311138f3a290ed",
+        "verification": [
+          "make check",
+          "make asan-test",
+          "make lint",
+          "make docs"
+        ]
+      },
+      "resources": {
+        "offline_um_and_fixtures": {
+          "cores": 4,
+          "memory": "6G",
+          "wall_minutes": 20
+        },
+        "extended_fixed_lrat": {
+          "cores": 1,
+          "memory": "2G",
+          "wall_minutes": 7
+        },
+        "fixtures_timeout_seconds_per_subprocess": 120
+      },
+      "artifacts": {
+        "offline_checker": "results/source-prefix-487226/um",
+        "fixed_lrat_and_rejections": "results/fixed-487229",
+        "fuzz_and_failure_directory": "results/source-prefix-fuzz-487227/shard-{0..9}",
+        "local_receipts": "results/mixed-source-v14"
+      },
+      "fixtures": {
+        "order": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "9916f6ed63a6c5f31b4a3a6e37589bfcae74e1a24686b4b959c43bf0bff407fd",
+          "proof_bytes": 2773361,
+          "dimacs_sha256": "7161edb07ab33f7f2c2a75756d6b40d4b62635d64f130d783bf378017d1d64b0",
+          "lrat_sha256": "c01579b3ef81b2b32286078b2acd69e78165d57c8595fcc2e003763f69b2cb64"
+        },
+        "gate": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "2c496f65b8f1f6e986272910ccab1570a07185fcc161da37c2cf6b543a0c8777",
+          "proof_bytes": 19669,
+          "dimacs_sha256": "a538b242cf5145c9001b4e8b88a7ed20663f9bddcab83728af3a99b566276b77",
+          "lrat_sha256": "f42a042de1749d0827e187a6234ea385888dccb2b9c0525bc408037c5d325285"
+        },
+        "early": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+          "proof_bytes": 1481
+        },
+        "mixed": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "90426dff82d17298ebaa1dd197d92cd5d7dc565da8b76dcbfdc0b63da94cc72a",
+          "proof_bytes": 2903172,
+          "dimacs_sha256": "d447942e2129ea0dfb63501289e3c34cb33fc0e692e637dcb3ae5f79c3eb13e9",
+          "lrat_sha256": "e3ed59d92b8338b24a6de4db6c565f17639c6925798ef6c23047ab46dad63303"
+        },
+        "mixed-branches": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "062fb3a1ac15834c7d58fdf3ff47e13421b3d6619af6aa3a66b105453ec13b97",
+          "proof_bytes": 2913913,
+          "dimacs_sha256": "fd83f5db17fd913d7d5d3463f2cd2f3a740f7dc623c461d1fd2e02f31897c16f",
+          "lrat_sha256": "839ed81133b09ea8314db8bc16c8f6de480e53a53c3ce79f1496dbc038d9d81d"
+        },
+        "mixed-extra-bound": {
+          "kernel": "challenge proven",
+          "prefix_sha256": "4d25f138de85d28006388a985f07faf4470736b735a2e4aa5bfa84e8db46ec10",
+          "proof_bytes": 2903440,
+          "dimacs_sha256": "417b4b40ad0d035ccf22ce1e76dfc90408bfeaa3998b15667177fc945925bf92",
+          "lrat_sha256": "7556454d4e5cb3be960379156456b916dbbf817441c5113d31e8246da16ce4fb"
+        }
+      },
+      "mixed_observations": [
+        "The single-conflict trace uses the projected x <= y bound and the global arithmetic clause at LRAT input 5.",
+        "The branching trace uses both arithmetic clauses at LRAT inputs 6 and 7.",
+        "A harness-generated variant explicitly weakens and reorders the theory clause with an extra reverse-bound literal, then checks the solution against the original challenge.",
+        "Removing x = y prevents source reconstruction on the same DIMACS and LRAT. Changing a weight or reversing one theory-clause SAT sign fails witness import. The independent kernel also rejects the original solutions against weakened source challenges."
+      ],
+      "fuzz": {
+        "generator": "scripts/fuzz_source_prefix.py",
+        "command": "sbatch scripts/slurm_fuzz_source_prefix.sbatch",
+        "producer": "primo --quiet --preprocessing-mode=off --export-source-prefix PREFIX INPUT",
+        "reference": "z3 -smt2 INPUT",
+        "seeds": [
+          2026120300,
+          2026120301,
+          2026120302,
+          2026120303,
+          2026120304,
+          2026120305,
+          2026120306,
+          2026120307,
+          2026120308,
+          2026120309
+        ],
+        "cases_per_seed": 100,
+        "timeout_seconds_per_subprocess": 60,
+        "resources_per_task": {
+          "cores": 1,
+          "memory": "3G",
+          "wall_minutes": 28
+        },
+        "counts": {
+          "pass": 1000,
+          "sat": 502,
+          "unsat": 498,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "mixed_unsat": 136
+        },
+        "acceptance": "Every UNSAT was kernel checked against the original source. mixed_unsat is a subset of unsat and requires an arithmetic theorem in the LRAT replay log."
+      },
+      "tool_sha256": {
+        "primo": "d0ca27b8a2b5ae04518914fb344f9d34e631b92b11cb2ca3440c76615d3ae57b",
+        "prove-lra": "95899eb9fd7a429cf78619bb39bf23cedb7861aa7f58b41e71e2ad149ebee2a2",
+        "build-lra-challenge": "f02220cc72c445a16b9b83acb2bc90014cd04c8c97fe94aa4943fdd7895ffc16",
+        "check-solution": "5ce8c7310dc8979c47d4dc58fd7c2df7867f75a36af13875398d4bb8aa36e33d",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+      },
+      "limitations": "Single nonincremental QF_LRA input in the source-prefix fragment, affine inequalities and the supported Alethe rules. Other preprocessing transformations, other logics and symmetry breaking are outside this run."
+    },
+    {
+      "date": "2026-12-03",
+      "status": "verified",
       "scope": "Original single-query QF_LRA challenges: Real equality-to-order, Boolean gates, direct early Boolean contradiction",
       "primo": "ff0694ebdfd6df0292ac2a7a735c4790edc4fedf",
       "revision_scope": "Primo binary and initial fixture/fuzz scripts. The later fixed-suffix fixture harness is identified separately by its content hash.",

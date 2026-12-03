@@ -386,9 +386,9 @@ combination of the negated clause literals must cancel all variables and yield
 a contradiction, including a positively weighted strict premise for a strict
 zero sum. Weakening may add literals and reordering permutes their positions.
 
-- Retain the query's actual SAT variable bindings. After core selection,
+- Retain the query's actual SAT variable bindings. After optional core or MUS reduction (default `none`),
   append each retained conflict in order with its signed DIMACS clause and its
-  closed Alethe derivation. Source input IDs precede all theory inputs.
+  closed Alethe derivation. Ordinary CNF inputs precede all theory inputs.
 - At import, check every signed conflict literal against the conclusion at
   the same position in the original declaration environment. The prefix owns
   its SAT IDs and the arithmetic checker owns a separate literal table.
@@ -413,7 +413,9 @@ clause denying their conjunction. The mixed fixture has four ordinary clauses,
 including the reverse bound from the equality, followed by that theory clause
 at LRAT input 5. The companion disjunctive fixture needs two arithmetic
 clauses. Both fixtures replay a fixed DIMACS and LRAT file under the original
-guard. Removing the source equality or changing a multiplier must invalidate
+guard, the conjunction of the original assertions. Removing the source equality or changing a multiplier must invalidate
 reconstruction. The initial theory fragment is restricted to affine Real
 inequalities. Additional source preprocessing can still exceed the supported
 source projections and Boolean proof budget.
+
+The {download}`collector <../../src/smt/cnf_export.cpp>` reconstructs theory clauses and the {download}`format writer <../../src/smtlib/conflict_spool.cpp>` serializes them. The {download}`v14 checker change <../../contrib/patches/micromath/source-prefix-v14/0015-Check-retained-Alethe-arithmetic-clauses-inside-an-o.patch>` implements v2 import and replay in `prefix_read` and `prefix_prove`.
