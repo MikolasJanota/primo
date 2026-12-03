@@ -80,6 +80,19 @@ bool replay(std::span<const LiaCertificatePremise> premises, const LiaCertificat
 
 }  // namespace
 
+std::vector<LiaCertificatePremise> lia_cut_conclusions(
+    std::span<const LiaCertificatePremise> premises, const LiaCertificateResult& proof) {
+  std::vector<Row> rows;
+  for (const auto& premise : premises) rows.push_back(canonical(premise));
+  std::vector<LiaCertificatePremise> conclusions;
+  for (const auto& cut : proof.cuts) {
+    auto row = apply(rows, cut, [] {});
+    conclusions.push_back({{row.coefficients.begin(), row.coefficients.end()}, row.rhs});
+    rows.push_back(std::move(row));
+  }
+  return conclusions;
+}
+
 bool check_lia_certificate(std::span<const LiaCertificatePremise> premises,
                            const LiaCertificateResult& proof) {
   try {

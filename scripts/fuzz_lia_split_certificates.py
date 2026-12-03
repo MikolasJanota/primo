@@ -12,7 +12,9 @@ from collections import Counter
 from pathlib import Path
 
 from check_lia_certificate import check_file
+from check_lra_certificate import parse
 from micromath_stress import digest, write_json
+from qualify_alethe_lia import match
 
 
 def numeral(value):
@@ -101,11 +103,79 @@ def run(command, timeout, prefix):
     return row, stdout, stderr
 
 
+def replay_alethe(args, directory, source, certificate, options, expected, axioms):
+    prepared = directory / "prepared.smt2"
+    sidecar = directory / "prepared.smt2.alethe"
+    challenge = directory / "challenge.umd"
+    solution = directory / "proof.ump"
+    checks = [
+        (
+            "export-alethe",
+            [args.solver, *options, "--export-alethe", prepared, source],
+            expected,
+        ),
+    ]
+    if expected == "unsat":
+        checks.extend(
+            [
+                (
+                    "challenge",
+                    [
+                        args.alethe_um / "smt/build-lia-challenge",
+                        axioms,
+                        prepared,
+                        challenge,
+                    ],
+                    None,
+                ),
+                (
+                    "proof",
+                    [
+                        args.alethe_um / "smt/prove-lia",
+                        challenge,
+                        sidecar,
+                        solution,
+                        "--alethe",
+                        "--raw",
+                        "--cadical",
+                        args.cadical,
+                    ],
+                    None,
+                ),
+                (
+                    "kernel",
+                    [args.alethe_um / "check-solution", challenge, solution],
+                    "challenge proven",
+                ),
+            ]
+        )
+    for stage, cmd, verdict in checks:
+        info, stdout, stderr = run(
+            ["prlimit", "--as=5368709120", "--", *cmd], args.timeout, directory / stage
+        )
+        if info.get("exit_code") != 0 or (
+            verdict and verdict not in (stdout + stderr).splitlines()
+        ):
+            raise ValueError(f"{stage} failed: {info}, {stderr[-500:]}")
+        if stage == "export-alethe" and expected == "unsat":
+            match(prepared, sidecar, parse(certificate.read_text()))
+    if expected == "unsat":
+        solution.unlink()
+        challenge.unlink()
+    elif prepared.exists() or sidecar.exists():
+        raise ValueError("unexpected Alethe artifact for a non-UNSAT result")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("solver", "z3", "cadical", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--git", required=True)
+    parser.add_argument(
+        "--alethe-um",
+        type=Path,
+        help="also export Alethe and kernel-check each UNSAT result",
+    )
     parser.add_argument("--seed", type=int, default=202611130)
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--timeout", type=float, default=15)
@@ -132,6 +202,14 @@ def main():
         },
         "rows": [],
     }
+    axioms = args.out / "axioms.umd"
+    if args.alethe_um:
+        subprocess.run(
+            [args.alethe_um / "build-axioms", "--fragment", "finitary", axioms],
+            check=True,
+            timeout=args.timeout,
+        )
+        report["alethe_checker_sha256"] = digest(args.alethe_um / "smt/prove-lia")
     for index in range(args.count):
         directory = args.out / f"{index:04d}"
         directory.mkdir()
@@ -207,6 +285,24 @@ def main():
                 row["diagnostic"] = str(failure)
         else:
             row["status"] = "sat_agrees"
+        if args.alethe_um and row["status"] in (
+            "verified",
+            "sat_agrees",
+            "inconclusive_certificate",
+        ):
+            try:
+                replay_alethe(
+                    args,
+                    directory,
+                    input_path,
+                    certificate,
+                    report["native_options"],
+                    answer[0],
+                    axioms,
+                )
+            except ValueError as failure:
+                row["status"] = "invalid_alethe"
+                row["diagnostic"] = str(failure)
         report["rows"].append(row)
         report["counts"] = dict(Counter(r["status"] for r in report["rows"]))
         write_json(args.out / "summary.json", report)

@@ -1,7 +1,9 @@
 #include "smtlib/conflict_spool.hpp"
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/file.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -12,6 +14,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <ios>
 #include <limits>
@@ -199,12 +202,19 @@ void ConflictSpool::declaration(std::string_view text) {
   auto& state = *implementation_;
   state.append([&] { state.signature.output() << "\n    " << text; });
 }
-void ConflictSpool::clause(const std::function<void(std::ostream&)>& literals) {
+void ConflictSpool::clause(const std::function<void(std::ostream&)>& literals, std::size_t arity) {
   auto& state = *implementation_;
   state.append([&] {
     auto& output = state.clauses.output();
-    output << "\n    (clause";
+    if (is_alethe()) {
+      output << "\n; input." << state.clause_count << "\n(assert";
+      if (arity == 0) output << " false";
+      if (arity > 1) output << " (or";
+    } else {
+      output << "\n    (clause";
+    }
     literals(output);
+    if (is_alethe() && arity > 1) output << ')';
     output << ')';
     ++state.clause_count;
   });
@@ -214,15 +224,79 @@ void ConflictSpool::conflict(const std::function<void(std::ostream&)>& facts) {
   state.append([&] {
     const auto start = state.conflicts.bytes();
     auto& output = state.conflicts.output();
-    output << (state.format == ConflictFormat::QfUfV1    ? "\n    (conflict"
-               : state.format == ConflictFormat::QfLraV2 ? "\n    (conflict-lra"
-                                                         : "\n    (conflict-lia");
+    if (!is_alethe())
+      output << (state.format == ConflictFormat::QfUfV1    ? "\n    (conflict"
+                 : state.format == ConflictFormat::QfLraV2 ? "\n    (conflict-lra"
+                                                           : "\n    (conflict-lia");
     facts(output);
-    output << ')';
+    if (!is_alethe()) output << ')';
     if (state.indexed) state.records.push_back({start, state.conflicts.bytes() - start});
     ++state.conflict_count;
   });
 }
+bool ConflictSpool::is_alethe() const {
+  return implementation_->format == ConflictFormat::AletheLia;
+}
+
+void ConflictSpool::publish_alethe(const std::filesystem::path& statement_path) {
+  namespace fs = std::filesystem;
+  auto& state = *implementation_;
+  if (!state.sealed || !is_alethe()) throw std::logic_error("expected a sealed Alethe spool");
+  const auto parent =
+      statement_path.has_parent_path() ? statement_path.parent_path() : fs::path(".");
+  auto pattern = (parent / ".primo-alethe-XXXXXX").string();
+  if (!::mkdtemp(pattern.data())) io_error("create Alethe staging directory");
+  struct Stage {
+    fs::path directory;
+    ~Stage() {
+      std::error_code ec;
+      fs::remove_all(directory, ec);
+    }
+  } stage{pattern};
+  const auto smt = stage.directory / "statement";
+  const auto theory = stage.directory / "proof";
+  std::ofstream statement, proof;
+  statement.exceptions(std::ios::badbit | std::ios::failbit);
+  proof.exceptions(std::ios::badbit | std::ios::failbit);
+  statement.open(smt);
+  proof.open(theory);
+  statement << "(set-logic QF_LIA)\n(set-info :primo-input-refs true)";
+  state.signature.copy(statement, 0, state.signature.bytes());
+  state.clauses.copy(statement, 0, state.clauses.bytes());
+  statement << "\n(check-sat)\n";
+  state.conflicts.copy(proof, 0, state.conflicts.bytes());
+  proof.close();
+  statement.close();
+
+  // Serialize pair installation by cooperating exporters in this directory.
+  struct DirectoryLock {
+    int fd;
+    ~DirectoryLock() {
+      if (fd >= 0) ::close(fd);
+    }
+  } lock{::open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC)};
+  if (lock.fd < 0 || ::flock(lock.fd, LOCK_EX) != 0) io_error("lock Alethe output directory");
+  const fs::path sidecar = statement_path.string() + ".alethe";
+  for (const auto& dest : {statement_path, sidecar}) {
+    const auto status = fs::symlink_status(dest);
+    if (fs::exists(status) && !fs::is_regular_file(status))
+      throw std::runtime_error("expected regular Alethe output file: " + dest.string());
+  }
+  const auto backup = stage.directory / "previous";
+  const bool replacing_proof = fs::exists(sidecar);
+  if (replacing_proof) fs::create_hard_link(sidecar, backup);
+  fs::rename(theory, sidecar);
+  try {
+    fs::rename(smt, statement_path);
+  } catch (...) {
+    if (replacing_proof)
+      fs::rename(backup, sidecar);
+    else
+      fs::remove(sidecar);
+    throw;
+  }
+}
+
 void ConflictSpool::seal() {
   auto& state = *implementation_;
   state.require_writable();

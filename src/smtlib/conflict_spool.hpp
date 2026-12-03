@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <iosfwd>
 #include <memory>
@@ -10,7 +11,7 @@
 
 namespace primo::smtlib {
 
-enum class ConflictFormat { QfUfV1, QfLraV2, QfLiaV3 };
+enum class ConflictFormat { QfUfV1, QfLraV2, QfLiaV3, AletheLia };
 
 // Version-1/2/3 section spools, independent of solver objects and IDs. Callbacks
 // borrow a stream only for the call; they must not retain it or reenter this
@@ -25,8 +26,10 @@ class ConflictSpool {
   ConflictSpool& operator=(const ConflictSpool&) = delete;
 
   void declaration(std::string_view text);
-  void clause(const std::function<void(std::ostream&)>& literals);
+  void clause(const std::function<void(std::ostream&)>& literals, std::size_t arity);
   void conflict(const std::function<void(std::ostream&)>& facts);
+  bool is_alethe() const;
+  void publish_alethe(const std::filesystem::path& statement_path);
   void seal();
   void write_to(std::ostream& output);
   void write_to(std::ostream& output, std::span<const std::size_t> selected);

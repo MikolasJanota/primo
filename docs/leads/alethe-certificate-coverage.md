@@ -4,15 +4,15 @@ For one UNSAT query, Primo currently exports the prepared CNF and selected theor
 
 ## From Primo to the uM kernel
 
-The proposed uM route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. A translator binds the input clauses to the challenge, translates each theory derivation to a uM theorem, and gives those clauses and theorems to the existing propositional replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.
+The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.
 
-A complete Alethe refutation remains an optional interchange target for consumers such as Carcara. Only that target needs to elaborate the final LRAT into Alethe resolution. The examples below explore this optional translation. On the uM route the replay owns the DIMACS mapping and trace together. Its initial clause IDs must refer to the exact input or derived uM theorems with matching atoms and signs. This boundary also works when future preprocessing proofs supply those input theorems from a source-level challenge. The Alethe theory translator is new work. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
+A complete Alethe refutation remains an optional interchange target for consumers such as Carcara. Only that target needs to elaborate the final LRAT into Alethe resolution. The examples below explore this optional translation. On the uM route the replay owns the DIMACS mapping and trace together. Its initial clause IDs must refer to the exact input or derived uM theorems with matching atoms and signs. This boundary also works when future preprocessing proofs supply those input theorems from a source-level challenge. The implemented integer subset is described below. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
 
 cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antecedents from callbacks are used to reconstruct internal chain-resolution proof nodes when a SAT proof is requested. Its default propositional proof mode is `proof`. The alternative `--prop-proof-mode=sat-external-prove` leaves a step for an external prover, with an option to minimize the emitted DIMACS. This is a precedent for separating the SAT obligation. In Primo’s uM route the LRAT replay actually discharges it. [cvc5 proof tracer](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/prop/cadical/proof_tracer.cpp) · [cvc5 proof options](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/options/proof_options.toml)
 
 ## What must cross the format boundary?
 
-“Checked” below means that Carcara accepted the particular hand-written example linked on this page. The other mappings are design obligations. Primo currently has no Alethe exporter.
+“Checked” below means that Carcara accepted the particular hand-written example linked on this page. The other mappings are design obligations. The last section describes the subsequent experimental QF_LIA implementation.
 
 | Current artifact or replay operation | Alethe representation and remaining work | Evidence |
 | --- | --- | --- |
@@ -21,14 +21,14 @@ cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antece
 | Retained theory conflicts and propagation reasons | Derive the clause of the **complements** of the signed premises. Complementing a negative premise yields its positive atom. Only input assertions may be introduced as top-level assumptions. A theory clause must have its own justification. | Polarity exercised in the integer example. |
 | v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. General UF reconstruction and compatibility tests open. |
 | v2 real inequalities and exact Farkas weights | Use `la_generic` on the complement clause with exact coefficient arguments aligned to its literal order. Preserve strictness when the weighted bound is zero. Omit unused zero-weight entries from the arithmetic step and weaken back to the full retained clause if necessary. | Rule 11 covers the arithmetic. Test signed strict bounds, fractional weights and zero-weight strict entries in Carcara. |
-| v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. General conversion, repeated references, unused premises, signed rows and negative floor cases remain to be tested. |
+| v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. The experimental exporter and reader below implement this conversion. Broader qualification is tracked separately. |
 | none, CORE, MUS and coefficient minimization | Emit proofs for the selected lemmas and their actual weights. Activation variables and optimization queries are private. The UNSAT proof need not establish subset minimality. | Same selection can feed both outputs. |
-| Propositional UNSAT, including Boolean-only cases | Generate a trace for the exact Boolean abstraction of the exported clauses and proved theory lemmas. Replay LRAT directly in uM. For optional complete Alethe output, translate supported additions into resolution steps. Require a final empty clause. | Actual three-addition trace translated by hand and checked below. Automated replay open. |
+| Propositional UNSAT, including Boolean-only cases | Generate a trace for the exact Boolean abstraction of the exported clauses and proved theory lemmas. Replay LRAT directly in uM. For optional complete Alethe output, translate supported additions into resolution steps. Require a final empty clause. | Actual three-addition trace translated by hand and checked below. Automatic generation of a complete Alethe SAT suffix remains open. |
 | Upstream hybrid LIA splits (integration work) | Bind each new SAT atom to the ground integer comparison when it is created. Resolve on that comparison or discharge the branch assumption. A learned failed-choice clause requires a derivation. | Parity proof uses a comparison absent from the input. Collection from a live upstream split remains open. |
 
 The existing formats also leave source preprocessing, clausification and the optional sort-erasure transformation uncertified. Proving the original SMT-LIB assertions UNSAT would require a separate connection to those assertions. Keep that claim separate from verifying the exported CNF. The three format contracts give the supported input fragments and the single-query restrictions. [UF v1](../reference/qf-uf-conflicts.md) · [LRA v2](../reference/qf-lra-certificates.md) · [LIA v3](../reference/qf-lia-certificates.md)
 
-For a v3 cut, write the weighted premise sum as $d S \le B$, where $S$ has integer coefficients after exact division. Negating the conclusion gives $S \ge \lfloor B/d\rfloor+1$. Multiplication by $d>0$ contradicts the premise sum because $d(\lfloor B/d\rfloor+1)>B$, including for negative $B$. The final v3 `contradiction` may reference any available row of the form $0\le b$ with $b<0$, including an original premise. Close that row by arithmetic and derive the empty clause in its scope. The parity example combines the last sum and contradiction into one arithmetic lemma.
+For a v3 cut, write the weighted premise sum as $d S \le B$, where $S$ has integer coefficients after exact division. Negating the conclusion gives $S \ge \lfloor B/d\rfloor+1$. Multiplication by $d>0$ contradicts the premise sum because $d(\lfloor B/d\rfloor+1)>B$, including for negative $B$. The final v3 `contradiction` may reference any available row of the form $0\le b$ with $b<0$, including an original premise. Close that row by arithmetic and derive the empty clause in its scope. The hand-written parity example combines the last sum and contradiction into one arithmetic lemma.
 
 ## Optional complete Alethe output from LRAT
 
@@ -86,4 +86,57 @@ cvc5 provides an architectural precedent. Its preprocessing passes track reasons
 
 The LRAT paper defines ordered hints and the distinction between RUP and RAT. [Cruz-Filipe et al., *Efficient Certified RAT Verification*](https://arxiv.org/abs/1612.02353)
 
-The proposed Alethe rules come from the specification (rules 6–13, 24–28 and 32–34). The format paper explains its clausal proof structure and variable proof granularity. The Boolean translation above is a worked feasibility example. The ad hoc exporter and uM replay remain the implemented production paths. [Alethe specification](https://alethe-proofs.github.io/specification.pdf) · [Schurr et al., Alethe](https://arxiv.org/abs/2107.02354) · [Carcara checking outcomes](https://ufmg-smite.github.io/carcara/checking.html) · [uM replay contract](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/README.md)
+The proposed Alethe rules come from the specification (rules 6–13, 24–28 and 32–34). The format paper explains its clausal proof structure and variable proof granularity. The Boolean translation above is a worked feasibility example. The existing conflict formats remain the baseline for comparison. [Alethe specification](https://alethe-proofs.github.io/specification.pdf) · [Schurr et al., Alethe](https://arxiv.org/abs/2107.02354) · [Carcara checking outcomes](https://ufmg-smite.github.io/carcara/checking.html) · [uM replay contract](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/README.md)
+
+## Experimental integer theory export and replay
+
+On the certificate branch, `--export-alethe FILE` selects the single-query
+QF_LIA route. The prepared SMT-LIB statement records each asserted clause in
+order, with a zero-based `input.N` comment. The `:primo-input-refs` metadata request makes the downstream challenge builder register the asserted expression under `prepared-clause.N` in the challenge namespace. The SAT replay assigns its own clause IDs. A preprocessing contradiction
+can therefore yield a challenge consisting of a false assertion. The sibling
+`FILE.alethe` contains one top-level `lemma.N` for each selected conflict, in
+selection order. Zero selected theory lemmas produce an empty sidecar.
+Use `--export-cnf-reduction` to choose `none`, `core` or `mus`.
+
+The [conflict collector](https://github.com/MikolasJanota/primo/blob/docs/qf-uf-conflict-format/src/smt/cnf_export.cpp) in `CnfConflictCollector::reconstruct_lia` passes the verified integer witness
+and its original signed premises to the selected writer.
+The [Alethe writer](https://github.com/MikolasJanota/primo/blob/docs/qf-uf-conflict-format/src/smt/alethe_lemma.cpp) replays the cuts in dependency order and retains the
+printed rows for the current lemma. For a cut with divisor *d*, its
+`la_generic` implication lists the complements of the contributing rows
+followed by the rounded inequality. Its weights are the positive source
+multipliers followed by *d*. Integer strengthening of the negated conclusion
+establishes the implication. Resolution with the referenced units produces
+the new row. For example, from $2x+2y\le3$, divisor 2 gives $x+y\le1$.
+Negating that conclusion gives $x+y\ge2$. Multiplying by 2 gives $2x+2y\ge4$, which contradicts the premise.
+
+An anchor delimits the local assumptions. Another arithmetic step contradicts
+the final impossible row, and resolution yields the empty clause. The
+`subproof` step discharges each assumption in order and includes a trailing
+`false`. A `false` step and, for negated assumptions, `not_not` steps let the
+last resolution produce precisely the complemented premises. The writer
+uses rules 4, 5, 7, 10 and 11 of the [Alethe specification](https://alethe-proofs.github.io/specification.pdf).
+The temporary clause and proof spools live until publication at the end of
+the UNSAT query. Reconstruction limits apply to both export formats.
+
+From Primo's root, with the downstream checker built and `cadical` on PATH:
+
+```sh
+um=contrib/src/micromath-primo-memory
+build/primo --quiet --export-alethe prepared.smt2 --export-cnf-reduction core \
+  docs/examples/alethe/parity.smt2
+"$um/build-axioms" --fragment finitary axioms.umd
+"$um/smt/build-lia-challenge" axioms.umd prepared.smt2 challenge.umd
+"$um/smt/prove-lia" challenge.umd prepared.smt2.alethe solution.ump --alethe
+"$um/check-solution" challenge.umd solution.ump
+```
+
+The [downstream reader](https://github.com/MikolasJanota/primo/tree/docs/qf-uf-conflict-format/contrib/patches/micromath/alethe-lia-v9) accepts this canonical naming and step order. It
+compares signed literals and local references structurally, reconstructs the
+weighted cuts with uM's existing integer normalizer, and compares each claimed
+rounded row with the recomputed polynomial. It translates each closed lemma
+to a `LiaConflict`. The propositional prover reconstructs its source clause
+theorems from the challenge, assigns SAT numbers and initial clause IDs,
+proves the theory conflicts selected by its LRAT dependency scan, and passes
+the resulting theorem handles to direct LRAT replay. The kernel verdict
+applies to the exported statement. Derivations connecting its assertions to
+the original source remain open.

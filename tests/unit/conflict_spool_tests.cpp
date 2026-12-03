@@ -29,9 +29,11 @@ void bytes_and_selection() {
   primo::smtlib::ConflictSpool spool;
   for (const auto& declaration : source.signature) spool.declaration(declaration);
   for (const auto& clause : source.clauses) {
-    spool.clause([&](std::ostream& output) {
-      for (const auto& literal : clause) output << ' ' << literal;
-    });
+    spool.clause(
+        [&](std::ostream& output) {
+          for (const auto& literal : clause) output << ' ' << literal;
+        },
+        clause.size());
   }
   for (const auto& conflict : source.conflicts) {
     spool.conflict([&](std::ostream& output) {

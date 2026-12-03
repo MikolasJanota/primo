@@ -352,10 +352,15 @@ int run_main(int argc, char** argv) {
          "--export-cnf", solver_options.export_cnf,
          "Write CNF and theory certificates for one UNSAT QF_UF, QF_LRA or QF_LIA query to FILE")
       ->type_name("FILE");
+  std::string alethe_path;
+  app.add_option(
+         "--export-alethe", alethe_path,
+         "EXPERIMENTAL: write one prepared QF_LIA query to FILE and theory proofs to FILE.alethe")
+      ->type_name("FILE")
+      ->excludes("--export-cnf");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,
                   primo::cli::kExportCnfReductionNames,
-                  "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS")
-      ->needs("--export-cnf");
+                  "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS");
   app.add_flag("--experimental-export-erase-sorts", solver_options.experimental_export_erase_sorts,
                "EXPERIMENTAL, temporary: erase exported object sorts for checker testing")
       ->needs("--export-cnf");
@@ -921,7 +926,7 @@ int run_main(int argc, char** argv) {
     // unclassified.
     if (name == "-q" || name == "--quiet" || name == "--stats" || name == "--version" ||
         name == "--help" || name == "--preprocess-only" || name == "--cancel-grace-seconds" ||
-        name == "--check-model" || starts_with(name, "--export-cnf") ||
+        name == "--check-model" || starts_with(name, "--export-cnf") || name == "--export-alethe" ||
         name == "--experimental-export-erase-sorts" || name == "files") {
       return kGroupProcedural;
     }
@@ -1146,6 +1151,17 @@ int run_main(int argc, char** argv) {
   if (app.get_option("--export-cnf")->count() != 0 && solver_options.export_cnf.empty()) {
     throw std::runtime_error("--export-cnf requires a nonempty output filename");
   }
+  if (app.get_option("--export-alethe")->count()) {
+    if (alethe_path.empty())
+      throw std::runtime_error("--export-alethe requires a nonempty output filename");
+    solver_options.export_cnf = alethe_path;
+    solver_options.export_alethe = true;
+    if (!files.empty() && std::filesystem::exists(alethe_path + ".alethe") &&
+        std::filesystem::equivalent(files.front(), alethe_path + ".alethe"))
+      throw std::runtime_error("theory proof output must differ from the input file");
+  }
+  if (app.get_option("--export-cnf-reduction")->count() && solver_options.export_cnf.empty())
+    throw std::runtime_error("--export-cnf-reduction requires --export-cnf or --export-alethe");
   if (!solver_options.export_cnf.empty()) {
     if (files.size() > 1) throw std::runtime_error("--export-cnf accepts at most one input file");
     if (!files.empty() && std::filesystem::exists(solver_options.export_cnf) &&

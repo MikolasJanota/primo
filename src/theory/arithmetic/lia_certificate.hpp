@@ -58,6 +58,10 @@ struct LiaCertificateResult {
 bool check_lia_certificate(std::span<const LiaCertificatePremise> premises,
                            const LiaCertificateResult& proof);
 
+// Replay and expose each rounded row in cut order for external proof formats.
+std::vector<LiaCertificatePremise> lia_cut_conclusions(
+    std::span<const LiaCertificatePremise> premises, const LiaCertificateResult& proof);
+
 // Pugh, Omega Test (expanded 1992), §§2.1 and 2.3.1: coefficient-GCD
 // tightening and pairwise real-shadow projection. Bounded refutation baseline;
 // no dark shadows, splinters or integer model decision. On an inconclusive

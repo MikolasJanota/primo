@@ -1,0 +1,8 @@
+(set-logic QF_LIA)
+(declare-const p Bool)
+(declare-const x Int)
+(assert (or p (<= x 0)))
+(assert (or p (<= 1 x)))
+(assert (or (not p) (not (<= x 3))))
+(assert (or (not p) (<= x 2)))
+(check-sat)

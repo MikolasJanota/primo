@@ -32,6 +32,7 @@
 #include "sat/clause.hpp"
 #include "sat/clause_subset.hpp"
 #include "sat/ipasir_up.hpp"
+#include "smt/alethe_lemma.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/clausifier.hpp"
 #include "smt/frontend.hpp"
@@ -225,23 +226,25 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
   input_clauses_->rewind();
   for (std::size_t index = 0; index < input_clauses_->size(); ++index) {
     const auto clause = input_clauses_->read(index);
-    document_.clause([&](std::ostream& output) {
-      for (const auto literal : clause) {
-        const int variable = literal.value > 0 ? literal.value : -literal.value;
-        const auto atom = atoms_.find(variable);
-        output << ' ';
-        if (atom != atoms_.end()) {
-          const bool negative = literal.value != atom->second.second;
-          if (negative) output << "(not ";
-          smtlib::print_ground_term(output, terms_, atom->second.first);
-          if (negative) output << ')';
-        } else {
-          if (literal.value < 0) output << "(not ";
-          output << auxiliaries.at(variable);
-          if (literal.value < 0) output << ')';
-        }
-      }
-    });
+    document_.clause(
+        [&](std::ostream& output) {
+          for (const auto literal : clause) {
+            const int variable = literal.value > 0 ? literal.value : -literal.value;
+            const auto atom = atoms_.find(variable);
+            output << ' ';
+            if (atom != atoms_.end()) {
+              const bool negative = literal.value != atom->second.second;
+              if (negative) output << "(not ";
+              smtlib::print_ground_term(output, terms_, atom->second.first);
+              if (negative) output << ')';
+            } else {
+              if (literal.value < 0) output << "(not ";
+              output << auxiliaries.at(variable);
+              if (literal.value < 0) output << ')';
+            }
+          }
+        },
+        clause.size());
   }
   if (reduction_ == ExportCnfReduction::None) input_clauses_.reset();
   bound_ = true;
@@ -497,6 +500,10 @@ bool CnfConflictCollector::reconstruct_lia(std::optional<std::span<const std::si
                                          : "s" + std::to_string(reference - premises.size());
     };
     document_.conflict([&](std::ostream& output) {
+      if (document_.is_alethe()) {
+        write_alethe_lemma(output, position, terms_, facts, premises, proof);
+        return;
+      }
       output << "\n      (premises";
       for (std::size_t i = 0; i < facts.size(); ++i) {
         output << "\n        (" << name(i) << ' ';
@@ -598,9 +605,12 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
 
     if (theory != ExportCnfTheory::Uf && options.experimental_export_erase_sorts)
       throw UnsupportedInput("sort erasure is only supported for QF_UF export");
+    if (options.export_alethe && theory != ExportCnfTheory::Lia)
+      throw UnsupportedInput("--export-alethe requires QF_LIA");
     smtlib::ConflictSpool document(
         theory == ExportCnfTheory::Uf && options.export_cnf_reduction != ExportCnfReduction::None,
-        theory == ExportCnfTheory::Uf    ? smtlib::ConflictFormat::QfUfV1
+        options.export_alethe            ? smtlib::ConflictFormat::AletheLia
+        : theory == ExportCnfTheory::Uf  ? smtlib::ConflictFormat::QfUfV1
         : theory == ExportCnfTheory::Lra ? smtlib::ConflictFormat::QfLraV2
                                          : smtlib::ConflictFormat::QfLiaV3);
     // Validate even unused declarations, including on preprocessing SAT paths.
@@ -725,14 +735,19 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       diagnostics.enter(ExportDiagnostics::Publish);
       const auto write_started = std::chrono::steady_clock::now();
       document.seal();
-      std::ofstream output(options.export_cnf);
-      if (!output) throw std::runtime_error("cannot open CNF output file: " + options.export_cnf);
-      if (selected && theory == ExportCnfTheory::Uf)
-        document.write_to(output, *selected);
-      else
-        document.write_to(output);
-      output.close();
-      if (!output) throw std::runtime_error("cannot write CNF output file: " + options.export_cnf);
+      if (options.export_alethe) {
+        document.publish_alethe(options.export_cnf);
+      } else {
+        std::ofstream output(options.export_cnf);
+        if (!output) throw std::runtime_error("cannot open CNF output file: " + options.export_cnf);
+        if (selected && theory == ExportCnfTheory::Uf)
+          document.write_to(output, *selected);
+        else
+          document.write_to(output);
+        output.close();
+        if (!output)
+          throw std::runtime_error("cannot write CNF output file: " + options.export_cnf);
+      }
       outcome.statistics.set(
           ":export.final-write.us",
           static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(

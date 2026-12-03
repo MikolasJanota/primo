@@ -6,7 +6,8 @@ restrictions as [UF export](qf-uf-conflicts.md). Existing UF/version-1 and
 [LRA/version-2](qf-lra-certificates.md) records are unchanged. Version 3 lists
 named signed premises and a checked integer cut derivation in each
 `conflict-lia` record. The exported CNF is the starting problem; source-to-CNF
-conversion remains unproved.
+conversion remains unproved. For the paired SMT-LIB and Alethe files, see the
+[experimental integer export and uM replay](../leads/alethe-certificate-coverage.md#experimental-integer-theory-export-and-replay).
 
 ```bash
 ./build/primo --quiet --preprocessing-mode=off --export-cnf result.sexp \

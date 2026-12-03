@@ -544,6 +544,51 @@ def fuzz(args: argparse.Namespace) -> None:
     require(summary["pass"] + summary["timeout"] == args.fuzz_count, "incomplete gate")
 
 
+def alethe_regressions(solver: str, directory: Path) -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "docs/examples/alethe"
+    source = (fixtures / "parity.smt2").read_text()
+    statement = directory / "prepared.smt2"
+    sidecar = statement.with_suffix(".smt2.alethe")
+    command = [solver, "--quiet", "--export-alethe", str(statement)]
+    for mode in ("none", "core", "mus"):
+        result = invoke([*command, "--export-cnf-reduction", mode], source)
+        require(
+            result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
+        )
+        require(sidecar.read_text().count(":args (1 2)") == 2, "lost parity cuts")
+        require("; input.0" in statement.read_text(), "missing stable input reference")
+    saved = statement.read_bytes(), sidecar.read_bytes()
+    for bad in (source + "(check-sat)", source.replace("QF_LIA", "QF_LRA")):
+        require(
+            invoke(command, bad).returncode != 0, "accepted unsupported Alethe input"
+        )
+        require(
+            saved == (statement.read_bytes(), sidecar.read_bytes()),
+            "changed rejected pair",
+        )
+    result = invoke(command, "(set-logic QF_LIA)(assert true)(check-sat)")
+    require(result.returncode == 0 and result.stdout.strip() == "sat", str(result))
+    require(
+        saved == (statement.read_bytes(), sidecar.read_bytes()),
+        "SAT changed existing pair",
+    )
+    require(
+        invoke([*command, "--export-cnf", str(directory / "native")], source).returncode
+        != 0,
+        "accepted two export modes",
+    )
+    result = invoke(command, (fixtures / "boolean-only.smt2").read_text())
+    require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
+    require(sidecar.read_bytes() == b"", "Boolean refutation retained theory steps")
+    sidecar.unlink()
+    sidecar.mkdir()
+    saved_statement = statement.read_bytes()
+    require(invoke(command, source).returncode != 0, "overwrote a proof directory")
+    require(
+        statement.read_bytes() == saved_statement, "partial pair on publication failure"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solver", required=True)
@@ -555,6 +600,7 @@ def main() -> None:
     with TemporaryDirectory(prefix="primo-cnf-export-") as directory:
         regressions(args.solver, Path(directory))
         sort_erasure_regressions(args.solver, Path(directory))
+        alethe_regressions(args.solver, Path(directory))
     if args.fuzz_count:
         fuzz(args)
 

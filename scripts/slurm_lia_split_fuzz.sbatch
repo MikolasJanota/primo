@@ -14,7 +14,9 @@ set -euo pipefail
 cd "$PRIMO_WORKDIR"
 build-slurm-rel/primo --version
 grep -Fx "git: $PRIMO_EXPECTED_GIT" <(build-slurm-rel/primo --version)
-python3 scripts/fuzz_lia_split_certificates.py \
+checker=()
+if [[ -n "${PRIMO_ALETHE_UM:-}" ]]; then checker=(--alethe-um "$PRIMO_ALETHE_UM"); fi
+python3 scripts/fuzz_lia_split_certificates.py "${checker[@]}" \
   --solver "$PWD/build-slurm-rel/primo" --z3 "$PRIMO_SPLIT_REFERENCE" \
   --cadical "$PRIMO_SPLIT_SAT" --git "$PRIMO_EXPECTED_GIT" \
   --seed "$((202611130 + SLURM_ARRAY_TASK_ID))" --count 250 --timeout 15 \
