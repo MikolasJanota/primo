@@ -1,0 +1,13 @@
+0001-Report-allocation-failure-while-reading-SAT-text-inp.patch
+0002-Report-theorem-array-allocation-failures-during-proo.patch
+0003-Stream-LRAT-deletion-IDs-and-reclaim-unpinned-header.patch
+0004-Resize-the-definition-index-on-insertion-and-rebuild.patch
+0005-Retry-failed-geometric-theorem-growth-with-a-smaller.patch
+0006-Limit-geometric-reserve-for-large-theorem-slot-metad.patch
+0007-Test-a-smooth-transition-towards-quarter-growth-for-.patch
+0008-Test-the-256-slot-crossover-for-smooth-growth.patch
+0009-Translate-scoped-Primo-Alethe-integer-proofs-into-ch.patch
+0010-Read-the-integral-Real-arguments-of-Alethe-weighted-.patch
+0011-Check-real-Farkas-proof-steps-and-scoped-object-equa.patch
+0012-Check-declared-object-sorts-and-arities-for-every-eq.patch
+0013-Describe-prepared-assertion-references-in-the-arithm.patch

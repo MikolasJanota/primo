@@ -1,0 +1,17 @@
+263dd10ed1cfa2406e625c977cced1138a46c94e279e8ea7f9eab5d8d0d37241  0001-Report-allocation-failure-while-reading-SAT-text-inp.patch
+748a67334c27c7349dfa0667801b5d4fa5e2ef3eae1755bd73eb9b4ed0662f47  0002-Report-theorem-array-allocation-failures-during-proo.patch
+3f6f1719d6cf99ba120c5b4127cfdcae4c83d6f3c3899369013624179a3ebb5c  0003-Stream-LRAT-deletion-IDs-and-reclaim-unpinned-header.patch
+3a775b19c58465fbd1f27e629817a766874849c842923223557937a15db885e1  0004-Resize-the-definition-index-on-insertion-and-rebuild.patch
+1450efef30d6019bd230a50f8e4982a06df720834e1b2c2c9854c2aa2da8b1b5  0005-Retry-failed-geometric-theorem-growth-with-a-smaller.patch
+66a3282c5b51b57009efcb58a39b3e3f4932ab233531dbf0c1f8caf458e1eb18  0006-Limit-geometric-reserve-for-large-theorem-slot-metad.patch
+5057c90ab02b678300d6e54d74733b5a818793777bf30e6054f00ab896972832  0007-Test-a-smooth-transition-towards-quarter-growth-for-.patch
+8470a98487c83d886c4c39ab3b33bbb827da353b40054759c04d26fbfce4ea22  0008-Test-the-256-slot-crossover-for-smooth-growth.patch
+2759c57cd077a13dbe140b7e33825c8eb7ac9ee077a510306898e2f19b520514  0009-Translate-scoped-Primo-Alethe-integer-proofs-into-ch.patch
+cde40169d1b9aec70b604acba9e8f0d6edf4eaed97730ddda9bf88c7db54847a  0010-Read-the-integral-Real-arguments-of-Alethe-weighted-.patch
+052ff529a5567bfbf23abed45256417f6b8987aae2ed866f381b56836f89590b  0011-Check-real-Farkas-proof-steps-and-scoped-object-equa.patch
+9a0c3482830a76ed104848dbae8f2e7becbc2409d9889e4796fa407c1ffdc357  0012-Check-declared-object-sorts-and-arities-for-every-eq.patch
+317c476a756ce0b53bb95dab84b3fd7a9047eaa65e3ab57d216f19f165f4a8c0  0013-Describe-prepared-assertion-references-in-the-arithm.patch
+d79b7dec3449affc5798d85232c892271ce867ae4fbedde122d83f348de0cc28  series
+042c22c70605aac061d014784c55aaf3cc9f0ad93962784c41d42378ef220e29  candidate.bundle
+21db4998ca24a824d8f73117d001c75edb435b0d15e638d76fda9dd538493e8f  recovery.git.tar.gz
+10a085a0041b5e05729f319b83f9942f547fe5843c5f55d9afc6c1ee944c7936  README.md

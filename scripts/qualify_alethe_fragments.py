@@ -304,6 +304,26 @@ def main():
                                 "reference",
                                 1,
                             )
+                            before = "(step lemma.0.empty"
+                            n = len(
+                                re.findall(
+                                    r"^\(step lemma\.0\.e\d+ ", text, re.MULTILINE
+                                )
+                            )
+                            ghost = (
+                                f"(step lemma.0.e{n} (cl (= ghost ghost)) :rule refl)\n"
+                            )
+                            sidecar.write_text(text.replace(before, ghost + before, 1))
+                            run(
+                                [
+                                    u / "smt/translate-alethe-uf",
+                                    prepared,
+                                    sidecar,
+                                    d / "bad",
+                                ],
+                                "undeclared object term ghost",
+                                1,
+                            )
                         report["fixture"] = {
                             "carcara": "valid",
                             "kernel": "challenge proven",

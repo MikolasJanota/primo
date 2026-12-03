@@ -86,5 +86,5 @@ The [scaled smooth growth](smooth-growth-v7/README.md) and
 [256-slot smooth growth](go-growth-v8/README.md) queues preserve the two
 measured alternatives to v6.
 
-The [v11 Alethe queue](alethe-real-uf-v11/README.md) adds real arithmetic
+The [v12 Alethe queue](alethe-real-uf-v12/README.md) adds real arithmetic
 and object equality proofs to the v10 integer reader.

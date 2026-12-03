@@ -8,7 +8,7 @@
 #SBATCH --error=logs/%x-%A-%a.err
 set -euo pipefail
 cd "${PRIMO_WORKDIR:?qualified workspace}"
-: "${PRIMO_ALETHE_UM:?restored v11 checker}" "${PRIMO_SPLIT_REFERENCE:?Z3}" "${PRIMO_SPLIT_SAT:?CaDiCaL}" "${CARCARA:?Carcara}"
+: "${PRIMO_ALETHE_UM:?restored v12 checker}" "${PRIMO_SPLIT_REFERENCE:?Z3}" "${PRIMO_SPLIT_SAT:?CaDiCaL}" "${CARCARA:?Carcara}"
 logic=lra
 if (( SLURM_ARRAY_TASK_ID >= 4 )); then logic=uf; fi
 python3.11 scripts/qualify_alethe_fragments.py --solver "$PWD/build-slurm-rel/primo" --um "$PRIMO_ALETHE_UM" \
