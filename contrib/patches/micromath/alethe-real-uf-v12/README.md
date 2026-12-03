@@ -16,3 +16,9 @@ patches listed in `series` in order at the base. Recovery verification
 includes an offline clone, full fsck, bundle verification and a patch
 replay with an identical Git tree. Prepared for Mirek. External handoff
 and upstream incorporation are unconfirmed.
+
+The [Primo qualification record](../../../../docs/evidence/alethe-theory-fragments.json)
+contains the producer and checker revisions, per-stage size and memory
+measurements, fuzz seeds, binary hashes and commands. Job 486560 exercised
+the integer interface, including late splits. The LRA and UF replays used
+arrays 486576 and 486561 (tasks 4–7), respectively.

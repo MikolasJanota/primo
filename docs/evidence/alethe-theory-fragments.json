@@ -1,0 +1,647 @@
+{
+  "date": "2026-12-03",
+  "primo": "b0b5b7ee6f24d4c784d1a8e530257d52e888b059",
+  "um_git": "4e76b0cc286bda2fce38f43b8a851fe4f538f58f",
+  "um_queue": "contrib/patches/micromath/alethe-real-uf-v12",
+  "jobs": {
+    "paired": "486560",
+    "lia_fuzz": "486562",
+    "check_asan": "486563",
+    "lra_fuzz": "486576",
+    "uf_fuzz": "486561_4-7"
+  },
+  "qualification_command": "sbatch scripts/slurm_qualify_alethe_lia.sbatch",
+  "paired": {
+    "job": "486560",
+    "address_bytes": 5368709120,
+    "timeout_per_stage": 240,
+    "rows": [
+      {
+        "file": "parity.smt2",
+        "input_sha256": "649c203f02e630cd28a29617c7c29807fce9070e166eb990256c813d646cc795",
+        "stages": {
+          "export-cnf": {
+            "seconds": 0.07472468726336956,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 0.08589008823037148,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 0.24645108310505748,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 0.10028016800060868,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 0.24397085886448622,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 0.10303788492456079,
+            "peak_rss_kib": 7832,
+            "exit": 0
+          }
+        },
+        "clauses": 2,
+        "lemmas": 1,
+        "v3_bytes": 461,
+        "statement_bytes": 211,
+        "alethe_bytes": 1321,
+        "statement_sha256": "26714427ba8760c41948f310e563c16cc97a78b76c35f034d0be198770395c59",
+        "sidecar_sha256": "1744e0d3efb6525bf3d9172ae9cb231669ac47a194a9f73b700453d63cb90565",
+        "native_sha256": "1a13ff92fa1d2dde0ddcb401524d679a62bc451bcb38ddcdf2fb2cd828beb7da",
+        "v3_proof_bytes": 3836881,
+        "alethe_proof_bytes": 3836881,
+        "controls_rejected": [
+          "weight",
+          "reference",
+          "polarity"
+        ],
+        "status": "verified"
+      },
+      {
+        "file": "branching.smt2",
+        "input_sha256": "8233d8448a43ac39abf64632a7cfe83c32f9f437f2e3f85f6d08f105d22dba31",
+        "stages": {
+          "export-cnf": {
+            "seconds": 0.07702294876798987,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 0.08712038211524487,
+            "peak_rss_kib": 7820,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 0.25782825937494636,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 0.10354282986372709,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 0.25449207704514265,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 0.10493338899686933,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          }
+        },
+        "clauses": 4,
+        "lemmas": 2,
+        "v3_bytes": 568,
+        "statement_bytes": 278,
+        "alethe_bytes": 1544,
+        "statement_sha256": "6573dbb50e8e3d7d7364818a806e76a2fbd1a58783d70df175a445554bce9401",
+        "sidecar_sha256": "cb5141dcdd501963c628cb0099d6af954ae8f70917b41bf7e0409f3bf1bb6fc4",
+        "native_sha256": "f721aeaffc761bf5217c83ef7e613355086f85003dcaa1fbb4d67c626fee7c34",
+        "v3_proof_bytes": 3921465,
+        "alethe_proof_bytes": 3921465,
+        "abstraction_sat": [
+          "without-theory",
+          "without-first"
+        ],
+        "status": "verified"
+      },
+      {
+        "file": "boolean-only.smt2",
+        "input_sha256": "8c5ce26542d47bc47681c6f9741e82bf7f49e244eb138f86298b360d07291863",
+        "stages": {
+          "export-cnf": {
+            "seconds": 0.07491874694824219,
+            "peak_rss_kib": 7680,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 0.08739954186603427,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 0.07889547711238265,
+            "peak_rss_kib": 7832,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 0.06753189070150256,
+            "peak_rss_kib": 7832,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 0.07726533897221088,
+            "peak_rss_kib": 7832,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 0.0678286929614842,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          }
+        },
+        "clauses": 4,
+        "lemmas": 0,
+        "v3_bytes": 233,
+        "statement_bytes": 257,
+        "alethe_bytes": 0,
+        "statement_sha256": "ba562dd5cb691b7a7baeb0cfbb607eacf946dfa4fb5529d6f9fc31bce7bee2b9",
+        "sidecar_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native_sha256": "849f0afa4acafc32842954e1853014b80ccfeb1c372628103567332f86f375ac",
+        "v3_proof_bytes": 98321,
+        "alethe_proof_bytes": 98321,
+        "status": "verified"
+      },
+      {
+        "file": "late-split.smt2",
+        "input_sha256": "6e1e12e323187de63be783953e3d95e1a0077a23a9b8722536d24cf3a20858e8",
+        "stages": {
+          "export-cnf": {
+            "seconds": 0.0774747496470809,
+            "peak_rss_kib": 7836,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 0.0885569928213954,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 0.25079331221058965,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 0.1033842139877379,
+            "peak_rss_kib": 7828,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 0.24421189399436116,
+            "peak_rss_kib": 8064,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 0.10230295127257705,
+            "peak_rss_kib": 7820,
+            "exit": 0
+          }
+        },
+        "clauses": 4,
+        "lemmas": 2,
+        "v3_bytes": 629,
+        "statement_bytes": 255,
+        "alethe_bytes": 1976,
+        "statement_sha256": "c876688704126d1c740be868acbcc8d37aa0ab966f8503fc6b64c25fc69288e9",
+        "sidecar_sha256": "0c15a0fabc6578a757b64d09c11b46f59f69c124e2ca2441298f8d8f9fdbfee8",
+        "native_sha256": "18d91d2094fcfc61c33c1e773a90b2b829b0cc9887fb4856f51a4a7df80adafd",
+        "v3_proof_bytes": 3851138,
+        "alethe_proof_bytes": 3851138,
+        "unique-atoms": 2,
+        "choice-conflicts": 1,
+        "status": "verified"
+      },
+      {
+        "file": "ring_2exp10_4vars_3ite_unsat.smt2",
+        "input_sha256": "adba34c66c688ad7b93ad4c5cb42342cf160bdd6cfe388a0a2eab73914082402",
+        "stages": {
+          "export-cnf": {
+            "seconds": 47.69737780885771,
+            "peak_rss_kib": 18816,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 48.11803058581427,
+            "peak_rss_kib": 18368,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 16.82907500397414,
+            "peak_rss_kib": 101696,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 4.150298054330051,
+            "peak_rss_kib": 11788,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 19.21366521390155,
+            "peak_rss_kib": 602476,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 4.147011290304363,
+            "peak_rss_kib": 11868,
+            "exit": 0
+          }
+        },
+        "clauses": 180,
+        "lemmas": 2223,
+        "v3_bytes": 3416588,
+        "statement_bytes": 17269,
+        "alethe_bytes": 22668772,
+        "statement_sha256": "c69a441d6a06c7597e56e706b2ab86e75d270cedc3e0624465baef797347f9c6",
+        "sidecar_sha256": "40840633556672f9196ec199ae019722dd559c69f941559f7227909d9d154e25",
+        "native_sha256": "51a3fef2e33e1c2c4dd4b1a11d3c6422ccc302b3966f444645a8f64e6eb3c110",
+        "v3_proof_bytes": 476024479,
+        "alethe_proof_bytes": 476024479,
+        "status": "verified"
+      },
+      {
+        "file": "ring_2exp14_4vars_3ite_unsat.smt2",
+        "input_sha256": "001f346fef84c391bf48db45c04212b4b642b39ea359e515f23fa827d02803a6",
+        "stages": {
+          "export-cnf": {
+            "seconds": 15.280062437988818,
+            "peak_rss_kib": 12096,
+            "exit": 0
+          },
+          "export-alethe": {
+            "seconds": 15.932332715019584,
+            "peak_rss_kib": 12096,
+            "exit": 0
+          },
+          "prove-v3": {
+            "seconds": 18.218353469856083,
+            "peak_rss_kib": 103936,
+            "exit": 0
+          },
+          "kernel-v3": {
+            "seconds": 4.405795285012573,
+            "peak_rss_kib": 11800,
+            "exit": 0
+          },
+          "prove-alethe": {
+            "seconds": 20.51185893267393,
+            "peak_rss_kib": 607980,
+            "exit": 0
+          },
+          "kernel-alethe": {
+            "seconds": 4.369283842854202,
+            "peak_rss_kib": 11684,
+            "exit": 0
+          }
+        },
+        "clauses": 180,
+        "lemmas": 2377,
+        "v3_bytes": 3573638,
+        "statement_bytes": 17494,
+        "alethe_bytes": 23393458,
+        "statement_sha256": "e97cf71716c9d548af63d7921d029498ea7ab37b1639e24e6d60a4518e6a2a45",
+        "sidecar_sha256": "38bf2e50c4a23ccc9da7daeed6c10b1c486e7f6ede56f0966832504b5cbcff9f",
+        "native_sha256": "717c2f58a42a3622602f0897dbbfb94ee0d56b1e1f949e359ec291d147d985a7",
+        "v3_proof_bytes": 502225215,
+        "alethe_proof_bytes": 502225215,
+        "status": "verified"
+      }
+    ],
+    "binaries": {
+      "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+      "prove-lia": "86d785bdc06c4a2f06622878c7b33a7e5eb2f8cf616c58702837edd4f1b53931",
+      "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+      "build-lia-challenge": "0b4da98adf97b92a2c0be9258f95c484df0d89eb9ef4b34cfbae3b6826ef9635",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda"
+    }
+  },
+  "fuzz": {
+    "lia": {
+      "command": "PRIMO_ALETHE_UM=$UM sbatch scripts/slurm_lia_split_fuzz.sbatch",
+      "reference": "z3 INPUT",
+      "timeout_per_stage_seconds": 15,
+      "shards": [
+        {
+          "task": "shard-0",
+          "slurm_job": "486572",
+          "seed": 202611130,
+          "count": 250,
+          "outcomes": {
+            "verified": 145,
+            "sat_agrees": 105
+          },
+          "solver_sha256": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+          "reference_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+        },
+        {
+          "task": "shard-1",
+          "slurm_job": "486573",
+          "seed": 202611131,
+          "count": 250,
+          "outcomes": {
+            "verified": 148,
+            "sat_agrees": 102
+          },
+          "solver_sha256": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+          "reference_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+        },
+        {
+          "task": "shard-2",
+          "slurm_job": "486574",
+          "seed": 202611132,
+          "count": 250,
+          "outcomes": {
+            "verified": 152,
+            "sat_agrees": 98
+          },
+          "solver_sha256": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+          "reference_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+        },
+        {
+          "task": "shard-3",
+          "slurm_job": "486562",
+          "seed": 202611133,
+          "count": 250,
+          "outcomes": {
+            "verified": 146,
+            "sat_agrees": 104
+          },
+          "solver_sha256": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+          "reference_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+        }
+      ],
+      "totals": {
+        "verified_unsat": 591,
+        "sat_agrees": 409
+      },
+      "wrong_answer": 0,
+      "crash": 0,
+      "invalid_certificate": 0,
+      "parser_or_type_error": 0,
+      "timeout": 0,
+      "unsupported": 0,
+      "reference_disagreement": 0
+    },
+    "lra": {
+      "command": "PRIMO_ALETHE_UM=$UM sbatch --array=0-3%4 scripts/slurm_qualify_alethe_fragments.sbatch",
+      "reference": "z3 INPUT",
+      "timeout_per_stage_seconds": 30,
+      "shards": [
+        {
+          "task": "shard-0",
+          "slurm_job": "486577",
+          "seed": 202612030,
+          "count": 250,
+          "outcomes": {
+            "sat": 50,
+            "unsat": 200
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "prove-lra": "9fcc10b04de39659c9e870a78db4b5980e2a600f0f6e72b7bbfb104feebd7b31"
+          }
+        },
+        {
+          "task": "shard-1",
+          "slurm_job": "486578",
+          "seed": 202612031,
+          "count": 250,
+          "outcomes": {
+            "sat": 50,
+            "unsat": 200
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "prove-lra": "9fcc10b04de39659c9e870a78db4b5980e2a600f0f6e72b7bbfb104feebd7b31"
+          }
+        },
+        {
+          "task": "shard-2",
+          "slurm_job": "486579",
+          "seed": 202612032,
+          "count": 250,
+          "outcomes": {
+            "sat": 50,
+            "unsat": 200
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "prove-lra": "9fcc10b04de39659c9e870a78db4b5980e2a600f0f6e72b7bbfb104feebd7b31"
+          }
+        },
+        {
+          "task": "shard-3",
+          "slurm_job": "486576",
+          "seed": 202612033,
+          "count": 250,
+          "outcomes": {
+            "sat": 50,
+            "unsat": 200
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "prove-lra": "9fcc10b04de39659c9e870a78db4b5980e2a600f0f6e72b7bbfb104feebd7b31"
+          }
+        }
+      ],
+      "totals": {
+        "verified_unsat": 800,
+        "sat_agrees": 200
+      },
+      "wrong_answer": 0,
+      "crash": 0,
+      "invalid_certificate": 0,
+      "parser_or_type_error": 0,
+      "timeout": 0,
+      "unsupported": 0,
+      "reference_disagreement": 0,
+      "submission": "Workflow 399dcc54, producer b0b5b7ee and checker built by job 486560. Job 486576 reran tasks 0-3%4."
+    },
+    "uf": {
+      "command": "PRIMO_ALETHE_UM=$UM sbatch --array=4-7%4 scripts/slurm_qualify_alethe_fragments.sbatch",
+      "reference": "z3 INPUT",
+      "timeout_per_stage_seconds": 30,
+      "shards": [
+        {
+          "task": "shard-4",
+          "slurm_job": "486569",
+          "seed": 202612034,
+          "count": 250,
+          "outcomes": {
+            "sat": 63,
+            "unsat": 187
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "translate-alethe-uf": "4bb683476ee090eb6a42c8c03696480476ad052309e778ad535e3cd353845ec5"
+          }
+        },
+        {
+          "task": "shard-5",
+          "slurm_job": "486570",
+          "seed": 202612035,
+          "count": 250,
+          "outcomes": {
+            "sat": 63,
+            "unsat": 187
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "translate-alethe-uf": "4bb683476ee090eb6a42c8c03696480476ad052309e778ad535e3cd353845ec5"
+          }
+        },
+        {
+          "task": "shard-6",
+          "slurm_job": "486571",
+          "seed": 202612036,
+          "count": 250,
+          "outcomes": {
+            "sat": 63,
+            "unsat": 187
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "translate-alethe-uf": "4bb683476ee090eb6a42c8c03696480476ad052309e778ad535e3cd353845ec5"
+          }
+        },
+        {
+          "task": "shard-7",
+          "slurm_job": "486561",
+          "seed": 202612037,
+          "count": 250,
+          "outcomes": {
+            "sat": 63,
+            "unsat": 187
+          },
+          "fixture": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "negative_reference": "rejected"
+          },
+          "binary_sha256": {
+            "primo": "a5a38c7e48dd6dcd4a8962d7fdc37c5df4604d564af3cb178007e3d3d7f1142f",
+            "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+            "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+            "carcara": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda",
+            "check-solution": "13f2f818fbac73d9333e7e2d260c6c6a99ddba2af64de8d3e10c794d7ce5370b",
+            "translate-alethe-uf": "4bb683476ee090eb6a42c8c03696480476ad052309e778ad535e3cd353845ec5"
+          }
+        }
+      ],
+      "totals": {
+        "verified_unsat": 748,
+        "sat_agrees": 252
+      },
+      "wrong_answer": 0,
+      "crash": 0,
+      "invalid_certificate": 0,
+      "parser_or_type_error": 0,
+      "timeout": 0,
+      "unsupported": 0,
+      "reference_disagreement": 0,
+      "submission": "Job 486561 was submitted as the default 0-7%8 array. Tasks 4-7 exercised UF. The replay command selects just those four tasks."
+    }
+  },
+  "artifacts": {
+    "paired": "results/alethe-486560/comparison",
+    "lia": "fuzz-results/lia-split-486562/shard-{0..3}",
+    "lra": "results/alethe-fragments-486576/shard-{0..3}",
+    "uf": "results/alethe-fragments-486561/shard-{4..7}"
+  },
+  "checks": {
+    "make check": {
+      "ctest": 54,
+      "python": 562,
+      "skipped_python": 2
+    },
+    "make asan-test": {
+      "ctest": 54
+    },
+    "make lint": "passed",
+    "make docs": "passed"
+  },
+  "workflow_git": {
+    "uf_lia": "b0b5b7ee",
+    "lra": "399dcc547f29ed80a846c3cf3ce653bb0e5647ac"
+  },
+  "carcara_compatibility": {
+    "build": "1.1.0 5d817d8",
+    "first_trials": "486561_0-3 stopped at the focused control before generation",
+    "failure": "Carcara rejected the specification rational token 1/2. With the equivalent decimal it rejected rule 33 as unknown.",
+    "accepted": "Unmodified generated strict-real proof and separate weighted implication at 0.5 in Carcara. Full 1/2 weighted proof, weakening and reordering in uM.",
+    "rejected_by_um": "invalid weakening/reordering reference; UF unknown premise and unused undeclared object term"
+  },
+  "static_analysis": {
+    "translation_units": 156,
+    "tidy_advisories": 921,
+    "include_cleaner_advisories": 426,
+    "unused_include_gate": "passed both scans"
+  }
+}

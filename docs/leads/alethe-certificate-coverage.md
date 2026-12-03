@@ -76,7 +76,7 @@ cvc5 provides an architectural precedent. Its preprocessing passes track reasons
 
 - [ ] Rebuild clauses and signs from the frozen exported statement and retained lemmas; test empty input clauses, reordered and duplicate literals and nontrivial theory-atom bindings.
 - [ ] For optional complete Alethe output, translate a real RUP trace automatically, exercise deletions, unit dependencies and weakening, and reject stale IDs, malformed hints and unsupported additions.
-- [ ] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each logic. Require uM’s kernel verdict. For the optional complete Alethe file also require Carcara’s fully checked verdict without allowed-rule overrides or holes.
+- [x] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each implemented fragment. Require uM’s kernel verdict. For the optional complete Alethe file also require Carcara’s fully checked verdict without allowed-rule overrides or holes.
 - [x] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
 - [x] Translate a retained integer theory clause from Alethe into uM and close the Boolean refutation through direct LRAT replay. Require a matching challenge and the kernel verdict `challenge proven`. Include a Boolean-only case with zero theory lemmas.
 - [ ] In a subsequent source-proof milestone, use a minimal source fixture with one derived CNF clause and every other used input clause already a source assertion. Check the same SAT suffix against the original statement in uM.
@@ -274,3 +274,31 @@ at `5d817d8` rejects that spelling during parsing and reports rule 33
 gives Carcara the weighted arithmetic step with the exactly equal decimal
 `0.5`. uM receives the full proof with `1/2`, weakening and reordering.
 The generated strict-real fixture goes through both consumers unmodified.
+
+
+## Integrated qualification
+
+Both routes returned `challenge proven` on all six paired integer cases
+in job 486560. Each medium statement contained 180 prepared clauses. The
+table gives one prover-stage observation per route. Sidecar and native
+sizes use decimal MB. Peak resident memory uses MiB. The process address
+limit was 5 GiB.
+
+| Ring exponent | Matched lemmas | v3 file / Alethe sidecar (MB) | v3 / Alethe peak RSS (MiB) | v3 / Alethe prove time (s) |
+| --- | ---: | ---: | ---: | ---: |
+| 10 | 2,223 | 3.42 / 22.67 | 99.3 / 588.4 | 16.83 / 19.21 |
+| 14 | 2,377 | 3.57 / 23.39 | 101.5 / 593.7 | 18.22 / 20.51 |
+
+The two routes produced the same raw uM proof size for each ring. The
+Alethe route used more prover memory and took longer in this sample. Both kernel stages took approximately four seconds. The
+[qualification record](../evidence/alethe-theory-fragments.json) gives
+the measured binary hashes, kernel verdicts, reference commands, fuzz
+inputs by seed, and per-stage measurements.
+
+Across the three 1,000-case fuzz gates, all 2,139 UNSAT cases were
+kernel-verified and all 861 SAT answers agreed with Z3. The UNSAT counts
+were 591 for integers, 800 for reals and 748 for object equalities.
+The UF fixture checked nested congruence, symmetry and transitivity.
+The reader rejected a bad premise reference and an unused reflexivity
+step on an undeclared term. The real fixture also rejected an invalid
+reordering reference.

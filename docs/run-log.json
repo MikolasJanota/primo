@@ -5,6 +5,94 @@
     {
       "date": "2026-12-03",
       "status": "verified",
+      "scope": "Alethe theory clauses through direct native LRAT, prepared QF_LIA, QF_LRA and ground single-sort QF_UF",
+      "primo": "b0b5b7ee",
+      "um_git": "4e76b0cc286bda2fce38f43b8a851fe4f538f58f",
+      "evidence": "docs/evidence/alethe-theory-fragments.json",
+      "jobs": {
+        "paired": "486560",
+        "lia_fuzz": "486562",
+        "check_asan": "486563",
+        "lra_fuzz": "486576",
+        "uf_fuzz": "486561_4-7"
+      },
+      "artifacts": {
+        "paired": "results/alethe-486560/comparison",
+        "lia": "fuzz-results/lia-split-486562/shard-{0..3}",
+        "lra": "results/alethe-fragments-486576/shard-{0..3}",
+        "uf": "results/alethe-fragments-486561/shard-{4..7}"
+      },
+      "paired_kernel_cases": 6,
+      "fuzz": {
+        "lia": {
+          "command": "PRIMO_ALETHE_UM=$UM sbatch scripts/slurm_lia_split_fuzz.sbatch",
+          "reference": "z3 INPUT",
+          "seeds": [
+            202611130,
+            202611131,
+            202611132,
+            202611133
+          ],
+          "verified_unsat": 591,
+          "sat_agrees": 409,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_certificate": 0,
+          "parser_or_type_error": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "timeout_seconds_per_stage": 15,
+          "timeouts": 0
+        },
+        "lra": {
+          "command": "PRIMO_ALETHE_UM=$UM sbatch --array=0-3%4 scripts/slurm_qualify_alethe_fragments.sbatch",
+          "reference": "z3 INPUT",
+          "seeds": [
+            202612030,
+            202612031,
+            202612032,
+            202612033
+          ],
+          "verified_unsat": 800,
+          "sat_agrees": 200,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_certificate": 0,
+          "parser_or_type_error": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "timeout_seconds_per_stage": 30,
+          "timeouts": 0
+        },
+        "uf": {
+          "command": "PRIMO_ALETHE_UM=$UM sbatch --array=4-7%4 scripts/slurm_qualify_alethe_fragments.sbatch",
+          "reference": "z3 INPUT",
+          "seeds": [
+            202612034,
+            202612035,
+            202612036,
+            202612037
+          ],
+          "verified_unsat": 748,
+          "sat_agrees": 252,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_certificate": 0,
+          "parser_or_type_error": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "timeout_seconds_per_stage": 30,
+          "timeouts": 0
+        }
+      },
+      "workflow_git": {
+        "uf_lia": "b0b5b7ee",
+        "lra": "399dcc54"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "status": "verified",
       "scope": "Alethe integer replay after merging upstream integrality",
       "primo": "d287a267",
       "checker": "6c421fa0d5d57998e702965b3a708623d1b8da49",
