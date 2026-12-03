@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-01",
+  "source_commit": "4e967a4a46ebc882a4f4d7b150017a0e4c645bd8",
+  "audit_job": "481366",
+  "command": "clang-tidy -p results/conjunct-stack-gate/static/database -checks=-*,misc-no-recursion --extra-arg=-UNDEBUG SOURCE",
+  "scope": "93 production .cpp translation units, clang-tidy 18.1.8; per-translation-unit static call graph. Does not cover all virtual dispatch, indirect calls, cross-TU cycles or callbacks.",
+  "translation_units": 93,
+  "production_findings": [
+    {
+      "disposition": "bounded: negative divisor becomes positive before the single self-call",
+      "file": "src/core/term_manager.cpp",
+      "function": "mk_int_div",
+      "line": 364
+    },
+    {
+      "disposition": "iterative drain; moved-from and drained children destruct with no remaining descendants (src/smtlib/ast.cpp)",
+      "file": "src/smtlib/ast.cpp",
+      "function": "~SExpr",
+      "line": 72
+    },
+    {
+      "disposition": "bounded on manager-built terms: a Times child is collapsed when constructed, so the recursive call sees its non-Times operand",
+      "file": "src/core/term_manager.cpp",
+      "function": "mk_times",
+      "line": 239
+    },
+    {
+      "disposition": "bounded fallback: guided route calls complete route with model_guided=false; review the guard if adding fallback paths",
+      "file": "src/smt/component_solver.cpp",
+      "function": "operator()",
+      "line": 310
+    },
+    {
+      "disposition": "bounded fallback: guided route calls complete route with model_guided=false; review the guard if adding fallback paths",
+      "file": "src/smt/component_solver.cpp",
+      "function": "solve_component_recipe",
+      "line": 70
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "canonical_key",
+      "line": 2039
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "collect_applications",
+      "line": 1296
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "collect_constants_in_term",
+      "line": 325
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "collect_variables",
+      "line": 2854
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "count_top_level_unit_equalities",
+      "line": 1478
+    },
+    {
+      "disposition": "depth follows variable count; an assignment-product cap alone does not bound the number of singleton domains",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "enumerate_equal",
+      "line": 2896
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "eval",
+      "line": 2867
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "eval_with_fixed_values",
+      "line": 2785
+    },
+    {
+      "disposition": "bounded on manager-built terms: mk_not eliminates double negation; prefer a non-recursive test when revisiting",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "is_boolean_literal",
+      "line": 53
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "rewrite_with_ground_unit_equalities",
+      "line": 2305
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "simplify_with_finite_domain_evaluation",
+      "line": 2929
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/preprocessing.cpp",
+      "function": "tree_term_size",
+      "line": 316
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "collect_constants_of_sort_in_term",
+      "line": 3817
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "collect_real_constants_in_term",
+      "line": 3772
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "contains_nonconstant_real_sorted_term",
+      "line": 3738
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "contains_real_sorted_term",
+      "line": 3725
+    },
+    {
+      "disposition": "search depth capped by the 18-candidate precondition; retain the limit or convert to explicit search frames",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "operator()",
+      "line": 5661
+    },
+    {
+      "disposition": "open: proxy-building traversal across theory contexts; distinct from the repaired read-only site precheck",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "purify_arithmetic_term",
+      "line": 6496
+    },
+    {
+      "disposition": "open: proxy-building traversal across theory contexts; distinct from the repaired read-only site precheck",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "purify_euf_arithmetic_argument",
+      "line": 6569
+    },
+    {
+      "disposition": "open: proxy-building traversal across theory contexts; distinct from the repaired read-only site precheck",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "purify_euf_term",
+      "line": 6607
+    },
+    {
+      "disposition": "search depth capped by the 18-candidate precondition; retain the limit or convert to explicit search frames",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "search_shared_real_model_separations",
+      "line": 5646
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/theory/arithmetic/linear_polynomial.cpp",
+      "function": "from_term",
+      "line": 12
+    },
+    {
+      "disposition": "divide-and-conquer on the error-variable list: logarithmic native depth, input-dependent; convert with frames when updating arithmetic minimization",
+      "file": "src/theory/arithmetic/lra_tableau.cpp",
+      "function": "quickxplain",
+      "line": 779
+    },
+    {
+      "disposition": "open: inspect and convert child-first registration of input terms with explicit frames; retain existing sharing and visit order",
+      "file": "src/theory/equality/congruence_closure.cpp",
+      "function": "add_term",
+      "line": 9
+    },
+    {
+      "disposition": "open: inspect and convert child-first registration of input terms with explicit frames; retain existing sharing and visit order",
+      "file": "src/theory/equality/explained_congruence_closure.cpp",
+      "function": "add_term",
+      "line": 28
+    },
+    {
+      "disposition": "open: inspect recursive expansion of congruence proof obligations, including memoization and proof-edge bounds",
+      "file": "src/theory/equality/flat_congruence_closure.cpp",
+      "function": "append_edge_reason",
+      "line": 747
+    },
+    {
+      "disposition": "open: inspect recursive expansion of congruence proof obligations, including memoization and proof-edge bounds",
+      "file": "src/theory/equality/flat_congruence_closure.cpp",
+      "function": "explain_equal_into",
+      "line": 1030
+    },
+    {
+      "disposition": "open: inspect and convert the input-term traversal with explicit frames; retain existing sharing and visit order",
+      "file": "src/theory/equality/flat_terms.cpp",
+      "function": "flatten",
+      "line": 25
+    },
+    {
+      "disposition": "open: inspect and convert child-first registration of input terms with explicit frames; retain existing sharing and visit order",
+      "file": "src/theory/equality/incremental_congruence_closure.cpp",
+      "function": "add_term",
+      "line": 94
+    },
+    {
+      "disposition": "ranked union-find limits tree height; mutable find still recursively compresses paths; use an iterative root walk and compression pass",
+      "file": "src/theory/equality/union_find.cpp",
+      "function": "find",
+      "line": 18
+    },
+    {
+      "disposition": "original three classifiers replaced together in candidate f50fdfc7; qualification separate",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "arithmetic_term_needs_mixed_purification",
+      "line": 6336
+    },
+    {
+      "disposition": "original three classifiers replaced together in candidate f50fdfc7; qualification separate",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "euf_term_needs_mixed_purification",
+      "line": 6359
+    },
+    {
+      "disposition": "original three classifiers replaced together in candidate f50fdfc7; qualification separate",
+      "file": "src/smt/solver_engines.cpp",
+      "function": "formula_needs_mixed_purification",
+      "line": 6383
+    }
+  ],
+  "excluded_external": "allocator_traits::destroy<SExpr> in C++ library header",
+  "raw_audit": "results/conjunct-stack-qualification-20261201/recursion-audit",
+  "release_replay": {
+    "job": "481333",
+    "exit": 139,
+    "seconds": 42.791
+  },
+  "release_backtrace": {
+    "job": "481365",
+    "input": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/04_incdec_cas-O0.smt2",
+    "input_sha256": "c7ceccecc898912d92e944fdd61d581e300b86075feac21e7a4b32902bb4dce4",
+    "command": "gdb -nx -q -batch -iex \"set debuginfod enabled off\" -ex run -ex \"bt 32\" --args build-slurm-rel/primo --quiet INPUT",
+    "limits": "8 GiB virtual memory, 170 s debugger deadline",
+    "location": "formula_needs_mixed_purification",
+    "raw": "results/stack-depth-audit-20261201/release-trace.log"
+  },
+  "prior_fuzz": {
+    "job": "481315",
+    "source": "4e967a4a",
+    "command": "scripts/slurm_conjunct_stack_gate.sbatch stage fuzz",
+    "generator": "FuzzSMT",
+    "seed": 20261201,
+    "count_per_logic": 1000,
+    "reference": "z3",
+    "timeout_seconds": 5,
+    "QF_LIA": {
+      "PASS": 984,
+      "TIMEOUT": 15,
+      "REFERENCE_UNUSABLE": 1
+    },
+    "unusable_row": "501: Primo unsat; Z3 timed out after 5 s",
+    "QF_LRA": "not reached",
+    "raw": "results/conjunct-stack-gate/fuzz in original SLURM workspace"
+  }
+}

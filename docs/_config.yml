@@ -35,6 +35,9 @@ sphinx:
   config:
     bibtex_reference_style: label
     extlinks:
+      stacksource:
+        - "https://github.com/primo-solver/primo/blob/f50fdfc75d24fe667ccfb5e38680ec60fdbcde11/%s"
+        - "%s"
       eufgrowthsource:
         - "https://github.com/primo-solver/primo/blob/59d81fee55ae861ea7fe022b5602450013a57cd0/%s"
         - "%s"
@@ -76,6 +79,18 @@ sphinx:
         - "%s"
       adaptivephasesource:
         - "https://github.com/primo-solver/primo/blob/ea618ba9bc8f2909ff87aa70f53c04a5bc81dd1b/%s"
+        - "%s"
+      broadsource:
+        - "https://github.com/primo-solver/primo/blob/734b7dc16a3d18b78094ee73abdda12eddc02199/%s"
+        - "%s"
+      broadreportsource:
+        - "https://github.com/primo-solver/primo/blob/76d12cdc4de80be724fd4c9ada2fb560dcb60588/%s"
+        - "%s"
+      bindingsource:
+        - "https://github.com/primo-solver/primo/blob/a53f1aa80b972e3f3686240f5821159171b1209f/%s"
+        - "%s"
+      parsersource:
+        - "https://github.com/primo-solver/primo/blob/eddb4ebe/%s"
         - "%s"
       source:
         - "https://github.com/primo-solver/primo/blob/c944fa790c2043ebac93b8d6f63c7b02b0c2c235/%s"

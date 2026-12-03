@@ -21,6 +21,10 @@ The interpretation assigns `x` the exact value one third. In a less constrained
 problem, different satisfying assignments are equally valid; do not require a
 particular arbitrary value or function-table order in an application.
 
+With `--smtlib-strict`, model output uses the standard parenthesized list of
+definitions. Compatibility mode retains the `(model ...)` wrapper shown above.
+The `get-model` command is available in the selected 2.5, 2.6 and 2.7 languages.
+
 `--check-model` asks Primo to evaluate the original assertions against its own
 constructed model. In the default rebuild engine it requires model production
 to be enabled separately. The opt-in assumptions engine constructs a model

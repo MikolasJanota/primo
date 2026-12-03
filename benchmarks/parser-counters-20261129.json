@@ -1,0 +1,3696 @@
+{
+  "schema_version": 1,
+  "kind": "diagnostic counters, never speed measurements",
+  "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+  "native_source": "95b9e282 source-equivalent to instrumented fecbf81a; probe-only allocator cleanup qualified476022",
+  "counter_binary": {
+    "sha256": "d10745c34aa2289367008ce2d2d20d0d9d0896210c2147d05092292903222419",
+    "version": "primo-parser-probe git: fecbf81a; metrics: 1\n",
+    "build_settings": {
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+      "PRIMO_PARSER_METRICS": "ON"
+    }
+  },
+  "driver_sha256": "1f32394ecd3c41d2415f96bd23b1ec499e1ce5a6f52ac1e5f19ded9b4c00fa5f",
+  "limits": {
+    "wall_seconds": 120,
+    "address_space_bytes": 8589934592
+  },
+  "counts": {
+    "ok": 1002,
+    "timeout": 24
+  },
+  "inputs": 171,
+  "complete_row_set": true,
+  "scheduler_status": "All four tasks in SLURM array476029 FAILED because srun started a duplicate controller. Its fresh-directory guard rejected it before any native execution; one controller completed each exact row set. Data retained as diagnostic evidence, not successful scheduler qualification. Wrapper fix verified separately476037.",
+  "summaries": [
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 171
+      },
+      "successful_input_bytes": 1682097394,
+      "totals": {
+        "tokens": 401476743,
+        "copied_bytes": 1538937758,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 401476743,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 401476743,
+        "new_calls": 10605628,
+        "new_bytes": 354015015
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 24010196,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 137832,
+        "new_bytes": 4552263
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 16932
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "ok": 36
+      },
+      "successful_input_bytes": 1606460117,
+      "totals": {
+        "tokens": 378117483,
+        "copied_bytes": 1471068380,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 378117483,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 378117483,
+        "new_calls": 10177717,
+        "new_bytes": 338110091
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 17178271,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 140041,
+        "new_bytes": 4446955
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15288
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 30
+      },
+      "successful_input_bytes": 14238492,
+      "totals": {
+        "tokens": 5082088,
+        "copied_bytes": 11848529,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 5082088,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 5082088,
+        "new_calls": 31143,
+        "new_bytes": 2065303
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15856
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 13557107,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 117623,
+        "new_bytes": 4800307
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15264
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 1275275,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 1272,
+        "new_bytes": 40096
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 12896
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 51
+      },
+      "successful_input_bytes": 63096740,
+      "totals": {
+        "tokens": 20251734,
+        "copied_bytes": 55813988,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 20251734,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 20251734,
+        "new_calls": 321357,
+        "new_bytes": 13338580
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 16932
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 1663803367,
+      "totals": {
+        "tokens": 396324985,
+        "copied_bytes": 1522667477,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 396324985,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 396324985,
+        "new_calls": 10485552,
+        "new_bytes": 349325191
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 16556577,
+      "totals": {
+        "tokens": 4547982,
+        "copied_bytes": 14812518,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 4547982,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4547982,
+        "new_calls": 118125,
+        "new_bytes": 4561155
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13444
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 1457763,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 1951,
+        "new_bytes": 128669
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 5698342,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 37423,
+        "new_bytes": 1328509
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 5118084,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 40488,
+        "new_bytes": 1549819
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13444
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 6913540,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 57610,
+        "new_bytes": 2315871
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 5509750,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 94713,
+        "new_bytes": 2968706
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 256465,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 1205,
+        "new_bytes": 91703
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13428
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 5389875,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 26684,
+        "new_bytes": 1060399
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13332
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 1594684331,
+      "totals": {
+        "tokens": 375151735,
+        "copied_bytes": 1459793980,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 375151735,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 375151735,
+        "new_calls": 10062807,
+        "new_bytes": 332639191
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 142076,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 764,
+        "new_bytes": 50746
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 108
+      },
+      "successful_input_bytes": 1633143932,
+      "totals": {
+        "tokens": 387771197,
+        "copied_bytes": 1493664105,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 387771197,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 387771197,
+        "new_calls": 10189565,
+        "new_bytes": 336921986
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 5925674,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 4,
+        "new_bytes": 124
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15964
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 41398903,
+      "totals": {
+        "tokens": 10326927,
+        "copied_bytes": 39347979,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 10326927,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 10326927,
+        "new_calls": 416059,
+        "new_bytes": 17092905
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15856
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 21
+      },
+      "successful_input_bytes": 45266412,
+      "totals": {
+        "tokens": 15284806,
+        "copied_bytes": 39625394,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 15284806,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 15284806,
+        "new_calls": 259280,
+        "new_bytes": 11294890
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15964
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 38
+      },
+      "successful_input_bytes": 1612421874,
+      "totals": {
+        "tokens": 380072390,
+        "copied_bytes": 1475911689,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 380072390,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 380072390,
+        "new_calls": 10124893,
+        "new_bytes": 334702784
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 895172
+    },
+    {
+      "mode": "lexer",
+      "transport": "preload",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 133
+      },
+      "successful_input_bytes": 69675520,
+      "totals": {
+        "tokens": 21404353,
+        "copied_bytes": 63026069,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 21404353,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 21404353,
+        "new_calls": 480735,
+        "new_bytes": 19312231
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 15964
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 171
+      },
+      "successful_input_bytes": 1682097394,
+      "totals": {
+        "tokens": 401476743,
+        "copied_bytes": 1538937758,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 401476743,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 401476743,
+        "new_calls": 10605628,
+        "new_bytes": 354015015
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 24010196,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 137832,
+        "new_bytes": 4552263
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "ok": 36
+      },
+      "successful_input_bytes": 1606460117,
+      "totals": {
+        "tokens": 378117483,
+        "copied_bytes": 1471068380,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 378117483,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 378117483,
+        "new_calls": 10177717,
+        "new_bytes": 338110091
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 17178271,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 140041,
+        "new_bytes": 4446955
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 30
+      },
+      "successful_input_bytes": 14238492,
+      "totals": {
+        "tokens": 5082088,
+        "copied_bytes": 11848529,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 5082088,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 5082088,
+        "new_calls": 31143,
+        "new_bytes": 2065303
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 13557107,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 117623,
+        "new_bytes": 4800307
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 1275275,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 1272,
+        "new_bytes": 40096
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13440
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 51
+      },
+      "successful_input_bytes": 63096740,
+      "totals": {
+        "tokens": 20251734,
+        "copied_bytes": 55813988,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 20251734,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 20251734,
+        "new_calls": 321357,
+        "new_bytes": 13338580
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13440
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 1663803367,
+      "totals": {
+        "tokens": 396324985,
+        "copied_bytes": 1522667477,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 396324985,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 396324985,
+        "new_calls": 10485552,
+        "new_bytes": 349325191
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 16556577,
+      "totals": {
+        "tokens": 4547982,
+        "copied_bytes": 14812518,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 4547982,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4547982,
+        "new_calls": 118125,
+        "new_bytes": 4561155
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 1457763,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 1951,
+        "new_bytes": 128669
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 5698342,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 37423,
+        "new_bytes": 1328509
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13404
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 5118084,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 40488,
+        "new_bytes": 1549819
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 6913540,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 57610,
+        "new_bytes": 2315871
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 5509750,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 94713,
+        "new_bytes": 2968706
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 256465,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 1205,
+        "new_bytes": 91703
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 5389875,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 26684,
+        "new_bytes": 1060399
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13404
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 1594684331,
+      "totals": {
+        "tokens": 375151735,
+        "copied_bytes": 1459793980,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 375151735,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 375151735,
+        "new_calls": 10062807,
+        "new_bytes": 332639191
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 142076,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 764,
+        "new_bytes": 50746
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 108
+      },
+      "successful_input_bytes": 1633143932,
+      "totals": {
+        "tokens": 387771197,
+        "copied_bytes": 1493664105,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 387771197,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 387771197,
+        "new_calls": 10189565,
+        "new_bytes": 336921986
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 5925674,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 4,
+        "new_bytes": 124
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 41398903,
+      "totals": {
+        "tokens": 10326927,
+        "copied_bytes": 39347979,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 10326927,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 10326927,
+        "new_calls": 416059,
+        "new_bytes": 17092905
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 21
+      },
+      "successful_input_bytes": 45266412,
+      "totals": {
+        "tokens": 15284806,
+        "copied_bytes": 39625394,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 15284806,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 15284806,
+        "new_calls": 259280,
+        "new_bytes": 11294890
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 38
+      },
+      "successful_input_bytes": 1612421874,
+      "totals": {
+        "tokens": 380072390,
+        "copied_bytes": 1475911689,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 380072390,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 380072390,
+        "new_calls": 10124893,
+        "new_bytes": 334702784
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13440
+    },
+    {
+      "mode": "lexer",
+      "transport": "stream",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 133
+      },
+      "successful_input_bytes": 69675520,
+      "totals": {
+        "tokens": 21404353,
+        "copied_bytes": 63026069,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 21404353,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 21404353,
+        "new_calls": 480735,
+        "new_bytes": 19312231
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 13448
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 171
+      },
+      "successful_input_bytes": 1682097394,
+      "totals": {
+        "tokens": 401476743,
+        "copied_bytes": 4472809358,
+        "syntax_nodes": 548937271,
+        "syntax_copy_nodes": 271795427,
+        "batches": 401476743,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 401476743,
+        "new_calls": 575146965,
+        "new_bytes": 102830336109
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 62221216,
+        "syntax_nodes": 10658641,
+        "syntax_copy_nodes": 4822648,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 12975742,
+        "new_bytes": 1964576293
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 123156
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "ok": 36
+      },
+      "successful_input_bytes": 1606460117,
+      "totals": {
+        "tokens": 378117483,
+        "copied_bytes": 4292952288,
+        "syntax_nodes": 517987931,
+        "syntax_copy_nodes": 258077488,
+        "batches": 378117483,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 378117483,
+        "new_calls": 537324903,
+        "new_bytes": 97144165998
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 48441784,
+        "syntax_nodes": 9346346,
+        "syntax_copy_nodes": 4380537,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 10667895,
+        "new_bytes": 1610843720
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 17472
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 30
+      },
+      "successful_input_bytes": 14238492,
+      "totals": {
+        "tokens": 5082088,
+        "copied_bytes": 33825712,
+        "syntax_nodes": 7026357,
+        "syntax_copy_nodes": 3287319,
+        "batches": 5082088,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 5082088,
+        "new_calls": 9391796,
+        "new_bytes": 1448600089
+      },
+      "max_nesting": 957,
+      "max_process_rss_kib": 16976
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 31810043,
+        "syntax_nodes": 3486079,
+        "syntax_copy_nodes": 1042971,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 4335253,
+        "new_bytes": 575892338
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 15964
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 3558315,
+        "syntax_nodes": 431917,
+        "syntax_copy_nodes": 184464,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 451376,
+        "new_bytes": 86257671
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 13340
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 51
+      },
+      "successful_input_bytes": 63096740,
+      "totals": {
+        "tokens": 20251734,
+        "copied_bytes": 150957050,
+        "syntax_nodes": 27478215,
+        "syntax_copy_nodes": 12538059,
+        "batches": 20251734,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 20251734,
+        "new_calls": 32847995,
+        "new_bytes": 5023244344
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 123156
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 1663803367,
+      "totals": {
+        "tokens": 396324985,
+        "copied_bytes": 4429739099,
+        "syntax_nodes": 542170599,
+        "syntax_copy_nodes": 268896242,
+        "batches": 396324985,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 396324985,
+        "new_calls": 567642831,
+        "new_bytes": 101666688795
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 16556577,
+      "totals": {
+        "tokens": 4547982,
+        "copied_bytes": 38930170,
+        "syntax_nodes": 5907614,
+        "syntax_copy_nodes": 2491194,
+        "batches": 4547982,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4547982,
+        "new_calls": 6659007,
+        "new_bytes": 1021141789
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 19712
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 4140089,
+        "syntax_nodes": 859058,
+        "syntax_copy_nodes": 407991,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 845127,
+        "new_bytes": 142505525
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13408
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 15410076,
+        "syntax_nodes": 2203913,
+        "syntax_copy_nodes": 941995,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 2260280,
+        "new_bytes": 368065756
+      },
+      "max_nesting": 975,
+      "max_process_rss_kib": 19712
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 12244280,
+        "syntax_nodes": 1657351,
+        "syntax_copy_nodes": 717674,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 1980430,
+        "new_bytes": 289425235
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 19712
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 17807071,
+        "syntax_nodes": 2523249,
+        "syntax_copy_nodes": 1162877,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 2549995,
+        "new_bytes": 424250053
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 15179027,
+        "syntax_nodes": 1766229,
+        "syntax_copy_nodes": 737495,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 2450615,
+        "new_bytes": 352660748
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 17472
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 728130,
+        "syntax_nodes": 138814,
+        "syntax_copy_nodes": 66164,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 144545,
+        "new_bytes": 22948580
+      },
+      "max_nesting": 372,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 13164523,
+        "syntax_nodes": 1671403,
+        "syntax_copy_nodes": 533220,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 2033354,
+        "new_bytes": 276770102
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13336
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 1594684331,
+      "totals": {
+        "tokens": 375151735,
+        "copied_bytes": 4262386165,
+        "syntax_nodes": 513660634,
+        "syntax_copy_nodes": 256027322,
+        "batches": 375151735,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 375151735,
+        "new_calls": 533085317,
+        "new_bytes": 96433632902
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 343112,
+        "syntax_nodes": 41376,
+        "syntax_copy_nodes": 12616,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 54714,
+        "new_bytes": 7404145
+      },
+      "max_nesting": 9,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 108
+      },
+      "successful_input_bytes": 1633143932,
+      "totals": {
+        "tokens": 387771197,
+        "copied_bytes": 4357567424,
+        "syntax_nodes": 531681501,
+        "syntax_copy_nodes": 264733673,
+        "batches": 387771197,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 387771197,
+        "new_calls": 552265986,
+        "new_bytes": 99615650732
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 16176982,
+        "syntax_nodes": 4538158,
+        "syntax_copy_nodes": 2049401,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 5997521,
+        "new_bytes": 861631847
+      },
+      "max_nesting": 5,
+      "max_process_rss_kib": 16412
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 41398903,
+      "totals": {
+        "tokens": 10326927,
+        "copied_bytes": 99064952,
+        "syntax_nodes": 12717612,
+        "syntax_copy_nodes": 5012353,
+        "batches": 10326927,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 10326927,
+        "new_calls": 16883458,
+        "new_bytes": 2353053530
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 16976
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 21
+      },
+      "successful_input_bytes": 45266412,
+      "totals": {
+        "tokens": 15284806,
+        "copied_bytes": 106261468,
+        "syntax_nodes": 20769223,
+        "syntax_copy_nodes": 9401381,
+        "batches": 15284806,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 15284806,
+        "new_calls": 25567794,
+        "new_bytes": 3815326790
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 123156
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 38
+      },
+      "successful_input_bytes": 1612421874,
+      "totals": {
+        "tokens": 380072390,
+        "copied_bytes": 4306834825,
+        "syntax_nodes": 520292095,
+        "syntax_copy_nodes": 259121038,
+        "batches": 380072390,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 380072390,
+        "new_calls": 540298049,
+        "new_bytes": 97629274772
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 1108992
+    },
+    {
+      "mode": "commands",
+      "transport": "preload",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 133
+      },
+      "successful_input_bytes": 69675520,
+      "totals": {
+        "tokens": 21404353,
+        "copied_bytes": 165974533,
+        "syntax_nodes": 28645176,
+        "syntax_copy_nodes": 12674389,
+        "batches": 21404353,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 21404353,
+        "new_calls": 34848916,
+        "new_bytes": 5201061337
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 123156
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 171
+      },
+      "successful_input_bytes": 1682097394,
+      "totals": {
+        "tokens": 401476743,
+        "copied_bytes": 2790711964,
+        "syntax_nodes": 548937271,
+        "syntax_copy_nodes": 271795427,
+        "batches": 401476743,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 401476743,
+        "new_calls": 575146794,
+        "new_bytes": 101148238544
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 36753071,
+        "syntax_nodes": 10658641,
+        "syntax_copy_nodes": 4822648,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 12975711,
+        "new_bytes": 1939108117
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 115340
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "ok": 36
+      },
+      "successful_input_bytes": 1606460117,
+      "totals": {
+        "tokens": 378117483,
+        "copied_bytes": 2686492171,
+        "syntax_nodes": 517987931,
+        "syntax_copy_nodes": 258077488,
+        "batches": 378117483,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 378117483,
+        "new_calls": 537324867,
+        "new_bytes": 95537705845
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 27993707,
+        "syntax_nodes": 9346346,
+        "syntax_copy_nodes": 4380537,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 10667853,
+        "new_bytes": 1590395601
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 17024
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 30
+      },
+      "successful_input_bytes": 14238492,
+      "totals": {
+        "tokens": 5082088,
+        "copied_bytes": 19587220,
+        "syntax_nodes": 7026357,
+        "syntax_copy_nodes": 3287319,
+        "batches": 5082088,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 5082088,
+        "new_calls": 9391766,
+        "new_bytes": 1434361567
+      },
+      "max_nesting": 957,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 17771973,
+        "syntax_nodes": 3486079,
+        "syntax_copy_nodes": 1042971,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 4335226,
+        "new_bytes": 561854241
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 2113822,
+        "syntax_nodes": 431917,
+        "syntax_copy_nodes": 184464,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 451371,
+        "new_bytes": 84813173
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 12896
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 51
+      },
+      "successful_input_bytes": 63096740,
+      "totals": {
+        "tokens": 20251734,
+        "copied_bytes": 87860310,
+        "syntax_nodes": 27478215,
+        "syntax_copy_nodes": 12538059,
+        "batches": 20251734,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 20251734,
+        "new_calls": 32847944,
+        "new_bytes": 4960147553
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 115340
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 1663803367,
+      "totals": {
+        "tokens": 396324985,
+        "copied_bytes": 2765935732,
+        "syntax_nodes": 542170599,
+        "syntax_copy_nodes": 268896242,
+        "batches": 396324985,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 396324985,
+        "new_calls": 567642800,
+        "new_bytes": 100002885397
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 16556577,
+      "totals": {
+        "tokens": 4547982,
+        "copied_bytes": 22373593,
+        "syntax_nodes": 5907614,
+        "syntax_copy_nodes": 2491194,
+        "batches": 4547982,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4547982,
+        "new_calls": 6658948,
+        "new_bytes": 1004585153
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 18816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 2402639,
+        "syntax_nodes": 859058,
+        "syntax_copy_nodes": 407991,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 845046,
+        "new_bytes": 140767994
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13444
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 8962836,
+        "syntax_nodes": 2203913,
+        "syntax_copy_nodes": 941995,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 2260255,
+        "new_bytes": 361618491
+      },
+      "max_nesting": 975,
+      "max_process_rss_kib": 18816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 7452344,
+        "syntax_nodes": 1657351,
+        "syntax_copy_nodes": 717674,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 1980410,
+        "new_bytes": 284633279
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 18816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 10917050,
+        "syntax_nodes": 2523249,
+        "syntax_copy_nodes": 1162877,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 2549975,
+        "new_bytes": 417360012
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 8963790,
+        "syntax_nodes": 1766229,
+        "syntax_copy_nodes": 737495,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 2450595,
+        "new_bytes": 346445491
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 17024
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 428971,
+        "syntax_nodes": 138814,
+        "syntax_copy_nodes": 66164,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 144525,
+        "new_bytes": 22649401
+      },
+      "max_nesting": 372,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 7200244,
+        "syntax_nodes": 1671403,
+        "syntax_copy_nodes": 533220,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 2033334,
+        "new_bytes": 270805803
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13336
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 1594684331,
+      "totals": {
+        "tokens": 375151735,
+        "copied_bytes": 2667701834,
+        "syntax_nodes": 513660634,
+        "syntax_copy_nodes": 256027322,
+        "batches": 375151735,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 375151735,
+        "new_calls": 533085307,
+        "new_bytes": 94838948561
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 187421,
+        "syntax_nodes": 41376,
+        "syntax_copy_nodes": 12616,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 54704,
+        "new_bytes": 7248444
+      },
+      "max_nesting": 9,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 108
+      },
+      "successful_input_bytes": 1633143932,
+      "totals": {
+        "tokens": 387771197,
+        "copied_bytes": 2724423492,
+        "syntax_nodes": 531681501,
+        "syntax_copy_nodes": 264733673,
+        "batches": 387771197,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 387771197,
+        "new_calls": 552265878,
+        "new_bytes": 97982506692
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 8622423,
+        "syntax_nodes": 4538158,
+        "syntax_copy_nodes": 2049401,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 5997517,
+        "new_bytes": 854077284
+      },
+      "max_nesting": 5,
+      "max_process_rss_kib": 13444
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 59
+      },
+      "successful_input_bytes": 41398903,
+      "totals": {
+        "tokens": 10326927,
+        "copied_bytes": 57666049,
+        "syntax_nodes": 12717612,
+        "syntax_copy_nodes": 5012353,
+        "batches": 10326927,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 10326927,
+        "new_calls": 16883399,
+        "new_bytes": 2311654568
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 13416
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 21
+      },
+      "successful_input_bytes": 45266412,
+      "totals": {
+        "tokens": 15284806,
+        "copied_bytes": 60995056,
+        "syntax_nodes": 20769223,
+        "syntax_copy_nodes": 9401381,
+        "batches": 15284806,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 15284806,
+        "new_calls": 25567773,
+        "new_bytes": 3770060357
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 115340
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 38
+      },
+      "successful_input_bytes": 1612421874,
+      "totals": {
+        "tokens": 380072390,
+        "copied_bytes": 2694412951,
+        "syntax_nodes": 520292095,
+        "syntax_copy_nodes": 259121038,
+        "batches": 380072390,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 380072390,
+        "new_calls": 540298011,
+        "new_bytes": 96016852860
+      },
+      "max_nesting": 126003,
+      "max_process_rss_kib": 224816
+    },
+    {
+      "mode": "commands",
+      "transport": "stream",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 133
+      },
+      "successful_input_bytes": 69675520,
+      "totals": {
+        "tokens": 21404353,
+        "copied_bytes": 96299013,
+        "syntax_nodes": 28645176,
+        "syntax_copy_nodes": 12674389,
+        "batches": 21404353,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 21404353,
+        "new_calls": 34848783,
+        "new_bytes": 5131385684
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 115340
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 159,
+        "timeout": 12
+      },
+      "successful_input_bytes": 80709989,
+      "totals": {
+        "tokens": 24005284,
+        "copied_bytes": 197733261,
+        "syntax_nodes": 32750610,
+        "syntax_copy_nodes": 14955090,
+        "batches": 24005284,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 24005284,
+        "new_calls": 532580138,
+        "new_bytes": 35916110013
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 62222160,
+        "syntax_nodes": 10658817,
+        "syntax_copy_nodes": 4822800,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 195766196,
+        "new_bytes": 12603222227
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "timeout": 10,
+        "ok": 26
+      },
+      "successful_input_bytes": 11775786,
+      "totals": {
+        "tokens": 2965748,
+        "copied_bytes": 30567067,
+        "syntax_nodes": 4327473,
+        "syntax_copy_nodes": 2050318,
+        "batches": 2965748,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 2965748,
+        "new_calls": 12139556,
+        "new_bytes": 1214138770
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 56176
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 48441784,
+        "syntax_nodes": 9346346,
+        "syntax_copy_nodes": 4380537,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 30545392,
+        "new_bytes": 2719466816
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 268128
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 28,
+        "timeout": 2
+      },
+      "successful_input_bytes": 7535418,
+      "totals": {
+        "tokens": 2762364,
+        "copied_bytes": 21133892,
+        "syntax_nodes": 4499978,
+        "syntax_copy_nodes": 2474000,
+        "batches": 2762364,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 2762364,
+        "new_calls": 111376555,
+        "new_bytes": 6756512411
+      },
+      "max_nesting": 957,
+      "max_process_rss_kib": 190488
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 31810043,
+        "syntax_nodes": 3486079,
+        "syntax_copy_nodes": 1042971,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 18064229,
+        "new_bytes": 1725564394
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 138216
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 3558315,
+        "syntax_nodes": 431917,
+        "syntax_copy_nodes": 184464,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 164688210,
+        "new_bytes": 10897205395
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 13612
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 49,
+        "timeout": 2
+      },
+      "successful_input_bytes": 56393666,
+      "totals": {
+        "tokens": 17932010,
+        "copied_bytes": 137794644,
+        "syntax_nodes": 24873274,
+        "syntax_copy_nodes": 11646799,
+        "batches": 17932010,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 17932010,
+        "new_calls": 508385992,
+        "new_bytes": 33309181817
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 20,
+        "timeout": 11
+      },
+      "successful_input_bytes": 62697501,
+      "totals": {
+        "tokens": 18926750,
+        "copied_bytes": 154579720,
+        "syntax_nodes": 25951876,
+        "syntax_copy_nodes": 11970584,
+        "batches": 18926750,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 18926750,
+        "new_calls": 498019651,
+        "new_bytes": 32824764993
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 58,
+        "timeout": 1
+      },
+      "successful_input_bytes": 16275038,
+      "totals": {
+        "tokens": 4474758,
+        "copied_bytes": 38839311,
+        "syntax_nodes": 5909889,
+        "syntax_copy_nodes": 2547003,
+        "batches": 4474758,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4474758,
+        "new_calls": 31371186,
+        "new_bytes": 2790731144
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 33216
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 4314230,
+        "syntax_nodes": 888845,
+        "syntax_copy_nodes": 437503,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 3189301,
+        "new_bytes": 300613876
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13404
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 15410076,
+        "syntax_nodes": 2203913,
+        "syntax_copy_nodes": 941995,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 6319131,
+        "new_bytes": 680081706
+      },
+      "max_nesting": 975,
+      "max_process_rss_kib": 49388
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 12245224,
+        "syntax_nodes": 1657527,
+        "syntax_copy_nodes": 717826,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 5132363,
+        "new_bytes": 550842445
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 39008
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 17808015,
+        "syntax_nodes": 2523425,
+        "syntax_copy_nodes": 1163029,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 7172535,
+        "new_bytes": 759758875
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 56176
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 15179027,
+        "syntax_nodes": 1766229,
+        "syntax_copy_nodes": 737495,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 6182422,
+        "new_bytes": 630896192
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 70804
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 1198716,
+        "syntax_nodes": 217376,
+        "syntax_copy_nodes": 144105,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 793399,
+        "new_bytes": 76869246
+      },
+      "max_nesting": 372,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 13164523,
+        "syntax_nodes": 1671403,
+        "syntax_copy_nodes": 533220,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 4767374,
+        "new_bytes": 571002011
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 69004
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "timeout": 10
+      },
+      "successful_input_bytes": 0,
+      "totals": {
+        "tokens": 0,
+        "copied_bytes": 0,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 0,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 0,
+        "new_calls": 0,
+        "new_bytes": 0
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 0
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 343112,
+        "syntax_nodes": 41376,
+        "syntax_copy_nodes": 12616,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 146053,
+        "new_bytes": 17559427
+      },
+      "max_nesting": 9,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 98,
+        "timeout": 10
+      },
+      "successful_input_bytes": 38459601,
+      "totals": {
+        "tokens": 12619462,
+        "copied_bytes": 97920856,
+        "syntax_nodes": 18599146,
+        "syntax_copy_nodes": 9282968,
+        "batches": 12619462,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 12619462,
+        "new_calls": 479803633,
+        "new_bytes": 30510561968
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 268128
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 16176982,
+        "syntax_nodes": 4538158,
+        "syntax_copy_nodes": 2049401,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 14250954,
+        "new_bytes": 1523803579
+      },
+      "max_nesting": 5,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 57,
+        "timeout": 2
+      },
+      "successful_input_bytes": 34695829,
+      "totals": {
+        "tokens": 8007203,
+        "copied_bytes": 83635423,
+        "syntax_nodes": 9613306,
+        "syntax_copy_nodes": 3622721,
+        "batches": 8007203,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8007203,
+        "new_calls": 38525551,
+        "new_bytes": 3881744466
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 138216
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 19,
+        "timeout": 2
+      },
+      "successful_input_bytes": 38563338,
+      "totals": {
+        "tokens": 12965082,
+        "copied_bytes": 93099062,
+        "syntax_nodes": 18164282,
+        "syntax_copy_nodes": 8510121,
+        "batches": 12965082,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 12965082,
+        "new_calls": 58511917,
+        "new_bytes": 5908847428
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 28,
+        "timeout": 10
+      },
+      "successful_input_bytes": 17737543,
+      "totals": {
+        "tokens": 4920655,
+        "copied_bytes": 44448660,
+        "syntax_nodes": 6631461,
+        "syntax_copy_nodes": 3093716,
+        "batches": 4920655,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4920655,
+        "new_calls": 449653526,
+        "new_bytes": 27382281518
+      },
+      "max_nesting": 1251,
+      "max_process_rss_kib": 157944
+    },
+    {
+      "mode": "typed",
+      "transport": "preload",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 131,
+        "timeout": 2
+      },
+      "successful_input_bytes": 62972446,
+      "totals": {
+        "tokens": 19084629,
+        "copied_bytes": 153284601,
+        "syntax_nodes": 26119149,
+        "syntax_copy_nodes": 11861374,
+        "batches": 19084629,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 19084629,
+        "new_calls": 82926612,
+        "new_bytes": 8533828495
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 303148
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "all",
+      "inputs": 171,
+      "statuses": {
+        "ok": 159,
+        "timeout": 12
+      },
+      "successful_input_bytes": 80709989,
+      "totals": {
+        "tokens": 24005284,
+        "copied_bytes": 117023272,
+        "syntax_nodes": 32750610,
+        "syntax_copy_nodes": 14955090,
+        "batches": 24005284,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 24005284,
+        "new_calls": 532579979,
+        "new_bytes": 35835399865
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:QF_LIA",
+      "inputs": 31,
+      "statuses": {
+        "ok": 31
+      },
+      "successful_input_bytes": 25468145,
+      "totals": {
+        "tokens": 8006782,
+        "copied_bytes": 36754015,
+        "syntax_nodes": 10658817,
+        "syntax_copy_nodes": 4822800,
+        "batches": 8006782,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8006782,
+        "new_calls": 195766165,
+        "new_bytes": 12577754051
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:QF_LRA",
+      "inputs": 36,
+      "statuses": {
+        "timeout": 10,
+        "ok": 26
+      },
+      "successful_input_bytes": 11775786,
+      "totals": {
+        "tokens": 2965748,
+        "copied_bytes": 18791281,
+        "syntax_nodes": 4327473,
+        "syntax_copy_nodes": 2050318,
+        "batches": 2965748,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 2965748,
+        "new_calls": 12139530,
+        "new_bytes": 1202362958
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 51376
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:QF_UF",
+      "inputs": 42,
+      "statuses": {
+        "ok": 42
+      },
+      "successful_input_bytes": 20448077,
+      "totals": {
+        "tokens": 6674293,
+        "copied_bytes": 27993707,
+        "syntax_nodes": 9346346,
+        "syntax_copy_nodes": 4380537,
+        "batches": 6674293,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 6674293,
+        "new_calls": 30545350,
+        "new_bytes": 2699018697
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 255500
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:QF_UFLIA",
+      "inputs": 30,
+      "statuses": {
+        "ok": 28,
+        "timeout": 2
+      },
+      "successful_input_bytes": 7535418,
+      "totals": {
+        "tokens": 2762364,
+        "copied_bytes": 13598474,
+        "syntax_nodes": 4499978,
+        "syntax_copy_nodes": 2474000,
+        "batches": 2762364,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 2762364,
+        "new_calls": 111376527,
+        "new_bytes": 6748976965
+      },
+      "max_nesting": 957,
+      "max_process_rss_kib": 182976
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:QF_UFLRA",
+      "inputs": 27,
+      "statuses": {
+        "ok": 27
+      },
+      "successful_input_bytes": 14038070,
+      "totals": {
+        "tokens": 3270606,
+        "copied_bytes": 17771973,
+        "syntax_nodes": 3486079,
+        "syntax_copy_nodes": 1042971,
+        "batches": 3270606,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3270606,
+        "new_calls": 18064202,
+        "new_bytes": 1711526297
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 126044
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "logic:UF",
+      "inputs": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "successful_input_bytes": 1444493,
+      "totals": {
+        "tokens": 325491,
+        "copied_bytes": 2113822,
+        "syntax_nodes": 431917,
+        "syntax_copy_nodes": 184464,
+        "batches": 325491,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 325491,
+        "new_calls": 164688205,
+        "new_bytes": 10895760897
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 12896
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "sample",
+      "inputs": 51,
+      "statuses": {
+        "ok": 49,
+        "timeout": 2
+      },
+      "successful_input_bytes": 56393666,
+      "totals": {
+        "tokens": 17932010,
+        "copied_bytes": 81400978,
+        "syntax_nodes": 24873274,
+        "syntax_copy_nodes": 11646799,
+        "batches": 17932010,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 17932010,
+        "new_calls": 508385943,
+        "new_bytes": 33252788102
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "size:large",
+      "inputs": 31,
+      "statuses": {
+        "ok": 20,
+        "timeout": 11
+      },
+      "successful_input_bytes": 62697501,
+      "totals": {
+        "tokens": 18926750,
+        "copied_bytes": 91882219,
+        "syntax_nodes": 25951876,
+        "syntax_copy_nodes": 11970584,
+        "batches": 18926750,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 18926750,
+        "new_calls": 498019631,
+        "new_bytes": 32762067472
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "size:medium",
+      "inputs": 59,
+      "statuses": {
+        "ok": 58,
+        "timeout": 1
+      },
+      "successful_input_bytes": 16275038,
+      "totals": {
+        "tokens": 4474758,
+        "copied_bytes": 22564273,
+        "syntax_nodes": 5909889,
+        "syntax_copy_nodes": 2547003,
+        "batches": 4474758,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4474758,
+        "new_calls": 31371128,
+        "new_bytes": 2774456048
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 31860
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "size:small",
+      "inputs": 81,
+      "statuses": {
+        "ok": 81
+      },
+      "successful_input_bytes": 1737450,
+      "totals": {
+        "tokens": 603776,
+        "copied_bytes": 2576780,
+        "syntax_nodes": 888845,
+        "syntax_copy_nodes": 437503,
+        "batches": 603776,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 603776,
+        "new_calls": 3189220,
+        "new_bytes": 298876345
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-parser-real-25.json",
+      "inputs": 25,
+      "statuses": {
+        "ok": 25
+      },
+      "successful_input_bytes": 6447240,
+      "totals": {
+        "tokens": 1644157,
+        "copied_bytes": 8962836,
+        "syntax_nodes": 2203913,
+        "syntax_copy_nodes": 941995,
+        "batches": 1644157,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1644157,
+        "new_calls": 6319106,
+        "new_bytes": 673634441
+      },
+      "max_nesting": 975,
+      "max_process_rss_kib": 45500
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 4791936,
+      "totals": {
+        "tokens": 1266305,
+        "copied_bytes": 7453288,
+        "syntax_nodes": 1657527,
+        "syntax_copy_nodes": 717826,
+        "batches": 1266305,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1266305,
+        "new_calls": 5132343,
+        "new_bytes": 546050489
+      },
+      "max_nesting": 8603,
+      "max_process_rss_kib": 36204
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_lra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6890021,
+      "totals": {
+        "tokens": 1771852,
+        "copied_bytes": 10917994,
+        "syntax_nodes": 2523425,
+        "syntax_copy_nodes": 1163029,
+        "batches": 1771852,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1771852,
+        "new_calls": 7172515,
+        "new_bytes": 752868834
+      },
+      "max_nesting": 606,
+      "max_process_rss_kib": 51376
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uf.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 6215237,
+      "totals": {
+        "tokens": 1376261,
+        "copied_bytes": 8963790,
+        "syntax_nodes": 1766229,
+        "syntax_copy_nodes": 737495,
+        "batches": 1376261,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1376261,
+        "new_calls": 6182402,
+        "new_bytes": 624680935
+      },
+      "max_nesting": 860,
+      "max_process_rss_kib": 61420
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflia.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 299159,
+      "totals": {
+        "tokens": 97864,
+        "copied_bytes": 899557,
+        "syntax_nodes": 217376,
+        "syntax_copy_nodes": 144105,
+        "batches": 97864,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 97864,
+        "new_calls": 793379,
+        "new_bytes": 76570067
+      },
+      "max_nesting": 372,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:incremental-preservation-qf_uflra.txt",
+      "inputs": 20,
+      "statuses": {
+        "ok": 20
+      },
+      "successful_input_bytes": 5964279,
+      "totals": {
+        "tokens": 1522078,
+        "copied_bytes": 7200244,
+        "syntax_nodes": 1671403,
+        "syntax_copy_nodes": 533220,
+        "batches": 1522078,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 1522078,
+        "new_calls": 4767354,
+        "new_bytes": 565037712
+      },
+      "max_nesting": 1104,
+      "max_process_rss_kib": 64860
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:native-incremental-qf-lra.json",
+      "inputs": 10,
+      "statuses": {
+        "timeout": 10
+      },
+      "successful_input_bytes": 0,
+      "totals": {
+        "tokens": 0,
+        "copied_bytes": 0,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 0,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 0,
+        "new_calls": 0,
+        "new_bytes": 0
+      },
+      "max_nesting": 0,
+      "max_process_rss_kib": 0
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "source:native-uf-incremental-seeds.txt",
+      "inputs": 10,
+      "statuses": {
+        "ok": 10
+      },
+      "successful_input_bytes": 155691,
+      "totals": {
+        "tokens": 38914,
+        "copied_bytes": 187421,
+        "syntax_nodes": 41376,
+        "syntax_copy_nodes": 12616,
+        "batches": 38914,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 38914,
+        "new_calls": 146043,
+        "new_bytes": 17403726
+      },
+      "max_nesting": 9,
+      "max_process_rss_kib": 13344
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "structure:binder",
+      "inputs": 108,
+      "statuses": {
+        "ok": 98,
+        "timeout": 10
+      },
+      "successful_input_bytes": 38459601,
+      "totals": {
+        "tokens": 12619462,
+        "copied_bytes": 59461255,
+        "syntax_nodes": 18599146,
+        "syntax_copy_nodes": 9282968,
+        "batches": 12619462,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 12619462,
+        "new_calls": 479803535,
+        "new_bytes": 30472102269
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 255500
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "structure:decimal",
+      "inputs": 4,
+      "statuses": {
+        "ok": 4
+      },
+      "successful_input_bytes": 7554559,
+      "totals": {
+        "tokens": 3378619,
+        "copied_bytes": 8622423,
+        "syntax_nodes": 4538158,
+        "syntax_copy_nodes": 2049401,
+        "batches": 3378619,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 3378619,
+        "new_calls": 14250950,
+        "new_bytes": 1516249016
+      },
+      "max_nesting": 5,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "structure:quoted-name",
+      "inputs": 59,
+      "statuses": {
+        "ok": 57,
+        "timeout": 2
+      },
+      "successful_input_bytes": 34695829,
+      "totals": {
+        "tokens": 8007203,
+        "copied_bytes": 48939594,
+        "syntax_nodes": 9613306,
+        "syntax_copy_nodes": 3622721,
+        "batches": 8007203,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 8007203,
+        "new_calls": 38525494,
+        "new_bytes": 3847048580
+      },
+      "max_nesting": 59,
+      "max_process_rss_kib": 126044
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "target",
+      "inputs": 21,
+      "statuses": {
+        "ok": 19,
+        "timeout": 2
+      },
+      "successful_input_bytes": 38563338,
+      "totals": {
+        "tokens": 12965082,
+        "copied_bytes": 54535724,
+        "syntax_nodes": 18164282,
+        "syntax_copy_nodes": 8510121,
+        "batches": 12965082,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 12965082,
+        "new_calls": 58511898,
+        "new_bytes": 5870284071
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "use:incremental",
+      "inputs": 38,
+      "statuses": {
+        "ok": 28,
+        "timeout": 10
+      },
+      "successful_input_bytes": 17737543,
+      "totals": {
+        "tokens": 4920655,
+        "copied_bytes": 26711117,
+        "syntax_nodes": 6631461,
+        "syntax_copy_nodes": 3093716,
+        "batches": 4920655,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 4920655,
+        "new_calls": 449653498,
+        "new_bytes": 27364543947
+      },
+      "max_nesting": 1251,
+      "max_process_rss_kib": 144656
+    },
+    {
+      "mode": "typed",
+      "transport": "stream",
+      "group": "use:non-incremental",
+      "inputs": 133,
+      "statuses": {
+        "ok": 131,
+        "timeout": 2
+      },
+      "successful_input_bytes": 62972446,
+      "totals": {
+        "tokens": 19084629,
+        "copied_bytes": 90312155,
+        "syntax_nodes": 26119149,
+        "syntax_copy_nodes": 11861374,
+        "batches": 19084629,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 19084629,
+        "new_calls": 82926481,
+        "new_bytes": 8470855918
+      },
+      "max_nesting": 25918,
+      "max_process_rss_kib": 289196
+    }
+  ],
+  "failures": [
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.bmc_k100.smt2",
+      "sha256": "da25b2358c5d95bd134f639b756a675efe9a8c1030b04aece6cb8760c7a6b845",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-0/0004-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.bmc_k100.smt2",
+      "sha256": "da25b2358c5d95bd134f639b756a675efe9a8c1030b04aece6cb8760c7a6b845",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-0/0004-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.bmc_k100.smt2",
+      "sha256": "17682e3c43ccec75a1dc95cf80b78c8b392f5ed7019c5b807618d986b985ed23",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-0/0008-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.bmc_k100.smt2",
+      "sha256": "17682e3c43ccec75a1dc95cf80b78c8b392f5ed7019c5b807618d986b985ed23",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-0/0008-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2",
+      "sha256": "85fcc5130efe15a399385cc3b811f7c95a4d050e1953069957502b11c73b0d73",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-0/0124-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2",
+      "sha256": "85fcc5130efe15a399385cc3b811f7c95a4d050e1953069957502b11c73b0d73",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-0/0124-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.ind_k100.smt2",
+      "sha256": "af8df86f2c82f484d4eed9aaae02007374836384e64e5ea27d0a8a49ef68aaed",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-1/0005-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/dist_controller_15_3.inter.ind_k100.smt2",
+      "sha256": "af8df86f2c82f484d4eed9aaae02007374836384e64e5ea27d0a8a49ef68aaed",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-1/0005-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.ind_k100.smt2",
+      "sha256": "4dab52fa8461e8cb08abf84fd5bab4f2f495369882d34812dc3b09ba8a2d2557",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-1/0009-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_star_20_3.inter.ind_k100.smt2",
+      "sha256": "4dab52fa8461e8cb08abf84fd5bab4f2f495369882d34812dc3b09ba8a2d2557",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-1/0009-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.bmc_k100.smt2",
+      "sha256": "5af910b06320a21413677b0eb429486c949d91ceceebadcac77ceeafa45e1fbf",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-2/0002-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.bmc_k100.smt2",
+      "sha256": "5af910b06320a21413677b0eb429486c949d91ceceebadcac77ceeafa45e1fbf",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-2/0002-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.bmc_k100.smt2",
+      "sha256": "17cb8f4a8142ffffa4ce158ec7fa5a3f8690879cdf0f97e6f8fcaa363cd88a02",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-2/0006-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.bmc_k100.smt2",
+      "sha256": "17cb8f4a8142ffffa4ce158ec7fa5a3f8690879cdf0f97e6f8fcaa363cd88a02",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-2/0006-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.bmc_k100.smt2",
+      "sha256": "c9d05bf18f96d884f15852dd6e010ee7ef066e5bb31268290b82a985e6ed07a4",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-2/0010-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.bmc_k100.smt2",
+      "sha256": "c9d05bf18f96d884f15852dd6e010ee7ef066e5bb31268290b82a985e6ed07a4",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-2/0010-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.ind_k100.smt2",
+      "sha256": "5e80a003cd084f7de02cbd11314ce9cd4a9c1845d9a43080dbaa427f64eb435d",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-3/0003-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/bmwlin_20_5_1.inter.ind_k100.smt2",
+      "sha256": "5e80a003cd084f7de02cbd11314ce9cd4a9c1845d9a43080dbaa427f64eb435d",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-3/0003-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+      "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-3/0007-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+      "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-3/0007-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.ind_k100.smt2",
+      "sha256": "a5cc322322d6de0da0373f1e7b695c523a33498d2b96af9c01ff1dd8ff8e328b",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-3/0011-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "incremental/QF_LRA/hybrid_networks/rod_30_3.inter.ind_k100.smt2",
+      "sha256": "a5cc322322d6de0da0373f1e7b695c523a33498d2b96af9c01ff1dd8ff8e328b",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-3/0011-typed-stream-0-qualified-tree"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+      "sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+      "mode": "typed",
+      "transport": "preload",
+      "status": "timeout",
+      "artifact": "shard-3/0123-typed-preload-0-qualified-tree"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+      "sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+      "mode": "typed",
+      "transport": "stream",
+      "status": "timeout",
+      "artifact": "shard-3/0123-typed-stream-0-qualified-tree"
+    }
+  ],
+  "limitations": "Only successful rows have complete counters. Typed target19/21 inputs complete; two QF_UFLIA target inputs time out in both transports. Copies describe explicit payload copies and syntax-node construction, not total memory traffic or runtime percentages. new counts exclude direct malloc/GMP. Raw artifacts remain in ignored results/parser-baseline-counters-20261129; no counter times enter speed ratios."
+}

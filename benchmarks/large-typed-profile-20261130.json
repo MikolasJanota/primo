@@ -1,0 +1,781 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "kind": "large-incremental-frontend-diagnosis",
+  "status": "diagnosed repeated replay; optimization deferred pending impact on ordinary solvable large inputs",
+  "native_source_commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+  "diagnostic_scripts_commit": "b4b9993c7fefe37b32c8ef04aa2727fad25edff9",
+  "jobs": {
+    "build": "479344",
+    "large_profile": "479410",
+    "controlled_replay": "479412",
+    "initial_build": "479343 canceled pending before compute to use an available allocation"
+  },
+  "input": {
+    "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+    "logic": "QF_LRA",
+    "kind": "incremental",
+    "bytes": 456430472,
+    "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+    "size": "large",
+    "structure": "binder",
+    "rank": "13317344fece09778983409dc14d2e970d590f3930b5e915f4f156b1cfb2a227",
+    "sources": [
+      "native-incremental-qf-lra.json"
+    ]
+  },
+  "probe": {
+    "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+    "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+    "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+  },
+  "metadata": {
+    "source_commit": "9799b1ec",
+    "slurm_job": "479410",
+    "input": {
+      "file": "incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2",
+      "logic": "QF_LRA",
+      "kind": "incremental",
+      "bytes": 456430472,
+      "sha256": "22bc5176ef2de042c285c7faeff4ce3cde64dfb3a1e711edacea9c775a8e7ba1",
+      "size": "large",
+      "structure": "binder",
+      "rank": "13317344fece09778983409dc14d2e970d590f3930b5e915f4f156b1cfb2a227",
+      "sources": [
+        "native-incremental-qf-lra.json"
+      ]
+    },
+    "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+    "probe": {
+      "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+      "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+    },
+    "measurement_driver_sha256": "ea298091bbf15b9f326733d516a9deb6300bc3cf6ea456db9fbc8f865d3f16a3",
+    "sampler_sha256": "11e12eb28df2bc297decdbd7ecbd73f813dd0513e8040f22c9d25414e42ef4b1",
+    "batch_sha256": "9eedcdc0449b8677e3c0c5d1780979fb3198e653d1c40c0c3532f4aa62bcd26e",
+    "cpu": 0,
+    "memory_bytes": 8589934592,
+    "unprofiled_timeout_seconds": 120,
+    "profile_timeout_seconds": 120,
+    "profile_interval_seconds": 0.5,
+    "profile_seed": 20261130,
+    "note": "One diagnostic trial per phase, not a five-trial performance comparison. The typed probe skips SAT/model queries. Deadline-limited GDB samples are partial frontend observations, not completed-work throughput."
+  },
+  "unprofiled": [
+    {
+      "exit": 0,
+      "timeout": false,
+      "wall_seconds": 19.050619398,
+      "launcher_wall_seconds": 19.155633778,
+      "rss_kib": 1016372,
+      "mode": "commands",
+      "command": [
+        "<workdir>/build-slurm-rel/primo_parser_probe",
+        "commands",
+        "preload",
+        "auto",
+        "compat",
+        "<corpus>/incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2"
+      ],
+      "status": "ok",
+      "probe": {
+        "status": "ok",
+        "git": "9799b1ec",
+        "metrics_enabled": 0,
+        "seconds": 17.4318,
+        "rss_kib": 1016372,
+        "units": 63877,
+        "checksum": 5853143220979996186,
+        "skipped_queries": 202,
+        "tokens": 0,
+        "symbol_classifications": 0,
+        "copied_bytes": 0,
+        "syntax_nodes": 0,
+        "syntax_copy_nodes": 0,
+        "batches": 0,
+        "borrowed_tokens": 0,
+        "fallback_tokens": 0,
+        "max_nesting": 0,
+        "frame_scratch_reuses": 0,
+        "new_calls": 0,
+        "new_bytes": 0
+      }
+    },
+    {
+      "exit": -9,
+      "timeout": true,
+      "wall_seconds": 120.007734399,
+      "launcher_wall_seconds": 120.10759565,
+      "rss_kib": null,
+      "mode": "typed",
+      "command": [
+        "<workdir>/build-slurm-rel/primo_parser_probe",
+        "typed",
+        "preload",
+        "auto",
+        "compat",
+        "<corpus>/incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2"
+      ],
+      "status": "timeout"
+    }
+  ],
+  "sampled_profile": {
+    "scope": "first 120 seconds under GDB; partial run, no completed typed throughput",
+    "sampler_result": {
+      "status": "failed",
+      "diagnostic": "profile deadline exceeded",
+      "command": [
+        "<workdir>/build-slurm-rel/primo_parser_probe",
+        "typed",
+        "preload",
+        "auto",
+        "compat",
+        "<corpus>/incremental/QF_LRA/hybrid_networks/fisher_ring_20_3.inter.ind_k100.smt2"
+      ],
+      "executable_sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "exit_reason": null,
+      "samples": 239,
+      "profile_wall_seconds": 120.09629576723091,
+      "interval": 0.5,
+      "seed": 20261130,
+      "note": "GDB wall-clock stack samples include profiler perturbation; do not use as benchmark timing."
+    },
+    "samples": 239,
+    "inclusive_replay_samples": 201,
+    "inclusive_replay_percent": 84.10041841004184,
+    "inclusive_term_builder_samples": 235,
+    "top_leaf": [
+      [
+        "primo::smt::TermBuilder::dispatch(primo::smtlib::SExpr const&, std::function<void (unsigned int)>)",
+        184
+      ],
+      [
+        "std::_Hash_bytes(void const*, unsigned long, unsigned long)",
+        48
+      ],
+      [
+        "(anonymous namespace)::run(int, char**)",
+        3
+      ],
+      [
+        "std::_Hash_bytes(void const*, unsigned long, unsigned long)@plt",
+        1
+      ],
+      [
+        "malloc_consolidate",
+        1
+      ],
+      [
+        "_int_malloc",
+        1
+      ],
+      [
+        "std::_Hashtable<primo::core::TermManager::Key, std::pair<primo::core::TermManager::Key const, unsigned int>, std::allocator<std::pair<primo::core::TermManager::Key const, unsigned int> >, std::__detail::_Select1st, std::equal_to<primo::core::TermManager::Key>, primo::core::TermManager::KeyHash, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<true, false, true> >::_M_rehash(unsigned long, unsigned long const&)",
+        1
+      ]
+    ],
+    "samples_sha256": "8df36b7e3e45e65fa2cced184ef4d6ccfd3fb0f6279377d9b70862d84cb837f8",
+    "log_sha256": "b15b6f1acd18ba30931394328ab0f39f3f2b8bc039e8d5d594fa774230afd850",
+    "interpretation": "The stack observations locate repeated journal translation in SmtSession::Implementation::ensure_frontend. Shares describe wall-clock samples perturbed by GDB, not exact CPU percentages or the entire completed script."
+  },
+  "mechanism": {
+    "owner": "SmtSession::Implementation in src/smt/smt_session.cpp",
+    "operations": [
+      "A positive pop in rebuild mode discards the translated frontend after pruning the journal suffix.",
+      "The next frontend command creates a fresh Frontend and replays the surviving journal.",
+      "The typed probe skips check-sat/get-model but executes pop, so this reconstruction still happens."
+    ],
+    "core_translation_owner": "TermBuilder in src/smt/frontend.cpp",
+    "scope_requirement": "Scopes, lexical macro definitions and original assertion ownership must remain correct; deleting frontend invalidation alone is not a sound optimization."
+  },
+  "controlled_replay": {
+    "source_commit": "9799b1ec",
+    "slurm_job": "479412",
+    "probe": {
+      "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+      "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+    },
+    "batch_sha256": "043f6ca8621cde4503d1af1a69206f3f8fb1de40e5b59c3de6c6cafb0f1b3a53",
+    "cpu": 0,
+    "memory_bytes_per_timing_process": 1073741824,
+    "timeout_seconds_per_timing_process": 10,
+    "counts": [
+      {
+        "scope_shape": "nested-control",
+        "base_assertions": 8,
+        "rounds": 4,
+        "frontend_calls": 13,
+        "expected": 13,
+        "command": [
+          "gdb",
+          "-q",
+          "-nx",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "<workdir>/results/frontend-replay-probe/nested-control.gdb",
+          "<workdir>/build-slurm-rel/primo_parser_probe"
+        ]
+      },
+      {
+        "scope_shape": "repeated",
+        "base_assertions": 8,
+        "rounds": 4,
+        "frontend_calls": 40,
+        "expected": 40,
+        "command": [
+          "gdb",
+          "-q",
+          "-nx",
+          "-batch",
+          "-iex",
+          "set debuginfod enabled off",
+          "-iex",
+          "set auto-load off",
+          "-x",
+          "<workdir>/results/frontend-replay-probe/repeated.gdb",
+          "<workdir>/build-slurm-rel/primo_parser_probe"
+        ]
+      }
+    ],
+    "timings": [
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.005495686,
+        "launcher_wall_seconds": 0.112185925,
+        "rss_kib": 12956,
+        "base_assertions": 1000,
+        "rounds": 256,
+        "scope_shape": "nested-control",
+        "input_sha256": "4dcf8f324b0675f9c0728bf866b65dffd3341d20a65f0a4bab8e24844e085947",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/1000-256-False.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0023972,
+          "rss_kib": 12956,
+          "units": 1515,
+          "checksum": 4838276457446857693,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.061851118,
+        "launcher_wall_seconds": 0.165359894,
+        "rss_kib": 12956,
+        "base_assertions": 1000,
+        "rounds": 256,
+        "scope_shape": "repeated",
+        "input_sha256": "cfa495c996b39c1324e50bea3e1eead1816cb0d248d173a67d364ee9e3066a6d",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/1000-256-True.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0589403,
+          "rss_kib": 12956,
+          "units": 1770,
+          "checksum": 1239685823515960137,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.005748512,
+        "launcher_wall_seconds": 0.109736829,
+        "rss_kib": 13404,
+        "base_assertions": 1000,
+        "rounds": 512,
+        "scope_shape": "nested-control",
+        "input_sha256": "f2ac73f3ee6be97255cf9e3e9c48341374555613da78928cc618d49a5c21f964",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/1000-512-False.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.00285026,
+          "rss_kib": 13404,
+          "units": 2027,
+          "checksum": 1601471764020179933,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.119590442,
+        "launcher_wall_seconds": 0.222656588,
+        "rss_kib": 13404,
+        "base_assertions": 1000,
+        "rounds": 512,
+        "scope_shape": "repeated",
+        "input_sha256": "69828947d5a5c518cf6f60948a727c54110313e11b279ea5c476f76f5a6b0338",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/1000-512-True.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.116592,
+          "rss_kib": 13404,
+          "units": 2538,
+          "checksum": 14119193565072739145,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.215830253,
+        "launcher_wall_seconds": 0.319037963,
+        "rss_kib": 12956,
+        "base_assertions": 2000,
+        "rounds": 256,
+        "scope_shape": "nested-control",
+        "input_sha256": "64be6299d1991c56249e0a2eb8f8e747f959c4b6f1a7241eaaee2305c50d5fb4",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/2000-256-False.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.00415331,
+          "rss_kib": 12956,
+          "units": 2515,
+          "checksum": 16303479674581019021,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.120039983,
+        "launcher_wall_seconds": 0.223700529,
+        "rss_kib": 12956,
+        "base_assertions": 2000,
+        "rounds": 256,
+        "scope_shape": "repeated",
+        "input_sha256": "f41a81886a903a818df55da506074fb132e4a0e5d53befa1d647d181d322b413",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/2000-256-True.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.116663,
+          "rss_kib": 12956,
+          "units": 2770,
+          "checksum": 6992670845864863449,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.007988544,
+        "launcher_wall_seconds": 0.11146241,
+        "rss_kib": 12956,
+        "base_assertions": 2000,
+        "rounds": 512,
+        "scope_shape": "nested-control",
+        "input_sha256": "3215188c3ffd628ee56dee86c54e19d6b771da8ca71a6bf19003ced0ce8f1cc6",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/2000-512-False.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.00464898,
+          "rss_kib": 12956,
+          "units": 3027,
+          "checksum": 3864313385692545421,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.234001139,
+        "launcher_wall_seconds": 0.337213591,
+        "rss_kib": 13404,
+        "base_assertions": 2000,
+        "rounds": 512,
+        "scope_shape": "repeated",
+        "input_sha256": "836c6fd0d4ae9467883a85c7a7f2bc6733f14349d29d2fcde664e5c2aa682945",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/frontend-replay-probe/2000-512-True.smt2"
+        ],
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.230687,
+          "rss_kib": 13404,
+          "units": 3538,
+          "checksum": 787440963545911001,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      }
+    ],
+    "note": "Synthetic all-true QF_LRA assertions isolate session reconstruction. Both scope shapes end at the same base context and skip check-sat. Repeated scopes use 3M scope/body commands; nested control uses 2M+1. One diagnostic trial each; not an optimization throughput comparison."
+  },
+  "operation_count_derivation": {
+    "setup": "N base assertions; M push/assert-true/pop rounds versus M nested push/assert-true pairs followed by popM. Both end at the same base context and skip the final check-sat.",
+    "repeated_frontend_calls": "1+N+M+(M-1)(N+1) = M(N+2)",
+    "nested_control_frontend_calls": "N+M+1",
+    "observed_small_case": {
+      "N": 8,
+      "M": 4,
+      "repeated_calls": 40,
+      "nested_control_calls": 13
+    },
+    "limits": "The scope shapes contain different numbers of commands (3M versus 2M+1); this is an operation-count/scaling diagnostic, not a measured solver speedup."
+  },
+  "historical_reference_context": {
+    "artifact": "benchmarks/parser-tree-production-20261129.json",
+    "artifact_sha256": "7c032e493767d888d2703b6641752b8a7e7725bdd32db0a4ac2ce7bd1986a580",
+    "resources": "171shards%8,one affinity-boundchildCPU/request1CPU(alloc2logical),8GiB,3hcontroller/30schild;Release-O3-NDEBUG metricsOFF,onewarmup+fiveactualtrials",
+    "rows": [
+      {
+        "profile": "z3-reference",
+        "status": "timeout",
+        "seconds": 29.910717008,
+        "exit": -9,
+        "answers_observed": 23,
+        "answer_prefix": [
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat"
+        ],
+        "raw_rows": "results/parser-tree-production-20261129/shard-7/rows.jsonl",
+        "raw_rows_sha256": "0ac8a93d1594508748301531356b9b8eaaca137320b2fc37e2c28aee35373601",
+        "stdout": "results/parser-tree-production-20261129/shard-7/0007-solve-stream--1-z3-reference.stdout",
+        "stdout_sha256": "a9b8678bcb0305fd972323a6749029982f6ec7fbe78f5e6fc11c3ac169515013"
+      },
+      {
+        "profile": "historical-tree",
+        "status": "timeout",
+        "seconds": 29.914803772,
+        "exit": -9,
+        "answers_observed": 6,
+        "answer_prefix": [
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat"
+        ],
+        "raw_rows": "results/parser-tree-production-20261129/shard-7/rows.jsonl",
+        "raw_rows_sha256": "0ac8a93d1594508748301531356b9b8eaaca137320b2fc37e2c28aee35373601",
+        "stdout": "results/parser-tree-production-20261129/shard-7/0007-solve-stream--1-historical-tree.stdout",
+        "stdout_sha256": "bd0fb55d39ac81a1583aa544d62957ca07c83bb1891d6a674572a0c49a52273c"
+      },
+      {
+        "profile": "qualified-tree",
+        "status": "timeout",
+        "seconds": 29.915967962,
+        "exit": -9,
+        "answers_observed": 6,
+        "answer_prefix": [
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat"
+        ],
+        "raw_rows": "results/parser-tree-production-20261129/shard-7/rows.jsonl",
+        "raw_rows_sha256": "0ac8a93d1594508748301531356b9b8eaaca137320b2fc37e2c28aee35373601",
+        "stdout": "results/parser-tree-production-20261129/shard-7/0007-solve-stream--1-qualified-tree.stdout",
+        "stdout_sha256": "bd0fb55d39ac81a1583aa544d62957ca07c83bb1891d6a674572a0c49a52273c"
+      },
+      {
+        "profile": "tree-pair",
+        "status": "timeout",
+        "seconds": 29.90829515,
+        "exit": -9,
+        "answers_observed": 7,
+        "answer_prefix": [
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat"
+        ],
+        "raw_rows": "results/parser-tree-production-20261129/shard-7/rows.jsonl",
+        "raw_rows_sha256": "0ac8a93d1594508748301531356b9b8eaaca137320b2fc37e2c28aee35373601",
+        "stdout": "results/parser-tree-production-20261129/shard-7/0007-solve-stream--1-tree-pair.stdout",
+        "stdout_sha256": "0b193fee8309991f448e6d9e4903527989d18d9dbca722439cf9411c82ff4da6"
+      },
+      {
+        "profile": "tree-triple",
+        "status": "timeout",
+        "seconds": 29.9108033,
+        "exit": -9,
+        "answers_observed": 7,
+        "answer_prefix": [
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat",
+          "sat",
+          "unsat"
+        ],
+        "raw_rows": "results/parser-tree-production-20261129/shard-7/rows.jsonl",
+        "raw_rows_sha256": "0ac8a93d1594508748301531356b9b8eaaca137320b2fc37e2c28aee35373601",
+        "stdout": "results/parser-tree-production-20261129/shard-7/0007-solve-stream--1-tree-triple.stdout",
+        "stdout_sha256": "0b193fee8309991f448e6d9e4903527989d18d9dbca722439cf9411c82ff4da6"
+      }
+    ],
+    "interpretation": "Neither native nor pinned Z3 completed the full largest script within the 30-second limit; Z3 emitted 23 decisive query answers versus 7 for the selected native profile. Partial answers remain outside successful-script counts. No claim is made about untested solvers or longer limits."
+  },
+  "historical_solvable_large_examples": {
+    "production_artifact": "benchmarks/parser-tree-production-20261129.json",
+    "probe_artifact": "benchmarks/parser-tree-probes-complete-20261129.json",
+    "probe_artifact_sha256": "c8c43b3a49728733f229f430828ac9b8294a3f80a6e22b19e0e6492742547543",
+    "rows": [
+      {
+        "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_collision.3.prop1_ab_core_max.smt2",
+        "production_profile": "tree-triple",
+        "probe_profile": "tree-triple",
+        "historical_production_median_seconds": 1.250241504,
+        "historical_preload_probe_medians_seconds": {
+          "commands": 0.109448,
+          "typed": 0.359852
+        }
+      },
+      {
+        "file": "incremental/QF_UF/2018-Goel-hwbench/QF_UF_collision.3.prop1_ab_core_max.smt2",
+        "production_profile": "z3-reference",
+        "probe_profile": "tree-triple",
+        "historical_production_median_seconds": 0.828959678,
+        "historical_preload_probe_medians_seconds": {
+          "commands": 0.109448,
+          "typed": 0.359852
+        }
+      },
+      {
+        "file": "incremental/QF_UF/20190906-CLEARSY/0020/00014.smt2",
+        "production_profile": "tree-triple",
+        "probe_profile": "tree-triple",
+        "historical_production_median_seconds": 0.588938063,
+        "historical_preload_probe_medians_seconds": {
+          "commands": 0.0882434,
+          "typed": 0.268024
+        }
+      },
+      {
+        "file": "incremental/QF_UF/20190906-CLEARSY/0020/00014.smt2",
+        "production_profile": "z3-reference",
+        "probe_profile": "tree-triple",
+        "historical_production_median_seconds": 0.171628588,
+        "historical_preload_probe_medians_seconds": {
+          "commands": 0.0882434,
+          "typed": 0.268024
+        }
+      }
+    ],
+    "interpretation": "These two solvable large incremental UF inputs have historical typed probe medians around 0.27\u20130.36seconds. They were not sampled here; the dominant replay cost observed on the 456 MB LRA file has not been established for them. Separate probe/solve runs cannot be treated as an exact phase decomposition."
+  },
+  "decision": "Keep the diagnostic and general replay-cost finding; do not change parser, type checker or solver defaults. Prioritize optimization only after profiling solvable large workloads demonstrates material replay overhead.",
+  "validation": {
+    "batch_scripts": "slurm_validate_sbatch.py and bash -n pass for both committed workflows",
+    "lint": "make lint passes",
+    "large_workflow": "COMPLETED; command parse complete, typed run times out; controlled profile interruption recognized explicitly",
+    "controlled_workflow": "COMPLETED;8 successful typed microcases and2 expected debugger call counts",
+    "native_source_changes": false,
+    "fuzz_or_model_promotion_claim": false
+  },
+  "artifacts": {
+    "raw_archive": "results/large-typed-profile-20261130/raw.tar.gz",
+    "raw_archive_sha256": "44fff169ad9051b11c3e578586ea900bfaf80ee662d63c70b5f57deca2226b5e",
+    "raw_directory": "results/large-typed-profile-20261130/raw",
+    "retention": "ignored local raw copy plus remote SLURM artifacts; normalized report and exact diagnostic workflows committed"
+  },
+  "limits": [
+    "No optimization or new whole-corpus performance claim.",
+    "The largest typed workload remains incomplete at 120 seconds, with no model/solver answer claim.",
+    "The GDB deadline is intentional; failed sampler status is retained rather than misreported as completion.",
+    "No broad impact on solvable large files has been quantified."
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "status": "workflow smoke passed; full six-profile timing comparison running; no speed or rollout decision",
+  "smoke_job": "476270_129 COMPLETED 25s 0:0",
+  "full_probe_array": "476271 171shards concurrency8",
+  "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+  "schedule_sha256": "942adcfa3d7629cab6aaf529237dcf4dd7330902ea35fedbd1f15ae978ad637d",
+  "timing_driver_sha256": "6db40ddecebb4d025493ebcb71f5e49ad375bf75eecc5e584dc833a622ec8df2",
+  "profiles_config_sha256": "cea1b3dcd9b2478d331d8db287559827a5a8d2c9f1580a67d880e4e89006735d",
+  "profiles": [
+    {
+      "id": "historical-tree",
+      "source_git": "f422c9d5",
+      "auxiliary_snapshot": "d6e9a838",
+      "probe_sha256": "27f6a98aff8c645bcc162dde49038116c269b845fa32e78562c4907e15ecbc68",
+      "solver_sha256": "6f89250cba0d0ac2d0e0b3b91b9c9397277b1b1ec6260305d6069764366cc61c",
+      "version": "auto",
+      "policy": "compat"
+    },
+    {
+      "id": "qualified-tree",
+      "source_git": "95b9e282",
+      "auxiliary_snapshot": "bba97ed3",
+      "probe_sha256": "4bcfb36885cf1cf6d118f25978e831711aa44adaa9b989528b456f53cdbac799",
+      "solver_sha256": "0fd16b266d4b4530324491659ed5842b67e7ff5a4a896cdfe8348f2a579c3525",
+      "version": "auto",
+      "policy": "compat"
+    },
+    {
+      "id": "candidate-subtree",
+      "source_git": "8392a9e2",
+      "auxiliary_snapshot": "f848114b",
+      "probe_sha256": "3a7c2fe396eef5d82008d1c2aa82b942ea59944c8908dfbc709e91296e78a008",
+      "counter_probe_sha256": "057e46addbf6edfe10c60f5080287a230b5fb1b71b86175634d4d1c5253984d6",
+      "solver_sha256": "84048a3c29ae8fb132b148d9c9a38c09604ae3de30172bd26ef1c1ca3e9ddc89",
+      "version": "auto",
+      "policy": "compat"
+    },
+    {
+      "id": "candidate-byteclass",
+      "source_git": "ef968311",
+      "auxiliary_snapshot": "932975db",
+      "probe_sha256": "306cf8acd999c5aee182e31abc0a7ae2f70f0ab195d719f97dcc90d8ef12b3a8",
+      "counter_probe_sha256": "cbcaf164d98d68053655e32a701289cf857f8caf36c3ebe74b3a00c94c7f61b5",
+      "solver_sha256": "595fe2b0e69663962599db4a2cabb9ef0ce3c7e956b38cb89b664395b8aab79b",
+      "version": "auto",
+      "policy": "compat"
+    },
+    {
+      "id": "candidate-scratch",
+      "source_git": "52de6a57",
+      "auxiliary_snapshot": "a622336a",
+      "probe_sha256": "9e068243118c38cbad0fee0bebf9025ffba44fe2178996003eac4c8c4ae07c5d",
+      "counter_probe_sha256": "cc0b6a634c577bfcca9b849e4a7aa4f396929028aa7c45fbbfdbcd1023db1e21",
+      "solver_sha256": "a0181d2176ae5b391914bf2f32d857ca7ab575c33974ac6b7e1360673085641d",
+      "version": "auto",
+      "policy": "compat"
+    },
+    {
+      "id": "candidate-borrow",
+      "source_git": "108c3536",
+      "auxiliary_snapshot": "2fb22a8f",
+      "probe_sha256": "99f4ccb8986a420b36bc7100d0fd865bb6bb58e3e50b19e7269f67edc8492642",
+      "counter_probe_sha256": "15be5bfa73887a87d68659fa321cbeac04ff318fe9f703ee7938de86cb5b1d6b",
+      "solver_sha256": "27b2b6ae0f21eceba6d2d614fb8277d85493b83316d252fd52a6803fedfb3d5c",
+      "version": "auto",
+      "policy": "compat"
+    }
+  ],
+  "smoke": {
+    "frozen_input_index": 126,
+    "schedule_slot": 129,
+    "rows": 216,
+    "ok": 216,
+    "complete_input_mode_transport_profile_groups": 36,
+    "work_mismatches": 0,
+    "raw_rows_sha256": "5fb5311f0e6306d142c0ef2e8e0be17e5d52df8a0bde8b027cc411796daa08f3",
+    "raw_metadata_sha256": "33c5e96ff6d0438da82242fb5ef6a759fc480557c25c6c3b2f8549e9445bccb5"
+  },
+  "resources": "one controller/task per input, requests1CPU8GiB3h; scheduler allocates2logicalCPUs, affinity-bound child step uses1CPU; probe child120s8GiB; onewarmup and5actualtrials on all successful pairs; up to8paired shards; no other experiment compute on timing nodes",
+  "scheduling": "frozen target21first,then remaining150frozenindices; same171inputs,within-input profile rotations,transport order,limits and acceptance boundaries as frozen protocol; fresh historical/qualified measurements paired inside each allocation",
+  "limitations": "Smoke input577bytes is not representative performance evidence. Full comparison incomplete; production timings, separate complete SAT query/profile model coverage, diagnostic counters and candidate accept/reject decisions pending. Generic direct-handler prototype deferred during headline timing.",
+  "artifacts": "results/parser-candidate-one-task-smoke-20261129; prepared bounded workspace/results/parser-independent-probes-v1"
+}

@@ -1,0 +1,2386 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "kind": "non-incremental-size-inventory-and-frontend-diagnosis",
+  "status": "non-incremental targets identified; tractable frontend bottleneck reproduced; no solver optimization implemented",
+  "source_identity": {
+    "compiled_source_commit": "9799b1ecb39ca288bb92013675bc6ecde790b78d",
+    "workflow_commit": "b4c23a26fe8dcc6e374ca53171e7022d7f6c0b2a",
+    "native_diff_paths": [],
+    "comparison_paths": [
+      "src",
+      "tests",
+      "CMakeLists.txt",
+      "cmake"
+    ],
+    "frontend_cpp_sha256": "b807da9936249f5712fc423816051e5843f0882ed6429cc80a6cfb0e8111e51d",
+    "meaning": "Only diagnostics/documentation changed after the compiled source; the native source and build configuration used here are byte-identical."
+  },
+  "jobs": {
+    "profile": "479413",
+    "inventory": "479415",
+    "let_lookup_probe": "479416",
+    "reused_native_build": "479344"
+  },
+  "scope": "The six available 2025 logic archives QF_LIA,QF_LRA,QF_UF,QF_UFLIA,QF_UFLRA,UF; non-incremental inputs only. This is not an inventory of unsupported SMT-LIB logics.",
+  "full_inventory": {
+    "counts": {
+      "files": 32095,
+      "uncompressed_input_bytes": 13957078014,
+      "at_least_1mib": 1192,
+      "at_least_16mib": 159
+    },
+    "metadata": {
+      "slurm_job": "479415",
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "script_sha256": "c26518d609006a728c462c70e521b6a64fc937e3ef30e1a8ead1bbe199bba08c",
+      "scope": "All SMT2 regular members in the six frozen non-incremental archives; metadata sizes only, no extraction, solving or type checking.",
+      "archives": [
+        {
+          "logic": "QF_LIA",
+          "archive": {
+            "logic": "QF_LIA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 687461035,
+            "md5": "6b78b5c578394cf7a72b22087279f34f",
+            "file": "archives/non-incremental-QF_LIA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_LIA.tar.zst/content",
+            "sha256": "1dc927e829d8135b012513a9b28260079a013ac306b35e3b469640972ad0b4c1"
+          },
+          "counts": {
+            "files": 13306,
+            "uncompressed_input_bytes": 8192190039,
+            "at_least_1mib": 662,
+            "at_least_16mib": 109
+          },
+          "largest": [
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0125-labyrinth-23-0.smt2",
+              "bytes": 126696368
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0117-labyrinth-23-0.smt2",
+              "bytes": 126591292
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0233-labyrinth-22-0.smt2",
+              "bytes": 110023511
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0238-labyrinth-22-0.smt2",
+              "bytes": 109973712
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0216-labyrinth-21-0.smt2",
+              "bytes": 94552589
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0225-labyrinth-21-0.smt2",
+              "bytes": 94475497
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/25_stack-O0.smt2",
+              "bytes": 87896412
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0206-labyrinth-20-0.smt2",
+              "bytes": 80976685
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0159-labyrinth-20-0.smt2",
+              "bytes": 80941660
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0206-labyrinth-20-0.smt2",
+              "bytes": 80725269
+            }
+          ],
+          "oversized": [
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0125-labyrinth-23-0.smt2",
+              "bytes": 126696368
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0117-labyrinth-23-0.smt2",
+              "bytes": 126591292
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0233-labyrinth-22-0.smt2",
+              "bytes": 110023511
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0238-labyrinth-22-0.smt2",
+              "bytes": 109973712
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0216-labyrinth-21-0.smt2",
+              "bytes": 94552589
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0225-labyrinth-21-0.smt2",
+              "bytes": 94475497
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/25_stack-O0.smt2",
+              "bytes": 87896412
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0206-labyrinth-20-0.smt2",
+              "bytes": 80976685
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0159-labyrinth-20-0.smt2",
+              "bytes": 80941660
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0206-labyrinth-20-0.smt2",
+              "bytes": 80725269
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0159-labyrinth-20-0.smt2",
+              "bytes": 80690224
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/26_stack_cas-O0.smt2",
+              "bytes": 79681248
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/29_conditionals_vs-O0.smt2",
+              "bytes": 74351754
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0026-still_live-31-1.smt2",
+              "bytes": 73713682
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0198-labyrinth-19-0.smt2",
+              "bytes": 68531039
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0198-labyrinth-19-0.smt2",
+              "bytes": 68304147
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/04_incdec_cas-O0.smt2",
+              "bytes": 67495752
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0025-still_live-30-1.smt2",
+              "bytes": 66693593
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0024-still_live-29-1.smt2",
+              "bytes": 60171558
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/wireRouting/p25.smt2",
+              "bytes": 57992842
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0067-labyrinth-18-0.smt2",
+              "bytes": 57369452
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0190-labyrinth-18-0.smt2",
+              "bytes": 57214597
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0067-labyrinth-18-0.smt2",
+              "bytes": 57166065
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0023-still_live-28-1.smt2",
+              "bytes": 54140461
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/wireRouting/p20.smt2",
+              "bytes": 49138258
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0022-still_live-27-1.smt2",
+              "bytes": 48597188
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0084-labyrinth-17-0.smt2",
+              "bytes": 47515685
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0036-labyrinth-17-0.smt2",
+              "bytes": 47512850
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0100-labyrinth-17-0.smt2",
+              "bytes": 47500454
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0092-labyrinth-17-0.smt2",
+              "bytes": 47461846
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0181-labyrinth-17-0.smt2",
+              "bytes": 47346407
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0084-labyrinth-17-0.smt2",
+              "bytes": 47334246
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0036-labyrinth-17-0.smt2",
+              "bytes": 47331411
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0100-labyrinth-17-0.smt2",
+              "bytes": 47319015
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0092-labyrinth-17-0.smt2",
+              "bytes": 47280407
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0021-still_live-26-1.smt2",
+              "bytes": 43903084
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/39_rand_lock_p0_vs-O0.smt2",
+              "bytes": 41860446
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0020-still_live-25-1.smt2",
+              "bytes": 39402141
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0150-labyrinth-16-0.smt2",
+              "bytes": 38894712
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0110-labyrinth-16-0.smt2",
+              "bytes": 38892121
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0150-labyrinth-16-0.smt2",
+              "bytes": 38733925
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0110-labyrinth-16-0.smt2",
+              "bytes": 38731334
+            },
+            {
+              "file": "non-incremental/QF_LIA/miplib2003/stp3d.sat.smt2",
+              "bytes": 37885407
+            },
+            {
+              "file": "non-incremental/QF_LIA/miplib2003/ds.sat.smt2",
+              "bytes": 36787849
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/43_NetBSD_sysmon_power_sliced-O0.smt2",
+              "bytes": 35415672
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/wireRouting/p15.smt2",
+              "bytes": 34451399
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0019-still_live-24-1.smt2",
+              "bytes": 34441549
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/03_incdec-O0.smt2",
+              "bytes": 32322531
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0175-labyrinth-15-0.smt2",
+              "bytes": 31234123
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0175-labyrinth-15-0.smt2",
+              "bytes": 31092692
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-03.smt2",
+              "bytes": 30488707
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0018-still_live-23-1.smt2",
+              "bytes": 30478625
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-06.smt2",
+              "bytes": 30392035
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-07.smt2",
+              "bytes": 30329486
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-00.smt2",
+              "bytes": 30158143
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-01.smt2",
+              "bytes": 30130776
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-04.smt2",
+              "bytes": 30079604
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-05.smt2",
+              "bytes": 30072228
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-00.smt2",
+              "bytes": 30058499
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-07.smt2",
+              "bytes": 30057606
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-02.smt2",
+              "bytes": 29985743
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-03.smt2",
+              "bytes": 29979017
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-06.smt2",
+              "bytes": 29968931
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-02.smt2",
+              "bytes": 29937894
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-01.smt2",
+              "bytes": 29809054
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-04.smt2",
+              "bytes": 29807483
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-05.smt2",
+              "bytes": 29807066
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-12.smt2",
+              "bytes": 29804209
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-10.smt2",
+              "bytes": 29804208
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-12.smt2",
+              "bytes": 29804151
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-11.smt2",
+              "bytes": 29804104
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-08.smt2",
+              "bytes": 29804090
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-10.smt2",
+              "bytes": 29804075
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-14.smt2",
+              "bytes": 29804075
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-08.smt2",
+              "bytes": 29804064
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-15.smt2",
+              "bytes": 29804057
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-15.smt2",
+              "bytes": 29804053
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-13.smt2",
+              "bytes": 29804045
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-09.smt2",
+              "bytes": 29804006
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-13.smt2",
+              "bytes": 29803990
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-09.smt2",
+              "bytes": 29803977
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RC-11.smt2",
+              "bytes": 29803972
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/FamilyReunion-PT-L00400M0040C020P020G001/RF-14.smt2",
+              "bytes": 29803962
+            },
+            {
+              "file": "non-incremental/QF_LIA/miplib2003/nw04.sat.smt2",
+              "bytes": 27143617
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0017-still_live-22-1.smt2",
+              "bytes": 26925634
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0143-labyrinth-14-0.smt2",
+              "bytes": 24845211
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0143-labyrinth-14-0.smt2",
+              "bytes": 24722291
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0016-still_live-21-1.smt2",
+              "bytes": 23564127
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/SharedMemory-PT-000200/RF-04.smt2",
+              "bytes": 22201054
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0015-still_live-20-1.smt2",
+              "bytes": 20581080
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/30_Function_Pointer3_vs-O0.smt2",
+              "bytes": 19697323
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0075-labyrinth-13-0.smt2",
+              "bytes": 19352486
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0059-labyrinth-13-0.smt2",
+              "bytes": 19344070
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0043-labyrinth-13-0.smt2",
+              "bytes": 19312265
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0165-labyrinth-13-0.smt2",
+              "bytes": 19305632
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0075-labyrinth-13-0.smt2",
+              "bytes": 19243012
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0059-labyrinth-13-0.smt2",
+              "bytes": 19234576
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0043-labyrinth-13-0.smt2",
+              "bytes": 19204631
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0165-labyrinth-13-0.smt2",
+              "bytes": 19197158
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/SharedMemory-PT-000200/RF-00.smt2",
+              "bytes": 19156295
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/SharedMemory-PT-000200/RF-05.smt2",
+              "bytes": 19063346
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/SharedMemory-PT-000200/RF-02.smt2",
+              "bytes": 18076600
+            },
+            {
+              "file": "non-incremental/QF_LIA/20220307-SMPT/SharedMemory-PT-000200/RF-06.smt2",
+              "bytes": 18076596
+            },
+            {
+              "file": "non-incremental/QF_LIA/2019-cmodelsdiff/stillLive/0014-still_live-19-1.smt2",
+              "bytes": 17851999
+            },
+            {
+              "file": "non-incremental/QF_LIA/pb2010/normalized-j12056_10-unsat.smt2",
+              "bytes": 17785015
+            },
+            {
+              "file": "non-incremental/QF_LIA/pb2010/normalized-j12036_4-sat.smt2",
+              "bytes": 17370490
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/css2003-O0.smt2",
+              "bytes": 17269765
+            },
+            {
+              "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/32_pthread5_vs-O0.smt2",
+              "bytes": 17009308
+            },
+            {
+              "file": "non-incremental/QF_LIA/pb2010/normalized-j12036_3-sat.smt2",
+              "bytes": 16838971
+            }
+          ]
+        },
+        {
+          "logic": "QF_LRA",
+          "archive": {
+            "logic": "QF_LRA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 181483353,
+            "md5": "20d2d2e032fa8f7c9ea741e08f59ece1",
+            "file": "archives/non-incremental-QF_LRA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_LRA.tar.zst/content",
+            "sha256": "91a1c814932f18327fd385ccac175ca85fce847c690fdcb4ba02c344096710c6"
+          },
+          "counts": {
+            "files": 1753,
+            "uncompressed_input_bytes": 2575846184,
+            "at_least_1mib": 367,
+            "at_least_16mib": 29
+          },
+          "largest": [
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0206-labyrinth-20-0.smt2",
+              "bytes": 93354922
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0159-labyrinth-20-0.smt2",
+              "bytes": 93321277
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0198-labyrinth-19-0.smt2",
+              "bytes": 79017425
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0067-labyrinth-18-0.smt2",
+              "bytes": 66154749
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/CookSeeZuleger-2013TACAS-Fig7b_true-termination.c_Iteration1_Loop_3-nestedTemplate.smt2",
+              "bytes": 57569967
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0036-labyrinth-17-0.smt2",
+              "bytes": 54806018
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0084-labyrinth-17-0.smt2",
+              "bytes": 54803793
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0100-labyrinth-17-0.smt2",
+              "bytes": 54788122
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0092-labyrinth-17-0.smt2",
+              "bytes": 54733364
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0150-labyrinth-16-0.smt2",
+              "bytes": 44878341
+            }
+          ],
+          "oversized": [
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0206-labyrinth-20-0.smt2",
+              "bytes": 93354922
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0159-labyrinth-20-0.smt2",
+              "bytes": 93321277
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0198-labyrinth-19-0.smt2",
+              "bytes": 79017425
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0067-labyrinth-18-0.smt2",
+              "bytes": 66154749
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/CookSeeZuleger-2013TACAS-Fig7b_true-termination.c_Iteration1_Loop_3-nestedTemplate.smt2",
+              "bytes": 57569967
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0036-labyrinth-17-0.smt2",
+              "bytes": 54806018
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0084-labyrinth-17-0.smt2",
+              "bytes": 54803793
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0100-labyrinth-17-0.smt2",
+              "bytes": 54788122
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0092-labyrinth-17-0.smt2",
+              "bytes": 54733364
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0150-labyrinth-16-0.smt2",
+              "bytes": 44878341
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0110-labyrinth-16-0.smt2",
+              "bytes": 44875156
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0175-labyrinth-15-0.smt2",
+              "bytes": 36044563
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0143-labyrinth-14-0.smt2",
+              "bytes": 28689891
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0075-labyrinth-13-0.smt2",
+              "bytes": 22314398
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0059-labyrinth-13-0.smt2",
+              "bytes": 22301910
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0043-labyrinth-13-0.smt2",
+              "bytes": 22264176
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0165-labyrinth-13-0.smt2",
+              "bytes": 22253814
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/KroeningSharyginaTsitovichWintersteiger-2010CAV-Fig1_true-termination.c_Iteration1_Lasso_4-pieceTemplate.smt2",
+              "bytes": 20825493
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/aviad_true-termination.c_Iteration1_Loop_7-phaseTemplate.smt2",
+              "bytes": 20007785
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/TelAviv-Amir-Minimum_true-termination.c_Iteration1_Lasso_4-pieceTemplate.smt2",
+              "bytes": 19932355
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/Ultimate/Collatz.bpl_Iteration1_Loop_3-pieceTemplate.smt2",
+              "bytes": 18903798
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/brp_withassume.t2.c_Iteration8_Loop_4-pieceTemplate.smt2",
+              "bytes": 18781714
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/brp_withassume.t2.c_Iteration8_Loop_7-phaseTemplate.smt2",
+              "bytes": 18775410
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/Ultimate/simple-scaled200.bpl_Iteration1_Lasso_7-phaseTemplate.smt2",
+              "bytes": 17899983
+            },
+            {
+              "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/TelAviv-Amir-Minimum_true-termination.c_Iteration1_Loop_4-pieceTemplate.smt2",
+              "bytes": 17864959
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0132-labyrinth-12-0.smt2",
+              "bytes": 17021484
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0051-labyrinth-12-0.smt2",
+              "bytes": 17002591
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0028-labyrinth-12-0.smt2",
+              "bytes": 16986130
+            },
+            {
+              "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0011-labyrinth-12-0.smt2",
+              "bytes": 16926394
+            }
+          ]
+        },
+        {
+          "logic": "QF_UF",
+          "archive": {
+            "logic": "QF_UF",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 54182823,
+            "md5": "e185bc80a80116bcfea116df190f87d2",
+            "file": "archives/non-incremental-QF_UF.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UF.tar.zst/content",
+            "sha256": "c5cec6881390d2bda18482526b84127f5c13cc7881b02944a7ef5dd1525b46ad"
+          },
+          "counts": {
+            "files": 7503,
+            "uncompressed_input_bytes": 988035549,
+            "at_least_1mib": 97
+          },
+          "largest": [
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen013.smt2",
+              "bytes": 6036534
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen017.smt2",
+              "bytes": 6035181
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen010.smt2",
+              "bytes": 6035132
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen011.smt2",
+              "bytes": 6034874
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen018.smt2",
+              "bytes": 6034851
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen016.smt2",
+              "bytes": 6033322
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen009.smt2",
+              "bytes": 6033309
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen015.smt2",
+              "bytes": 6032992
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen012.smt2",
+              "bytes": 6032979
+            },
+            {
+              "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen014.smt2",
+              "bytes": 6031463
+            }
+          ],
+          "oversized": []
+        },
+        {
+          "logic": "QF_UFLIA",
+          "archive": {
+            "logic": "QF_UFLIA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 18861334,
+            "md5": "b249e93c33bc333196acb36ad7d524d4",
+            "file": "archives/non-incremental-QF_UFLIA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UFLIA.tar.zst/content",
+            "sha256": "ae14e65e575652b02b7bbac91784726fb70f2b2000acbec2c33f6aaa68ed5c1b"
+          },
+          "counts": {
+            "files": 659,
+            "uncompressed_input_bytes": 118566018,
+            "at_least_1mib": 19
+          },
+          "largest": [
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_76_QF_UFLIA.smt2",
+              "bytes": 16749567
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/30078_f817a923328f75af7e60_27_QF_UFLIA.smt2",
+              "bytes": 10551062
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/30078_f817a923328f75af7e60_28_QF_UFLIA.smt2",
+              "bytes": 8787577
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/93493_5990a6bf5f2740164f77_50_QF_UFLIA.smt2",
+              "bytes": 7636151
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_74_QF_UFLIA.smt2",
+              "bytes": 6551624
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+              "bytes": 6421535
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/3106_1c933134166dbad31f79_38_QF_UFLIA.smt2",
+              "bytes": 6190323
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_72_QF_UFLIA.smt2",
+              "bytes": 5783686
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2",
+              "bytes": 4652673
+            },
+            {
+              "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_73_QF_UFLIA.smt2",
+              "bytes": 3748085
+            }
+          ],
+          "oversized": []
+        },
+        {
+          "logic": "QF_UFLRA",
+          "archive": {
+            "logic": "QF_UFLRA",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 162321601,
+            "md5": "c2e4f57f584e5b7ad820c054c8d14c68",
+            "file": "archives/non-incremental-QF_UFLRA.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/QF_UFLRA.tar.zst/content",
+            "sha256": "5e812ff0acca9430d8666c7464266375cdfc3609541ff460d47f14096ce5b712"
+          },
+          "counts": {
+            "files": 1284,
+            "uncompressed_input_bytes": 1645365818,
+            "at_least_1mib": 47,
+            "at_least_16mib": 21
+          },
+          "largest": [
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_false-unreach-call.i.smt2",
+              "bytes": 161851431
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.4.c.smt2",
+              "bytes": 154516400
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_false-unreach-call.i.smt2",
+              "bytes": 120210913
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_true-unreach-call.i.smt2",
+              "bytes": 120210913
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.3.c.smt2",
+              "bytes": 109814289
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_false-unreach-call.3.c.smt2",
+              "bytes": 109402399
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_true-unreach-call.i.smt2",
+              "bytes": 94029941
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem08_60_false-unreach-call.c.smt2",
+              "bytes": 85479768
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.1.c.smt2",
+              "bytes": 67955681
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.2.c.smt2",
+              "bytes": 67871556
+            }
+          ],
+          "oversized": [
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_false-unreach-call.i.smt2",
+              "bytes": 161851431
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.4.c.smt2",
+              "bytes": 154516400
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_false-unreach-call.i.smt2",
+              "bytes": 120210913
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_true-unreach-call.i.smt2",
+              "bytes": 120210913
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.3.c.smt2",
+              "bytes": 109814289
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_false-unreach-call.3.c.smt2",
+              "bytes": 109402399
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_true-unreach-call.i.smt2",
+              "bytes": 94029941
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem08_60_false-unreach-call.c.smt2",
+              "bytes": 85479768
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.1.c.smt2",
+              "bytes": 67955681
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.2.c.smt2",
+              "bytes": 67871556
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_false-unreach-call.2.c.smt2",
+              "bytes": 67618173
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekh_ctm_true-unreach-call.4.c.smt2",
+              "bytes": 49567606
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem07_50_true-unreach-call.c.smt2",
+              "bytes": 43374409
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem07_00_true-unreach-call.c.smt2",
+              "bytes": 43374362
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem07_10_true-unreach-call.c.smt2",
+              "bytes": 43374361
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem07_60_false-unreach-call.c.smt2",
+              "bytes": 43374361
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekh_ctm_true-unreach-call.3.c.smt2",
+              "bytes": 36560716
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_stack_false-unreach-call.i.smt2",
+              "bytes": 22674982
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_stack_true-unreach-call.i.smt2",
+              "bytes": 22055071
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.32_7_cilled_false-unreach-call_const_ok_linux-32_1-drivers--vhost--vhost_net.ko-ldv_main1_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+              "bytes": 19095573
+            },
+            {
+              "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.email_spec27_productSimulator_false-unreach-call.cil.c.smt2",
+              "bytes": 18245090
+            }
+          ]
+        },
+        {
+          "logic": "UF",
+          "archive": {
+            "logic": "UF",
+            "kind": "non-incremental",
+            "record": 16740866,
+            "bytes": 51586187,
+            "md5": "df86e8d8dcfdd7777e2fab94ed4a5d5f",
+            "file": "archives/non-incremental-UF.tar.zst",
+            "url": "https://zenodo.org/api/records/16740866/files/UF.tar.zst/content",
+            "sha256": "2f6e2561fa9cbf3ea7ff577852976a3add5fb7076343b852c65788909ee322dd"
+          },
+          "counts": {
+            "files": 7590,
+            "uncompressed_input_bytes": 437074406
+          },
+          "largest": [
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_06_172_1014233.smt_in.smt2",
+              "bytes": 499651
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/tllist/x2015_09_10_16_57_43_851_1162882.smt_in.smt2",
+              "bytes": 497805
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_17_136_1031909.smt_in.smt2",
+              "bytes": 484051
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_22_871_1041060.smt_in.smt2",
+              "bytes": 474590
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_21_490_1038737.smt_in.smt2",
+              "bytes": 465102
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_13_720_1027456.smt_in.smt2",
+              "bytes": 417817
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/gandl/stern_brocot_tree/x2015_09_10_16_53_55_898_1193581.smt_in.smt2",
+              "bytes": 408451
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/gandl/stern_brocot_tree/x2015_09_10_16_53_54_239_1191640.smt_in.smt2",
+              "bytes": 408022
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_18_557_1034243.smt_in.smt2",
+              "bytes": 406979
+            },
+            {
+              "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/distro/process/x2015_09_10_16_46_15_642_1029681.smt_in.smt2",
+              "bytes": 382793
+            }
+          ],
+          "oversized": []
+        }
+      ],
+      "largest": [
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_false-unreach-call.i.smt2",
+          "bytes": 161851431
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.4.c.smt2",
+          "bytes": 154516400
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0125-labyrinth-23-0.smt2",
+          "bytes": 126696368
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0117-labyrinth-23-0.smt2",
+          "bytes": 126591292
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_false-unreach-call.i.smt2",
+          "bytes": 120210913
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_longer_true-unreach-call.i.smt2",
+          "bytes": 120210913
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0233-labyrinth-22-0.smt2",
+          "bytes": 110023511
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0238-labyrinth-22-0.smt2",
+          "bytes": 109973712
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_true-unreach-call.3.c.smt2",
+          "bytes": 109814289
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-bmc-svcomp14/cpachecker-bmc.rekcba_ctm_false-unreach-call.3.c.smt2",
+          "bytes": 109402399
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0216-labyrinth-21-0.smt2",
+          "bytes": 94552589
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0225-labyrinth-21-0.smt2",
+          "bytes": 94475497
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.cs_fib_true-unreach-call.i.smt2",
+          "bytes": 94029941
+        },
+        {
+          "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0206-labyrinth-20-0.smt2",
+          "bytes": 93354922
+        },
+        {
+          "file": "non-incremental/QF_LRA/2019-ezsmt/Labyrinth/SCC_Strong/0159-labyrinth-20-0.smt2",
+          "bytes": 93321277
+        },
+        {
+          "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/25_stack-O0.smt2",
+          "bytes": 87896412
+        },
+        {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem08_60_false-unreach-call.c.smt2",
+          "bytes": 85479768
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0206-labyrinth-20-0.smt2",
+          "bytes": 80976685
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-ezsmt/Labyrinth/SCC/0159-labyrinth-20-0.smt2",
+          "bytes": 80941660
+        },
+        {
+          "file": "non-incremental/QF_LIA/2019-cmodelsdiff/labyrinth/0206-labyrinth-20-0.smt2",
+          "bytes": 80725269
+        }
+      ]
+    },
+    "scope": "Tar regular SMT2 member names and uncompressed sizes after fresh compressed-archive SHA256 verification. No extraction, solving or type-checking claims for unselected members."
+  },
+  "frozen_sample": {
+    "large_nonincremental_inputs": 15,
+    "boundary": "large sample cell is [1MiB,16MiB); required selected inputs can exceed that range",
+    "oversize_exclusions": 159,
+    "shortlist": [
+      {
+        "input": {
+          "file": "non-incremental/QF_LIA/pb2010/normalized-j12045_10-sat.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 6727315,
+          "sha256": "d458738821eb59e5a2da4db2d39432cc75c4708a9e6f7e38a57880be7276d49f",
+          "size": "large",
+          "structure": "decimal",
+          "rank": "03240b354a5b8e0712be10e518dafcad046c4fd1863906e437fcddca30e47c26",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LIA/large/decimal"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 9.196064627
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.370957
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 1.60036
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+          "logic": "QF_UFLIA",
+          "kind": "non-incremental",
+          "bytes": 6421535,
+          "sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "0c9699d2128ae43e05f8347054b6f2fac2f6b701f1ed0e3d629fd931b8f29d50",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_UFLIA/large/quoted-name"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.30457
+          },
+          {
+            "mode": "typed",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+          "logic": "QF_UFLRA",
+          "kind": "non-incremental",
+          "bytes": 6364681,
+          "sha256": "85e2ce4adf10ffc88a897e9e3a2d0967b015f5e0020aa5c1285a35734a55617e",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "0172036237f81b455720234da51c9347d804b4db58a8855ee4cf15503d60a8da",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_UFLRA/large/quoted-name"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 14.813844653
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.202448
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.717666
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2",
+          "logic": "QF_UF",
+          "kind": "non-incremental",
+          "bytes": 6014808,
+          "sha256": "7694815fb54c8f9a1602fe561fde5d8cb5f6cfa160347e5e1cac9784a30c5aa2",
+          "size": "large",
+          "structure": "binder",
+          "rank": "020c0b43c5adfe65a2694b697c5a9c80a151b3fe8097d77708b05010544526f0",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_UF/large/binder"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 3.624489102
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 1.091507376
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.384306
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 1.45157
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2",
+          "logic": "QF_UFLIA",
+          "kind": "non-incremental",
+          "bytes": 4652673,
+          "sha256": "364a034db86beb7a2ada96956f82cfc4a19f71c4b6c08d22daec9b6d5d427de2",
+          "size": "large",
+          "structure": "binder",
+          "rank": "04029bd3688deacb7f3c8cd5930b2b2ad272e0030fbf0dc79a3fc0bf85634b82",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_UFLIA/large/binder"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.229407
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 1.61074
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 3774187,
+          "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+          "size": "large",
+          "structure": "binder",
+          "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LIA/large/binder"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 0.472308813
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.195021
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 60.0823
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_frogs.1.prop1_ab_br_max.smt2",
+          "logic": "QF_UF",
+          "kind": "non-incremental",
+          "bytes": 3457384,
+          "sha256": "bfb3748e4f7f3a55771036d2307e05e70bad8ce5f6bfb0c0c031123c098c1101",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "3a2f588b269e05797e32b9ee1b2dfd1a1d1ecd4566e8c1a4dac04b9830c9a9e2",
+          "sources": [
+            "incremental-preservation-qf_uf.txt"
+          ]
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 0.853896818
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 0.429290268
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.111965
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.382088
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.Problem04_10_true-unreach-call.c.smt2",
+          "logic": "QF_UFLRA",
+          "kind": "non-incremental",
+          "bytes": 2526336,
+          "sha256": "329e6b37e64b466a1eb85fc71a388480ecb1e49c4f941abb043d31ac7ab2cb37",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "48f0529ac7f1a01d58e9ed2ac902e7b5eb3ffc78e7a65bed0912008b1e186f5a",
+          "sources": [
+            "incremental-preservation-qf_uflra.txt"
+          ]
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 2.480650141
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0965907
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.320702
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LIA/20220307-SMPT/RwMutex-PT-r0010w2000/RC-09.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 2104559,
+          "sha256": "0f16131ef2cf42bf1695625e9295d28d6bff9cdc5029d8dec8161b47148163dd",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "002ef6d15dfb05ceebc292e409cfa598f0f48adf5a1d6f560168fe762d22448c",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LIA/large/quoted-name"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0928066
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.40481
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2",
+          "logic": "QF_LRA",
+          "kind": "non-incremental",
+          "bytes": 2048075,
+          "sha256": "84d1312fdc5c575e662277fcdf67114f73a0440afdfd108805d3cf4388ae617d",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "007774d24d6232e204daa710e3f0c743a9ad6aa50d3156f1d3a56a9b2677ba44",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LRA/large/quoted-name"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0675059
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.203675
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LRA/LassoRanker/CooperatingT2/ludcmp.t2.c_Iteration8_Loop_6-phaseTemplate.smt2",
+          "logic": "QF_LRA",
+          "kind": "non-incremental",
+          "bytes": 2035752,
+          "sha256": "ddc46c562c3efdc85dd5d2dd2d4dc4c7244ab9b7fb54ca572078e1c5ecadfe79",
+          "size": "large",
+          "structure": "binder",
+          "rank": "1e7678d30a7d27d0cdb3533928f5cc3dfdcb7e6f3ac37bbb543fb21bf3719784",
+          "sources": [
+            "incremental-preservation-qf_lra.txt",
+            "incremental-parser-real-25.json"
+          ]
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 1.53511538
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 8.524704869
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0829201
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.603328
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_firewire_tree.1.prop1_ab_cti_max.smt2",
+          "logic": "QF_UF",
+          "kind": "non-incremental",
+          "bytes": 1778858,
+          "sha256": "b8b8b6cf6908301c2a5058ce84698eb484d9b53446a4e1edba8c97f8e3ecf4c2",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "021dc8ebca92635d7c35603d5326f5b8c27e80d5658fea5ce37a7fdd4f190a55",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_UF/large/quoted-name"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 0.714582666
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 0.808224839
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0521229
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.210716
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LRA/2019-ezsmt/travellingSalesperson/rand_80_340_1159656267_11.lp.smt2",
+          "logic": "QF_LRA",
+          "kind": "non-incremental",
+          "bytes": 1775394,
+          "sha256": "97ca5941262287270fac6981d79b7c28fb11344953646b75551497e27508f1fc",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "78fdf53010ed4d78f17a3ed635247e5a3959dd6507e091db644dbf7568ba36a9",
+          "sources": [
+            "incremental-preservation-qf_lra.txt"
+          ]
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 1.609993771
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 1.751324322
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.05159
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.186327
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/BradleyMannaSipma-2005CAV-Fig1_true-termination.c_Iteration1_Lasso_6-phaseTemplate.smt2",
+          "logic": "QF_LRA",
+          "kind": "non-incremental",
+          "bytes": 1554003,
+          "sha256": "556a4b33b6e6ef9d32f07331c4ee54dcf543a38a9ad978ba08bd3c99544be092",
+          "size": "large",
+          "structure": "binder",
+          "rank": "000273b08fb0b7793d61939e72a1b6a7993e9b7d4614cf8816485cd5aaa1a4b5",
+          "sources": [],
+          "sample_cell": "non-incremental/QF_LRA/large/binder"
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 23.214758456
+          },
+          {
+            "profile": "z3-reference",
+            "status": "incomplete-or-failed",
+            "median_seconds": null
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0653568
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.217642
+          }
+        ]
+      },
+      {
+        "input": {
+          "file": "non-incremental/QF_LIA/2019-ezsmt/travellingSalesperson/SCC/rand_80_340_1159656267_11.lp.smt2",
+          "logic": "QF_LIA",
+          "kind": "non-incremental",
+          "bytes": 1495950,
+          "sha256": "5d942d9940952146d66736f20b45b88c08ee9d9918f3efd1715a0e28f176b71b",
+          "size": "large",
+          "structure": "quoted-name",
+          "rank": "cfd293dde89b701458c040d985e595c56c2a3475576097ad7914b4501f6f227e",
+          "sources": [
+            "incremental-preservation-qf_lia.txt"
+          ]
+        },
+        "historical_production": [
+          {
+            "profile": "tree-triple",
+            "status": "ok",
+            "median_seconds": 1.219493736
+          },
+          {
+            "profile": "z3-reference",
+            "status": "ok",
+            "median_seconds": 0.484695672
+          }
+        ],
+        "historical_tree_triple_preload_probes": [
+          {
+            "mode": "commands",
+            "status": "ok",
+            "median_seconds": 0.0432363
+          },
+          {
+            "mode": "typed",
+            "status": "ok",
+            "median_seconds": 0.155876
+          }
+        ]
+      }
+    ],
+    "historical_production_artifact": "benchmarks/parser-tree-production-20261129.json",
+    "historical_production_sha256": "7c032e493767d888d2703b6641752b8a7e7725bdd32db0a4ac2ce7bd1986a580",
+    "historical_probes_artifact": "benchmarks/parser-tree-probes-complete-20261129.json",
+    "historical_probes_sha256": "c8c43b3a49728733f229f430828ac9b8294a3f80a6e22b19e0e6492742547543"
+  },
+  "target": {
+    "input": {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+      "logic": "QF_LIA",
+      "kind": "non-incremental",
+      "bytes": 3774187,
+      "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+      "size": "large",
+      "structure": "binder",
+      "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+      "sources": [],
+      "sample_cell": "non-incremental/QF_LIA/large/binder"
+    },
+    "shape": {
+      "input": {
+        "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "logic": "QF_LIA",
+        "kind": "non-incremental",
+        "bytes": 3774187,
+        "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+        "size": "large",
+        "structure": "binder",
+        "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+        "sources": [],
+        "sample_cell": "non-incremental/QF_LIA/large/binder"
+      },
+      "top_level_commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-fun": 11310,
+        "assert": 5,
+        "check-sat": 1,
+        "exit": 1
+      },
+      "let_expressions": 28605,
+      "maximum_nested_lets": 25909,
+      "method": "Independent validation token scanner; counts raw let heads and lexical nesting, not solver work."
+    },
+    "shape_interpretation": "maximum_nested_lets counts syntactic let nesting, including enclosing lets whose RHS is still being translated; it is not a runtime count of installed binding maps. The raw scanner method wording is retained verbatim.",
+    "metadata": {
+      "source_commit": "9799b1ec",
+      "slurm_job": "479413",
+      "input": {
+        "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "logic": "QF_LIA",
+        "kind": "non-incremental",
+        "bytes": 3774187,
+        "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+        "size": "large",
+        "structure": "binder",
+        "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+        "sources": [],
+        "sample_cell": "non-incremental/QF_LIA/large/binder"
+      },
+      "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+      "probe": {
+        "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+        "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+        "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+      },
+      "measurement_driver_sha256": "ea298091bbf15b9f326733d516a9deb6300bc3cf6ea456db9fbc8f865d3f16a3",
+      "sampler_sha256": "11e12eb28df2bc297decdbd7ecbd73f813dd0513e8040f22c9d25414e42ef4b1",
+      "batch_sha256": "c3c9923f6451a18415c22410fd1dc07474f53803b7febb6ec16fd850aed4fa35",
+      "cpu": 0,
+      "memory_bytes": 8589934592,
+      "unprofiled_timeout_seconds": 120,
+      "profile_timeout_seconds": 120,
+      "profile_interval_seconds": 0.5,
+      "profile_seed": 20261130,
+      "note": "One diagnostic trial per phase, not a five-trial performance comparison. The typed probe skips SAT/model queries. Deadline-limited GDB samples are partial frontend observations, not completed-work throughput."
+    },
+    "timings": [
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.209464231,
+        "launcher_wall_seconds": 0.313753847,
+        "rss_kib": 71004,
+        "mode": "commands",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "commands",
+          "preload",
+          "auto",
+          "compat",
+          "<corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2"
+        ],
+        "status": "ok",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.187898,
+          "rss_kib": 71004,
+          "units": 11323,
+          "checksum": 14699430642033091107,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 55.987117516,
+        "launcher_wall_seconds": 56.09439519,
+        "rss_kib": 135504,
+        "mode": "typed",
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2"
+        ],
+        "status": "ok",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 55.9628,
+          "rss_kib": 135504,
+          "units": 11323,
+          "checksum": 14699430642033091107,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        }
+      }
+    ],
+    "historical_production": [
+      {
+        "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "mode": "solve",
+        "transport": "stream",
+        "profile": "tree-triple",
+        "status": "incomplete-or-failed",
+        "groups": [
+          "all",
+          "logic:QF_LIA",
+          "use:non-incremental",
+          "size:large",
+          "structure:binder",
+          "sample",
+          "target"
+        ],
+        "count": 5,
+        "median": null,
+        "min": null,
+        "max": null,
+        "mad": null,
+        "rss_kib_max": 0,
+        "work_check": [],
+        "statuses": {
+          "not-run-after-failure": 5
+        }
+      },
+      {
+        "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "mode": "solve",
+        "transport": "stream",
+        "profile": "z3-reference",
+        "status": "ok",
+        "groups": [
+          "all",
+          "logic:QF_LIA",
+          "use:non-incremental",
+          "size:large",
+          "structure:binder",
+          "sample",
+          "target"
+        ],
+        "count": 5,
+        "median": 0.472308813,
+        "min": 0.460958215,
+        "max": 0.476639306,
+        "mad": 0.004330492999999991,
+        "rss_kib_max": 87128,
+        "work_check": [
+          "unsat"
+        ],
+        "statuses": {
+          "ok": 5
+        }
+      }
+    ],
+    "historical_warmups": [
+      {
+        "profile": "tree-triple",
+        "status": "timeout",
+        "seconds": 29.936322949,
+        "exit": -9,
+        "answers": [],
+        "input_sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+        "rows_file": "results/parser-tree-production-20261129/shard-41/rows.jsonl",
+        "rows_sha256": "3aa0f36bb692579cddee4f22c4cd70e1c0e2561adfc2bada65bb34e08a35562f",
+        "stdout_file": "results/parser-tree-production-20261129/shard-41/0041-solve-stream--1-tree-triple.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "profile": "z3-reference",
+        "status": "ok",
+        "seconds": 0.465036627,
+        "exit": 0,
+        "answers": [
+          "unsat"
+        ],
+        "input_sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+        "rows_file": "results/parser-tree-production-20261129/shard-41/rows.jsonl",
+        "rows_sha256": "3aa0f36bb692579cddee4f22c4cd70e1c0e2561adfc2bada65bb34e08a35562f",
+        "stdout_file": "results/parser-tree-production-20261129/shard-41/0041-solve-stream--1-z3-reference.stdout",
+        "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18"
+      }
+    ],
+    "reference_interpretation": "Pinned historical Z3 completes this exact input successfully with median 0.472308813 seconds; the native warm-up times out at 29.936322949 seconds under the 30-second limit, after which the driver skips its five measured trials. The fresh native run here measures frontend construction only and skips check-sat. This is target selection, not a paired solver speedup measurement."
+  },
+  "completed_sampled_profile": {
+    "metadata": {
+      "status": "complete",
+      "diagnostic": null,
+      "command": [
+        "<workdir>/build-slurm-rel/primo_parser_probe",
+        "typed",
+        "preload",
+        "auto",
+        "compat",
+        "<corpus>/non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2"
+      ],
+      "executable_sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "exit_reason": "*stopped,reason=\"exited-normally\"",
+      "samples": 110,
+      "profile_wall_seconds": 56.54996807011776,
+      "interval": 0.5,
+      "seed": 20261130,
+      "note": "GDB wall-clock stack samples include profiler perturbation; do not use as benchmark timing."
+    },
+    "samples": 110,
+    "inclusive_term_builder_samples": 110,
+    "inclusive_session_replay_samples": 0,
+    "top_leaf": [
+      [
+        "primo::smt::TermBuilder::dispatch(primo::smtlib::SExpr const&, std::function<void (unsigned int)>)",
+        87
+      ],
+      [
+        "std::_Hash_bytes(void const*, unsigned long, unsigned long)",
+        22
+      ],
+      [
+        "std::_Hash_bytes(void const*, unsigned long, unsigned long)@plt",
+        1
+      ]
+    ],
+    "samples_sha256": "d7ccc1409c5102f50efe40aea3f4995713ed68288e31c870265d56f5e6e7050b",
+    "mi_log_sha256": "52fd6d8190ce1cb6d072569858507cae908a93bc4f92c6e638fdb780a67d7427",
+    "interpretation": "All captured stacks include term construction; none includes ensure_frontend. GDB wall-clock observations are perturbed and do not isolate an exact CPU percentage for the inlined lexical lookup."
+  },
+  "lexical_lookup_mechanism": {
+    "implementation": "src/smt/frontend.cpp: Frontend::Implementation::lookup_bound_term, TermBuilder::dispatch, dispatch_let",
+    "representation": "A vector of per-scope unordered_maps. Lookup walks from the innermost scope to the active lexical visibility boundary, then falls back to globals.",
+    "complexity": "One lookup can probe depth-many maps. Nested singleton lets with global-miss RHS references perform N(N-1)/2 +1 map probes in source-derived analysis, including the final nearest-local body reference; nearest-local chaining performs N probes. This is independent of incremental assertion-stack commands.",
+    "evidence_strength": "The real-input profile localizes cost to dispatch/hash operations, the real input has maximum syntactic let nesting of 25,909 (runtime map depth was not measured), and controlled reference patterns reproduce quadratic versus linear growth. This strongly supports lexical-scope lookup as the next optimization target; there is no real-input before/after implementation measurement.",
+    "correctness_constraints": [
+      "Evaluate every RHS in a parallel let before installing its bindings.",
+      "Restore shadowed bindings on leaving lexical scopes.",
+      "Retain macro declaration visibility barriers, binder levels, quantifier shifting and TermId ownership."
+    ]
+  },
+  "controlled_let_probe": {
+    "source_commit": "9799b1ec",
+    "slurm_job": "479416",
+    "probe": {
+      "path": "<workdir>/build-slurm-rel/primo_parser_probe",
+      "sha256": "19cbb6511066fc1bfc458541777d7b4a7a7a09c57e3e326797e417294ef01860",
+      "version": "primo-parser-probe git: 9799b1ec; metrics: 0\n"
+    },
+    "script_sha256": "695730943732bf0cf7b756f8348108879f6d165c75c5f4fe21550c32e7efcaf7",
+    "shape": {
+      "input": {
+        "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+        "logic": "QF_LIA",
+        "kind": "non-incremental",
+        "bytes": 3774187,
+        "sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+        "size": "large",
+        "structure": "binder",
+        "rank": "0045e27dded6b3edecc3f565e9dd90df3616d5eb415dcf2e6d28d35c1d0ec07b",
+        "sources": [],
+        "sample_cell": "non-incremental/QF_LIA/large/binder"
+      },
+      "top_level_commands": {
+        "set-info": 5,
+        "set-logic": 1,
+        "declare-fun": 11310,
+        "assert": 5,
+        "check-sat": 1,
+        "exit": 1
+      },
+      "let_expressions": 28605,
+      "maximum_nested_lets": 25909,
+      "method": "Independent validation token scanner; counts raw let heads and lexical nesting, not solver work."
+    },
+    "timings": [
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.017050741,
+        "launcher_wall_seconds": 0.122863798,
+        "rss_kib": 12960,
+        "nested_lets": 1000,
+        "reference_pattern": "global-miss",
+        "input_sha256": "3eae233aea16fca54c6374999054285d2d553c5aaf16c3b7627ae70f534ee3dc",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0136827,
+          "rss_kib": 12960,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/1000-False.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.005625795,
+        "launcher_wall_seconds": 0.110743654,
+        "rss_kib": 13196,
+        "nested_lets": 1000,
+        "reference_pattern": "nearest-local",
+        "input_sha256": "e82fcf2dde139ec284a65025dbc565e4e17ac5286ddbe66c9780a6ca1449d446",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.00230291,
+          "rss_kib": 13196,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/1000-True.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.05481314,
+        "launcher_wall_seconds": 0.15771189,
+        "rss_kib": 12816,
+        "nested_lets": 2000,
+        "reference_pattern": "global-miss",
+        "input_sha256": "46ee59efb42f6ae48a37fbfe16177c375d6f6508641931ca90eac1a47dab32f9",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0515799,
+          "rss_kib": 12816,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/2000-False.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.007879755,
+        "launcher_wall_seconds": 0.110642333,
+        "rss_kib": 12892,
+        "nested_lets": 2000,
+        "reference_pattern": "nearest-local",
+        "input_sha256": "c809eb47c89088a61abac3e2f1ff6d8d95d6298eab7a7f27b5ac1979cbdc468c",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.00449503,
+          "rss_kib": 12892,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/2000-True.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.207189559,
+        "launcher_wall_seconds": 0.309943674,
+        "rss_kib": 12960,
+        "nested_lets": 4000,
+        "reference_pattern": "global-miss",
+        "input_sha256": "bd0eafcc5e724c5f15bfcffc306ec03e7b2000d82b5b40083cf0acb294b077ff",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.203453,
+          "rss_kib": 12960,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/4000-False.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.012620601,
+        "launcher_wall_seconds": 0.115476811,
+        "rss_kib": 12892,
+        "nested_lets": 4000,
+        "reference_pattern": "nearest-local",
+        "input_sha256": "b2140faec43183062005d75402eaba5295f60ff49c17a0749f5d7a36e78d4529",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0091775,
+          "rss_kib": 12892,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/4000-True.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.808152723,
+        "launcher_wall_seconds": 0.912341159,
+        "rss_kib": 12960,
+        "nested_lets": 8000,
+        "reference_pattern": "global-miss",
+        "input_sha256": "0fa4a2e09fe4b22e20d7301ceb284a34084564a5fcefa93e74a2e068a2938a39",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.80413,
+          "rss_kib": 12960,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/8000-False.smt2"
+        ]
+      },
+      {
+        "exit": 0,
+        "timeout": false,
+        "wall_seconds": 0.022500855,
+        "launcher_wall_seconds": 0.127186039,
+        "rss_kib": 12892,
+        "nested_lets": 8000,
+        "reference_pattern": "nearest-local",
+        "input_sha256": "30f0b09a2232e43f3f423b105701a0550921e836b6015e54bd9959ea5e300811",
+        "probe": {
+          "status": "ok",
+          "git": "9799b1ec",
+          "metrics_enabled": 0,
+          "seconds": 0.0182805,
+          "rss_kib": 12892,
+          "units": 4,
+          "checksum": 627040486287257771,
+          "skipped_queries": 1,
+          "tokens": 0,
+          "symbol_classifications": 0,
+          "copied_bytes": 0,
+          "syntax_nodes": 0,
+          "syntax_copy_nodes": 0,
+          "batches": 0,
+          "borrowed_tokens": 0,
+          "fallback_tokens": 0,
+          "max_nesting": 0,
+          "frame_scratch_reuses": 0,
+          "new_calls": 0,
+          "new_bytes": 0
+        },
+        "command": [
+          "<workdir>/build-slurm-rel/primo_parser_probe",
+          "typed",
+          "preload",
+          "auto",
+          "compat",
+          "<workdir>/results/let-lookup-probe/8000-True.smt2"
+        ]
+      }
+    ],
+    "note": "All cases are single-query scripts without push/pop. Both reference patterns denote the same global Bool. The nearest-local inputs have longer spellings. One diagnostic timing each; no optimization or SAT claim."
+  },
+  "next_priority": "Prioritize non-incremental frontend lookup work using cggmp2005_variant-O0.smt2 as a fast-reference target, then verify any eventual change on other tractable large non-incremental inputs. Keep the earlier incremental replay finding separate.",
+  "validation": {
+    "source_changes": "No native solver source or default change.",
+    "workflows": "Three SLURM jobs complete successfully; profiler completes naturally; eight controlled scripts type-check successfully and skip their single query.",
+    "syntax": "slurm_validate_sbatch.py and bash -n pass for all three workflows.",
+    "lint": "make lint passes.",
+    "new_fuzz_or_model_claim": false
+  },
+  "artifacts": {
+    "directory": "results/nonincremental-frontend-20261130",
+    "profile_inventory_archive_sha256": "e670d0b2ef14eeab819f7460544ac070c617d3f750d808454e4786a46e086745",
+    "let_lookup_archive_sha256": "3739c218804e122b0855587c3324f6306a3098e8cb7ada275e84bed26fe4e70a",
+    "retention": "Ignored local raw archives plus remote SLURM artifacts; committed normalized report and exact workflows."
+  },
+  "limitations": [
+    "Only one real non-incremental input was freshly profiled.",
+    "Oversized inputs were inventoried, not extracted or benchmarked.",
+    "The reference runtime is historical and explicitly identifies its source artifact; no cross-run ratio is claimed.",
+    "Synthetic timings are one diagnostic trial each, with different source spellings/reference patterns; no performance-profile promotion follows."
+  ]
+}

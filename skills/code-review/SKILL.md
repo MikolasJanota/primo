@@ -79,6 +79,15 @@ Check:
 - rewrite rules preserve sorts
 - pretty-printing round-trips through the parser where expected
 
+### Call depth
+
+Trace direct, mutual and callback-mediated calls, including copy and destruction.
+Require input-independent native stack depth on production paths. Use
+`misc-no-recursion` in the normal clang-tidy scan to find statically visible
+cycles within a translation unit. Inspect indirect calls and paths spanning
+translation units separately. When converting a walk, check sibling order,
+occurrence versus unique-node semantics, and how much pending work can accumulate.
+
 ### Borrowed storage across mutation
 
 For each reference, pointer, iterator, span, or view into mutable storage, trace

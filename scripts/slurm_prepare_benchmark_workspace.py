@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -329,6 +330,10 @@ def main() -> int:
         help="Run the clean build in a synchronous SLURM allocation, not on the SSH login host",
     )
     parser.add_argument(
+        "--build-node",
+        help="Reserve this single node exclusively for a --build-via-slurm build",
+    )
+    parser.add_argument(
         "--cxx-header-manifest",
         help="Remote absolute manifest of pre-provisioned include directories matching the compiler",
     )
@@ -386,6 +391,11 @@ def main() -> int:
 
     if args.jobs < 1:
         raise SystemExit("--jobs must be positive")
+    if args.build_node is not None:
+        if not args.build_via_slurm:
+            parser.error("--build-node requires --build-via-slurm")
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.build_node) is None:
+            parser.error("--build-node requires one literal node name")
     if not args.ssh_config.is_file():
         raise SystemExit(f"missing SSH config: {args.ssh_config}")
 
@@ -433,9 +443,14 @@ def main() -> int:
         if args.cxx_header_manifest:
             command = with_cxx_headers(command, args.cxx_header_manifest)
         if args.build_via_slurm:
+            placement = (
+                f" --exclusive --nodelist={shlex.quote(args.build_node)}"
+                if args.build_node is not None
+                else ""
+            )
             command = (
                 f"srun --ntasks=1 --job-name=primo-build --cpus-per-task={args.jobs} --mem=8G "
-                f"--time=00:30:00 bash -c {shlex.quote(command)}"
+                f"--time=00:30:00{placement} bash -c {shlex.quote(command)}"
             )
         ssh(args.ssh_config, args.remote, command)
     ssh(

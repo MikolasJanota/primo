@@ -1,0 +1,271 @@
+{
+  "baseline": {
+    "git": "c4853e3e8326910b7eb5d9020aac62b8e9ab7f87",
+    "sha256": "22403e39a861c00d80315ba9a579a502f5725895e42e490a2e19ccd65665c312",
+    "args": [
+      "--quiet",
+      "--stats"
+    ]
+  },
+  "integration": {
+    "git": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
+    "sha256": "c9238afcd2964b2cf960c42a8c1db38ddcde4decb35c661ae8730bd1a8e30d71",
+    "args": [
+      "--quiet",
+      "--stats"
+    ]
+  },
+  "frozen_card": "benchmarks/qflia-defaults-20261119/timing.json",
+  "card_sha256": "b44dca819546b36c75f467ee9cbada039e25e92102d521263a09cd4e227b148d",
+  "limits": {
+    "seconds": 120,
+    "address_space_bytes": 8589934592
+  },
+  "protocol": "Rotate two default profiles within each allocation on the same core. Wall-clock timings are a single pass. Replay all successful SAT models separately with --check-model and Dolmen.",
+  "runner": "scripts/qualification/lia_hybrid/run.py",
+  "runner_sha256": "8f6a3a546a755455a941d52df57a97fe7d577735241c1864f15cf2e1364935e3",
+  "timing_job": "484412",
+  "model_job": "484413",
+  "profiles": {
+    "upstream": {
+      "solved": 159,
+      "outcomes": {
+        "sat": 98,
+        "timeout": 39,
+        "memory-out": 2,
+        "unsat": 61
+      },
+      "median_solved_seconds": 0.039534,
+      "mean_par2_seconds": 53.615490705,
+      "cube_models": 36,
+      "solved_inputs_requesting_sat_splits": 20,
+      "validated_sat": 98
+    },
+    "integration": {
+      "solved": 159,
+      "outcomes": {
+        "sat": 98,
+        "timeout": 39,
+        "memory-out": 2,
+        "unsat": 61
+      },
+      "median_solved_seconds": 0.039251,
+      "mean_par2_seconds": 53.53480571,
+      "cube_models": 36,
+      "solved_inputs_requesting_sat_splits": 20,
+      "validated_sat": 98
+    }
+  },
+  "integration_only": [],
+  "upstream_only": [],
+  "common_decisive_mechanism_differences": [],
+  "families": {
+    "20180326-Bromberger": {
+      "inputs": 17,
+      "upstream": 13,
+      "integration": 13
+    },
+    "2019-ezsmt": {
+      "inputs": 7,
+      "upstream": 7,
+      "integration": 7
+    },
+    "20210219-Dartagnan": {
+      "inputs": 8,
+      "upstream": 5,
+      "integration": 5
+    },
+    "20220307-SMPT": {
+      "inputs": 10,
+      "upstream": 10,
+      "integration": 10
+    },
+    "20231117-c_inference": {
+      "inputs": 8,
+      "upstream": 8,
+      "integration": 8
+    },
+    "Averest": {
+      "inputs": 8,
+      "upstream": 8,
+      "integration": 8
+    },
+    "CAV_2009_benchmarks": {
+      "inputs": 13,
+      "upstream": 13,
+      "integration": 13
+    },
+    "calypto": {
+      "inputs": 4,
+      "upstream": 2,
+      "integration": 2
+    },
+    "convert": {
+      "inputs": 12,
+      "upstream": 12,
+      "integration": 12
+    },
+    "dillig": {
+      "inputs": 11,
+      "upstream": 11,
+      "integration": 11
+    },
+    "mathsat": {
+      "inputs": 3,
+      "upstream": 3,
+      "integration": 3
+    },
+    "miplib2003": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "nec-smt": {
+      "inputs": 9,
+      "upstream": 9,
+      "integration": 9
+    },
+    "pb2010": {
+      "inputs": 6,
+      "upstream": 5,
+      "integration": 5
+    },
+    "slacks": {
+      "inputs": 9,
+      "upstream": 9,
+      "integration": 9
+    },
+    "bofill-scheduling": {
+      "inputs": 4,
+      "upstream": 4,
+      "integration": 4
+    },
+    "cut_lemmas": {
+      "inputs": 11,
+      "upstream": 4,
+      "integration": 4
+    },
+    "prime-cone": {
+      "inputs": 11,
+      "upstream": 6,
+      "integration": 6
+    },
+    "rings": {
+      "inputs": 11,
+      "upstream": 5,
+      "integration": 5
+    },
+    "rings_preprocessed": {
+      "inputs": 11,
+      "upstream": 4,
+      "integration": 4
+    },
+    "tightrhombus": {
+      "inputs": 10,
+      "upstream": 4,
+      "integration": 4
+    },
+    "2019-cmodelsdiff": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "20230321-UltimateAutomizerSvcomp2023": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "CIRC": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "RTCL": {
+      "inputs": 1,
+      "upstream": 1,
+      "integration": 1
+    },
+    "RWS": {
+      "inputs": 1,
+      "upstream": 1,
+      "integration": 1
+    },
+    "check": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "fft": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "pidgeons": {
+      "inputs": 2,
+      "upstream": 2,
+      "integration": 2
+    },
+    "wisa": {
+      "inputs": 1,
+      "upstream": 1,
+      "integration": 1
+    }
+  },
+  "timing_rows_sha256": "f4fe2f60f830cb9246589030f767025d58949fe0c3291fea12b8c4218121d504",
+  "static_analysis": {
+    "job": "484410",
+    "reports": {
+      "tidy": {
+        "status": "complete-with-findings",
+        "analyzed_translation_units": 144,
+        "unique_diagnostics": 956,
+        "counts": {
+          "portability-avoid-pragma-once": 112,
+          "misc-include-cleaner": 428,
+          "performance-enum-size": 91,
+          "clang-analyzer-optin.performance.Padding": 1,
+          "performance-inefficient-vector-operation": 8,
+          "bugprone-unchecked-optional-access": 127,
+          "bugprone-easily-swappable-parameters": 42,
+          "performance-move-const-arg": 23,
+          "performance-inefficient-string-concatenation": 15,
+          "performance-faster-string-find": 3,
+          "bugprone-exception-escape": 11,
+          "performance-unnecessary-value-param": 15,
+          "misc-no-recursion": 36,
+          "bugprone-use-after-move": 1,
+          "clang-analyzer-cplusplus.NewDeleteLeaks": 2,
+          "bugprone-implicit-widening-of-multiplication-result": 4,
+          "performance-no-automatic-move": 1,
+          "bugprone-empty-catch": 1,
+          "bugprone-assert-side-effect": 6,
+          "performance-unnecessary-copy-initialization": 3,
+          "bugprone-branch-clone": 5,
+          "clang-analyzer-optin.core.EnumCastOutOfRange": 20,
+          "bugprone-optional-value-conversion": 1
+        },
+        "unused_include_gate": "passed"
+      },
+      "includes": {
+        "status": "complete-with-findings",
+        "analyzed_translation_units": 144,
+        "unique_diagnostics": 428,
+        "counts": {
+          "misc-include-cleaner": 428
+        },
+        "unused_include_gate": "passed"
+      }
+    }
+  },
+  "system": "Paired CPU measurements on one physical core per case on the same SLURM batch host, on the GPU partition; the solver used CPU only. Initial tasks reserved four nodes but executed the pair on the batch host; later tasks requested only that host. Model replay followed the entire timing array.",
+  "scope": "Qualification against upstream on the frozen PR #7 integer selection. Both profiles solved exactly the same 159 input files, each matching the pinned status when known. All four recorded integer mechanism counters agree per common solve. Single-pass runtime differences do not establish a speed change.",
+  "doc_checks": {
+    "strict_books_and_local_links": {
+      "pages": 324,
+      "local_links": 53152,
+      "unique_git_links": 1471,
+      "failures": 0
+    },
+    "external_linkcheck": "Two attempts encountered remote failures. Last strict run reported a connection refusal from run.unl.pt and HTTP 429 on two historical Dolmen source URLs and a web.archive.org paper URL. Direct recheck of the archive URL returned HTTP 200; GitHub returned 503 and the repository host still refused the connection."
+  }
+}

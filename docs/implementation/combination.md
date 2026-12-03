@@ -66,6 +66,16 @@ SAT backtracks or chooses another branch.
 
 ## Purification and the shared interface
 
+Before allocating proxies, {stacksource}`assertions_need_mixed_purification <src/smt/solver_engines.cpp>`
+checks whether any assertion contains a purification site. Its worklist holds a
+`TermId` and the role in which the term occurs (formula, arithmetic operand or
+EUF argument). Each role has a separate visited set. For example, an arithmetic
+sum needs a proxy as an argument to a predicate even if the scan has already
+seen the same sum in an arithmetic comparison. The scan borrows a read-only
+term manager, visits children left to right and stops at the first site. Each
+term is expanded at most once per role, and term depth does not affect native
+call depth. Proxy construction is a separate operation.
+
 A theory atom must be understandable by its owner. For example,
 `f(x) + 1 <= y` contains both an uninterpreted application and arithmetic.
 {source}`purify_mixed_arithmetic_applications <src/smt/solver_engines.cpp#L6765-L6795>`

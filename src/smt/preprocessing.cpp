@@ -284,16 +284,28 @@ std::pair<core::TermId, core::TermId> ordered_pair(core::TermId lhs, core::TermI
   return {lhs, rhs};
 }
 
+// Original Primo traversal design: docs/implementation/preprocessing.md,
+// "Conjunction scan contract". Consumers must not mutate the term manager.
+template <typename Consumer>
+void visit_conjuncts(const core::TermManager& terms, core::TermId root, Consumer consume) {
+  std::vector<core::TermId> pending{root};
+  while (!pending.empty()) {
+    const core::TermId current = pending.back();
+    pending.pop_back();
+    const core::Term& node = terms.get(current);
+    if (node.kind == core::TermKind::And) {
+      // Preserve the recursive scan's left-to-right order and occurrence counts.
+      pending.insert(pending.end(), node.children.rbegin(), node.children.rend());
+    } else {
+      consume(current);
+    }
+  }
+}
+
 void collect_conjuncts(const core::TermManager& terms, core::TermId term,
                        std::vector<core::TermId>& conjuncts) {
-  const core::Term& node = terms.get(term);
-  if (node.kind == core::TermKind::And) {
-    for (const core::TermId child : node.children) {
-      collect_conjuncts(terms, child, conjuncts);
-    }
-    return;
-  }
-  conjuncts.push_back(term);
+  visit_conjuncts(terms, term,
+                  [&conjuncts](core::TermId conjunct) { conjuncts.push_back(conjunct); });
 }
 
 bool is_non_bool_constant(const core::TermManager& terms, core::TermId term_id) {
@@ -413,16 +425,11 @@ std::optional<SolvedConstantCandidate> solved_constant_candidate_from_equality(
 
 void collect_solved_constant_candidates(const core::TermManager& terms, core::TermId assertion,
                                         std::vector<SolvedConstantCandidate>& candidates) {
-  const core::Term& term = terms.get(assertion);
-  if (term.kind == core::TermKind::And) {
-    for (const core::TermId child : term.children) {
-      collect_solved_constant_candidates(terms, child, candidates);
+  visit_conjuncts(terms, assertion, [&terms, &candidates](core::TermId conjunct) {
+    if (auto candidate = solved_constant_candidate_from_equality(terms, conjunct)) {
+      candidates.push_back(*candidate);
     }
-    return;
-  }
-  if (auto candidate = solved_constant_candidate_from_equality(terms, assertion)) {
-    candidates.push_back(*candidate);
-  }
+  });
 }
 
 // Same top-level/top-level-conjunct scope as collect_solved_constant_
@@ -434,17 +441,13 @@ void collect_solved_constant_candidates(const core::TermManager& terms, core::Te
 // other equations).
 void collect_real_equalities(const core::TermManager& terms, core::TermId assertion,
                              std::vector<core::TermId>& equalities) {
-  const core::Term& term = terms.get(assertion);
-  if (term.kind == core::TermKind::And) {
-    for (const core::TermId child : term.children) {
-      collect_real_equalities(terms, child, equalities);
+  visit_conjuncts(terms, assertion, [&terms, &equalities](core::TermId conjunct) {
+    const core::Term& term = terms.get(conjunct);
+    if (term.kind == core::TermKind::Equality &&
+        terms.get(term.children.at(0)).sort == terms.symbols().real_sort()) {
+      equalities.push_back(conjunct);
     }
-    return;
-  }
-  if (term.kind == core::TermKind::Equality &&
-      terms.get(term.children.at(0)).sort == terms.symbols().real_sort()) {
-    equalities.push_back(assertion);
-  }
+  });
 }
 
 // Rebuilds a LinearPolynomial as a core::TermId (the direction

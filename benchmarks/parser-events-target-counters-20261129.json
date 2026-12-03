@@ -1,0 +1,1237 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "status": "completed diagnostic mechanism check only; no speed/correctness/default acceptance",
+  "source_snapshot": "3ba18f9b",
+  "job": "476736 all21tasks COMPLETED0:0",
+  "selection": "Exactly all21predeclaredtargetinputs(schedulefirst21); no replacement. Same19completepairs,two common deadline exclusions.",
+  "manifest_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+  "config_sha256": "a44c90afcf632707c76ae4cf721c8e1ac33620bf89a610b7d20c5752d0a4eab0",
+  "driver_sha256": "a61785e7076e31ddf4f668777d93b615c3794ba22879617a1b0f0943afb14c4a",
+  "profiles": [
+    {
+      "id": "prototype-tree",
+      "source_git": "c3b16b66",
+      "auxiliary_snapshot": "3ba18f9b",
+      "solver_args": [
+        "--quiet",
+        "--smtlib-parser=tree"
+      ],
+      "version": "auto",
+      "policy": "compat",
+      "parser": "tree",
+      "counter_probe_sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6",
+      "measured_binary": {
+        "sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6",
+        "version": "primo-parser-probe git: 3ba18f9b; metrics: 1\n",
+        "cmake_cache_sha256": "063b716624d0059e199e54f4b517ed0227eaf0fa2ee04cf25dee7cf205ec5c7c",
+        "build_settings": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "PRIMO_PARSER_METRICS": "ON"
+        }
+      }
+    },
+    {
+      "id": "prototype-events",
+      "source_git": "c3b16b66",
+      "auxiliary_snapshot": "3ba18f9b",
+      "solver_args": [
+        "--quiet",
+        "--smtlib-parser=events"
+      ],
+      "version": "auto",
+      "policy": "compat",
+      "parser": "events",
+      "counter_probe_sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6",
+      "measured_binary": {
+        "sha256": "70f4ca7316b1ac0f7ccf1c58a01f610e3c63464d3ab21ed3c18d619fbeba8bd6",
+        "version": "primo-parser-probe git: 3ba18f9b; metrics: 1\n",
+        "cmake_cache_sha256": "063b716624d0059e199e54f4b517ed0227eaf0fa2ee04cf25dee7cf205ec5c7c",
+        "build_settings": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+          "PRIMO_PARSER_METRICS": "ON"
+        }
+      }
+    }
+  ],
+  "command": "scripts/benchmark_parser.py run --phase counters --modes typed --transports preload --timeout120 --shards171 --shard=TARGET_INDEX; private exacttwo-profileconfig; oneactualtrial,no warmup,no solving",
+  "resources": {
+    "array": "21targetslots%4,oneboundCPU/request1CPU8GiB10mincontroller; alloc2logicalCPUs,child1CPU, physicallyseparatehostfromeveryheadline andqualificationhost",
+    "child_timeout_seconds": 120,
+    "memory_bytes": 8589934592
+  },
+  "row_statuses": {
+    "ok": 38,
+    "timeout": 4
+  },
+  "successful_pairs": 19,
+  "excluded_inputs": [
+    "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+    "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2"
+  ],
+  "counter_scope": "Cumulative C++operatornew counts/bytes for this probe scope, not allmalloc/GMP allocations, not peaklivebytes orRSS. These diagnostictimes never enter speedmeans. Same completed inputpairs andcheapcommandworkchecks; counters do not prove semantic equivalence.",
+  "totals": {
+    "prototype-tree": {
+      "tokens": 12965082,
+      "symbol_classifications": 21695430,
+      "copied_bytes": 75337253,
+      "syntax_nodes": 10230778,
+      "syntax_copy_nodes": 576617,
+      "new_calls": 49581520,
+      "new_bytes": 4474435873,
+      "handler_atoms": 0,
+      "handler_omitted_id_slots": 0,
+      "direct_applications": 0,
+      "parallel_let_scopes": 0,
+      "opaque_terms": 0,
+      "prepared_root_commits": 0
+    },
+    "prototype-events": {
+      "tokens": 12965082,
+      "symbol_classifications": 21695430,
+      "copied_bytes": 75337253,
+      "syntax_nodes": 10230778,
+      "syntax_copy_nodes": 576617,
+      "new_calls": 39281106,
+      "new_bytes": 4212415231,
+      "handler_atoms": 2327162,
+      "handler_omitted_id_slots": 1065646,
+      "direct_applications": 2111624,
+      "parallel_let_scopes": 34378,
+      "opaque_terms": 54722,
+      "prepared_root_commits": 304936
+    }
+  },
+  "observations": "Bothbackends retain equal owned syntax-node/deep-copy counts. Event direct applications/parallellet/preparedroot commits/omitted-ID-slot counters are nonzero on real targetworkloads. Reducedallocationcounts alone do not establish a timingwin.",
+  "per_input": [
+    {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+      "input_sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 979441,
+        "symbol_classifications": 1781054,
+        "copied_bytes": 7907931,
+        "syntax_nodes": 709684,
+        "syntax_copy_nodes": 0,
+        "new_calls": 2654758,
+        "new_bytes": 241301259,
+        "handler_atoms": 162318,
+        "handler_omitted_id_slots": 79929,
+        "direct_applications": 144187,
+        "parallel_let_scopes": 28605,
+        "opaque_terms": 8056,
+        "prepared_root_commits": 5
+      },
+      "work": {
+        "units": 11323,
+        "checksum": 14699430642033091107,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/20210219-Dartagnan/ReachSafety-Loops/cggmp2005_variant-O0.smt2",
+      "input_sha256": "558b5ba5a2ce967cc9cb64536ca8eaebdf3f4e5e3a14d88b384d7f09cba7a986",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 979441,
+        "symbol_classifications": 1781054,
+        "copied_bytes": 7907931,
+        "syntax_nodes": 709684,
+        "syntax_copy_nodes": 0,
+        "new_calls": 3520248,
+        "new_bytes": 292823203,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 11323,
+        "checksum": 14699430642033091107,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/BART-PT-030/RC-12.smt2",
+      "input_sha256": "7a7007b855a880762dd3011f643e2e50eaf136b762363f6524bd3d8e03700620",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 154445,
+        "symbol_classifications": 522110,
+        "copied_bytes": 1289755,
+        "syntax_nodes": 117859,
+        "syntax_copy_nodes": 0,
+        "new_calls": 496292,
+        "new_bytes": 72741832,
+        "handler_atoms": 28476,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 16207,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 12271
+      },
+      "work": {
+        "units": 20379,
+        "checksum": 15534327461068193027,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/BART-PT-030/RC-12.smt2",
+      "input_sha256": "7a7007b855a880762dd3011f643e2e50eaf136b762363f6524bd3d8e03700620",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 154445,
+        "symbol_classifications": 522110,
+        "copied_bytes": 1289755,
+        "syntax_nodes": 117859,
+        "syntax_copy_nodes": 0,
+        "new_calls": 540720,
+        "new_bytes": 65530036,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 20379,
+        "checksum": 15534327461068193027,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/RwMutex-PT-r0010w2000/RC-09.smt2",
+      "input_sha256": "0f16131ef2cf42bf1695625e9295d28d6bff9cdc5029d8dec8161b47148163dd",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 619139,
+        "symbol_classifications": 1456905,
+        "copied_bytes": 3886898,
+        "syntax_nodes": 470867,
+        "syntax_copy_nodes": 0,
+        "new_calls": 2195945,
+        "new_bytes": 268797206,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 76149,
+        "checksum": 6536538993545814475,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/20220307-SMPT/RwMutex-PT-r0010w2000/RC-09.smt2",
+      "input_sha256": "0f16131ef2cf42bf1695625e9295d28d6bff9cdc5029d8dec8161b47148163dd",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 619139,
+        "symbol_classifications": 1456905,
+        "copied_bytes": 3886898,
+        "syntax_nodes": 470867,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1943594,
+        "new_bytes": 294022510,
+        "handler_atoms": 122212,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 72123,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 50091
+      },
+      "work": {
+        "units": 76149,
+        "checksum": 6536538993545814475,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/miplib2003/harp2.sat.smt2",
+      "input_sha256": "c718f70ad515582ec084a1110218889239ce4126425c769c6300c5675d7a1b29",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 173416,
+        "symbol_classifications": 200359,
+        "copied_bytes": 750073,
+        "syntax_nodes": 128547,
+        "syntax_copy_nodes": 0,
+        "new_calls": 542162,
+        "new_bytes": 56072712,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 9170,
+        "checksum": 2970235641193400434,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/miplib2003/harp2.sat.smt2",
+      "input_sha256": "c718f70ad515582ec084a1110218889239ce4126425c769c6300c5675d7a1b29",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 173416,
+        "symbol_classifications": 200359,
+        "copied_bytes": 750073,
+        "syntax_nodes": 128547,
+        "syntax_copy_nodes": 0,
+        "new_calls": 414836,
+        "new_bytes": 53134480,
+        "handler_atoms": 35809,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 32706,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 6171
+      },
+      "work": {
+        "units": 9170,
+        "checksum": 2970235641193400434,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/nec-smt/large/handler_sigchld/prp-15-48.smt2",
+      "input_sha256": "6f5323d3000d3ce55f6bb9468ae9ff86edbfa1cddb9dfa9d72ce42a06d565c3a",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 53535,
+        "symbol_classifications": 114227,
+        "copied_bytes": 325135,
+        "syntax_nodes": 40285,
+        "syntax_copy_nodes": 0,
+        "new_calls": 182904,
+        "new_bytes": 13795560,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 43,
+        "checksum": 12471292554871526204,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/nec-smt/large/handler_sigchld/prp-15-48.smt2",
+      "input_sha256": "6f5323d3000d3ce55f6bb9468ae9ff86edbfa1cddb9dfa9d72ce42a06d565c3a",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 53535,
+        "symbol_classifications": 114227,
+        "copied_bytes": 325135,
+        "syntax_nodes": 40285,
+        "syntax_copy_nodes": 0,
+        "new_calls": 125788,
+        "new_bytes": 9990888,
+        "handler_atoms": 14855,
+        "handler_omitted_id_slots": 2593,
+        "direct_applications": 8351,
+        "parallel_let_scopes": 1114,
+        "opaque_terms": 0,
+        "prepared_root_commits": 1
+      },
+      "work": {
+        "units": 43,
+        "checksum": 12471292554871526204,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/pb2010/normalized-j12045_10-sat.smt2",
+      "input_sha256": "d458738821eb59e5a2da4db2d39432cc75c4708a9e6f7e38a57880be7276d49f",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 3030648,
+        "symbol_classifications": 3301109,
+        "copied_bytes": 11999169,
+        "syntax_nodes": 2230954,
+        "syntax_copy_nodes": 0,
+        "new_calls": 10583407,
+        "new_bytes": 995182331,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 156359,
+        "checksum": 12031218546412405117,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LIA/pb2010/normalized-j12045_10-sat.smt2",
+      "input_sha256": "d458738821eb59e5a2da4db2d39432cc75c4708a9e6f7e38a57880be7276d49f",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 3030648,
+        "symbol_classifications": 3301109,
+        "copied_bytes": 11999169,
+        "syntax_nodes": 2230954,
+        "syntax_copy_nodes": 0,
+        "new_calls": 8162281,
+        "new_bytes": 999861035,
+        "handler_atoms": 607358,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 619134,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 132152
+      },
+      "work": {
+        "units": 156359,
+        "checksum": 12031218546412405117,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_fragtest_simple.i_4_5_4.bpl_7.smt2",
+      "input_sha256": "e2aa76cefda80cb1e48b1105478abc074c8e01d93529c3fa5f5ded92a8bffe58",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 245129,
+        "symbol_classifications": 500290,
+        "copied_bytes": 1723505,
+        "syntax_nodes": 185937,
+        "syntax_copy_nodes": 0,
+        "new_calls": 871585,
+        "new_bytes": 60053956,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 1061,
+        "checksum": 1467864065304856527,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_fragtest_simple.i_4_5_4.bpl_7.smt2",
+      "input_sha256": "e2aa76cefda80cb1e48b1105478abc074c8e01d93529c3fa5f5ded92a8bffe58",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 245129,
+        "symbol_classifications": 500290,
+        "copied_bytes": 1723505,
+        "syntax_nodes": 185937,
+        "syntax_copy_nodes": 0,
+        "new_calls": 536439,
+        "new_bytes": 36426320,
+        "handler_atoms": 67002,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 57591,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 513
+      },
+      "work": {
+        "units": 1061,
+        "checksum": 1467864065304856527,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2",
+      "input_sha256": "84d1312fdc5c575e662277fcdf67114f73a0440afdfd108805d3cf4388ae617d",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 437486,
+        "symbol_classifications": 1287138,
+        "copied_bytes": 3955076,
+        "syntax_nodes": 329882,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1573761,
+        "new_bytes": 106069804,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 1215,
+        "checksum": 16132480916730066985,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/2017-Heizmann-UltimateInvariantSynthesis/_sorting_bubblesort_ground.i_4_3_3.bpl_11.smt2",
+      "input_sha256": "84d1312fdc5c575e662277fcdf67114f73a0440afdfd108805d3cf4388ae617d",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 437486,
+        "symbol_classifications": 1287138,
+        "copied_bytes": 3955076,
+        "syntax_nodes": 329882,
+        "syntax_copy_nodes": 0,
+        "new_calls": 983526,
+        "new_bytes": 63757724,
+        "handler_atoms": 114056,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 105782,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 600
+      },
+      "work": {
+        "units": 1215,
+        "checksum": 16132480916730066985,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/BradleyMannaSipma-2005CAV-Fig1_true-termination.c_Iteration1_Lasso_6-phaseTemplate.smt2",
+      "input_sha256": "556a4b33b6e6ef9d32f07331c4ee54dcf543a38a9ad978ba08bd3c99544be092",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 420882,
+        "symbol_classifications": 1118914,
+        "copied_bytes": 2871914,
+        "syntax_nodes": 327603,
+        "syntax_copy_nodes": 0,
+        "new_calls": 889166,
+        "new_bytes": 90000929,
+        "handler_atoms": 141552,
+        "handler_omitted_id_slots": 18012,
+        "direct_applications": 59454,
+        "parallel_let_scopes": 4068,
+        "opaque_terms": 0,
+        "prepared_root_commits": 566
+      },
+      "work": {
+        "units": 4125,
+        "checksum": 11556901089345039366,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/BradleyMannaSipma-2005CAV-Fig1_true-termination.c_Iteration1_Lasso_6-phaseTemplate.smt2",
+      "input_sha256": "556a4b33b6e6ef9d32f07331c4ee54dcf543a38a9ad978ba08bd3c99544be092",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 420882,
+        "symbol_classifications": 1118914,
+        "copied_bytes": 2871914,
+        "syntax_nodes": 327603,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1390264,
+        "new_bytes": 122326437,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 4125,
+        "checksum": 11556901089345039366,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/LeeJonesBen-Amram-2001POPL-Ex6_true-termination.c_Iteration2_Lasso_7-phaseTemplate.smt2",
+      "input_sha256": "f66a964cb1926bbf939fe89dbed32b0261ee452b900fe5823163dcfe9ed076e1",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 88056,
+        "symbol_classifications": 263411,
+        "copied_bytes": 673944,
+        "syntax_nodes": 71548,
+        "syntax_copy_nodes": 0,
+        "new_calls": 312810,
+        "new_bytes": 27474925,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 506,
+        "checksum": 11635568500214023245,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_LRA/LassoRanker/SV-COMP/LeeJonesBen-Amram-2001POPL-Ex6_true-termination.c_Iteration2_Lasso_7-phaseTemplate.smt2",
+      "input_sha256": "f66a964cb1926bbf939fe89dbed32b0261ee452b900fe5823163dcfe9ed076e1",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 88056,
+        "symbol_classifications": 263411,
+        "copied_bytes": 673944,
+        "syntax_nodes": 71548,
+        "syntax_copy_nodes": 0,
+        "new_calls": 179330,
+        "new_bytes": 18766569,
+        "handler_atoms": 38661,
+        "handler_omitted_id_slots": 2595,
+        "direct_applications": 11847,
+        "parallel_let_scopes": 566,
+        "opaque_terms": 0,
+        "prepared_root_commits": 71
+      },
+      "work": {
+        "units": 506,
+        "checksum": 11635568500214023245,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_firewire_tree.1.prop1_ab_cti_max.smt2",
+      "input_sha256": "b8b8b6cf6908301c2a5058ce84698eb484d9b53446a4e1edba8c97f8e3ecf4c2",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 337877,
+        "symbol_classifications": 1416134,
+        "copied_bytes": 3381345,
+        "syntax_nodes": 246116,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1054747,
+        "new_bytes": 141781258,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 38372,
+        "checksum": 40820508247280881,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_firewire_tree.1.prop1_ab_cti_max.smt2",
+      "input_sha256": "b8b8b6cf6908301c2a5058ce84698eb484d9b53446a4e1edba8c97f8e3ecf4c2",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 337877,
+        "symbol_classifications": 1416134,
+        "copied_bytes": 3381345,
+        "syntax_nodes": 246116,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1022704,
+        "new_bytes": 164444675,
+        "handler_atoms": 39169,
+        "handler_omitted_id_slots": 15,
+        "direct_applications": 29996,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 14968
+      },
+      "work": {
+        "units": 38372,
+        "checksum": 40820508247280881,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_hanoi.1.prop1_ab_reg_max.smt2",
+      "input_sha256": "f805b236553dd2fe389c3f4bbe5b68b592c2fdfd3c1594ca9eff69c5c000d9f3",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 14517,
+        "symbol_classifications": 62351,
+        "copied_bytes": 152227,
+        "syntax_nodes": 10672,
+        "syntax_copy_nodes": 0,
+        "new_calls": 44906,
+        "new_bytes": 5567395,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 1637,
+        "checksum": 15739172122513209912,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/2018-Goel-hwbench/QF_UF_hanoi.1.prop1_ab_reg_max.smt2",
+      "input_sha256": "f805b236553dd2fe389c3f4bbe5b68b592c2fdfd3c1594ca9eff69c5c000d9f3",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 14517,
+        "symbol_classifications": 62351,
+        "copied_bytes": 152227,
+        "syntax_nodes": 10672,
+        "syntax_copy_nodes": 0,
+        "new_calls": 42620,
+        "new_bytes": 6468255,
+        "handler_atoms": 1906,
+        "handler_omitted_id_slots": 11,
+        "direct_applications": 1160,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 578
+      },
+      "work": {
+        "units": 1637,
+        "checksum": 15739172122513209912,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg6/iso_brn_nogen016.smt2",
+      "input_sha256": "75f1ef497fa4149363723e4afae80cb7881fba921d9963c81ae1902f183bf2ff",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 326614,
+        "symbol_classifications": 334736,
+        "copied_bytes": 1160153,
+        "syntax_nodes": 244686,
+        "syntax_copy_nodes": 0,
+        "new_calls": 1327037,
+        "new_bytes": 88787303,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 748,
+        "checksum": 14685419215273391129,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg6/iso_brn_nogen016.smt2",
+      "input_sha256": "75f1ef497fa4149363723e4afae80cb7881fba921d9963c81ae1902f183bf2ff",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 326614,
+        "symbol_classifications": 334736,
+        "copied_bytes": 1160153,
+        "syntax_nodes": 244686,
+        "syntax_copy_nodes": 0,
+        "new_calls": 823715,
+        "new_bytes": 57257475,
+        "handler_atoms": 80814,
+        "handler_omitted_id_slots": 478,
+        "direct_applications": 80680,
+        "parallel_let_scopes": 9,
+        "opaque_terms": 0,
+        "prepared_root_commits": 731
+      },
+      "work": {
+        "units": 748,
+        "checksum": 14685419215273391129,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2",
+      "input_sha256": "7694815fb54c8f9a1602fe561fde5d8cb5f6cfa160347e5e1cac9784a30c5aa2",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 2995817,
+        "symbol_classifications": 3018909,
+        "copied_bytes": 10534539,
+        "syntax_nodes": 2245471,
+        "syntax_copy_nodes": 0,
+        "new_calls": 7471582,
+        "new_bytes": 497306700,
+        "handler_atoms": 744758,
+        "handler_omitted_id_slots": 543,
+        "direct_applications": 744721,
+        "parallel_let_scopes": 5,
+        "opaque_terms": 0,
+        "prepared_root_commits": 5049
+      },
+      "work": {
+        "units": 5067,
+        "checksum": 7645533294076135464,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UF/QG-classification/qg7/iso_brn_nogen020.smt2",
+      "input_sha256": "7694815fb54c8f9a1602fe561fde5d8cb5f6cfa160347e5e1cac9784a30c5aa2",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 2995817,
+        "symbol_classifications": 3018909,
+        "copied_bytes": 10534539,
+        "syntax_nodes": 2245471,
+        "syntax_copy_nodes": 0,
+        "new_calls": 12148957,
+        "new_bytes": 795499380,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 5067,
+        "checksum": 7645533294076135464,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/39657_2866defdd1f2434b69ab_47_QF_UFLIA.smt2",
+      "input_sha256": "c68e77db3bc6cd15daebe8fcffb9d445bca654c6b2fcc47a8b65d27c3074e182",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 26746,
+        "symbol_classifications": 35302,
+        "copied_bytes": 494147,
+        "syntax_nodes": 67955,
+        "syntax_copy_nodes": 47671,
+        "new_calls": 324831,
+        "new_bytes": 30153649,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 1251,
+        "checksum": 4311948867638174326,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/39657_2866defdd1f2434b69ab_47_QF_UFLIA.smt2",
+      "input_sha256": "c68e77db3bc6cd15daebe8fcffb9d445bca654c6b2fcc47a8b65d27c3074e182",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 26746,
+        "symbol_classifications": 35302,
+        "copied_bytes": 494147,
+        "syntax_nodes": 67955,
+        "syntax_copy_nodes": 47671,
+        "new_calls": 317384,
+        "new_bytes": 30890265,
+        "handler_atoms": 2195,
+        "handler_omitted_id_slots": 9837,
+        "direct_applications": 1864,
+        "parallel_let_scopes": 9,
+        "opaque_terms": 682,
+        "prepared_root_commits": 952
+      },
+      "work": {
+        "units": 1251,
+        "checksum": 4311948867638174326,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2",
+      "input_sha256": "364a034db86beb7a2ada96956f82cfc4a19f71c4b6c08d22daec9b6d5d427de2",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 1702629,
+        "symbol_classifications": 2378327,
+        "copied_bytes": 10929285,
+        "syntax_nodes": 1789277,
+        "syntax_copy_nodes": 528946,
+        "new_calls": 9410744,
+        "new_bytes": 985743688,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 82697,
+        "checksum": 14753963032939167855,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/52759_bec3a2272267494faeecb6bfaf253e3b_11_QF_UFLIA.smt2",
+      "input_sha256": "364a034db86beb7a2ada96956f82cfc4a19f71c4b6c08d22daec9b6d5d427de2",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 1702629,
+        "symbol_classifications": 2378327,
+        "copied_bytes": 10929285,
+        "syntax_nodes": 1789277,
+        "syntax_copy_nodes": 528946,
+        "new_calls": 9056456,
+        "new_bytes": 1058814364,
+        "handler_atoms": 125963,
+        "handler_omitted_id_slots": 661744,
+        "direct_applications": 125750,
+        "parallel_let_scopes": 2,
+        "opaque_terms": 45644,
+        "prepared_root_commits": 79855
+      },
+      "work": {
+        "units": 82697,
+        "checksum": 14753963032939167855,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+      "input_sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+      "profile": "prototype-tree",
+      "status": "timeout"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/66603_accdadf23a1cf70ae043_75_QF_UFLIA.smt2",
+      "input_sha256": "ea2c174d85ec49169f0496801465113e27ef58d93b7e8d7d17f443988b5bba7d",
+      "profile": "prototype-events",
+      "status": "timeout"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2",
+      "input_sha256": "85fcc5130efe15a399385cc3b811f7c95a4d050e1953069957502b11c73b0d73",
+      "profile": "prototype-events",
+      "status": "timeout"
+    },
+    {
+      "file": "non-incremental/QF_UFLIA/20230314-Jaroslav-Bendik-Certora/940_590f27b1c3c800d3243e_31_QF_UFLIA.smt2",
+      "input_sha256": "85fcc5130efe15a399385cc3b811f7c95a4d050e1953069957502b11c73b0d73",
+      "profile": "prototype-tree",
+      "status": "timeout"
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "input_sha256": "85e2ce4adf10ffc88a897e9e3a2d0967b015f5e0020aa5c1285a35734a55617e",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 1317184,
+        "symbol_classifications": 3807361,
+        "copied_bytes": 13018992,
+        "syntax_nodes": 982896,
+        "syntax_copy_nodes": 0,
+        "new_calls": 3434103,
+        "new_bytes": 406456873,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 121034,
+        "checksum": 7351936161975609762,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.43_1a_cilled_true-unreach-call_ok_nondet_linux-43_1a-drivers--usb--serial--mos7840.ko-ldv_main0_sequence_infinite_withcheck_stateful.cil.out.c.smt2",
+      "input_sha256": "85e2ce4adf10ffc88a897e9e3a2d0967b015f5e0020aa5c1285a35734a55617e",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 1317184,
+        "symbol_classifications": 3807361,
+        "copied_bytes": 13018992,
+        "syntax_nodes": 982896,
+        "syntax_copy_nodes": 0,
+        "new_calls": 4028198,
+        "new_bytes": 502689874,
+        "handler_atoms": 2,
+        "handler_omitted_id_slots": 271437,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 2
+      },
+      "work": {
+        "units": 121034,
+        "checksum": 7351936161975609762,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.minepump_spec1_product52_false-unreach-call.cil.c.smt2",
+      "input_sha256": "6d3c6f6f457062b0cdb940399d9548fff3022fb4153506233d9d0b8c5ade788b",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 19602,
+        "symbol_classifications": 48762,
+        "copied_bytes": 151526,
+        "syntax_nodes": 14647,
+        "syntax_copy_nodes": 0,
+        "new_calls": 60274,
+        "new_bytes": 7544016,
+        "handler_atoms": 2,
+        "handler_omitted_id_slots": 4308,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 2
+      },
+      "work": {
+        "units": 1751,
+        "checksum": 16255677768613161578,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/QF_UFLRA/cpachecker-induction-svcomp14/cpachecker-induction.minepump_spec1_product52_false-unreach-call.cil.c.smt2",
+      "input_sha256": "6d3c6f6f457062b0cdb940399d9548fff3022fb4153506233d9d0b8c5ade788b",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 19602,
+        "symbol_classifications": 48762,
+        "copied_bytes": 151526,
+        "syntax_nodes": 14647,
+        "syntax_copy_nodes": 0,
+        "new_calls": 51652,
+        "new_bytes": 6153504,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 1751,
+        "checksum": 16255677768613161578,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/sorted_list_operations/x2015_09_10_16_47_18_073_1042735.smt_in.smt2",
+      "input_sha256": "f1fd036756ea8d14791742ee0301b9a8bbe9c8d34f4bc53799df4f48c8309d63",
+      "profile": "prototype-tree",
+      "status": "ok",
+      "counters": {
+        "tokens": 21919,
+        "symbol_classifications": 48031,
+        "copied_bytes": 131639,
+        "syntax_nodes": 15892,
+        "syntax_copy_nodes": 0,
+        "new_calls": 70737,
+        "new_bytes": 6166653,
+        "handler_atoms": 0,
+        "handler_omitted_id_slots": 0,
+        "direct_applications": 0,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 0,
+        "prepared_root_commits": 0
+      },
+      "work": {
+        "units": 465,
+        "checksum": 14260692606423896529,
+        "skipped_queries": 1
+      }
+    },
+    {
+      "file": "non-incremental/UF/20170428-Barrett/cdt-cade2015/nada/afp/sorted_list_operations/x2015_09_10_16_47_18_073_1042735.smt_in.smt2",
+      "input_sha256": "f1fd036756ea8d14791742ee0301b9a8bbe9c8d34f4bc53799df4f48c8309d63",
+      "profile": "prototype-events",
+      "status": "ok",
+      "counters": {
+        "tokens": 21919,
+        "symbol_classifications": 48031,
+        "copied_bytes": 131639,
+        "syntax_nodes": 15892,
+        "syntax_copy_nodes": 0,
+        "new_calls": 72163,
+        "new_bytes": 6996061,
+        "handler_atoms": 54,
+        "handler_omitted_id_slots": 14144,
+        "direct_applications": 71,
+        "parallel_let_scopes": 0,
+        "opaque_terms": 340,
+        "prepared_root_commits": 358
+      },
+      "work": {
+        "units": 465,
+        "checksum": 14260692606423896529,
+        "skipped_queries": 1
+      }
+    }
+  ],
+  "raw_artifacts": "results/parser-events-target-counters-20261129/{raw.tar.gz,raw}; preparedv3workspace/results/events-target-counters-v1",
+  "raw_archive_sha256": "62df01edd5983db044af5c0ac861e4d80693b6b733f1efc1b3b33d27464c47f5",
+  "row_identity_hashes": [
+    {
+      "shard": 111,
+      "metadata_sha256": "a8a33feace34e768e4c37606a1fba83b54d696ff696051978efc5b269127a49c",
+      "rows_sha256": "7b65ac8faf10f9896abbcc50f0b372581fbae581808ddc060b19926faae38989"
+    },
+    {
+      "shard": 112,
+      "metadata_sha256": "5e190a81db2d5240d373442162e5a592ebd4f33b9dd8443f35a1d76c3073091b",
+      "rows_sha256": "e460abbbcd5e8a48b11e42e956b71605e3bb3d48df28130f235dd63fc4da58ac"
+    },
+    {
+      "shard": 119,
+      "metadata_sha256": "b6325772b256512c7f8eaba69c592ce190e8b9b234e654ab358b90292bec6379",
+      "rows_sha256": "9a99e7652a31f561a63914bfd85a84c6f8e743d2a3f72c10df3df476358c9cdf"
+    },
+    {
+      "shard": 120,
+      "metadata_sha256": "e891eb0266ec7a9caa43210037b6fb68b70bdc54b7717a22785a260a415043fa",
+      "rows_sha256": "bd971c594d89bab23a9f7ecb03ba7b67a4f175d3dc9be361f6f3bb60bb3bf562"
+    },
+    {
+      "shard": 123,
+      "metadata_sha256": "72ff8811e148c6297cd0d97f8f5bc1724804d177b73caf0ab6780545f8643913",
+      "rows_sha256": "ded87dfa80a7246e438eccd29cdce40a22b0fc91de7b7c6f14d5a2126389514b"
+    },
+    {
+      "shard": 124,
+      "metadata_sha256": "cb905c59e231ac64cc29d005f64a08e5fac3c609ce59849d785c57993aea995b",
+      "rows_sha256": "fb3e9eb66e4d1da785ae4f4b083e75e676c6c9512fae2791d1ec3f1f9644a8fa"
+    },
+    {
+      "shard": 153,
+      "metadata_sha256": "9833907fe780307bb3f4f8cabf72c27adf6b8cdfe8aa14194e42b1ea6f5dc349",
+      "rows_sha256": "a9101df0f43f6a0910d38d22630eb5ffa414edf1204cb8d9d1cd65973a9894f3"
+    },
+    {
+      "shard": 157,
+      "metadata_sha256": "944b5662ef8409b13f4b9b24824de989b0c06ddcef57ed9f84c0ed7b198df9e3",
+      "rows_sha256": "21f38ad61927157f20e4f8fb89db03eae922e4cc768f2b0156eeac3ec5398850"
+    },
+    {
+      "shard": 169,
+      "metadata_sha256": "ca1f156ab3fc70ff73601d8d72773fbcfb446a9788d84da3d88ab0530905006e",
+      "rows_sha256": "74a2fca0c4a6ae61ce7743f7e830c3adb3ab835345056519774ffbc39badde35"
+    },
+    {
+      "shard": 41,
+      "metadata_sha256": "bffd96dd268655b6e0eb09d18cf436e76f22c986bd1e068d233f73c172799c01",
+      "rows_sha256": "eb874a9adf342062cb16ae64496866b3116712c9ec6ccd2c0a670f3e2f506679"
+    },
+    {
+      "shard": 43,
+      "metadata_sha256": "cde5cc1a69d24ba57c2c2ceb044f7f0ef0d954b6c31e20c553b7165506a6df26",
+      "rows_sha256": "5c179c376b8f942af5cedd3bdb487371d1d8a0bcdce82e29ab334120bfbf11ef"
+    },
+    {
+      "shard": 46,
+      "metadata_sha256": "9e17f8414a3e58f00428310bac6460bcc174ac1131bba56a98dcabcc64141469",
+      "rows_sha256": "d42b47a080bf87b29617538b198efb3ef180827968f5c83c41de80238f1c3886"
+    },
+    {
+      "shard": 61,
+      "metadata_sha256": "5521490a91b10828fc43189f5d6f871de9223084d787e196d201ee24f2eed18f",
+      "rows_sha256": "161ec57c5b75d2db7b783a5aa9e10f47703491e364c2f375ba88ab933890adb8"
+    },
+    {
+      "shard": 63,
+      "metadata_sha256": "be07310240d50be263834761864edcf6a06111375155865cfcc9e047579a79d9",
+      "rows_sha256": "00d3246472bcfc88c8a494706d612425f0ddc3c781efdb3a44494431163a8b89"
+    },
+    {
+      "shard": 64,
+      "metadata_sha256": "cc3a28810e767308638f012a4b5516341dae7151b90be027ba096d51f6a878d5",
+      "rows_sha256": "554255f6037386c578b934f455e259330456b6032e31b99ec8ac98a440d0f09c"
+    },
+    {
+      "shard": 67,
+      "metadata_sha256": "781db6335c2fb685fb527cb4451a361cc5a5803f07f1c3c968aa1d153da1d124",
+      "rows_sha256": "4c6b2d1580c23f404c715a59a0273c5036b69e25c0c94e1b924329da3da15e3b"
+    },
+    {
+      "shard": 69,
+      "metadata_sha256": "b284d3d845eeed24a267e92877bc9dc13e968ff17c2bc7755b76c1e473392202",
+      "rows_sha256": "75b9c3ddc87244ed7e3b828a298f60eb890c0b2dc547f1f77b27c8965f379742"
+    },
+    {
+      "shard": 78,
+      "metadata_sha256": "88242dfd4d09dc14f5638a16e2382ad1257025e1e4611155f17c8fcaabacfcba",
+      "rows_sha256": "39e61f336f16043b1e316e65de143806201caace93f12603c581692975a42ff4"
+    },
+    {
+      "shard": 79,
+      "metadata_sha256": "9fdbda5102312b75386ca2ba21b304f01d9341cf3a23224650cb6777413f0d5a",
+      "rows_sha256": "f90c30812338c4aa89916c43cd6ca8c20b8fcbdc72b93bd1f464fa4be4b8427b"
+    },
+    {
+      "shard": 93,
+      "metadata_sha256": "b740daa7c898447e29fa7ef1e5f6b2eb6025c897dde3c300de1dbf897e96fa32",
+      "rows_sha256": "bb83bd53d03deaee06bf68bb4ca4ddc725c9534bbe0a3b034870cc0607d3604d"
+    },
+    {
+      "shard": 95,
+      "metadata_sha256": "71ee012e132d014f7b3a056166e522104e668240673957475fded976463ab503",
+      "rows_sha256": "3c040c9225eee2b5f3f9a5e88b256db6c80a634ef1b460c92a7483a60788f78e"
+    }
+  ],
+  "workflow_hashes": {
+    "tmp/events-target-counter-profiles.json": "a44c90afcf632707c76ae4cf721c8e1ac33620bf89a610b7d20c5752d0a4eab0",
+    "tmp/primo-parser-event-target-counters.sbatch": "0778bd35666c7245527749abd36b3594777668a057a1159cdc7ebbbf0bea8a65",
+    "tmp/primo-parser-event-target-counter-config.py": "7ac2813d17b5db9de09e4db6336110e482da98848eb074cbbba4c48c10904957",
+    "tmp/parser-candidate-schedule-20261129.json": "942adcfa3d7629cab6aaf529237dcf4dd7330902ea35fedbd1f15ae978ad637d"
+  }
+}

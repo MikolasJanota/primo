@@ -1,0 +1,466 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "kind": "full-available-nonincremental-fork-qualification",
+  "status": "stopped on candidate SIGSEGV; ASan confirms recursive preprocessing scan stack overflow; full corpus and SAT validation incomplete",
+  "candidate": "5943c58f",
+  "baseline": "fcc274c23ff5b146cc43d80b1b0317faf91c7f08",
+  "baseline_basis": "fork common ancestor; current upstream c4853e3e contains additional solver work outside this delta",
+  "scope": {
+    "files": 32095,
+    "logics": {
+      "QF_UF": 7503,
+      "QF_LRA": 1753,
+      "QF_LIA": 13306,
+      "QF_UFLRA": 1284,
+      "QF_UFLIA": 659,
+      "UF": 7590
+    },
+    "oversized_inputs_included": 159,
+    "incremental": false,
+    "archive_catalog": "benchmarks/parser-performance-2025.json",
+    "bytes": 13957078014
+  },
+  "method": {
+    "census_passes": 1,
+    "warmups": 0,
+    "timeout_seconds": 30,
+    "address_space_gib": 8,
+    "profiles": [
+      "baseline",
+      "candidate",
+      "z3",
+      "cvc5"
+    ],
+    "native_args": [
+      "--quiet"
+    ],
+    "shards": 64,
+    "max_concurrent_jobs": 9,
+    "workers_per_job": 16,
+    "cpus_per_job": 16,
+    "memory_gib_per_job": 160,
+    "slurm_wall_hours": 2,
+    "repeat_policy": "Significant timing changes require a separate five-trial run after a warm-up; single-pass census timing is provisional.",
+    "model_validation": "All successful candidate SAT inputs, separately with preserved binary/assertions and direct Dolmen checking; exact coverage required.",
+    "submission": "sbatch --array=0-63%4 --exclusive --hint=nomultithread --nodelist=node-[04-07] scripts/slurm_broad_smtlib_census.sbatch",
+    "native_source_unchanged_since": "a53f1aa8",
+    "scheduling_adjustment": {
+      "initial_jobs": 4,
+      "expanded_jobs": 9,
+      "initial_tasks": "0-3",
+      "reason": "Timeout-heavy census; nine CPU nodes idle. Per-process budgets, workers, affinity and timing method unchanged.",
+      "commands": [
+        "scontrol update JobId=479775_<task> ReqNodeList=node-[01-09] for tasks4-63",
+        "scontrol update JobId=479775 ArrayTaskThrottle=9"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "name": "baseline-build",
+      "job": "479712"
+    },
+    {
+      "name": "candidate-build",
+      "job": "479713"
+    },
+    {
+      "name": "preflight",
+      "job": "479743"
+    },
+    {
+      "name": "freeze",
+      "job": "479744"
+    },
+    {
+      "name": "pilot-v2",
+      "job": "479763"
+    },
+    {
+      "name": "freeze-v2",
+      "job": "479764"
+    },
+    {
+      "name": "pilot-v3",
+      "job": "479773"
+    },
+    {
+      "name": "full-census",
+      "job": "479775"
+    },
+    {
+      "name": "export-after-census",
+      "job": "479788",
+      "dependency": "afterok:479775"
+    },
+    {
+      "name": "models-after-export",
+      "job": "479789",
+      "dependency": "afterok:479788"
+    },
+    {
+      "name": "summary-tests",
+      "job": "479849"
+    },
+    {
+      "name": "summary-tests-v2",
+      "job": "479851"
+    },
+    {
+      "name": "crash-triage",
+      "job": "479856"
+    }
+  ],
+  "preflight": {
+    "versions": {
+      "count": 1000,
+      "seed": 202611301,
+      "timeout": 5,
+      "status": "pass"
+    },
+    "qfuf_generated": {
+      "count": 3000,
+      "seed": 202611304,
+      "timeout": 5,
+      "reference": "z3",
+      "native_args": [
+        "--quiet",
+        "--check-model"
+      ],
+      "status": "pass"
+    },
+    "harness_v1": {
+      "tests": 4,
+      "status": "pass"
+    },
+    "six_logic_pilot_v1": {
+      "job": "479749",
+      "inputs": 6,
+      "profiles": 4,
+      "outcomes_per_profile": {
+        "ok": 5,
+        "timeout": 1
+      },
+      "stop": false
+    },
+    "latest_harness": {
+      "tests": 6,
+      "job": "479773",
+      "status": "pass"
+    },
+    "six_logic_pilot_v3": {
+      "job": "479773",
+      "inputs": 6,
+      "profiles": 4,
+      "outcomes_per_profile": {
+        "ok": 5,
+        "timeout": 1
+      },
+      "stop": false
+    },
+    "summary_tests": {
+      "job": "479851",
+      "tests": 5,
+      "status": "pass"
+    }
+  },
+  "discarded_preparation": {
+    "job": "479744",
+    "status": "canceled",
+    "reason": "Full Python formula tokenization made metadata-only staging unnecessarily slow. Original bytes remain preserved in a partial directory; not accepted as a frozen corpus. Replacement scans leading commands, retaining full byte hashes and no size cutoff."
+  },
+  "artifacts": [
+    {
+      "path": "results/broad-fork-qualification-20261130/preflight.tar.gz",
+      "sha256": "a991f63258d475667101d6eea3039d6861c94ee9d304ec8f0355b3b660f14f00"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/manifest.json.gz",
+      "sha256": "71e351f83c12de19e15ad939c857adc209456d1eaa4968cab689e81df9eca429"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/stopped-census-final.tar.gz",
+      "sha256": "7b2cfd6852875897cb97219b4c5c48a44b5aa06575993f263d29ad04fbab1f28"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/stopped-summary.json",
+      "sha256": "a51d57a78620d4c0c9fe55566e68ab1bff4647cffb2c86e43b02fce31049b8ec"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/summary-tests.tar.gz",
+      "sha256": "8da8593aebc8526adfaf19f5ee8d42a4601f168abf0b1329aae5f3d499fdd6be"
+    }
+  ],
+  "reporting_commit": "734b7dc16a3d18b78094ee73abdda12eddc02199",
+  "manifest": {
+    "sha256": "b02f4047f4c905e9a79859853da1501726d5bd7a39a325be77db93e3aca0589d",
+    "files": 32095,
+    "metadata_errors": 0,
+    "declared_statuses": {
+      "unknown": 4133,
+      "sat": 14221,
+      "unsat": 13741
+    },
+    "archive_identities": [
+      {
+        "logic": "QF_LIA",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 687461035,
+        "md5": "6b78b5c578394cf7a72b22087279f34f",
+        "file": "archives/non-incremental-QF_LIA.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/QF_LIA.tar.zst/content",
+        "sha256": "1dc927e829d8135b012513a9b28260079a013ac306b35e3b469640972ad0b4c1"
+      },
+      {
+        "logic": "QF_LRA",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 181483353,
+        "md5": "20d2d2e032fa8f7c9ea741e08f59ece1",
+        "file": "archives/non-incremental-QF_LRA.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/QF_LRA.tar.zst/content",
+        "sha256": "91a1c814932f18327fd385ccac175ca85fce847c690fdcb4ba02c344096710c6"
+      },
+      {
+        "logic": "QF_UF",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 54182823,
+        "md5": "e185bc80a80116bcfea116df190f87d2",
+        "file": "archives/non-incremental-QF_UF.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/QF_UF.tar.zst/content",
+        "sha256": "c5cec6881390d2bda18482526b84127f5c13cc7881b02944a7ef5dd1525b46ad"
+      },
+      {
+        "logic": "QF_UFLIA",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 18861334,
+        "md5": "b249e93c33bc333196acb36ad7d524d4",
+        "file": "archives/non-incremental-QF_UFLIA.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/QF_UFLIA.tar.zst/content",
+        "sha256": "ae14e65e575652b02b7bbac91784726fb70f2b2000acbec2c33f6aaa68ed5c1b"
+      },
+      {
+        "logic": "QF_UFLRA",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 162321601,
+        "md5": "c2e4f57f584e5b7ad820c054c8d14c68",
+        "file": "archives/non-incremental-QF_UFLRA.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/QF_UFLRA.tar.zst/content",
+        "sha256": "5e812ff0acca9430d8666c7464266375cdfc3609541ff460d47f14096ce5b712"
+      },
+      {
+        "logic": "UF",
+        "kind": "non-incremental",
+        "record": 16740866,
+        "bytes": 51586187,
+        "md5": "df86e8d8dcfdd7777e2fab94ed4a5d5f",
+        "file": "archives/non-incremental-UF.tar.zst",
+        "url": "https://zenodo.org/api/records/16740866/files/UF.tar.zst/content",
+        "sha256": "2f6e2561fa9cbf3ea7ff577852976a3add5fb7076343b852c65788909ee322dd"
+      }
+    ],
+    "catalog_sha256": "a0d2be599297a56e8e1599432aeb55d3513a47d1f01b8663fd8018e8ef041e33",
+    "freeze_job": "479764",
+    "preparation_provenance_note": "Freeze script self-hash was captured at completion, after unrelated unused census-classifier/progress code was updated on disk. Freeze/header/copy operations and their helpers were unchanged during the running process. This self-hash does not establish byte identity of the complete initially loaded script. Timing uses a separately named immutable reporting script from 734b7dc1."
+  },
+  "profiles": [
+    {
+      "id": "baseline",
+      "solver": "baseline/build-slurm-rel/primo",
+      "sha256": "dfa2e67e2268655061b2639af53755bf525117b8df7d80fc76ffa4cacd95c46e",
+      "args": [
+        "--quiet"
+      ]
+    },
+    {
+      "id": "candidate",
+      "solver": "candidate/build-slurm-rel/primo",
+      "sha256": "28e3c9f7f94cb7a2717c4833cfa1a49e6eb32060c9e512f7fd990e70ed5a3dae",
+      "args": [
+        "--quiet"
+      ]
+    },
+    {
+      "id": "z3",
+      "solver": "contrib/local/bin/z3",
+      "sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "args": []
+    },
+    {
+      "id": "cvc5",
+      "solver": "contrib/local/bin/cvc5",
+      "sha256": "4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+      "args": []
+    }
+  ],
+  "pending": [
+    "Diagnose and fix or precisely triage the candidate SIGSEGV",
+    "Rerun full32095 qualification after correctness is resolved",
+    "Independently validate every successful candidate SAT input",
+    "Repeat significant timing changes after warm-up",
+    "Summarize comparisons and commit final evidence"
+  ],
+  "model_resources": {
+    "shards": 64,
+    "max_concurrent_jobs": 16,
+    "cpus_per_job": 1,
+    "memory_gib_per_job": 16,
+    "wall_hours": 2,
+    "solver_timeout_seconds": 120,
+    "dolmen_timeout_seconds": 60,
+    "dolmen_size": "8G",
+    "dolmen_args": [
+      "--strict=false"
+    ],
+    "dolmen_timeout_scope": "Per Dolmen invocation; additional probes/fallback classification may extend total validation time."
+  },
+  "summary_commit": "76d12cdc4de80be724fd4c9ada2fb560dcb60588",
+  "failure": {
+    "file": "non-incremental/QF_LIA/20210219-Dartagnan/ConcurrencySafety-Main/04_incdec_cas-O0.smt2",
+    "input_sha256": "c7ceccecc898912d92e944fdd61d581e300b86075feac21e7a4b32902bb4dce4",
+    "logic": "QF_LIA",
+    "status": "crash",
+    "exit": -11,
+    "answers": [],
+    "wall_seconds": 13.359238872,
+    "rss_kib": 1844832,
+    "bytes": 67495752,
+    "slurm_job": "479779",
+    "other_profile_results": {
+      "baseline": "30s timeout",
+      "z3": "UNSAT in26.008428214s",
+      "cvc5": "30s timeout"
+    },
+    "diagnosis": "Recovered job 479856: ASan stack overflow in collect_solved_constant_candidates at src/smt/preprocessing.cpp:419; 247 repeated recursive frames. This is a preprocessing conjunction scan reached after parsing, not an SExpr parser stack overflow. ASan source diff against candidate is empty; ASan binary banner a53f1aa8 versus candidate 5943c58f.",
+    "diagnostic_limitations": "Both GDB probes exited 137 after 180s plus 10s kill grace while fetching separate debug info; they did not reach run or establish baseline behavior. Disable debuginfod for follow-up.",
+    "recovered_job_state": "479856 COMPLETED 0:0, node-04, 00:03:12; contained ASan abort (134) and GDB timeouts (137), not a passing correctness gate.",
+    "triage_artifact_directory": "results/broad-fork-qualification-20261130/crash-triage"
+  },
+  "census_partial": {
+    "status": "incomplete",
+    "expected_inputs": 32095,
+    "expected_rows": 128380,
+    "observed_rows": 14050,
+    "complete_shards": [],
+    "profiles": {
+      "baseline": {
+        "observed_rows": 3513,
+        "statuses": {
+          "ok": 2367,
+          "timeout": 1067,
+          "unknown": 79
+        },
+        "solved": 2367,
+        "sat": 1266,
+        "unsat": 1101,
+        "par2_sum_seconds": 71380.634112099,
+        "par2_mean_seconds": 20.318996331368915,
+        "solved_median_seconds": 0.051285269
+      },
+      "candidate": {
+        "observed_rows": 3519,
+        "statuses": {
+          "crash": 1,
+          "ok": 2371,
+          "timeout": 1068,
+          "unknown": 79
+        },
+        "solved": 2371,
+        "sat": 1268,
+        "unsat": 1103,
+        "par2_sum_seconds": 71516.287420198,
+        "par2_mean_seconds": 20.32290065933447,
+        "solved_median_seconds": 0.050493856
+      },
+      "cvc5": {
+        "observed_rows": 3516,
+        "statuses": {
+          "ok": 2514,
+          "timeout": 930,
+          "unknown": 72
+        },
+        "solved": 2514,
+        "sat": 1291,
+        "unsat": 1223,
+        "par2_sum_seconds": 61993.639075321,
+        "par2_mean_seconds": 17.63186549354977,
+        "solved_median_seconds": 0.068610826
+      },
+      "z3": {
+        "observed_rows": 3502,
+        "statuses": {
+          "error": 1,
+          "ok": 2781,
+          "timeout": 720
+        },
+        "solved": 2781,
+        "sat": 1450,
+        "unsat": 1331,
+        "par2_sum_seconds": 46049.26035321,
+        "par2_mean_seconds": 13.149417576587664,
+        "solved_median_seconds": 0.038103771
+      }
+    }
+  },
+  "dependent_validation": "Canceled export479788 and modelarray479789 after candidate crash; zero full-corpus SAT rows independently validated.",
+  "reference_resource_failure": {
+    "file": "non-incremental/UF/20190906-CLEARSY/0016/00768.smt2",
+    "profile": "z3",
+    "raw_status": "error",
+    "exit": 101,
+    "stderr": "(error \"out of memory\")",
+    "rss_kib": 7971320,
+    "classification": "8GiB-capped resource exhaustion; no answer, not a decisive disagreement"
+  },
+  "recovered_diagnostic_artifacts": [
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/asan-source-diff.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/asan-version.txt",
+      "sha256": "afea42156675a5fe6338cc441f6823c815fb7548661e189892b2b37b89213d74"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/baseline-gdb.exit",
+      "sha256": "e3b9c2844b5a5c2677b3a2279db2ec8487491dd9a23d6b22fac153391b3bb63c"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/baseline-gdb.txt",
+      "sha256": "f4d10d41a360bd7f230074848b73f8b74b964658b30e2dbbe80cffd7c73f1142"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/baseline-version.txt",
+      "sha256": "ccef5c28a52827b2c7e98088fbff3d65072c93984262fac27891bd716c785c2d"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/candidate-asan.exit",
+      "sha256": "e726b440cc164001999e718b51780d80314709efe06e7857282377be9111127b"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/candidate-asan.txt",
+      "sha256": "032708b53ce6312dbff26bcd69e8018f479887b9bd45cf9c7c67d4e5a18dfbba"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/candidate-gdb.exit",
+      "sha256": "e3b9c2844b5a5c2677b3a2279db2ec8487491dd9a23d6b22fac153391b3bb63c"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/candidate-gdb.txt",
+      "sha256": "956eee9e8301a4a7c9674958001157927b4b2368cb925ffbafac0dfbd1a97f5e"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/candidate-version.txt",
+      "sha256": "4e76f52e251a7b0564aeaff3e399be7347093b6bc5fbdb91bb91909eb3bcc797"
+    },
+    {
+      "path": "results/broad-fork-qualification-20261130/crash-triage/identities.txt",
+      "sha256": "ef30a2131ca64969cb13d0947c040f302a95838386787ad3e9b20727b39b93fd"
+    }
+  ]
+}
