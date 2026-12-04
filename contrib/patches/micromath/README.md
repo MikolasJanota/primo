@@ -99,3 +99,22 @@ Alethe Real theory clauses to original-source LRAT replay.
 The [v15 source preprocessing queue](source-prefix-v15/README.md) checks
 equality substitutions, affine normalization, early contradictions and scoped
 Real conditional definitions against the original QF_LRA challenge.
+
+## Accounting for the downstream source-proof changes
+
+The local v17 path inventory (`_external/source-prefix-v17/inventory.tsv`) records the exact
+files and Git blobs touched by every patch since upstream base `e43fd81`.
+Each numbered patch in the local ordered series
+contains its commit identity and diff.
+
+| Patches | What changed in uM |
+|---|---|
+| 0001–0008 | SAT-text and theorem-array allocation diagnostics, replay reclamation, definition indexing and slot-array growth. The kernel allocation changes are in 0002 and 0005. |
+| 0009–0013 | Scoped Alethe integer, Real and object-equality checks, declaration validation, and prepared assertion references. |
+| 0014–0016 | Original-source SAT input proofs, retained arithmetic clauses, equality transport, Boolean and affine normalization, and typed Real conditional definitions. |
+| [0017](source-prefix-v16/README.md) | Proves a common order consequence by splitting a source disjunction. Includes the six-file delta from v15 and an inventory anchored at that measurement. |
+| 0018 (local v17 queue) | Proves both order directions by cases and uses the resulting equality to rewrite a different assertion. The local queue contains the four-file delta from v16. |
+
+To compare any two preserved revisions, restore the latest queue and run
+`git diff OLDER NEWER` in the recovered uM checkout. The inventory can be
+regenerated with the command in the queue guide.

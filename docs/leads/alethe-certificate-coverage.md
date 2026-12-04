@@ -506,3 +506,29 @@ it was `(<= x_4 x_1)`. The {download}`first gasburner input <../../benchmarks/se
 which clauses needed justification and still left all four proofs open.
 The {download}`run ledger <../run-log.json>` lists the exact obligations,
 settings, negative controls and SLURM jobs.
+
+### Closing the gasburner source clauses
+
+The v16 uM prover closes the four open automatic-preprocessing proofs above
+and their four counterparts with the repeated round disabled. For each
+needed SAT input it first tries the existing proofs. If they fail, it can
+select an original arithmetic conjunct and split its disjunction.
+For example, one branch supplies `x₄ = 0` and `x₁ = 0`; another supplies
+`x₄ = x₂` and `x₁ = x₂` after simplifying the affine operands. Each
+branch establishes `x₄ ≤ x₁` through its own intermediate value. A guard
+can use one separately asserted signed Boolean variable from the source
+conjunct. The kernel checks the combination of both branches under the
+original assertions before LRAT uses the resulting clause.
+
+In a generated variant the preprocessor also used a common equality to
+rewrite a **different** assertion. The v17 prover matches the source and
+prepared assertion, derives both orientations of the order bound, and
+transports the source assertion using the resulting equality. Weakening one
+branch, or retaining only one direction of the equality, can admit a model.
+The fixed controls check for that model with Z3 and require rejection of
+both proof generation and the saved proof.
+
+The {download}`v16 guide <../../contrib/patches/micromath/source-prefix-v16/README.md>` documents the first change. The local v17 queue includes the file inventory and the delta from v16. Both additions are bounded proof
+searches. The {download}`qualification script <../../scripts/qualify_gasburner_prefix.py>`
+fixes the DIMACS and LRAT, and the {download}`run ledger <../run-log.json>`
+records the individual verdicts and proof sizes.

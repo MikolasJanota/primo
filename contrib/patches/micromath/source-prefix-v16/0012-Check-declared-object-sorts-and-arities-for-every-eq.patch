@@ -1,0 +1,133 @@
+From b8a8865adbc495d5523859f24c49fbc6022d7df8 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 12:31:52 +0100
+Subject: [PATCH 12/15] Check declared object sorts and arities for every
+ equality proof step
+
+---
+ smt/LRA.md              |  3 +++
+ smt/README.md           |  4 +++-
+ smt/translate-alethe-uf | 39 +++++++++++++++++++++++++++++++++++----
+ 3 files changed, 41 insertions(+), 5 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index deaa7cc..5470d43 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -316,6 +316,9 @@ and grouping lemmas, and invalid witnesses. If the local `smt/lra-starter` bundl
+ 
+ ### Primo Alethe input
+ 
++For the prepared-statement marker, the challenge builder also records
++`smt.lra.N.prepared-clause.I` expression references by assertion ordinal.
++
+ With a prepared statement from Primo, use the usual finitary axioms and
+ `smt/build-lra-challenge`, then pass the sidecar to
+ `smt/prove-lra CHALLENGE.umd FILE.alethe SOLUTION.ump --alethe`.
+diff --git a/smt/README.md b/smt/README.md
+index 82bb625..a77e43f 100644
+--- a/smt/README.md
++++ b/smt/README.md
+@@ -148,7 +148,9 @@ ordered input clause. The challenge builder names these roots `cl1`,
+ `cl2`, and so on. The reader checks scoped equality units (reflexivity,
+ symmetry, transitivity and congruence), closing resolution, discharge, and
+ the final signed clause. Only then does it encode the proved facts for the
+-existing congruence prover, which derives the clause independently in uM.
++native congruence prover. It checks all conflicts and builds kernel theorems
++for those needed by the LRAT proof. All intermediate terms, including
++unused steps, are checked against the prepared signature.
+ The format supports one uninterpreted object sort, object functions and
+ nullary Boolean atoms in the prepared CNF. A Boolean-only statement with
+ no object declarations is extended with one unused sort for the native
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index 38dde28..967390e 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -86,11 +86,38 @@ def statement(path):
+     raise ValueError("missing check-sat")
+ 
+ 
+-def equality_step(step, known):
++class ObjectTerms:
++    """Check all proof terms, including unused intermediate equalities."""
++    def __init__(self, signature):
++        self.declared = {d[1]: (d[2], d[3]) for d in signature[1:] if form(d, "declare-fun", 4)}
++        self.sorts = {d[1] for d in signature[1:] if form(d, "declare-sort", 3)}
++        require(len(self.sorts) == 1, "expected one object sort")
++        self.checked = set()
++
++    def check(self, term):
++        if term in self.checked:
++            return
++        if isinstance(term, str):
++            head, args = term, ()
++        else:
++            require(len(term) >= 2, "expected object function application")
++            head, *args = term
++        require(head in self.declared, f"undeclared object term {head}")
++        domain, result = self.declared[head]
++        require(result in self.sorts and len(domain) == len(args) and all(t in self.sorts for t in domain),
++                f"object sort or arity mismatch for {head}")
++        for arg in args:
++            self.check(arg)
++        self.checked.add(term)
++
++
++def equality_step(step, known, terms):
+     _, _, clause, _, rule, *tail = step
+     require(form(clause, "cl", 2) and form(clause[1], "=", 3), "expected equality unit")
+     eq = clause[1]
+     lhs, rhs = eq[1:]
++    terms.check(lhs)
++    terms.check(rhs)
+     if rule == "refl":
+         require(not tail and lhs == rhs, "invalid reflexivity")
+     else:
+@@ -112,7 +139,7 @@ def equality_step(step, known):
+     return eq
+ 
+ 
+-def lemma(first, items, index):
++def lemma(first, items, index, terms):
+     name = f"lemma.{index}"
+     prefix = name + "."
+     step_id = name
+@@ -125,6 +152,9 @@ def lemma(first, items, index):
+             require(step_id == prefix + "p" + str(len(facts)), "unexpected assumption id")
+             require(form(fact, "=", 3) or (form(fact, "not", 2) and form(fact[1], "=", 3)),
+                     "expected signed object equality")
++            eq = fact[1] if form(fact, "not", 2) else fact
++            terms.check(eq[1])
++            terms.check(eq[2])
+             facts.append(fact)
+             ids.append(step_id)
+             known[step_id] = fact
+@@ -134,7 +164,7 @@ def lemma(first, items, index):
+             step_id = item[1]
+             require(step_id == prefix + "e" + str(count) and len(item) in (5, 7)
+                     and item[3] == ":rule", "unexpected equality step")
+-            known[step_id] = equality_step(item, known)
++            known[step_id] = equality_step(item, known, terms)
+             count += 1
+             item = next(items)
+         step_id = prefix + "empty"
+@@ -170,6 +200,7 @@ def main():
+     require(all(args.output.resolve() != x.resolve() and not (args.output.exists() and
+                 os.path.samefile(args.output, x)) for x in (args.statement, args.proof)), "output aliases input")
+     signature, cnf = statement(args.statement)
++    terms = ObjectTerms(signature)
+     items = iter(commands(args.proof))
+     with tempfile.NamedTemporaryFile(mode="w", dir=args.output.parent, delete=False) as out:
+         path = Path(out.name)
+@@ -177,7 +208,7 @@ def main():
+             out.write("(primo-conflicts (version 1) (logic QF_UF)\n" + sexpr(signature) + "\n" + sexpr(cnf))
+             out.write("\n(conflicts")
+             for i, first in enumerate(items):
+-                out.write("\n" + sexpr(lemma(first, items, i)))
++                out.write("\n" + sexpr(lemma(first, items, i, terms)))
+             out.write("))\n")
+             out.close()
+             os.replace(path, args.output)
+-- 
+2.53.0
+

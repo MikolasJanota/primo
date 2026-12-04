@@ -101,3 +101,4 @@ contrib/cadical-versions*/
 benchmarks/seeds/qf_lra_division/
 benchmarks/seeds/qf_lia_division/
 build-gprof/
+/_external/

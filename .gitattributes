@@ -5,3 +5,4 @@ contrib/patches/micromath/hand-offs/*/*.patch -whitespace
 contrib/patches/micromath/alethe-lia-v9/*.patch -whitespace
 contrib/patches/micromath/alethe-lia-v10/*.patch -whitespace
 contrib/patches/micromath/source-prefix-v15/*.patch -whitespace
+contrib/patches/micromath/source-prefix-v16/*.patch -whitespace

@@ -16,7 +16,7 @@ def problem(rng, index):
     names = [f"p{index}_{j}" for j in range(count)]
     rng.shuffle(names)
     a, b = names[:2]
-    family = index % 9
+    family = index % 10
     arithmetic = family in (0, 3)
     decls = [(n, "Bool") for n in names]
     if arithmetic:
@@ -56,7 +56,7 @@ def problem(rng, index):
             assertions = [f"(< (+ {x} {y}) (+ {y} {x}))"]
         elif family == 7:
             assertions = [f"(<= (ite {a} {x} {y}) {z})", f"(< {z} {x})", f"(< {z} {y})"]
-        else:
+        elif family == 8:
             spare = f"spare{index}"
             decls.append((spare, "Bool"))
             assertions = [
@@ -65,6 +65,17 @@ def problem(rng, index):
                 f"(or {a} {b})",
                 f"(or (not {spare}) {a})",
                 f"(or (not {spare}) (not {a}))",
+            ]
+        else:
+            paths = [f"(and (= {x} {mid}) (= {y} {mid}))" for mid in (z, w)]
+            if rng.randrange(2):
+                paths.reverse()
+            end = f"end{index}"
+            decls.append((end, "Real"))
+            assertions = [
+                f"(or {' '.join(paths)})",
+                f"(<= {y} {end})",
+                f"(< {end} {x})",
             ]
     if rng.randrange(2):
         assertions.pop(rng.randrange(len(assertions)))
@@ -135,11 +146,11 @@ def main():
                         args.solver,
                         "--quiet",
                         "--preprocessing-mode=basic"
-                        if i % 9 >= 4
+                        if i % 10 >= 4
                         else "--preprocessing-mode=off",
                         *(
                             ["--arithmetic-atom-canonicalization"]
-                            if i % 9 in (5, 6)
+                            if i % 10 in (5, 6)
                             else []
                         ),
                         "--export-source-prefix",
@@ -173,20 +184,21 @@ def main():
                         [args.um / "check-solution", challenge, solution]
                     ):
                         raise ValueError("missing kernel verdict")
-                    if i % 9 == 3:
+                    if i % 10 == 3:
                         if "arithmetic theorem at LRAT input" not in replay:
                             raise ValueError(
                                 "mixed instance did not consume its theory theorem"
                             )
                         totals["mixed_unsat"] += 1
-                    if i % 9 >= 4:
+                    if i % 10 >= 4:
                         family, marker = {
                             4: ("substitution", "Source substitution:"),
                             5: ("normalization", "checked Boolean/affine entailment"),
                             6: ("early_affine", "checked early source entailment"),
                             7: ("real_ite", "arithmetic theorem"),
                             8: ("boolean_ite", "checked Boolean/affine entailment"),
-                        }[i % 9]
+                            9: ("branch_order", "Source cases: clause"),
+                        }[i % 10]
                         # Assertion order and SAT simplification can bypass a pass.
                         # Count actual proof mechanisms separately from family verdicts.
                         totals[
