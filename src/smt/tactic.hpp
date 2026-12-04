@@ -104,6 +104,8 @@ class TacticContext {
   bool interrupted() const;
   bool produce_model() const { return produce_model_; }
   void require_incremental_safety() { incremental_ = true; }
+  // Optional collector-owned sink for source-prefix proofs of fresh Real ite definitions.
+  std::vector<std::pair<core::TermId, core::TermId>>* source_ite_definitions = nullptr;
   bool incremental() const { return incremental_; }
   std::optional<Clock::time_point> deadline() const { return deadline_; }
   bool can_create_fresh_constants() const { return static_cast<bool>(fresh_constant_); }

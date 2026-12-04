@@ -587,11 +587,12 @@ Tactic make_lower_extended_terms() {
   return make_goal_tactic(
       "lower-extended-terms",
       [](TacticContext& context, const Goal& goal) {
-        LowerExtendedTermsResult lowered =
-            lower_extended_terms(context.terms(), goal.assertions(),
-                                 [&context](core::SortId sort, std::string_view prefix) {
-                                   return context.fresh_constant(sort, prefix);
-                                 });
+        LowerExtendedTermsResult lowered = lower_extended_terms(
+            context.terms(), goal.assertions(),
+            [&context](core::SortId sort, std::string_view prefix) {
+              return context.fresh_constant(sort, prefix);
+            },
+            context.source_ite_definitions);
         util::Statistics& statistics = context.statistics();
         statistics.increment(util::StatKey::LoweredBooleanItes, lowered.boolean_ites);
         statistics.increment(util::StatKey::LoweredAuxiliaryItes, lowered.auxiliary_ites);

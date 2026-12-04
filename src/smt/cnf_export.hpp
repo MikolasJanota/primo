@@ -9,6 +9,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "core/ids.hpp"
 #include "sat/clause.hpp"
@@ -37,6 +38,9 @@ class CnfConflictCollector {
                        ExportCnfReduction reduction = ExportCnfReduction::None,
                        bool erase_sorts = false, ExportCnfTheory theory = ExportCnfTheory::Uf);
   ~CnfConflictCollector();
+  std::vector<std::pair<core::TermId, core::TermId>>& source_ite_definitions() {
+    return ite_definitions_;
+  }
   void record_preprocessing_unsat();
   void register_integer_split(core::TermId term, sat::Lit literal);
   void record_input_clause(const sat::Clause& clause);
@@ -61,6 +65,7 @@ class CnfConflictCollector {
   bool erase_sorts_;
   ExportCnfTheory theory_;
   std::unique_ptr<NumericClauseSpool> numeric_;
+  std::vector<std::pair<core::TermId, core::TermId>> ite_definitions_;
   bool bound_ = false;
   std::uint64_t input_format_microseconds_ = 0;
   std::uint64_t conflict_format_microseconds_ = 0;

@@ -245,9 +245,10 @@ struct LowerExtendedTermsResult {
 // profile-gated round. Reaching a theory solver with one of these kinds still
 // present is a pipeline bug, and LinearPolynomial::from_term throws rather
 // than silently treating it as a free variable.
-LowerExtendedTermsResult lower_extended_terms(core::TermManager& terms,
-                                              const std::vector<core::TermId>& assertions,
-                                              const FreshConstantFactory& fresh_constant);
+LowerExtendedTermsResult lower_extended_terms(
+    core::TermManager& terms, const std::vector<core::TermId>& assertions,
+    const FreshConstantFactory& fresh_constant,
+    std::vector<std::pair<core::TermId, core::TermId>>* source_ite_definitions = nullptr);
 
 struct RealEqualityLoweringResult {
   std::vector<core::TermId> assertions;

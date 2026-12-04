@@ -222,6 +222,15 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
     }
   }
   if (document_.is_source_prefix()) {
+    for (const auto& [auxiliary, source] : ite_definitions_) {
+      std::ostringstream definition;
+      definition << "(:define-real ";
+      smtlib::print_ground_term(definition, terms_, auxiliary);
+      definition << ' ';
+      smtlib::print_ground_term(definition, terms_, source);
+      definition << ')';
+      document_.prefix_definition(definition.str());
+    }
     const auto variables = clausifier.sat_variable_terms();
     for (std::size_t i = 1; i < variables.size(); ++i) {
       if (variables[i] == core::kInvalidTermId)

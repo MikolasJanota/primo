@@ -16,7 +16,7 @@ def problem(rng, index):
     names = [f"p{index}_{j}" for j in range(count)]
     rng.shuffle(names)
     a, b = names[:2]
-    family = index % 4
+    family = index % 9
     arithmetic = family in (0, 3)
     decls = [(n, "Bool") for n in names]
     if arithmetic:
@@ -35,8 +35,37 @@ def problem(rng, index):
         decls.append((spare, "Bool"))
         gate = "(and " + " ".join(names) + ")"
         assertions = [f"(or {gate} {spare})", f"(not {spare})", f"(not {a})"]
-    else:
+    elif family == 2:
         assertions = [f"(not (or {a} true))"]
+    else:
+        x, y, z, w = (f"{n}{index}" for n in "xyzw")
+        decls.extend((n, "Real") for n in (x, y, z, w))
+        if rng.randrange(2):
+            x, y = y, x
+        if family == 4:
+            eq = f"(= {x} {y})"
+            assertions = [eq, f"(<= {x} {z})", f"(<= {z} {w})", f"(< {w} {y})"]
+        elif family == 5:
+            k = rng.choice(("2", "3", "0.5", "1.5"))
+            assertions = [
+                f"(<= (+ (* {k} {x}) {w}) (+ (* {k} {y}) {w}))",
+                f"(<= {y} {z})",
+                f"(< {z} {x})",
+            ]
+        elif family == 6:
+            assertions = [f"(< (+ {x} {y}) (+ {y} {x}))"]
+        elif family == 7:
+            assertions = [f"(<= (ite {a} {x} {y}) {z})", f"(< {z} {x})", f"(< {z} {y})"]
+        else:
+            spare = f"spare{index}"
+            decls.append((spare, "Bool"))
+            assertions = [
+                f"(or (ite {a} {b} (not {b})) {spare})",
+                f"(or (not {a}) (not {b}))",
+                f"(or {a} {b})",
+                f"(or (not {spare}) {a})",
+                f"(or (not {spare}) (not {a}))",
+            ]
     if rng.randrange(2):
         assertions.pop(rng.randrange(len(assertions)))
     assertions += [f"(or {b} (not {b}))"] * rng.randrange(3)
@@ -105,7 +134,14 @@ def main():
                     [
                         args.solver,
                         "--quiet",
-                        "--preprocessing-mode=off",
+                        "--preprocessing-mode=basic"
+                        if i % 9 >= 4
+                        else "--preprocessing-mode=off",
+                        *(
+                            ["--arithmetic-atom-canonicalization"]
+                            if i % 9 in (5, 6)
+                            else []
+                        ),
                         "--export-source-prefix",
                         prefix,
                         source,
@@ -137,10 +173,25 @@ def main():
                         [args.um / "check-solution", challenge, solution]
                     ):
                         raise ValueError("missing kernel verdict")
-                    if i % 4 == 3:
+                    if i % 9 == 3:
                         if "arithmetic theorem at LRAT input" not in replay:
-                            raise ValueError("mixed instance did not consume its theory theorem")
+                            raise ValueError(
+                                "mixed instance did not consume its theory theorem"
+                            )
                         totals["mixed_unsat"] += 1
+                    if i % 9 >= 4:
+                        family, marker = {
+                            4: ("substitution", "Source substitution:"),
+                            5: ("normalization", "checked Boolean/affine entailment"),
+                            6: ("early_affine", "checked early source entailment"),
+                            7: ("real_ite", "arithmetic theorem"),
+                            8: ("boolean_ite", "checked Boolean/affine entailment"),
+                        }[i % 9]
+                        # Assertion order and SAT simplification can bypass a pass.
+                        # Count actual proof mechanisms separately from family verdicts.
+                        totals[
+                            family + ("_used" if marker in replay else "_bypassed")
+                        ] += 1
                 totals["pass"] += 1
                 totals[actual] += 1
             except (ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:

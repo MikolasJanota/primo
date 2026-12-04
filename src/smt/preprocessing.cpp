@@ -4468,9 +4468,10 @@ SimplifyExtendedTermsResult simplify_extended_terms(core::TermManager& terms,
   return result;
 }
 
-LowerExtendedTermsResult lower_extended_terms(core::TermManager& terms,
-                                              const std::vector<core::TermId>& assertions,
-                                              const FreshConstantFactory& fresh_constant) {
+LowerExtendedTermsResult lower_extended_terms(
+    core::TermManager& terms, const std::vector<core::TermId>& assertions,
+    const FreshConstantFactory& fresh_constant,
+    std::vector<std::pair<core::TermId, core::TermId>>* source_ite_definitions) {
   LowerExtendedTermsResult result;
   if (terms.extended_term_count() == 0) {
     // Nothing of the kind was ever built, so there is nothing to walk. This is
@@ -4579,6 +4580,11 @@ LowerExtendedTermsResult lower_extended_terms(core::TermManager& terms,
       switch (kind) {
         case core::TermKind::Ite:
           rewritten[visit.term] = define_ite(children.at(0), children.at(1), children.at(2), sort);
+          if (source_ite_definitions && sort == terms.symbols().real_sort()) {
+            const auto body =
+                changed ? terms.mk_ite(children[0], children[1], children[2]) : visit.term;
+            source_ite_definitions->emplace_back(rewritten[visit.term], body);
+          }
           continue;
         case core::TermKind::Abs: {
           // |t| is (ite (<= 0 t) t (- t)), so abs and ite share one encoding.

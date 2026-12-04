@@ -95,3 +95,7 @@ source challenge.
 
 The [v14 mixed-prefix queue](source-prefix-v14/README.md) connects retained
 Alethe Real theory clauses to original-source LRAT replay.
+
+The [v15 source preprocessing queue](source-prefix-v15/README.md) checks
+equality substitutions, affine normalization, early contradictions and scoped
+Real conditional definitions against the original QF_LRA challenge.

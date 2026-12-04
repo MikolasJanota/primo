@@ -341,7 +341,7 @@ and uM can do here. This remains an open experiment.
 ### Replaying a source prefix
 
 For a single QF_LRA query, build the challenge from the **original** SMT-LIB
-file. Run the following in the v14 uM checkout with Primo on the search path.
+file. Run the following in the v15 uM checkout with Primo on the search path.
 
 ```sh
 primo --quiet --preprocessing-mode=off --export-source-prefix proof.prefix problem.smt2
@@ -372,12 +372,12 @@ The artifact `(primo-source-prefix-v1 (bindings (:early-false)) (cnf (clause)))`
 requests a direct Boolean proof of contradiction from the source conjunction.
 It bypasses CaDiCaL. The uM prover constructs the derivation with its bounded Boolean proof search.
 Other preprocessing contradictions can require additional theory reasoning.
-Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. The source reconstruction
+Without Real auxiliary definitions Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. Version 3 records fresh Real definitions. The source reconstruction
 can also fail on an otherwise valid Primo export when a needed clause uses an
 unsupported transformation or exceeds the Boolean proof budget. A successful
 source certificate requires the final kernel verdict `challenge proven`.
 
-The reproduction script is {download}`scripts/qualify_source_prefix.py <../../scripts/qualify_source_prefix.py>`. The {download}`v14 recovery instructions <../../contrib/patches/micromath/source-prefix-v14/README.md>` identify the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.
+The reproduction script is {download}`scripts/qualify_source_prefix.py <../../scripts/qualify_source_prefix.py>`. The {download}`v15 recovery instructions <../../contrib/patches/micromath/source-prefix-v15/README.md>` identify the matching checker, including its `smt/LRA.md` guide and `smt/source-prefix.inc` implementation.
 
 ### Joining a Real theory clause to the source prefix
 
@@ -419,3 +419,77 @@ inequalities. Additional source preprocessing can still exceed the supported
 source projections and Boolean proof budget.
 
 The {download}`collector <../../src/smt/cnf_export.cpp>` reconstructs theory clauses and the {download}`format writer <../../src/smtlib/conflict_spool.cpp>` serializes them. The {download}`v14 checker change <../../contrib/patches/micromath/source-prefix-v14/0015-Check-retained-Alethe-arithmetic-clauses-inside-an-o.patch>` implements v2 import and replay in `prefix_read` and `prefix_prove`.
+
+### Equality substitution under QF_LRA preprocessing
+
+The design follows the fixed-head congruence, symmetry and reflexivity rules
+in Reynolds et al., *The Cooperating Proof Calculus*, §3.4. Primo's
+`substitute_solved_constants` can remove a defining equality during basic
+preprocessing. With source assertions `x = y` and `x ≤ z`, for example, the
+prepared input can contain only `y ≤ z` in place of these two assertions.
+
+The checker recovers the equality and the assertion being rewritten under the same
+original source conjunction. Match
+the prepared target against a source clause, keeping unchanged subterms and
+substituting one source equality in a consistent direction at changed leaves.
+Lift those equalities through the common operators, then use the resulting
+equality of formulas to transport the source assertion. For a positive asserted equality, the proof log gives the two source clause
+indices. For a Boolean-forced equality it gives the rewritten clause index and
+the equality’s index in the checker’s Boolean table. For example, `b ∨ x = y`
+and `¬b` together prove `x = y` under the source guard. A SAT input ID acquires a theorem
+only after this derivation succeeds. Removing or guarding the source equality
+must invalidate the same prepared CNF and LRAT replay.
+
+
+### Boolean definitions, Real conditionals and affine comparisons
+
+Primo uses the source formula for each Boolean gate's signed SAT binding.
+For example, lowering a Boolean conditional can introduce separate gates for
+`p ∧ q` and `¬p ∧ ¬q`. uM proves the gate clauses globally and checks the
+rewritten root clause against a particular original assertion. Proving a
+Boolean contradiction directly uses the conjunction of all original assertions.
+
+A Real-valued conditional takes a different path. During `lower_extended_terms`,
+the optional export observer records the fresh constant and its defining term
+as two owning term IDs. The collector owns this query-local vector through
+clausification. At export, v3 lists definitions in dependency order before the
+first SAT binding. For a nested conditional a definition can use an earlier
+fresh name. These definitions consume no SAT IDs. The remaining formulas and
+clauses use the same numbering and signs as v1/v2. During import each new
+name must be fresh in the challenge environment and its definition must already
+type-check as a Real conditional. The checker interprets each use as that
+expression. In particular `c ⇒ v = a` follows from the semantics of
+`v = ite(c,a,b)`. Its two order bounds may be used separately in LRAT.
+The uM normalizer can use the resulting conditional as a rational variable
+after proving that rational coercion fixes its value.
+
+For affine normalization uM rewrites a non-strict comparison to
+`a − b ≤ 0`, collects like terms with its exact rational calculator, and
+decides constant bounds. Strict comparisons use the negation of the reversed
+non-strict comparison. A positive change of scale requires a proved implication
+in both directions, using the scale factor and its reciprocal. For example,
+`2x + z ≤ 2y + z` yields the same normalized bound as `x ≤ y`. A global
+tautology or an equivalence with a source clause supplies the ordinary LRAT
+input. For an early-false export the checker proves the normalized conjunction
+inconsistent without a SAT executable. A pass that simply drops a one-sided
+Real constraint only needs the surviving clauses for the UNSAT proof.
+
+The checker builds these equations on demand. A substitution match has a
+4,096-visit budget per candidate and a 512-level recursion limit. The formula
+pass expands up to 4,096 nodes and 256 levels per formula, leaving residual
+subterms as Boolean atoms; Boolean proof search has its own budget. Arithmetic
+proof cost also depends on coefficient size. Substitution currently uses one
+direct or Boolean-forced equation per transported assertion, in either
+orientation. More complicated chains, new operators and other unrecognized
+source derivations can still fail reconstruction. The source certificate is
+complete for an individual input when the independent kernel accepts the
+whole proof. Optional integer lowering, UF sort erasure and symmetry breaking
+belong to other fragments or future experiments.
+
+The substitution and gate proofs use the CPC fixed-head congruence and Boolean
+reasoning described above. Rational normalization, conditional selection and
+both scaling implications use the existing uM arithmetic library. The
+{download}`qualification script <../../scripts/qualify_source_prefix.py>`
+fixes the DIMACS and LRAT, removes or guards required facts, and corrupts
+fresh names and definitions. The {download}`v15 checker queue <../../contrib/patches/micromath/source-prefix-v15/README.md>`
+identifies the exact implementation and its recovery procedure.

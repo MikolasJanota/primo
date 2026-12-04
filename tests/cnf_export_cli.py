@@ -554,6 +554,19 @@ def source_prefix_regressions(solver: str, directory: Path) -> None:
         "--export-source-prefix",
         str(prefix),
     ]
+    nested = invoke(command, (fixtures / "nested-ite.smt2").read_text())
+    require(nested.returncode == 0 and nested.stdout.strip() == "unsat", str(nested))
+    extended = parse(prefix.read_text())
+    require(
+        extended[0] == "primo-source-prefix-v3", "missing definition section in prefix"
+    )
+    inner, outer = extended[1][1:3]
+    require(
+        inner == [":define-real", inner[1], ["ite", "q", "x", "$primo_ite_0"]]
+        and outer == [":define-real", outer[1], ["ite", "p", inner[1], "y"]]
+        and len({inner[1], outer[1], "$primo_ite_0"}) == 3,
+        "invalid nested Real definitions",
+    )
     for name in ("gate", "order", "early"):
         result = invoke(command, (fixtures / (name + ".smt2")).read_text())
         require(

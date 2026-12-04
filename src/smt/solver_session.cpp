@@ -709,6 +709,8 @@ CheckSatOutcome run_query(std::string_view input, CheckSatOptions options,
         };
     TacticContext preprocessing_context(frontend.terms(), statistics, options.cancelled,
                                         options.produce_model, fresh_constant);
+    if (collector && options.export_source_prefix)
+      preprocessing_context.source_ite_definitions = &collector->source_ite_definitions();
     PreparedPreprocessingStrategy prepared = prepare_and_execute_preprocessing_strategy(
         frontend, std::move(assertions), options, preprocessing_context);
     // Preprocessing returns a disjunction. Reading only its first alternative

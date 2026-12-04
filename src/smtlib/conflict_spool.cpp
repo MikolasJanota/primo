@@ -138,6 +138,7 @@ class ConflictSpool::Implementation {
   std::size_t conflict_count = 0;
   bool indexed;
   ConflictFormat format;
+  bool has_prefix_definitions = false;
   bool sealed = false;
   bool busy = false;
   bool failed = false;
@@ -173,8 +174,9 @@ class ConflictSpool::Implementation {
       }
     }
     if (format == ConflictFormat::SourcePrefix) {
-      output << (conflict_count ? "(primo-source-prefix-v2 (bindings"
-                                : "(primo-source-prefix-v1 (bindings");
+      output << (has_prefix_definitions ? "(primo-source-prefix-v3 (bindings"
+                 : conflict_count       ? "(primo-source-prefix-v2 (bindings"
+                                        : "(primo-source-prefix-v1 (bindings");
       signature.copy(output, 0, signature.bytes());
       output << ")\n  (cnf";
       clauses.copy(output, 0, clauses.bytes());
@@ -216,6 +218,11 @@ void ConflictSpool::declaration(std::string_view text) {
   auto& state = *implementation_;
   state.append([&] { state.signature.output() << "\n    " << text; });
 }
+void ConflictSpool::prefix_definition(std::string_view text) {
+  declaration(text);
+  implementation_->has_prefix_definitions = true;
+}
+
 void ConflictSpool::clause(const std::function<void(std::ostream&)>& literals, std::size_t arity) {
   auto& state = *implementation_;
   state.append([&] {

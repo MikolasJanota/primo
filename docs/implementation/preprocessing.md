@@ -364,6 +364,12 @@ are normalized earlier; zero or nonconstant divisors are unsupported. The
 [integer chapter](arithmetic/lia/preparation.md#input-lowering-and-integer-bounds) gives the uniqueness
 argument, signed example, and subsequent bound handling.
 
+For original-source QF_LRA export, Real conditional lowering also records the
+fresh symbol's defining expression; nested definitions may reuse an earlier
+symbol. The certificate checker expands and type-checks these definitions
+under the original declarations. See the [proof obligations and supported
+preprocessing](../leads/alethe-certificate-coverage.md#boolean-definitions-real-conditionals-and-affine-comparisons).
+
 (normalize-atoms-at-the-right-boundary)=
 ### Arithmetic atom normalization and equality elimination
 

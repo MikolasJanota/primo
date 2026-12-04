@@ -10,6 +10,6 @@ set -euo pipefail
 cd "${PRIMO_WORKDIR:?qualified Primo workspace}"
 python3 scripts/fuzz_source_prefix.py --solver "$PWD/build-slurm-rel/primo" \
   --reference "${PRIMO_SPLIT_REFERENCE:?Z3}" --cadical "${PRIMO_SAT_SOLVER:?CaDiCaL}" \
-  --um "${PRIMO_PREFIX_UM:?restored and built v14 checkout}" \
-  --count 100 --seed "$((2026120300 + SLURM_ARRAY_TASK_ID))" \
+  --um "${PRIMO_PREFIX_UM:?restored and built v15 checkout}" \
+  --count 100 --seed "$((2026120400 + SLURM_ARRAY_TASK_ID))" \
   --out "$PWD/results/source-prefix-fuzz-$SLURM_ARRAY_JOB_ID/shard-$SLURM_ARRAY_TASK_ID"

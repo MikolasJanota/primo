@@ -15,7 +15,10 @@ def fixed_suffix(cadical, prefix, run):
     _, bindings, clauses, *theory = parse(prefix.read_text())
     rows = clauses[1:] + ([lemma[1] for lemma in theory[0][1:]] if theory else [])
     cnf = prefix.with_suffix(".cnf")
-    lines = [f"p cnf {len(bindings) - 1} {len(rows)}"]
+    variables = [
+        b for b in bindings[1:] if not (isinstance(b, list) and b[0] == ":define-real")
+    ]
+    lines = [f"p cnf {len(variables)} {len(rows)}"]
     lines.extend(" ".join([*clause[1:], "0"]) for clause in rows)
     cnf.write_text("\n".join(lines) + "\n")
     trace = prefix.with_suffix(".lrat")
@@ -64,7 +67,31 @@ def main():
 
     axioms = out / "axioms.umd"
     run("axioms", [um / "build-axioms", "--fragment", "finitary", axioms])
-    for name in ("order", "gate", "early", "mixed", "mixed-branches"):
+    broader = {
+        "nested-ite": ("arithmetic theorem", "(assert (< z $primo_ite_0))"),
+        "forced-equality": ("Boolean-forced equality", "(assert (not b))"),
+        "monotone": ("Source substitution:", "(assert (= x y))"),
+        "early-positive": (
+            "checked early source entailment",
+            "(assert (<= (+ x 1) x))",
+        ),
+        "early-negative": ("checked early source entailment", "(assert (< (+ x 1) x))"),
+        "substitution": ("Source substitution:", "(assert (= x y))"),
+        "boolean-ite": (
+            "checked Boolean/affine entailment",
+            "(assert (or (ite p q (not q)) spare))",
+        ),
+        "term-ite": ("arithmetic theorem", "(assert (< z x))"),
+        "affine": (
+            "checked Boolean/affine entailment",
+            "(assert (<= (+ (* 2 x) z) (+ (* 2 y) z)))",
+        ),
+        "early-affine": (
+            "checked early source entailment",
+            "(assert (< (+ x y) (+ y x)))",
+        ),
+    }
+    for name in ("order", "gate", "early", "mixed", "mixed-branches", *broader):
         source = fixtures / (name + ".smt2")
         prefix = out / (name + ".prefix")
         challenge = out / (name + ".umd")
@@ -72,12 +99,23 @@ def main():
         build = um / "smt/build-lra-challenge"
         prove = um / "smt/prove-lra"
 
+        early = name == "early" or name.startswith("early-")
         run(
             name + "-export",
             [
                 solver,
                 "--quiet",
-                "--preprocessing-mode=off",
+                "--preprocessing-mode=auto"
+                if name == "monotone"
+                else "--preprocessing-mode=basic"
+                if name in broader
+                else "--preprocessing-mode=off",
+                *(
+                    ["--arithmetic-atom-canonicalization"]
+                    if name == "affine" or name.startswith("early-")
+                    else []
+                ),
+                *(["--stats", "--monotone-elimination"] if name == "monotone" else []),
                 "--export-cnf-reduction=core",
                 "--export-source-prefix",
                 prefix,
@@ -87,7 +125,7 @@ def main():
         )
         sat = (
             fixed_suffix(cadical, prefix, run)
-            if name != "early"
+            if not early
             else out / "no-SAT-executable"
         )
         tail = ["--source-prefix", "--cadical", sat]
@@ -96,7 +134,9 @@ def main():
         run(
             name + "-prove",
             [prove, challenge, prefix, solution, *tail],
-            marker={
+            marker=broader[name][0]
+            if name in broader
+            else {
                 "order": "source projection",
                 "gate": "Boolean theorem",
                 "early": "direct preprocessing contradiction",
@@ -110,6 +150,75 @@ def main():
             marker="challenge proven",
         )
 
+        if name == "monotone":
+            log = (out / (name + "-export.log")).read_text()
+            if (
+                ":preprocessing.monotone-elimination.variables 1" not in log
+                or "unused" in prefix.read_text()
+            ):
+                raise RuntimeError(
+                    "expected elimination of the one-sided Real variable"
+                )
+        if name == "nested-ite":
+            doc = parse(prefix.read_text())
+            inner, outer = doc[1][1:3]
+            if (
+                inner[2] != ["ite", "q", "x", "$primo_ite_0"]
+                or outer[2] != ["ite", "p", inner[1], "y"]
+                or len({inner[1], outer[1], "$primo_ite_0"}) != 3
+            ):
+                raise RuntimeError("expected ordered, fresh, shared Real definitions")
+            doc[1][1:3] = [outer, inner]
+            invalid = out / "forward-definition.prefix"
+            invalid.write_text(spelling(doc))
+            run(
+                "forward-definition",
+                [prove, challenge, invalid, negative_solution, *tail],
+                reject=True,
+                marker="undeclared symbol",
+            )
+        if name == "term-ite":
+            doc = parse(prefix.read_text())
+            definition = doc[1][1]
+            if doc[0] != "primo-source-prefix-v3" or definition[2] != [
+                "ite",
+                "p",
+                "x",
+                "y",
+            ]:
+                raise RuntimeError("fresh Real name missing its source definition")
+            for label, replacement, diagnostic in (
+                ("shadow", "x", "expected fresh name"),
+                ("unbound", "unknown-source-value", "undeclared symbol"),
+                ("wrong-sort", "p", "sort"),
+            ):
+                corrupt = copy.deepcopy(doc)
+                if label == "shadow":
+                    corrupt[1][1][1] = replacement
+                elif label == "wrong-sort":
+                    corrupt[1][1][2] = ["ite", "p", "p", "p"]
+                else:
+                    corrupt[1][1][2][2] = replacement
+                invalid = out / (name + "-" + label + ".prefix")
+                invalid.write_text(spelling(corrupt))
+                run(
+                    name + "-" + label,
+                    [prove, challenge, invalid, negative_solution, *tail],
+                    reject=True,
+                    marker="expected Real expression"
+                    if label == "wrong-sort"
+                    else diagnostic,
+                )
+            corrupt = copy.deepcopy(doc)
+            corrupt[1][1][2][2:] = ["y", "x"]
+            invalid = out / "swapped-ite.prefix"
+            invalid.write_text(spelling(corrupt))
+            run(
+                "swapped-ite",
+                [prove, challenge, invalid, negative_solution, *tail],
+                reject=True,
+                marker="cannot justify",
+            )
         if name.startswith("mixed"):
             _, bindings, inputs, theory = doc = parse(prefix.read_text())
             bound = str(bindings.index(["<=", "x", "y"]))
@@ -236,8 +345,16 @@ def main():
         else:
             weakened = out / (name + "-weakened.smt2")
             old = (
-                "(assert (= x y))" if name != "early" else "(assert (not (or a true)))"
+                broader[name][1]
+                if name in broader
+                else (
+                    "(assert (not (or a true)))"
+                    if name == "early"
+                    else "(assert (= x y))"
+                )
             )
+            if old not in source.read_text():
+                raise RuntimeError(f"{name}: weakening premise absent")
             weakened.write_text(source.read_text().replace(old, "(assert true)"))
             weaker = out / (name + "-weakened.umd")
             run(name + "-weaken", [build, axioms, weakened, weaker])
@@ -250,10 +367,10 @@ def main():
                 name + "-weakened-prover",
                 [prove, weaker, prefix, negative_solution, *tail],
                 reject=True,
-                marker="cannot justify" if name != "early" else "tautology",
+                marker="cannot justify" if not early else "tautology",
             )
     print(
-        "All five source challenges and rejection checks passed",
+        "All source challenges and rejection checks passed",
         os.getenv("SLURM_JOB_ID", ""),
     )
 

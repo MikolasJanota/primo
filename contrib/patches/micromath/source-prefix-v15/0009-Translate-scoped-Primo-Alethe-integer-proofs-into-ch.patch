@@ -1,0 +1,416 @@
+From 910b680940044cd0c39adb7d103da70bdf08eb38 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 11:44:56 +0100
+Subject: [PATCH 09/15] Translate scoped Primo Alethe integer proofs into
+ checked LIA conflicts
+
+---
+ smt/LIA.md            |  18 ++++
+ smt/lia-alethe.inc    | 189 ++++++++++++++++++++++++++++++++++++++++++
+ smt/lia-certificate.c |  28 +++++--
+ smt/lia-certificate.h |   1 +
+ smt/lra-encoding.c    |  14 +++-
+ smt/prove-lra.c       |  11 ++-
+ 6 files changed, 250 insertions(+), 11 deletions(-)
+ create mode 100644 smt/lia-alethe.inc
+
+diff --git a/smt/LIA.md b/smt/LIA.md
+index 752750a..1133ad2 100644
+--- a/smt/LIA.md
++++ b/smt/LIA.md
+@@ -219,3 +219,21 @@ tests universal helper laws, independent replay, saved theory reuse, negative
+ rounding, strict comparisons, equality/`ite`, cancellation stress and malformed
+ witness rejection. LRA and LIA share the parser, Boolean conversion, balanced
+ collector, sparse polynomial planner, and SAT/export driver.
++
++## Primo Alethe theory clauses
++
++Build the challenge from Primo's prepared SMT-LIB file. Its optional
++`(set-info :primo-input-refs true)` requests a metadata reference
++`smt.lia.N.prepared-clause.I` to each asserted expression, in source order
++starting at zero. These symbols identify the expressions under the challenge.
++The prover derives their clause theorems when needed for LRAT replay.
++
++Pass the sidecar to `smt/prove-lia CHALLENGE.umd FILE.alethe SOLUTION.ump
++--alethe`. An empty file supplies zero integer lemmas. Each other fragment
++must follow Primo's canonical lemma/premise/cut numbering and its sequence of
++local assumptions, weighted implications, unit resolutions, contradiction,
++discharge and final resolution. The reader checks the polynomial of every
++rounded conclusion, local scope and exact signed literals, then uses the
++existing integer theorem builder and direct LRAT replay. Use
++`check-solution CHALLENGE.umd SOLUTION.ump` to check the resulting proof.
++The native integer reader also accepts Primo's version-3 integer envelope.
+diff --git a/smt/lia-alethe.inc b/smt/lia-alethe.inc
+new file mode 100644
+index 0000000..3440a85
+--- /dev/null
++++ b/smt/lia-alethe.inc
+@@ -0,0 +1,189 @@
++/* Primo's emitted subset of Alethe rules 4, 5, 7, 10 and 11. Compile
++ * the scoped arithmetic proof into the ordinary kernel-checked LiaConflict.
++ * Synthetic list nodes borrow the original parser tokens until conflict()
++ * returns. Labels and references are checked before any theorem is used. */
++typedef struct AletheNode {
++  LraExpr expr;
++  struct AletheNode *next;
++} AletheNode;
++typedef struct {
++  LraExpr *root;
++  size_t cursor,lemma;
++  AletheNode *nodes;
++} AletheReader;
++
++static LraExpr *alist(AletheReader *r,size_t line,size_t n,...) {
++  AletheNode *node=alloc(1,sizeof(*node));
++  node->next=r->nodes;r->nodes=node;
++  node->expr.line=line;node->expr.n=n;node->expr.items=alloc(n,sizeof(LraExpr *));
++  va_list args;va_start(args,n);
++  for (size_t i=0;i<n;++i) node->expr.items[i]=va_arg(args,LraExpr *);
++  va_end(args);return &node->expr;
++}
++static void append_expr(LraExpr *e,LraExpr *item) {
++  if (e->n>=e->cap) {
++    if (e->n>=SIZE_MAX/2/sizeof(*e->items)) error(e->line,"too many proof steps");
++    size_t cap=2*(e->n+1);
++    void *p=realloc(e->items,cap*sizeof(*e->items));
++    if (!p) error(e->line,"out of memory");
++    e->items=p;e->cap=cap;
++  }
++  e->items[e->n++]=item;
++}
++static bool same_expr(const LraExpr *a,const LraExpr *b) {
++  if (a->text || b->text)
++    return a->text && b->text && a->quoted==b->quoted && a->string==b->string && !strcmp(a->text,b->text);
++  if (a->n!=b->n) return false;
++  for (size_t i=0;i<a->n;++i) if (!same_expr(a->items[i],b->items[i])) return false;
++  return true;
++}
++static bool is_neg(const LraExpr *e,const LraExpr *of) {
++  return lra_form(e,"not") && e->n==2 && same_expr(e->items[1],of);
++}
++static bool opposite(const LraExpr *a,const LraExpr *b) {
++  return is_neg(a,b) || is_neg(b,a);
++}
++static void require_arity(const LraExpr *e,size_t n) {
++  if (e->text || e->n!=n) error(e->line,"unexpected proof step arity");
++}
++static LraExpr *take_command(AletheReader *r,const char *command) {
++  if (r->cursor==r->root->n) error(r->root->line,"missing %s",command);
++  LraExpr *e=r->root->items[r->cursor++];
++  if (e->n>=2 && e->items[1]->text) alethe_step=e->items[1]->text;
++  if (!lra_form(e,command)) error(e->line,"expected %s",command);
++  return e;
++}
++static void require_rule(const LraExpr *e,const char *rule,const char *key) {
++  require_arity(e,key?7:5);
++  if (!lra_form(e->items[2],"cl") || !lra_atom(e->items[3],":rule") || !lra_atom(e->items[4],rule))
++    error(e->line,"expected rule %s",rule);
++  if (key && (!lra_atom(e->items[5],key) || e->items[6]->text))
++    error(e->line,"expected %s list",key);
++}
++/* Canonical IDs let a row reference be resolved without scanning a DAG or
++ * retaining a global string table. No ID can escape its enclosing lemma. */
++static void expect_id(const LraExpr *id,size_t lemma,const char *suffix) {
++  char expected[128];snprintf(expected,sizeof(expected),"lemma.%zu%s",lemma,suffix);
++  if (!lra_atom(id,expected)) error(id->line,"expected %s",expected);
++}
++static void row_suffix(char *s,size_t n,char kind,size_t i,const char *tail) {
++  snprintf(s,n,".%c%zu%s",kind,i,tail);
++}
++static size_t row_reference(const LraExpr *id,size_t lemma,size_t assumptions,size_t cuts) {
++  char prefix[64];snprintf(prefix,sizeof(prefix),"lemma.%zu.",lemma);
++  size_t n=strlen(prefix);const char *s=name(id);
++  if (strncmp(s,prefix,n) || (s[n]!='p' && s[n]!='s')) error(id->line,"invalid row reference %s",s);
++  const char kind=s[n];size_t index=0;
++  if (!s[n+1] || strspn(s+n+1,"0123456789")!=strlen(s+n+1)) error(id->line,"invalid row reference %s",s);
++  for (const char *p=s+n+1;*p;++p) {
++    if (index>(SIZE_MAX-(size_t)(*p-'0'))/10) error(id->line,"oversized row reference");
++    index=index*10+(size_t)(*p-'0');
++  }
++  char suffix[64];row_suffix(suffix,sizeof(suffix),kind,index,"");expect_id(id,lemma,suffix);
++  if (index>=(kind=='p'?assumptions:cuts)) error(id->line,"unknown or forward row %s",s);
++  return kind=='p'?index:assumptions+index;
++}
++static LiaConflict read_lemma(AletheReader *r) {
++  LraExpr *anchor=take_command(r,"anchor");require_arity(anchor,3);
++  if (!lra_atom(anchor->items[1],":step")) error(anchor->line,"expected :step");
++  alethe_step=name(anchor->items[2]);expect_id(anchor->items[2],r->lemma,".discharge");
++  LraExpr premises_word={.text="premises"},proof_word={.text="proof"},cut_word={.text="cut"};
++  LraExpr conflict_word={.text="conflict-lia"},contradiction_word={.text="contradiction"};
++  LraExpr *ps=alist(r,anchor->line,1,&premises_word),*proof=alist(r,anchor->line,1,&proof_word);
++  LraExpr *rows=alist(r,anchor->line,0);
++  LraExpr *implications=alist(r,anchor->line,0);
++  char suffix[96];
++  while (r->cursor<r->root->n && lra_form(r->root->items[r->cursor],"assume")) {
++    LraExpr *p=take_command(r,"assume");require_arity(p,3);
++    row_suffix(suffix,sizeof(suffix),'p',rows->n,"");expect_id(p->items[1],r->lemma,suffix);
++    append_expr(ps,alist(r,p->line,2,p->items[1],p->items[2]));
++    append_expr(rows,p->items[2]);
++  }
++  const size_t assumptions=rows->n;
++  if (!assumptions) error(anchor->line,"expected local integer assumptions");
++  for (;;) {
++    LraExpr *imp=take_command(r,"step");require_rule(imp,"la_generic",":args");
++    LraExpr *cl=imp->items[2],*args=imp->items[6];
++    if (cl->n!=args->n+1 || !args->n) error(imp->line,"unmatched arithmetic weights");
++    if (args->n==1) {
++      expect_id(imp->items[1],r->lemma,".gap");
++      if (!lra_atom(args->items[0],"1")) error(imp->line,"expected unit contradiction weight");
++      LraExpr *empty=take_command(r,"step");require_rule(empty,"resolution",":premises");
++      expect_id(empty->items[1],r->lemma,".empty");
++      require_arity(empty->items[2],1);LraExpr *refs=empty->items[6];require_arity(refs,2);
++      if (!same_expr(imp->items[1],refs->items[0])) error(empty->line,"expected contradiction lemma");
++      size_t bad=row_reference(refs->items[1],r->lemma,assumptions,rows->n-assumptions);
++      if (!opposite(cl->items[1],rows->items[bad])) error(empty->line,"contradiction pivot mismatch");
++      append_expr(proof,alist(r,empty->line,2,&contradiction_word,refs->items[1]));
++      break;
++    }
++    const size_t i=rows->n-assumptions;
++    row_suffix(suffix,sizeof(suffix),'s',i,".imp");expect_id(imp->items[1],r->lemma,suffix);
++    LraExpr *unit=take_command(r,"step");require_rule(unit,"resolution",":premises");
++    row_suffix(suffix,sizeof(suffix),'s',i,"");expect_id(unit->items[1],r->lemma,suffix);
++    require_arity(unit->items[2],2);LraExpr *refs=unit->items[6];require_arity(refs,args->n);
++    LraExpr *rounded=cl->items[cl->n-1];
++    if (!same_expr(unit->items[2]->items[1],rounded) || !same_expr(refs->items[0],imp->items[1]))
++      error(unit->line,"cut resolution conclusion or implication mismatch");
++    LraExpr *cut=alist(r,imp->line,3,&cut_word,unit->items[1],args->items[args->n-1]);
++    for (size_t j=1;j<refs->n;++j) {
++      size_t ref=row_reference(refs->items[j],r->lemma,assumptions,i);
++      if (!opposite(rows->items[ref],cl->items[j])) error(unit->line,"cut pivot mismatch");
++      append_expr(cut,alist(r,imp->line,2,refs->items[j],args->items[j-1]));
++    }
++    append_expr(rows,rounded);append_expr(proof,cut);append_expr(implications,imp);
++  }
++  LraExpr *dis=take_command(r,"step");require_rule(dis,"subproof",":discharge");
++  expect_id(dis->items[1],r->lemma,".discharge");
++  LraExpr *cl=dis->items[2],*refs=dis->items[6];
++  require_arity(cl,assumptions+2);require_arity(refs,assumptions);
++  if (!lra_atom(cl->items[cl->n-1],"false")) error(dis->line,"expected discharged contradiction");
++  for (size_t i=0;i<assumptions;++i) {
++    if (!same_expr(refs->items[i],ps->items[i+1]->items[0]) || !is_neg(cl->items[i+1],rows->items[i]))
++      error(dis->line,"local assumption discharge mismatch");
++  }
++  LraExpr *f=take_command(r,"step");require_rule(f,"false",NULL);expect_id(f->items[1],r->lemma,".false");
++  require_arity(f->items[2],2);
++  if (!is_neg(f->items[2]->items[1],cl->items[cl->n-1])) error(f->line,"expected negated false");
++  LraExpr *suffix_refs=alist(r,dis->line,2,dis->items[1],f->items[1]);
++  for (size_t i=0;i<assumptions;++i) if (lra_form(rows->items[i],"not")) {
++    LraExpr *dn=take_command(r,"step");require_rule(dn,"not_not",NULL);
++    row_suffix(suffix,sizeof(suffix),'p',i,".dn");expect_id(dn->items[1],r->lemma,suffix);
++    LraExpr *pair=dn->items[2];require_arity(pair,3);
++    if (!is_neg(pair->items[1],cl->items[i+1]) || !is_neg(rows->items[i],pair->items[2]))
++      error(dn->line,"double negation mismatch");
++    append_expr(suffix_refs,dn->items[1]);
++  }
++  LraExpr *last=take_command(r,"step");require_rule(last,"resolution",":premises");
++  expect_id(last->items[1],r->lemma,"");require_arity(last->items[2],assumptions+1);
++  if (!same_expr(suffix_refs,last->items[6])) error(last->line,"final references mismatch");
++  for (size_t i=0;i<assumptions;++i) {
++    const LraExpr *fact=rows->items[i],*literal=last->items[2]->items[i+1];
++    if (lra_form(fact,"not") ? !is_neg(fact,literal) : !is_neg(literal,fact))
++      error(last->line,"final signed clause mismatch");
++  }
++  LiaConflict c=conflict(alist(r,anchor->line,3,&conflict_word,ps,proof),
++                         (const LraExpr *const *)implications->items);
++  while (r->nodes) {
++    AletheNode *next=r->nodes->next;free(r->nodes->expr.items);free(r->nodes);r->nodes=next;
++  }
++  alethe_step=NULL;return c;
++}
++LiaCertificate lia_alethe_read(DefinitionState *s,FILE *in,const char *file) {
++  state=s;path=file;
++  AletheReader r={.root=lra_read(in,file)};
++  LiaCertificate result={0};
++  size_t capacity=0;
++  while (r.cursor<r.root->n) {
++    if (result.count==capacity) {
++      if (capacity>=SIZE_MAX/2/sizeof(LiaConflict)) error(0,"too many lemmas");
++      capacity=capacity?2*capacity:8;
++      void *p=realloc(result.conflicts,capacity*sizeof(LiaConflict));
++      if (!p) error(0,"out of memory");
++      result.conflicts=p;
++    }
++    r.lemma=result.count;
++    result.conflicts[result.count++]=read_lemma(&r);
++  }
++  lra_expr_free(r.root);return result;
++}
+diff --git a/smt/lia-certificate.c b/smt/lia-certificate.c
+index 92e45c6..0c44d0b 100644
+--- a/smt/lia-certificate.c
++++ b/smt/lia-certificate.c
+@@ -6,8 +6,9 @@
+ #include <stdlib.h>
+ #include <string.h>
+ static const char *path;
++static const char *alethe_step;
+ static _Noreturn void error(size_t line,const char *fmt,...) {
+-  fprintf(stderr,"%s:%zu: ",path,line);va_list args;va_start(args,fmt);vfprintf(stderr,fmt,args);va_end(args);fputc('\n',stderr);exit(EXIT_FAILURE);
++  fprintf(stderr,"%s:%zu: ",path,line);if (alethe_step) fprintf(stderr,"step %s: ",alethe_step);va_list args;va_start(args,fmt);vfprintf(stderr,fmt,args);va_end(args);fputc('\n',stderr);exit(EXIT_FAILURE);
+ }
+ static void *alloc(size_t n,size_t size) {
+   if (size && n>SIZE_MAX/size) error(0,"allocation overflow");
+@@ -108,7 +109,7 @@ static Symbol round_lower_divisor(const mpz_t bound,const mpz_t divisor,const mp
+   }
+   mpz_clears(lower,threshold,NULL);return result;
+ }
+-static LiaConflict conflict(const LraExpr *e) {
++static LiaConflict conflict(const LraExpr *e,const LraExpr *const *expected_rows) {
+   if (!lra_form(e,"conflict-lia") || e->n!=3 || !lra_form(e->items[1],"premises") || !lra_form(e->items[2],"proof")) error(e->line,"expected conflict-lia with premises and proof");
+   const LraExpr *ps=e->items[1],*proof=e->items[2];if (ps->n<2 || proof->n<2) error(e->line,"empty conflict");
+   LiaConflict c={.count=ps->n-1};c.premises=alloc(c.count,sizeof(*c.premises));c.cuts=alloc(proof->n-1,sizeof(*c.cuts));
+@@ -118,13 +119,14 @@ static LiaConflict conflict(const LraExpr *e) {
+   size_t slots=16;while (slots/2<cap) { if (slots>SIZE_MAX/2) error(e->line,"too many local names");slots*=2; }
+   name_mask=slots-1;name_slots=alloc(slots,sizeof(*name_slots));
+   for (size_t i=0;i<c.count;++i) {
+-    const LraExpr *p=ps->items[i+1];if (p->n!=2 || p->text) error(p->line,"expected (name inequality)");
++    const LraExpr *p=ps->items[i+1];if (expected_rows) alethe_step=name(p->items[0]);if (p->n!=2 || p->text) error(p->line,"expected (name inequality)");
+     index_of(names,i,p->items[0],true);names[i]=name(p->items[0]);polys[i]=premise(p->items[1],c.premises+i);
+     c.premises[i].difference=difference(polys[i]);
+   }
+   bool done=false;mpz_t divisor,k,bound,quotient,threshold;mpz_inits(divisor,k,bound,quotient,threshold,NULL);mpq_t factor;mpq_init(factor);
+   for (size_t i=1;i<proof->n;++i) {
+     const LraExpr *step=proof->items[i];size_t used=c.count+c.cut_count;
++    if (expected_rows) alethe_step=lra_form(step,"cut") ? name(expected_rows[c.cut_count]->items[1]) : name(step->items[1]);
+     if (done) error(step->line,"step after contradiction");
+     if (lra_form(step,"contradiction")) {
+       if (step->n!=2) error(step->line,"contradiction arity");
+@@ -155,6 +157,16 @@ static LiaConflict conflict(const LraExpr *e) {
+     // The normalized cut is E - floor(B/d) <= 0.
+     if (variables!=combined.count) { mpq_clear(combined.terms[variables].coefficient);combined.count=variables; }
+     mpq_set_z(factor,quotient);mpq_neg(factor,factor);polys[used]=sum(combined,single(SIZE_MAX,factor));
++    if (expected_rows) {
++      const LraExpr *implication=expected_rows[c.cut_count]->items[2];
++      const LraExpr *expected=implication->items[implication->n-1];
++      if (!lra_form(expected,"<=") || expected->n!=3) error(step->line,"expected a rounded <= conclusion");
++      mpq_set_si(factor,-1,1);
++      Polynomial claimed=sum(polynomial(expected->items[1]),scale(polynomial(expected->items[2]),factor));
++      Polynomial delta=sum(clone(polys[used]),scale(claimed,factor));
++      if (delta.count) error(step->line,"rounded conclusion differs from weighted cut");
++      poly_free(delta);
++    }
+     cut->difference=difference(polys[used]);
+     ++c.cut_count;
+   }
+@@ -162,17 +174,19 @@ static LiaConflict conflict(const LraExpr *e) {
+   for (size_t i=0;i<c.count+c.cut_count;++i) poly_free(polys[i]);
+   free(polys);free(names);free(name_slots);name_slots=NULL;mpq_clear(factor);mpz_clears(divisor,k,bound,quotient,threshold,NULL);return c;
+ }
++#include "lia-alethe.inc"
++
+ LiaCertificate lia_certificate_read(DefinitionState *s,FILE *in,const char *file) {
+   state=s;path=file;LraExpr *root=lra_read_certificate(in,file);LiaCertificate result={0};
+   if (root->n!=1) error(1,"expected a single certificate");
+   const LraExpr *whole=root->items[0],*conflicts=NULL;
+-  if (lra_form(whole,"conflict-lia")) { result.count=1;result.conflicts=alloc(1,sizeof(*result.conflicts));result.conflicts[0]=conflict(whole); }
++  if (lra_form(whole,"conflict-lia")) { result.count=1;result.conflicts=alloc(1,sizeof(*result.conflicts));result.conflicts[0]=conflict(whole,NULL); }
+   else {
+     if (!lra_form(whole,"primo-conflicts")) error(whole->line,"expected primo-conflicts or conflict-lia");
+     bool version=false,logic=false,signature=false,cnf=false;
+     for (size_t i=1;i<whole->n;++i) {
+       const LraExpr *e=whole->items[i];
+-      if (lra_form(e,"version") && !version && e->n==2 && lra_atom(e->items[1],"2")) version=true;
++      if (lra_form(e,"version") && !version && e->n==2 && (lra_atom(e->items[1],"2") || lra_atom(e->items[1],"3"))) version=true;
+       else if (lra_form(e,"logic") && !logic && e->n==2 && lra_atom(e->items[1],"QF_LIA")) logic=true;
+       else if (lra_form(e,"signature") && !signature) {
+         signature=true;for (size_t j=1;j<e->n;++j) {
+@@ -184,9 +198,9 @@ LiaCertificate lia_certificate_read(DefinitionState *s,FILE *in,const char *file
+       else if (lra_form(e,"conflicts") && !conflicts) conflicts=e;
+       else error(e->line,"unexpected or duplicate section");
+     }
+-    if (!version || !logic || !signature || !cnf || !conflicts) error(whole->line,"expected version 2 QF_LIA certificate");
++    if (!version || !logic || !signature || !cnf || !conflicts) error(whole->line,"expected version 2 or 3 QF_LIA certificate");
+     result.count=conflicts->n-1;result.conflicts=alloc(result.count,sizeof(*result.conflicts));
+-    for (size_t i=0;i<result.count;++i) result.conflicts[i]=conflict(conflicts->items[i+1]);
++    for (size_t i=0;i<result.count;++i) result.conflicts[i]=conflict(conflicts->items[i+1],NULL);
+   }
+   lra_expr_free(root);return result;
+ }
+diff --git a/smt/lia-certificate.h b/smt/lia-certificate.h
+index 99111a5..f3d7388 100644
+--- a/smt/lia-certificate.h
++++ b/smt/lia-certificate.h
+@@ -11,6 +11,7 @@ typedef struct { LiaReference *references;size_t count;Symbol divisor,expression
+ typedef struct { LiaPremise *premises;size_t count;LiaCut *cuts;size_t cut_count,conclusion; } LiaConflict;
+ typedef struct { LiaConflict *conflicts;size_t count; } LiaCertificate;
+ LiaCertificate lia_certificate_read(DefinitionState *,FILE *,const char *);
++LiaCertificate lia_alethe_read(DefinitionState *,FILE *,const char *);
+ void lia_certificate_free(LiaCertificate *);
+ /* All symbols retained by this conflict, including optimization hints. Keep
+  * the visitor in sync with Symbol fields when extending the certificate. */
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 2e511f4..d316b29 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -577,11 +577,17 @@ void lra_encoding_build(FILE *in,const char *path) {
+   size_t mid=(decl_count+1)/2;variables(0,mid,X);variables(mid,decl_count,Y);
+   if (fsetpos(stream,&beginning)) fail(0,"rewind source");
+   reader_begin(stream,path);space();
+-  Symbol *assertions=NULL;size_t assertion_count=0,assertion_cap=0,visible=0;bool logic=false,checked=false,exited=false;
++  Symbol *assertions=NULL;size_t assertion_count=0,assertion_cap=0,visible=0;bool logic=false,checked=false,exited=false,prepared_refs=false;
+   while (ch!=EOF) {
+     Expr *e=parse(0,true,false);if (exited) fail(e->line,"command after exit");
+     if (form(e,"set-logic")) { count(e,2);if (logic || visible || assertion_count || !atom(e->items[1],integers?"QF_LIA":"QF_LRA")) fail(e->line,"expected one initial set-logic %s",integers?"QF_LIA":"QF_LRA");logic=true; }
+-    else if (form(e,"set-info")) { count(e,3); /* annotations do not affect the statement */ }
++    else if (form(e,"set-info")) {
++      count(e,3);
++      if (integers && atom(e->items[1],":primo-input-refs")) {
++        if (assertion_count || !atom(e->items[2],"true")) fail(e->line,"expected input reference marker before assertions");
++        prepared_refs=true;
++      }
++    }
+     else if (form(e,"declare-fun") || form(e,"declare-const")) {
+       if (!logic || checked) fail(e->line,"declaration outside problem");
+       bool fun=form(e,"declare-fun");count(e,fun?4:3);
+@@ -589,7 +595,9 @@ void lra_encoding_build(FILE *in,const char *path) {
+           decls[visible].sort!=sort(e->items[fun?3:2])) fail(e->line,"declaration changed between source passes");
+       decls[visible++].visible=true;
+     }
+-    else if (form(e,"assert")) { count(e,2);if (!logic || checked) fail(e->line,"assertion outside problem");Value v=compile(e->items[1],NULL);expect(v,BOOL,e->line);APPEND(assertions,assertion_count,assertion_cap,v.s); }
++    else if (form(e,"assert")) { count(e,2);if (!logic || checked) fail(e->line,"assertion outside problem");Value v=compile(e->items[1],NULL);expect(v,BOOL,e->line);
++      if (prepared_refs) identifier("prepared-clause",assertion_count,v.s);
++      APPEND(assertions,assertion_count,assertion_cap,v.s); }
+     else if (form(e,"check-sat")) { count(e,1);if (!logic || checked) fail(e->line,"only one nonincremental check-sat is supported");checked=true; }
+     else if (form(e,"exit")) { count(e,1);exited=true; }
+     else fail(e->line,"unsupported SMT2 command");
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 7a51be0..def8f19 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -7,7 +7,7 @@
+ #define LraConflict LiaConflict
+ #define LraNormalizer LiaNormalizer
+ #define lra_encoding_begin lia_encoding_begin
+-#define lra_certificate_read(in,path) lia_certificate_read(state,in,path)
++#define lra_certificate_read(in,path) (alethe ? lia_alethe_read(state,in,path) : lia_certificate_read(state,in,path))
+ #define lra_certificate_free lia_certificate_free
+ #define lra_conflict_visit_symbols lia_conflict_visit_symbols
+ #define lra_normalizer_begin lia_normalizer_begin
+@@ -52,6 +52,9 @@ static void cleanup(void) { if (*workspace) { unlink(cnf_path);unlink(lrat_path)
+ static void usage(FILE *out) {
+   fputs("Usage: " PROGRAM " CHALLENGE.umd CERTIFICATE.sexp SOLUTION.ump[.zst] [OPTIONS]\n"
+         "Prove a QF_" LABEL " source challenge using version-2 Primo conflict witnesses.\n"
++#ifdef MICROMATH_LIA
++        "  --alethe       Read Primo Alethe integer theory clauses.\n"
++#endif
+         "The producer CNF is ignored; the original source is clausified with proofs.\n"
+         "  --cadical PATH   SAT solver (default: local sat/cadical/build/cadical)\n"
+         "  --save FILE.umd  Save the developed theory and reusable calculation cache\n"
+@@ -135,8 +138,14 @@ static void prepare_rationals(DefinitionState *s) {
+ int main(int argc,char **argv) {
+   if (argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout);return 0; }
+   if (argc<4) { usage(stderr);return 1; }
++#ifdef MICROMATH_LIA
++  bool alethe=false;
++#endif
+   bool raw=false;int level=19;const char *solver=NULL,*save=NULL;
+   for (int i=4;i<argc;++i) {
++#ifdef MICROMATH_LIA
++    if (!strcmp(argv[i],"--alethe")) { alethe=true;continue; }
++#endif
+     if (!strcmp(argv[i],"--raw")) raw=true;
+     else if (!strcmp(argv[i],"--cadical") && i+1<argc) solver=argv[++i];
+     else if (!strcmp(argv[i],"--save") && i+1<argc) save=argv[++i];
+-- 
+2.53.0
+
