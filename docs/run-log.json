@@ -4,6 +4,99 @@
   "entries": [
     {
       "date": "2026-12-04",
+      "status": "diagnostic pilot; one confirmed proof coverage gap",
+      "scope": "Original-source QF_LRA proofs with default preprocessing on three additional external declared-UNSAT cases.",
+      "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+      "um": "f6f7fe78ba7015892f5ebff28175f4c90ebfefe0",
+      "tool_provenance": "Reused the qualified binaries from SLURM jobs 489454 and 489455. Tool digests matched the preceding gasburner qualification.",
+      "tool_sha256": {
+        "primo": "49a30c3afc9cde3d00134836b6b408e78d1dde2d45f8f31d77e2a37dd6b3d97a",
+        "prove-lra": "eb12e9b58c4d10398ebab565ec48d5c5bbed05f91344a62b98117f284dd7fc60",
+        "build-lra-challenge": "b9c86243a01a70761d99546dfa97b66d56e126d1b0f0f8f0dea80bf1e01eae6c",
+        "check-solution": "a1881621363fbba4215d69a02176b5dee0c59be83c54adb88c4e848e54deaa46",
+        "build-axioms": "80062373de5397947e7cdede91a1714f288d00c4514544c07097e5e74ee56ce9",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "manifest": "benchmarks/qf-lra-source-prefix-pilot.txt",
+      "selection": "Smallest (file size then path) declared-UNSAT input in each of meti-tarski, LassoRanker, sal and DTP-Scheduling from the nonincremental SMT-LIB QF_LRA division, excluding previous real seeds by SHA-256. DTP-Scheduling supplied no eligible input. Diagnostic sample, not a division-wide rate.",
+      "jobs": {
+        "selection": "490252",
+        "pilot": "490253_0-2",
+        "independent_lassoranker_export": "490261",
+        "independent_lassoranker_replay": "490265",
+        "sal_ddsmt": "490260",
+        "sal_replay": "490266",
+        "sal_simplification": "490267",
+        "make_lint": "490272"
+      },
+      "resources": "Pilot: one CPU requested and 5 GiB per case, seven minutes per task, 60 seconds per stage and two seconds kill grace. Independent LassoRanker stages used the same bounds. SAL reduction: two CPUs, 5 GiB, ddSMT budget 180 seconds.",
+      "commands": {
+        "pilot": "Set PRIMO_WORKDIR, PRIMO_CORPUS (nonincremental QF_LRA root), PRIMO_PREFIX_UM, PRIMO_SPLIT_REFERENCE (Z3), and PRIMO_SAT_SOLVER (LRAT CaDiCaL). From the workspace: sbatch scripts/qualification/source_prefix/pilot.sbatch.",
+        "lassoranker": "After the reference timeout, independently run the export, axioms, challenge, prove and kernel stages from pilot.sbatch with the same input, flags, binaries and timeouts. Export succeeded; proof production timed out.",
+        "reduction": "ddSMT 2.0.6, --jobs 2 --timeout 7, stop after 180 s. Require both UNSAT verdicts, a valid original challenge, and a first unsupported clause over two positive conjunction bindings. Replay the result after let expansion, unused declaration removal and folding Boolean constants.",
+        "reduced_replay": "On SLURM set the pilot environment plus PRIMO_PREFIX_AXIOMS to the finitary base. Run scripts/qualification/source_prefix/check_gate_clause.py benchmarks/checker-regressions/qf-lra-source-prefix-pilot/pursuit-gate-clause.smt2. The predicate exits zero for the observed failure."
+      },
+      "cases": [
+        {
+          "input": "meti-tarski/Chua/1/VC2/U/Chua-1-VC2-U-chunk-0156.smt2",
+          "sha256": "a849525880840d28f3fdce0370d5ea21283406c32a6e02109e401cda0ab3e265",
+          "bytes": 803,
+          "pilot_result": "verified",
+          "prefix_sha256": "636925e8c5b24fcd63cf8f7d231e9971cc85e48fb05c76d9f86cac9ea8694c2f",
+          "z3": "unsat",
+          "primo": "unsat",
+          "kernel": "challenge proven",
+          "proof_bytes": 2898024
+        },
+        {
+          "input": "LassoRanker/Ultimate/Braverman-2006CAV-Ex1-int.bpl_Iteration1_Lasso_5-phaseTemplate.smt2",
+          "sha256": "778667b000171332d33d67b5cff0a13146bb755a4a358f8f9fd3fa3d15416761",
+          "bytes": 44928,
+          "pilot_result": "reference exit 124",
+          "prefix_sha256": "0b8d5b77a2df8b6ca56aebb9b49fe49270aee9806ea5c762d70cbbd1c99b32bd",
+          "z3": "timeout (60 s)",
+          "primo": "unsat in independent export job",
+          "prefix_bytes": 6189208,
+          "proof": "timeout (60 s); last logged source input 322",
+          "kernel": "not reached"
+        },
+        {
+          "input": "sal/pursuit/pursuit-safety-1.smt2",
+          "sha256": "3388dea9894f34d7815567a46f5f5e6f0bee5169d86d4542565dd9d2669682bd",
+          "bytes": 3010,
+          "pilot_result": "prove exit 1",
+          "prefix_sha256": "779e7c73ab0aae333845e22128a29b29ff059b6ca5ef6316506591399b71f15a",
+          "z3": "unsat",
+          "primo": "unsat",
+          "proof": "unsupported input.47, (clause 41 42); both positive bindings are conjunctions",
+          "kernel": "not reached"
+        }
+      ],
+      "summary": {
+        "kernel_accepted": 1,
+        "unsupported_proof": 1,
+        "proof_timeout": 1,
+        "reference_timeout": 1,
+        "compared_verdicts": 2,
+        "reference_disagreements": 0,
+        "crashes_observed": 0
+      },
+      "reduction": {
+        "source": "SMT-LIB sal/pursuit/pursuit-safety-1.smt2, SAL benchmark suite, SRI",
+        "original_bytes": 3010,
+        "ddsmt_bytes": 1630,
+        "ddsmt_sha256": "3d035defe01b1c6ac5a302d5c208fc6f659e06ee39938d756437dce988f75968",
+        "ddsmt_first_missing": "input.38 (clause 24 25)",
+        "simplified": "benchmarks/checker-regressions/qf-lra-source-prefix-pilot/pursuit-gate-clause.smt2",
+        "simplified_bytes": 1113,
+        "simplified_sha256": "d389ae578a46fb1fb04ac5fcf6ee60109579124e68c1867bfc223ec3ee185d7b",
+        "verdict": "Both solvers return UNSAT. The v17 producer rejects a required disjunction of two conjunction bindings. The MetiTarski positive control does not trigger the failure predicate. Reduction was time-bounded."
+      },
+      "artifacts": "results/source-prefix-pilot-490253/{0,1,2,reduction-490260}; includes original inputs, source prefixes, stage transcripts, binaries’ digests and the successful MetiTarski proof. Collected on SLURM and copied to the local workspace."
+    },
+    {
+      "date": "2026-12-04",
       "status": "verified",
       "scope": "Original-source QF_LRA proofs for the four gasburner instances and equality transport learned by disjunctive cases. Exact downstream uM path and patch accounting.",
       "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
