@@ -3,6 +3,139 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-05",
+      "status": "verified focused source-proof candidate, local uM history",
+      "scope": "SAL pursuit-safety-1 with default preprocessing and its three reductions, followed by one small new real input. Same Primo and kernel binaries as the three-file pilot.",
+      "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+      "um_base": "f6f7fe78ba7015892f5ebff28175f4c90ebfefe0",
+      "um_candidate": "927956b937451268e672423f7f4a3b7e16f0f7b9",
+      "um_delta": {
+        "files": [
+          "smt/source-cases.inc"
+        ],
+        "ordered_changes": [
+          [
+            "17256d61b81032d384fb1a31f47e5dd266760758",
+            "Probe case reconstruction with multiple proved source units"
+          ],
+          [
+            "cb931a49cbd4cb795ddd90cbb429a54e6fc6e87d",
+            "Probe order consequences across two original conjuncts"
+          ],
+          [
+            "927956b937451268e672423f7f4a3b7e16f0f7b9",
+            "Prove Boolean-equivalent signed units before adding them to a case guard"
+          ]
+        ],
+        "private_queue": "_external/sal-context-v18",
+        "kernel_sha256": "a1881621363fbba4215d69a02176b5dee0c59be83c54adb88c4e848e54deaa46",
+        "candidate_producer_sha256": "ab5ef46933807816567762062e432fe2a4facf566f9b8b10830ef68bafb1cd48",
+        "recovery": "Offline clone from archived shallow bare repository, git fsck --full, pending bundle verification, ordered patch replay from v17 and final tree equality checked."
+      },
+      "jobs": {
+        "multi_unit": "490324",
+        "original_arm_diagnosis": "490326",
+        "pair_of_source_clauses": "490327",
+        "weakened_and_conditional_controls": "490328",
+        "simplified_units": "490329",
+        "final_replay": "490330",
+        "folded_and_negative_controls": "490331",
+        "fuzz": "490332_0-9",
+        "next_case_v17": "490325",
+        "next_case_candidate": "490342"
+      },
+      "sal": {
+        "source": "sal/pursuit/pursuit-safety-1.smt2",
+        "source_sha256": "3388dea9894f34d7815567a46f5f5e6f0bee5169d86d4542565dd9d2669682bd",
+        "proofs": {
+          "original SAL": {
+            "bytes": 3719869,
+            "sha256": "cb7a87ddd0e1f35014d9b6320b038a35fdf27f4c0bda081a9900d29fb39c2260",
+            "kernel": "challenge proven"
+          },
+          "1630-byte reduction": {
+            "bytes": 3514057,
+            "sha256": "ff37a10b322302e62f8a4285fe4fbee4d25064b55e809a36e592b5056fae6147",
+            "kernel": "challenge proven"
+          },
+          "321-byte reduction": {
+            "bytes": 3030121,
+            "sha256": "ea331c650ba85e1956296bc1332b6c5eb40dd97cc4dea841c12855c912bcb41c",
+            "kernel": "challenge proven"
+          },
+          "1113-byte reduction": {
+            "bytes": 3492734,
+            "sha256": "30f48cf1c0cd2020df8d40be2c3ec15dc6b2e444737265c31b55c5d0850f7ebc",
+            "kernel": "challenge proven"
+          }
+        },
+        "finding": "The v17 failure was input.47, (clause 41 42). With both signed Boolean units in scope, seven original arms contradict the context; the two satisfiable arms imply gates 41 and 42 respectively (Z3). The multi-unit candidate alone closes the original input. The smallest reduction additionally needs both order directions from two original conjuncts. The intermediate reduction additionally uses a Boolean-equivalent asserted unit.",
+        "limitations": "Bounded proof search: up to eight relevant signed units, pairs from at most eight eligible source clauses, limits inherited from the case prover. Focused success on these files does not establish completeness for QF_LRA.",
+        "negative_controls": "After dropping the contradictory equality and either required Boolean unit from the 321-byte case, Z3 returned SAT for each source. Regeneration failed and the unchanged kernel rejected the saved proof for both."
+      },
+      "next_real_case": {
+        "source": "keymaera/division_dijkstra-node701.smt2",
+        "bytes": 699,
+        "sha256": "17430e37dea77fb88617cfed18525daca8d0e771e796cf7ccb1b19757befdb96",
+        "z3_seconds": 0.017108513973653316,
+        "selection": "First previously untested declared-UNSAT file by (file size, path) in the nonincremental 1753-input QF_LRA manifest that Z3 solved within two seconds. Exclusions were the nine-seed suite and three-input pilot by digest.",
+        "reference": "unsat",
+        "primo": "unsat",
+        "uM_v17": "challenge proven",
+        "local_candidate": "challenge proven",
+        "route": "Source prefix: checked early source entailment"
+      },
+      "reference": "z3 -smt2 INPUT",
+      "commands": {
+        "sal": "Use original challenges and unchanged exported source prefixes from jobs 490253, 490266 and 490280. For the folded input, regenerate them using the same solver with default settings. Run smt/prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical CADICAL, then check-solution CHALLENGE PROOF.",
+        "next_real": "Filter benchmarks/qf-lra-full-division.txt as specified; primo --quiet --export-source-prefix obligations input.smt2; smt/build-lra-challenge BASE input.smt2 challenge; invoke prover and kernel as for SAL.",
+        "fuzz": "scripts/fuzz_source_prefix.py --solver PRIMO --reference Z3 --cadical CADICAL --um CANDIDATE --count 100 --seed (2026120500 + shard) --out SHARD for shards 0..9"
+      },
+      "resources": "Candidate build/replay: 2 CPUs and 5 GiB, up to 45 s per prover/kernel invocation. Next case: 1 CPU, 5 GiB, 2 s reference and 30 s per replay stage (20 s candidate rerun). Fuzz: 10 shards, 1 CPU requested, 3 GiB and 7 min per shard, 60 s per subprocess.",
+      "fuzz": {
+        "generator": "scripts/fuzz_source_prefix.py",
+        "seeds": [
+          2026120500,
+          2026120501,
+          2026120502,
+          2026120503,
+          2026120504,
+          2026120505,
+          2026120506,
+          2026120507,
+          2026120508,
+          2026120509
+        ],
+        "counts": {
+          "pass": 1000,
+          "sat": 508,
+          "unsat": 492,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "substitution_bypassed": 12,
+          "normalization_used": 48,
+          "early_affine_used": 47,
+          "real_ite_used": 55,
+          "boolean_ite_used": 49,
+          "mixed_unsat": 49,
+          "branch_order_used": 55,
+          "substitution_used": 29
+        },
+        "interpretation": "All 492 generated UNSAT cases kernel-checked; all verdicts matched Z3."
+      },
+      "artifacts": {
+        "sal": "results/sal-{context-490324,pair-490327,normal-490330,last-490331}",
+        "controls": "results/sal-{surface-490328,units-490329}",
+        "next": "results/next-small-prefix-490325",
+        "fuzz_and_failures": "results/sal-context-fuzz-490332/shard-{0..9}"
+      }
+    },
+    {
       "date": "2026-12-04",
       "status": "reproduced; default source-proof gap isolated",
       "scope": "Single SAL pursuit-safety-1 diagnosis following the three-input pilot. Same qualified Primo, uM v17, Z3 and CaDiCaL binaries as pilot job 490253.",
