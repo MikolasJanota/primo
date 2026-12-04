@@ -4,6 +4,99 @@
   "entries": [
     {
       "date": "2026-12-04",
+      "status": "reproduced; default source-proof gap isolated",
+      "scope": "Single SAL pursuit-safety-1 diagnosis following the three-input pilot. Same qualified Primo, uM v17, Z3 and CaDiCaL binaries as pilot job 490253.",
+      "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+      "um": "f6f7fe78ba7015892f5ebff28175f4c90ebfefe0",
+      "jobs": {
+        "reduction": "490280",
+        "profile_controls": "490281",
+        "premise_controls": "490282"
+      },
+      "resources": "One CPU per job. Reduction and profile controls 5 GiB, premise controls 1 GiB. Reduction budget 210 s. Predicate bounds each subprocess at 4 s; timed reference runs used 2 s.",
+      "reduction": {
+        "start": "benchmarks/checker-regressions/qf-lra-source-prefix-pilot/pursuit-gate-clause.smt2",
+        "result": "benchmarks/checker-regressions/qf-lra-source-prefix-pilot/pursuit-context.smt2",
+        "sha256": "b81876f69fd6d1a0067c5c3185e93eb0df18860baf3f00c57f2c3b05257943bf",
+        "method": "Start from the 1113-byte ddSMT-derived fixture. Flatten associative Boolean operators, delete chunks of children, then try children and small constants as replacements. Drop unused declarations. Accept a shorter candidate only when both solvers answer UNSAT and v17 first fails on a disjunction of two positive conjunction bindings.",
+        "predicate": "scripts/qualification/source_prefix/check_gate_clause.py",
+        "tests": 353,
+        "steps": 13,
+        "bytes": 321,
+        "seconds": 99.55830032518134
+      },
+      "reference": {
+        "command": "z3 -smt2 INPUT",
+        "verdict": "unsat for all three",
+        "elapsed_wall_seconds_including_process_start": {
+          "original_sal": 0.131407,
+          "1113_byte_fixture": 0.023145,
+          "321_byte_fixture": 0.01814
+        },
+        "observations_per_input": 1
+      },
+      "profiles": {
+        "default": {
+          "primo": "unsat",
+          "prefix_sha256": "8461756de1fd09c79d846ca1384767401f6801bc88e223445fec984c98ea4838",
+          "producer": "Unsupported source-prefix input.10"
+        },
+        "off": {
+          "primo": "unsat",
+          "prefix_sha256": "15ef26ca1c595bd2c5753e46a1a443641732595b6700477a68a114befe1ab2f9",
+          "kernel": "challenge proven"
+        },
+        "no-substitution": {
+          "primo": "unsat",
+          "prefix_sha256": "902c88cc2a02cc0624183722a774deb5c84ada282d42ac93fb5dc60161fe7247",
+          "producer": "Unsupported source-prefix input.12"
+        },
+        "no-distribution": {
+          "primo": "unsat",
+          "prefix_sha256": "8461756de1fd09c79d846ca1384767401f6801bc88e223445fec984c98ea4838",
+          "producer": "Unsupported source-prefix input.10"
+        }
+      },
+      "commands": {
+        "replay": "From the existing qualified workspace, build a finitary base (build-axioms --fragment finitary BASE) and original challenge (smt/build-lra-challenge BASE INPUT CHALLENGE). Export using primo --quiet [PROFILE] --export-source-prefix PREFIX INPUT. Run smt/prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical CADICAL and check-solution CHALLENGE PROOF on producer success.",
+        "profiles": [
+          "default",
+          "--preprocessing-mode=off",
+          "--no-solved-constant-substitution",
+          "--no-ite-equality-distribution"
+        ],
+        "premise_controls": "For each subset of the four top-level conjuncts, check satisfiability in Z3. If SAT, assert the negated expanded target clause and check again. Each check has a 2 s timeout."
+      },
+      "missing_clause": {
+        "input": 10,
+        "gate_ids": [
+          11,
+          12
+        ],
+        "expanded": "(or (and (<= x_6 10) (<= 10 x_6)) (and (<= x_6 0) (<= 0 x_6) x_4 x_1))",
+        "source_conjuncts_zero_based": [
+          "x_0",
+          "(or (and (= x_3 20) (= x_6 10)) (and (= x_3 20) (= x_6 0) (= x_4 x_0) (= x_5 x_1)))",
+          "(or (= x_3 x_6) (= 20 10))",
+          "x_5"
+        ],
+        "satisfiable_premises_that_entail_clause": [
+          0,
+          1,
+          3
+        ],
+        "interpretation": "The source disjunction together with the units x_0 and x_5 entails the exported gate disjunction, before using the contradictory arithmetic equality. Removing either unit permits a countermodel. In the second arm the units turn the Boolean equalities into x_4 and x_1. This identifies a contextual proof obligation for the reduced case."
+      },
+      "artifacts": {
+        "reduction": "results/sal-dd-490280",
+        "profiles": "results/sal-isolate-490281",
+        "z3_subsets": "results/sal-dd-490280/premises-490282.json",
+        "reduction_scripts": "results/sal-dd-490280/jobs",
+        "reducer_sha256": "5e3ebfb71c3d92d475b138cddce3d669f8b13a9f0f1ed9f74aceca60c0af1628"
+      }
+    },
+    {
+      "date": "2026-12-04",
       "status": "diagnostic pilot; one confirmed proof coverage gap",
       "scope": "Original-source QF_LRA proofs with default preprocessing on three additional external declared-UNSAT cases.",
       "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
