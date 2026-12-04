@@ -4,6 +4,285 @@
   "entries": [
     {
       "date": "2026-12-04",
+      "status": "verified",
+      "scope": "Original-source QF_LRA proofs for the four gasburner instances and equality transport learned by disjunctive cases. Exact downstream uM path and patch accounting.",
+      "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+      "primo_provenance": "The original measured revision is preserved in the local pre-rewrite Primo bundle.",
+      "um_revisions": {
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "v15": "c768efc368c6b0abb153fad464b418a05bdec447",
+        "v16": "8f810f0ea7e1ad318b9f4982077fb4a1917296a9",
+        "v17": "f6f7fe78ba7015892f5ebff28175f4c90ebfefe0"
+      },
+      "um_changes": {
+        "patch_0017": "v16 derives a common comparison from a source disjunction. Six changed paths relative to v15.",
+        "patch_0018": "v17 derives both directions of rational order, obtains equality, and transports a separate source assertion. Four changed paths relative to v16.",
+        "inventories": [
+          "contrib/patches/micromath/source-prefix-v16/inventory.tsv",
+          "_external/source-prefix-v17/inventory.tsv"
+        ],
+        "recovery": "Both archives were cloned offline, fsck and bundle verification passed, and replaying the complete ordered series from the upstream base reproduced each tip tree."
+      },
+      "jobs": {
+        "release_build": "489454",
+        "offline_checker_and_fixed_proofs": "489455",
+        "fuzz": "489456_0-9",
+        "make_check": "489457_0",
+        "make_asan_test": "489457_1",
+        "um_sanitizer": "489458",
+        "v15_v16_fixed_trace_comparison": "489459",
+        "real_seeds": "489460_0-8"
+      },
+      "commands": {
+        "release": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8, followed by --check-only --no-sync",
+        "fixed": "sbatch scripts/slurm_qualify_source_prefix.sbatch (runs scripts/qualify_source_prefix.py and scripts/qualify_gasburner_prefix.py)",
+        "history": "PRIMO_PREFIX_RESULTS=$PRIMO_WORKDIR/results/source-prefix-489455 sbatch scripts/slurm_compare_source_case_provers.sbatch",
+        "history_harness_sha256": "428706c6825d908fe2577d185e5e17ba13842719b7d8d60bd96377101c0f7165",
+        "history_provenance": "Comparison runner shipped with the adjacent evidence commit and executed against the measured Primo binary and archived uM revisions.",
+        "fuzz": "sbatch scripts/slurm_fuzz_source_prefix.sbatch; each task runs scripts/fuzz_source_prefix.py --solver $PRIMO --reference $Z3 --cadical $CADICAL --um $RESTORED_UM --count 100 --seed (2026120450 + array index) --out $SHARD",
+        "reference": "z3 -smt2 INPUT",
+        "seeds": [
+          "Select all benchmarks/seeds/qf_lra_real/*.smt2 declaring :status unsat",
+          "primo --quiet --export-source-prefix PREFIX INPUT",
+          "build-axioms --fragment finitary BASE; smt/build-lra-challenge BASE INPUT CHALLENGE",
+          "smt/prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical $CADICAL; check-solution CHALLENGE PROOF"
+        ]
+      },
+      "resources": {
+        "release": "8 CPUs, 8 GiB, 30 min",
+        "fixtures": "4 CPUs, 6 GiB, 20 min; 120 s per subprocess",
+        "fuzz": "10 shards, 1 CPU requested (2 allocated), 3 GiB and 28 min each; 60 s per subprocess",
+        "native_tests": "6 CPUs, 12 GiB, 28 min each",
+        "history": "4 CPUs, 6 GiB, 12 min; 120 s per proof or kernel invocation",
+        "real_seeds": "1 CPU requested (2 allocated), 5 GiB and 7 min each; 120 s per subprocess",
+        "um_sanitizer": "4 CPUs, 8 GiB, 14 min; 120 s per proof or kernel invocation"
+      },
+      "tool_sha256": {
+        "primo": "49a30c3afc9cde3d00134836b6b408e78d1dde2d45f8f31d77e2a37dd6b3d97a",
+        "prove-lra": "eb12e9b58c4d10398ebab565ec48d5c5bbed05f91344a62b98117f284dd7fc60",
+        "build-lra-challenge": "b9c86243a01a70761d99546dfa97b66d56e126d1b0f0f8f0dea80bf1e01eae6c",
+        "check-solution": "a1881621363fbba4215d69a02176b5dee0c59be83c54adb88c4e848e54deaa46",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "fixed_proofs": {
+        "gasburner_gasburner-prop3-1-auto": {
+          "source_sha256": "e72df96aefdcb3f6ecb26092c9e0b57db78e3ad7a34f9dae0c36e8449cc0346e",
+          "prefix_sha256": "0b00cd27037367fc9c5d4ddbafbea5ae96267ac75ee3f71301a9856f895c954d",
+          "dimacs_sha256": "253a4ca330c8740a3028d0b1d4c29de2abf5895a50834b3f77a5955e7d339aa0",
+          "lrat_sha256": "2eb1e4ccf1d7dbe75d4052a13806020108615324e0e77f4c04d2964483ff5ae6",
+          "proof_bytes": 3182424,
+          "guarded_clauses_used": 10,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-1-off": {
+          "source_sha256": "e72df96aefdcb3f6ecb26092c9e0b57db78e3ad7a34f9dae0c36e8449cc0346e",
+          "prefix_sha256": "de52d0c99620867dd1371426e8d5bb3ee31a2e4b8a5975f161b20e76a18b144a",
+          "dimacs_sha256": "2032244b02367fc1eac174f990143aac3b0639f1dc62fddca9562653889953b0",
+          "lrat_sha256": "4e6d572ccd9e6c1b4c3fb71af05942ab2de2ae061d6d30783425780ca71b26fc",
+          "proof_bytes": 3274726,
+          "guarded_clauses_used": 4,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-2-auto": {
+          "source_sha256": "3e13b88b92c15002dc8915b8a2e0acc1ca5055c7419f00809dd18ab91030867a",
+          "prefix_sha256": "2875a64f8836328694c749cdc14d66c5185357d1d9571a309c865fe4d628c641",
+          "dimacs_sha256": "81295600431f22a2b1d5bf3fe792354ad7738a3a772c6f9f8049c085fbf955eb",
+          "lrat_sha256": "ae8dcf56ff51368933fb6dd7e13ba5ed323b327a8a70cda24bcf2d1e87b1e5d0",
+          "proof_bytes": 3860720,
+          "guarded_clauses_used": 11,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-2-off": {
+          "source_sha256": "3e13b88b92c15002dc8915b8a2e0acc1ca5055c7419f00809dd18ab91030867a",
+          "prefix_sha256": "2a9c83d4445d458dd80cfefde7d3cd992c48e490a0a86f719d57cbe74afd3fda",
+          "dimacs_sha256": "8fdd83ea70bbba4f0058f1d89ac965fa7ff3f1f207e08a8b9ad33434f8b9fc10",
+          "lrat_sha256": "858e9d6123cf6af8a01fb9dc94a53f8f1059d7e2be54f3f9c54ee14a69dadbd0",
+          "proof_bytes": 3948214,
+          "guarded_clauses_used": 5,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-3-auto": {
+          "source_sha256": "7e6cc91c917e6b336a2394ee9dee6dd195bfc7af84ada74652bec3d1594fd90c",
+          "prefix_sha256": "ca02c2e1c770e8f96867faba111b53155782f1287451ce4cc90b634979d1c4d5",
+          "dimacs_sha256": "fad2958276d7895eacbbbd0d0cac707802a3ca13a82210ea976d1988e71fac54",
+          "lrat_sha256": "6022b9ebc9827b75d2e3d19020225aa56d7e14fc54d508b3d8c8bfeb1e6205bc",
+          "proof_bytes": 4117793,
+          "guarded_clauses_used": 14,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-3-off": {
+          "source_sha256": "7e6cc91c917e6b336a2394ee9dee6dd195bfc7af84ada74652bec3d1594fd90c",
+          "prefix_sha256": "26a91524c26c91457147aacd0d6245906a8aa77ff2445576fdbc0005b2ab085a",
+          "dimacs_sha256": "d56a2ae53cc6e08926c6d5848ff9244b600749a8422a4f87c53a3c96c9aba1a7",
+          "lrat_sha256": "a0342be2fddfa2ac75029ea70568c2688c97a7f52c0cfaa17fe1d298f73d95e4",
+          "proof_bytes": 4252455,
+          "guarded_clauses_used": 8,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-4-auto": {
+          "source_sha256": "0121a19102eadfbd8f8d982d314f59b1155ce43c702f68dd71318e5f96a653b5",
+          "prefix_sha256": "47e91de70c0381ac3b1788ff11f4cc427f230b50e2c5b84c06eb3fb06a9329d7",
+          "dimacs_sha256": "0ff77f9c3f8cd6dc2c3f5307144220ca6ae5034e1f097f36de53a32967974ca4",
+          "lrat_sha256": "7be644522e191d66cfd15d38dfbf371866fac03571b944aae2f3a9f2e7ddee51",
+          "proof_bytes": 4434557,
+          "guarded_clauses_used": 17,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "gasburner_gasburner-prop3-4-off": {
+          "source_sha256": "0121a19102eadfbd8f8d982d314f59b1155ce43c702f68dd71318e5f96a653b5",
+          "prefix_sha256": "0888803686a9a14c0a901ecc7a11f07c57de87e9224c63d3749d84a43f500e15",
+          "dimacs_sha256": "7a6a6adfb651cef4997d7a6a53e8624d519e67774857536a88b5a8fba827dea3",
+          "lrat_sha256": "4b5e9f3fa48645e043236639ae6bf6cf5f2d43e0d90dad299a3822c4d3faad88",
+          "proof_bytes": 4566960,
+          "guarded_clauses_used": 11,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "branch-order-both": {
+          "source_sha256": "4529ccdc1424f198be0c5afa12524bfb7eda1d88610a4ed811ea754b9e9baae0",
+          "prefix_sha256": "a0b69753e43bf22083a50885c50c047c353b95848b7a7e4bfaef738c09c9cf83",
+          "dimacs_sha256": "ac42a371b5a124286c410ed5dfa2e3be7ee7d5b1feac6f08e7e1715f0c3669a8",
+          "lrat_sha256": "2e9bf73f333fd3624376d1eb676ce8d6240ba39924936c22bc1a522bfb01b8cc",
+          "proof_bytes": 2836764,
+          "guarded_clauses_used": 1,
+          "case_substitutions_used": 0,
+          "kernel": "challenge proven"
+        },
+        "branch-order-left": {
+          "reference": "sat",
+          "new_proof": "rejected",
+          "saved_proof": "rejected"
+        },
+        "branch-order-right": {
+          "reference": "sat",
+          "new_proof": "rejected",
+          "saved_proof": "rejected"
+        },
+        "branch-substitution-equal": {
+          "source_sha256": "12e959578d80332d24976728e0a49a91934b6019990159b9474a51c34491ce5b",
+          "prefix_sha256": "4690803798d7515340ed151ba79529bfd33c9d5ec2b9e508886a3873635ad8a9",
+          "dimacs_sha256": "ac42a371b5a124286c410ed5dfa2e3be7ee7d5b1feac6f08e7e1715f0c3669a8",
+          "lrat_sha256": "2e9bf73f333fd3624376d1eb676ce8d6240ba39924936c22bc1a522bfb01b8cc",
+          "proof_bytes": 2842497,
+          "guarded_clauses_used": 0,
+          "case_substitutions_used": 1,
+          "kernel": "challenge proven"
+        },
+        "branch-substitution-one-way": {
+          "reference": "sat",
+          "new_proof": "rejected",
+          "saved_proof": "rejected"
+        }
+      },
+      "fixed_trace_history": {
+        "v15": {
+          "gasburner_gasburner-prop3-1-auto": "rejected at input.3",
+          "gasburner_gasburner-prop3-1-off": "rejected at input.7",
+          "gasburner_gasburner-prop3-2-auto": "rejected at input.6",
+          "gasburner_gasburner-prop3-2-off": "rejected at input.12",
+          "gasburner_gasburner-prop3-3-auto": "rejected at input.9",
+          "gasburner_gasburner-prop3-3-off": "rejected at input.14",
+          "gasburner_gasburner-prop3-4-auto": "rejected at input.12",
+          "gasburner_gasburner-prop3-4-off": "rejected at input.16",
+          "branch-order-both": "rejected at input.0",
+          "branch-substitution-equal": "rejected at input.0"
+        },
+        "v16": {
+          "gasburner_gasburner-prop3-1-auto": "challenge proven",
+          "gasburner_gasburner-prop3-1-off": "challenge proven",
+          "gasburner_gasburner-prop3-2-auto": "challenge proven",
+          "gasburner_gasburner-prop3-2-off": "challenge proven",
+          "gasburner_gasburner-prop3-3-auto": "challenge proven",
+          "gasburner_gasburner-prop3-3-off": "challenge proven",
+          "gasburner_gasburner-prop3-4-auto": "challenge proven",
+          "gasburner_gasburner-prop3-4-off": "challenge proven",
+          "branch-order-both": "challenge proven",
+          "branch-substitution-equal": "rejected at input.0"
+        },
+        "v17": "All ten positive proofs accepted by the independent kernel. For both settings on all four gasburner inputs the freshly exported prefix is byte-identical to the v15 failure artifact."
+      },
+      "legacy_regressions": "All 16 earlier kernel positives and 39 negative controls passed.",
+      "fuzz": {
+        "generator": "scripts/fuzz_source_prefix.py, ten randomized families including equality shared by branches",
+        "seeds": [
+          2026120450,
+          2026120451,
+          2026120452,
+          2026120453,
+          2026120454,
+          2026120455,
+          2026120456,
+          2026120457,
+          2026120458,
+          2026120459
+        ],
+        "counts": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "mixed_unsat": 53,
+          "substitution_bypassed": 20,
+          "early_affine_used": 48,
+          "real_ite_used": 57,
+          "boolean_ite_used": 42,
+          "normalization_used": 41,
+          "substitution_used": 22,
+          "branch_order_used": 50
+        },
+        "verdict": "Every UNSAT proof was independently kernel-checked against the original assertions. SAT verdicts were compared with Z3."
+      },
+      "real_unsat_seeds": {
+        "check_bignum_lra2": "challenge proven",
+        "gasburner_gasburner-prop3-1": "challenge proven",
+        "gasburner_gasburner-prop3-2": "challenge proven",
+        "gasburner_gasburner-prop3-3": "challenge proven",
+        "gasburner_gasburner-prop3-4": "challenge proven",
+        "keymaera_bouncing-ball-inv-node1886": "challenge proven",
+        "keymaera_bouncing-ball-inv-node1935": "challenge proven",
+        "keymaera_bouncing-ball-simple-node1628": "challenge proven",
+        "keymaera_bouncing-ball-simple-node1629": "challenge proven"
+      },
+      "pilot": "v16 passed all eight real replays in 489423. Fuzz pilot 489431 stopped at case 49 (seed 2026120450): the source disjunction implied x=y but the prepared x<=end rewrote a separate y<=end assertion. The v17 two-direction equality proof closes this composition. Pilot 489434 then passed 1000/1000; job 489456 is the final gate.",
+      "native_verification": {
+        "make_check": "54/54 CTest passed; 562 Python tests reported OK with two skipped",
+        "make_asan_test": "54/54 CTest passed",
+        "make_lint": "passed",
+        "clang_tidy": "No Primo C++ files or compilation settings changed from c3a6e99f. The whole-tree SLURM scans in 489242 and 489279 cover the identical tracked C++ sources.",
+        "um_sanitizer": "AddressSanitizer and UndefinedBehaviorSanitizer checked the v17 producer and kernel on the largest auto gasburner fixture, the two-arm order example and the equality transport example."
+      },
+      "artifacts": {
+        "local_receipts": "results/gasburner-source-prefix",
+        "fixtures": "results/source-prefix-489455/{gasburner,fixtures}",
+        "fuzz_and_failures": "results/source-prefix-fuzz-489456/shard-{0..9}",
+        "history": "results/source-case-history-489459",
+        "real_seeds": "results/prefix-seeds-489460/{0..8}",
+        "sanitizer": "results/um-gas-sanitize-489458"
+      },
+      "documentation": {
+        "local_and_git": "zero broken links",
+        "external_HTTP_429": 6,
+        "external_missing_HTML_anchors": 3,
+        "successful_HEAD_retries": 9,
+        "scope": "The external link checker flagged existing URLs. Successful HEAD retries do not validate line anchors."
+      }
+    },
+    {
+      "date": "2026-12-04",
       "status": "verified focused family coverage; incomplete real-seed reconstruction",
       "scope": "Original-source QF_LRA preprocessing proofs, with bounded reconstruction of LRAT premises and direct early contradictions. No default changes or performance comparison.",
       "primo": "c3a6e99fd574d54484d4fd80f65b65e2e64ee19e",

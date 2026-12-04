@@ -63,7 +63,7 @@ carcara check parity.smt2.alethe parity.smt2
 
 Keep a stable proof reference for each CNF clause entering the Boolean refutation. The prepared route references assumptions of the exported statement. The [source-prefix route](#replaying-a-source-prefix) reconstructs selected input clauses from the original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
 
-The table records the initial design. The sections below describe the QF_LRA cases implemented through v15.
+The table records the initial design. The sections below describe the QF_LRA cases implemented through v17.
 
 | Transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
 |---|---|---|
@@ -471,7 +471,7 @@ The checker builds these equations on demand. A substitution match has a
 4,096-visit budget per candidate and a 512-level recursion limit. The formula
 pass expands up to 4,096 nodes and 256 levels per formula, leaving residual
 subterms as Boolean atoms; Boolean proof search has its own budget. Arithmetic
-proof cost also depends on coefficient size. Substitution currently uses one
+proof cost also depends on coefficient size. In v15 substitution uses one
 direct or Boolean-forced equation per transported assertion, in either
 orientation. One side must match a declared Real constant, and the matcher recurses only through its supported operator heads. More complicated chains, new operators and other unrecognized
 source derivations can still fail reconstruction. The source certificate is
@@ -532,3 +532,16 @@ The {download}`v16 guide <../../contrib/patches/micromath/source-prefix-v16/READ
 searches. The {download}`qualification script <../../scripts/qualify_gasburner_prefix.py>`
 fixes the DIMACS and LRAT, and the {download}`run ledger <../run-log.json>`
 records the individual verdicts and proof sizes.
+
+| Frozen input | uM v15 | uM v16 | uM v17 |
+|---|---|---|---|
+| Four gasburner cases, automatic and off (8 proofs) | Stopped on a needed clause in each run | Kernel accepted 8/8 | Kernel accepted 8/8 |
+| One bound follows in both arms of a disjunction | Stopped at input 0 | Kernel accepted | Kernel accepted |
+| Equality learned in both arms rewrites a separate assertion | Stopped at input 0 | Stopped at input 0 | Kernel accepted |
+
+Each of the eight exported prefixes is byte-identical to the corresponding
+v15 failure artifact. The {download}`revision comparison <../../scripts/slurm_compare_source_case_provers.sbatch>`
+ran the older provers against the same challenge, DIMACS and LRAT as the v17 run.
+In the default configuration the kernel now accepts all nine declared UNSAT
+real seeds. In the 1,000-case fuzz gate, 509 SAT verdicts agreed with Z3 and
+all 491 UNSAT verdicts agreed and had kernel-accepted source proofs.
