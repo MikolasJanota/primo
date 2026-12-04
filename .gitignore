@@ -73,6 +73,8 @@ __pycache__/
 .venv/
 .venv-docs/
 .venv-smac/
+# Local external resources and repository backups.
+/_external/
 # Reference papers stay local; commit publication metadata and original notes only.
 *.pdf
 # Raw bibliography imports may include abstracts and local file fields.
