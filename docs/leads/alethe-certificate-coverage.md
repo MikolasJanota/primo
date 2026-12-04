@@ -63,7 +63,9 @@ carcara check parity.smt2.alethe parity.smt2
 
 Keep a stable proof reference for each CNF clause entering the Boolean refutation. The prepared route references assumptions of the exported statement. The [source-prefix route](#replaying-a-source-prefix) reconstructs selected input clauses from the original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
 
-| Future transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
+The table records the initial design. The sections below describe the QF_LRA cases implemented through v15.
+
+| Transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
 |---|---|---|
 | Boolean rewriting and clausification | Derive the clauses used by SAT, including the root clause. | Connective-specific rules such as `and`, `or`, `equiv_pos1`, and resolution. Lift a proved subterm equality through its enclosing term with `cong` and compose rewrites with `trans`. |
 | Substitution using an asserted or learned equality | Retain a proof of the equality and use it in the affected assertions. | Congruence and equality reasoning. A contextual rewrite needs its premise in scope. |
@@ -305,9 +307,7 @@ reordering reference.
 
 ## Source-prefix implementation checklist
 
-For the first QF_LRA fragment the statement is the original, single-query SMT-LIB
-file. Only the arithmetic equality, Boolean clausification and early Boolean
-contradiction cases below are in scope. Reynolds et al., *The Cooperating Proof
+The first QF_LRA fragment used the original, single-query SMT-LIB file as its statement. Its initial cases covered arithmetic equality, Boolean clausification and early Boolean contradiction. Later sections describe the extensions. Reynolds et al., *The Cooperating Proof
 Calculus*, CAV 2026, §§3.2, 3.4–3.5 (DOI 10.1007/978-3-032-32526-6_9), use
 Boolean formulas as SAT atoms and check theory-specific equalities separately.
 
@@ -369,10 +369,8 @@ a globally valid clause. The uM prover uses the Boolean library to justify
 that clause independently of the source assertions.
 
 The artifact `(primo-source-prefix-v1 (bindings (:early-false)) (cnf (clause)))`
-requests a direct Boolean proof of contradiction from the source conjunction.
-It bypasses CaDiCaL. The uM prover constructs the derivation with its bounded Boolean proof search.
-Other preprocessing contradictions can require additional theory reasoning.
-Without Real auxiliary definitions Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. Version 3 records fresh Real definitions. The source reconstruction
+requests a proof of contradiction from the source conjunction and bypasses CaDiCaL. Primo always emits v1 on this path, even if lowering collected Real definitions earlier. uM first tries bounded direct Boolean refutation. If that fails, it normalizes Boolean structure and affine comparisons and tries to derive falsity with `prefix_entailment`.
+On the ordinary export path without Real auxiliary definitions Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. Version 3 records fresh Real definitions. The source reconstruction
 can also fail on an otherwise valid Primo export when a needed clause uses an
 unsupported transformation or exceeds the Boolean proof budget. A successful
 source certificate requires the final kernel verdict `challenge proven`.
@@ -424,7 +422,7 @@ The {download}`collector <../../src/smt/cnf_export.cpp>` reconstructs theory cla
 
 The design follows the fixed-head congruence, symmetry and reflexivity rules
 in Reynolds et al., *The Cooperating Proof Calculus*, §3.4. Primo's
-`substitute_solved_constants` can remove a defining equality during basic
+{download}`substitute_solved_constants <../../src/smt/preprocessing.cpp>` can remove a defining equality during basic
 preprocessing. With source assertions `x = y` and `x ≤ z`, for example, the
 prepared input can contain only `y ≤ z` in place of these two assertions.
 
@@ -437,22 +435,18 @@ equality of formulas to transport the source assertion. For a positive asserted 
 indices. For a Boolean-forced equality it gives the rewritten clause index and
 the equality’s index in the checker’s Boolean table. For example, `b ∨ x = y`
 and `¬b` together prove `x = y` under the source guard. A SAT input ID acquires a theorem
-only after this derivation succeeds. Removing or guarding the source equality
-must invalidate the same prepared CNF and LRAT replay.
+only after this derivation succeeds. The fixed replay rejects removal or guarding of a necessary equality when the remaining source no longer implies it.
 
 
 ### Boolean definitions, Real conditionals and affine comparisons
 
-Primo uses the source formula for each Boolean gate's signed SAT binding.
+The {source}`clausifier <src/smt/clausifier.cpp>` binds each SAT variable to its prepared formula. The sign of a clause literal determines whether the checker uses that formula or its negation.
 For example, lowering a Boolean conditional can introduce separate gates for
 `p ∧ q` and `¬p ∧ ¬q`. uM proves the gate clauses globally and checks the
 rewritten root clause against a particular original assertion. Proving a
 Boolean contradiction directly uses the conjunction of all original assertions.
 
-A Real-valued conditional takes a different path. During `lower_extended_terms`,
-the optional export observer records the fresh constant and its defining term
-as two owning term IDs. The collector owns this query-local vector through
-clausification. At export, v3 lists definitions in dependency order before the
+A Real-valued conditional takes a different path. During {download}`lower_extended_terms <../../src/smt/preprocessing.cpp>`, the {download}`tactic context <../../src/smt/tactic.hpp>` borrows a pointer to a query-local vector owned by the {download}`export collector <../../src/smt/cnf_export.hpp>`. Each entry pairs the fresh constant’s ID with the ID of its defining conditional. The term manager owns both terms throughout preprocessing and export. At export, v3 lists definitions in dependency order before the
 first SAT binding. For a nested conditional a definition can use an earlier
 fresh name. These definitions consume no SAT IDs. The remaining formulas and
 clauses use the same numbering and signs as v1/v2. During import each new
@@ -470,8 +464,7 @@ non-strict comparison. A positive change of scale requires a proved implication
 in both directions, using the scale factor and its reciprocal. For example,
 `2x + z ≤ 2y + z` yields the same normalized bound as `x ≤ y`. A global
 tautology or an equivalence with a source clause supplies the ordinary LRAT
-input. For an early-false export the checker proves the normalized conjunction
-inconsistent without a SAT executable. A pass that simply drops a one-sided
+input. For an early-false export whose direct Boolean proof fails, this normalization can expose a contradiction under the original guard. A pass that simply drops a one-sided
 Real constraint only needs the surviving clauses for the UNSAT proof.
 
 The checker builds these equations on demand. A substitution match has a
@@ -480,7 +473,7 @@ pass expands up to 4,096 nodes and 256 levels per formula, leaving residual
 subterms as Boolean atoms; Boolean proof search has its own budget. Arithmetic
 proof cost also depends on coefficient size. Substitution currently uses one
 direct or Boolean-forced equation per transported assertion, in either
-orientation. More complicated chains, new operators and other unrecognized
+orientation. One side must match a declared Real constant, and the matcher recurses only through its supported operator heads. More complicated chains, new operators and other unrecognized
 source derivations can still fail reconstruction. The source certificate is
 complete for an individual input when the independent kernel accepts the
 whole proof. Optional integer lowering, UF sort erasure and symmetry breaking
@@ -492,4 +485,24 @@ both scaling implications use the existing uM arithmetic library. The
 {download}`qualification script <../../scripts/qualify_source_prefix.py>`
 fixes the DIMACS and LRAT, removes or guards required facts, and corrupts
 fresh names and definitions. The {download}`v15 checker queue <../../contrib/patches/micromath/source-prefix-v15/README.md>`
-identifies the exact implementation and its recovery procedure.
+identifies the exact implementation and its recovery procedure. {download}`Patch 0016 <../../contrib/patches/micromath/source-prefix-v15/0016-Derive-Boolean-conditional-and-affine-preprocessing-.patch>` contains the substitution matcher, conditional and affine normalization, and checked source entailment.
+
+### Qualification on generated and real inputs
+
+With Primo `c3a6e99f` and uM `c768efc3`, the kernel accepted all 15 native
+fixtures and one additional fixed-trace proof exercising weakening and
+reordering. Removing a necessary premise invalidated both the saved proof
+and a fresh attempt to prove the same obligations. Another 11 controls
+altered a prefix or its theory evidence and the prover rejected each one.
+Of 1,000 generated inputs, Primo and Z3 agreed on 498 SAT and 502 UNSAT
+answers. All 502 UNSAT proofs passed the independent kernel.
+
+On the nine declared UNSAT instances in `benchmarks/seeds/qf_lra_real`,
+Primo and Z3 agreed on every answer. Five proofs reached the kernel and
+passed. For the four gasburner instances the prover stopped at a needed
+source clause. With automatic preprocessing, the first missing clause in
+`prop3-1` was the unit `(not (< x_4 60))`. In `prop3-2` through `prop3-4`
+it was `(<= x_4 x_1)`. The {download}`first gasburner input <../../benchmarks/seeds/qf_lra_real/gasburner_gasburner-prop3-1.smt2>` shows the original disjunction and its arithmetic branches. Disabling the repeated preprocessing round changed
+which clauses needed justification and still left all four proofs open.
+The {download}`run ledger <../run-log.json>` lists the exact obligations,
+settings, negative controls and SLURM jobs.

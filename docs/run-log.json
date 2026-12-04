@@ -3,6 +3,213 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-04",
+      "status": "verified focused family coverage; incomplete real-seed reconstruction",
+      "scope": "Original-source QF_LRA preprocessing proofs, with bounded reconstruction of LRAT premises and direct early contradictions. No default changes or performance comparison.",
+      "primo": "c3a6e99fd574d54484d4fd80f65b65e2e64ee19e",
+      "um_git": "c768efc368c6b0abb153fad464b418a05bdec447",
+      "queue": "contrib/patches/micromath/source-prefix-v15",
+      "jobs": {
+        "release_build": "489241",
+        "offline_um_and_fixtures": "489251",
+        "fuzz": "489252_0-9",
+        "make_check": "489253_0",
+        "make_asan_test": "489253_1",
+        "static_analysis": "489242_0-9",
+        "static_historical_attribution_probe": "489279",
+        "real_seeds_auto": "489254_0-8",
+        "gasburner_off": "489256_1-4"
+      },
+      "commands": {
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8, followed by --check-only --no-sync",
+        "fixtures": "sbatch scripts/slurm_qualify_source_prefix.sbatch",
+        "fuzz": "sbatch scripts/slurm_fuzz_source_prefix.sbatch; each task runs scripts/fuzz_source_prefix.py --solver $PRIMO --reference $Z3 --cadical $CADICAL --um $RESTORED_UM --count 100 --seed (2026120400 + array index) --out $SHARD",
+        "reference": "z3 -smt2 INPUT",
+        "seeds": [
+          "primo --quiet [--preprocessing-mode=off for four retries] --export-source-prefix PREFIX INPUT",
+          "build-axioms --fragment finitary BASE",
+          "smt/build-lra-challenge BASE INPUT CHALLENGE",
+          "smt/prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical $CADICAL",
+          "check-solution CHALLENGE PROOF"
+        ],
+        "checks": [
+          "make check",
+          "make asan-test",
+          "make lint",
+          "make docs-check-links"
+        ],
+        "static_analysis": "scripts/prepare_static_analysis.py followed by clang-tidy and a separate misc-include-cleaner pass for the 156 project translation units. A separate job checked scripts/micromath_attribution_probe.cpp under its KERNEL, LRA and LIA configurations."
+      },
+      "resources": {
+        "release_build": "8 CPUs, 8 GiB, 30 min",
+        "fixtures": "4 CPUs, 6 GiB, 20 min; 120 s per subprocess",
+        "fuzz": "10 shards, one CPU requested (2 allocated), 3 GiB each, 28 min per shard, 60 s per subprocess",
+        "check_and_asan": "6 CPUs, 12 GiB, 28 min per task",
+        "static_analysis": "10 shards, concurrency cap 8, four CPUs and 8 GiB per shard, 28 min",
+        "real_seeds": "One CPU requested (2 allocated), 5 GiB and 7 min per instance, 120 s per subprocess",
+        "static_probe": "One CPU requested (2 allocated), 2 GiB and 4 min"
+      },
+      "native_test_gates": {
+        "make_check": "54/54 CTest passed; Python reported 562 tests, OK with 2 skipped",
+        "make_asan_test": "54/54 CTest passed",
+        "make_lint": "passed",
+        "static_analysis": {
+          "tool": "clang-tidy 18.1.8",
+          "project_units": 156,
+          "standalone_probe_units": 1,
+          "unique_project_tidy_diagnostics": 843,
+          "unique_project_advisory_include_diagnostics": 464,
+          "diagnostics_pointing_at_added_or_changed_Cpp_lines": 0
+        }
+      },
+      "tool_sha256": {
+        "primo": "23ac3eeb3147fcaabe3fd3cde89cf46b7c59fd652145356467c8bc4e7a818849",
+        "prove-lra": "cf5dcfebc4ebe5543032d3a10db4fac07da5e32e01f781766cd3fbd71c17dfe4",
+        "build-lra-challenge": "7433f5e1b2a4772578598623639cfb33f6c32cb51a1e352e82b0ff0590cdf53b",
+        "check-solution": "9f57cf02a5c46d14fd37e8d66721274cda555e50fd2c6ae2422f4684ca1422e4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "fixtures": {
+        "native_kernel_passes": 15,
+        "synthetic_kernel_passes": 1,
+        "kernel_accepted": [
+          "affine",
+          "boolean-ite",
+          "early",
+          "early-affine",
+          "early-negative",
+          "early-positive",
+          "forced-equality",
+          "gate",
+          "mixed",
+          "mixed-branches",
+          "mixed-extra-bound",
+          "monotone",
+          "nested-ite",
+          "order",
+          "substitution",
+          "term-ite"
+        ],
+        "rejections": {
+          "weakened_source_existing_proof_kernel": 14,
+          "weakened_source_fresh_prover": 14,
+          "corrupted_prefix_prover": 11
+        },
+        "negative_controls": "Changed gate polarity and literal binding, Alethe weights/signs, Real conditional branches, scope, type and declaration order. Non-early semantic controls reuse the saved DIMACS and LRAT. Early controls supply a nonexistent SAT executable."
+      },
+      "fuzz": {
+        "generator": "scripts/fuzz_source_prefix.py, nine families, randomized coefficients, order and assertion deletion",
+        "seeds": [
+          2026120400,
+          2026120401,
+          2026120402,
+          2026120403,
+          2026120404,
+          2026120405,
+          2026120406,
+          2026120407,
+          2026120408,
+          2026120409
+        ],
+        "counts": {
+          "pass": 1000,
+          "sat": 498,
+          "unsat": 502,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "mixed_unsat": 56,
+          "normalization_used": 69,
+          "early_affine_used": 59,
+          "substitution_bypassed": 20,
+          "substitution_used": 29,
+          "real_ite_used": 48,
+          "boolean_ite_used": 53
+        },
+        "interpretation": "All UNSAT proofs checked against the original challenge. SAT comparison is the solver verdict. The used/bypassed counters correspond to the replay markers in the generator. Real ite uses the retained-arithmetic marker; the fixed Real-ite cases also check the definitions."
+      },
+      "real_seeds": {
+        "selection": "All nine files with :status unsat among the fourteen tracked benchmarks/seeds/qf_lra_real inputs, default export and default preprocessing. Repeat the four unproved cases with --preprocessing-mode=off.",
+        "auto": {
+          "check_bignum_lra2": "challenge proven",
+          "gasburner_gasburner-prop3-1": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 3,
+            "needed_clause": "(not (< x_4 60))"
+          },
+          "gasburner_gasburner-prop3-2": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 6,
+            "needed_clause": "(<= x_4 x_1)"
+          },
+          "gasburner_gasburner-prop3-3": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 9,
+            "needed_clause": "(<= x_4 x_1)"
+          },
+          "gasburner_gasburner-prop3-4": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 12,
+            "needed_clause": "(<= x_4 x_1)"
+          },
+          "keymaera_bouncing-ball-inv-node1886": "challenge proven",
+          "keymaera_bouncing-ball-inv-node1935": "challenge proven",
+          "keymaera_bouncing-ball-simple-node1628": "challenge proven",
+          "keymaera_bouncing-ball-simple-node1629": "challenge proven"
+        },
+        "off_retries": {
+          "gasburner_gasburner-prop3-1": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 7,
+            "needed_clause": "(or (not x_5) (and (<= x_7 0) (<= 0 x_7)))"
+          },
+          "gasburner_gasburner-prop3-2": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 12,
+            "needed_clause": "(or (not (and (<= x_7 1) (<= 1 x_7))) (and (<= x_14 0) (<= 0 x_14)))"
+          },
+          "gasburner_gasburner-prop3-3": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 14,
+            "needed_clause": "(or (not (and (<= x_14 1) (<= 1 x_14))) (and (<= x_21 0) (<= 0 x_21)))"
+          },
+          "gasburner_gasburner-prop3-4": {
+            "stage": "uM prove-lra, before kernel checking",
+            "zero_based_input": 16,
+            "needed_clause": "(or (not (and (<= x_21 1) (<= 1 x_21))) (and (<= x_28 0) (<= 0 x_28)))"
+          }
+        },
+        "interpretation": "Primo and Z3 agreed on all nine. Four gasburner runs in each configuration lack a derivation for the indicated LRAT input. They did not reach the kernel. These eight proof-generation failures are separate from the generated fuzz gate."
+      },
+      "pilot_findings": [
+        "A negative gate control exposed over-broad use of consequences of an inconsistent source. Ordinary clause recovery now uses a global gate theorem, source projection, single-source equivalence or checked equality substitution. Only early refutations use unrestricted source conjunction refutation.",
+        "Earlier fuzz pilots exposed missing rational reduction with coefficients such as 1.5 and transformation counters that treated bypass as failure. After repair, pilot 489210 passed 1000/1000; only job 489252 measures the final revisions."
+      ],
+      "artifacts": {
+        "fixtures": "results/source-prefix-489251/fixtures",
+        "fuzz_and_failure_directory": "results/source-prefix-fuzz-489252/shard-{0..9}",
+        "real_seeds": "results/prefix-seeds-489254/{0..8}, results/prefix-seeds-off-489256/{1..4}",
+        "static_analysis": "results/static-489242/{0..9}",
+        "local_receipts": "results/source-families-v15",
+        "recovery": "Offline git fsck, bundle prerequisite verification, patch replay to identical tree and SHA256SUMS verification."
+      },
+      "documentation_checks": {
+        "local_and_git_links": "0 failures",
+        "external_broken": 9,
+        "unrelated_external_diagnostics": {
+          "HTTP_429": 6,
+          "HTML_anchor_missing": 3
+        },
+        "subsequent_HEAD_200": 9,
+        "details": "No added URL failed. The seven Primo targets exist at the pinned Git revisions, including the referenced lines. Successful HTTP requests do not validate line anchors."
+      }
+    },
+    {
       "date": "2026-12-03",
       "status": "verified",
       "scope": "Original-source QF_LRA refutations combining source projections, closed Alethe affine Real theory clauses and direct LRAT. No default changes.",
