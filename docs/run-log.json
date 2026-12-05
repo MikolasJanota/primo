@@ -4,6 +4,197 @@
   "entries": [
     {
       "date": "2026-12-05",
+      "status": "completed 500-input correctness evaluation; substantial source-proof coverage gaps",
+      "scope": "Small and jointly easy existing nonincremental SMT-LIB QF_LRA problems, checking original-source UNSAT proofs and separately validating printed SAT models.",
+      "provenance": {
+        "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+        "um_local_candidate": "927956b937451268e672423f7f4a3b7e16f0f7b9",
+        "primo_version": "0.2.0 Release",
+        "cadical": "cadical-3.0.0-7b99c07",
+        "dolmen": "0.10",
+        "tool_sha256": {
+          "primo": "49a30c3afc9cde3d00134836b6b408e78d1dde2d45f8f31d77e2a37dd6b3d97a",
+          "prove-lra": "ab5ef46933807816567762062e432fe2a4facf566f9b8b10830ef68bafb1cd48",
+          "build-lra-challenge": "b9c86243a01a70761d99546dfa97b66d56e126d1b0f0f8f0dea80bf1e01eae6c",
+          "check-solution": "a1881621363fbba4215d69a02176b5dee0c59be83c54adb88c4e848e54deaa46",
+          "finitary-base": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+          "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e"
+        }
+      },
+      "selection": {
+        "manifest": "benchmarks/qf-lra-full-division.txt",
+        "division": {
+          "files": 1753,
+          "statuses": {
+            "unsat": 683,
+            "sat": 946,
+            "unknown": 124
+          },
+          "unique_unsat": 683
+        },
+        "unsat_screen": {
+          "eligible": 395,
+          "z3_timeout": 286,
+          "primo_timeout": 2
+        },
+        "method": "Sort by input bytes then path. Use SHA-256 to deduplicate. Screen with z3 -smt2 INPUT and then primo --quiet INPUT, each with a two-second subprocess timeout. A completed eligible run requires an error-free exit and the declared answer. Include every eligible declared-UNSAT input. Fill the remaining 105 slots with the smallest eligible declared-SAT inputs from the same division. Cohorts were frozen before their respective independent checks. No replacement for proof/model failures.",
+        "sat_screen_candidates": 145,
+        "sat_selection": "First 105 by size all eligible; 104 from meti-tarski and one from check. Selected inputs need not be mutually inequivalent. This is a deliberately size- and verdict-conditioned sample.",
+        "families": 12,
+        "selected_bytes": {
+          "minimum": 699,
+          "median": 1021.0,
+          "p95": 76238,
+          "maximum": 1448416
+        },
+        "primo_screen_seconds": {
+          "minimum": 0.0084,
+          "median": 0.0091,
+          "p95": 0.3155,
+          "maximum": 1.8184
+        },
+        "z3_screen_seconds": {
+          "minimum": 0.0085,
+          "median": 0.0171,
+          "p95": 0.2157,
+          "maximum": 2.0014
+        },
+        "timing": "Recorded wall time includes process startup and wait/poll overhead; one accepted Z3 row measured 2.0014 seconds under the 2 s subprocess timeout. Coverage study; no performance comparison."
+      },
+      "jobs": {
+        "census": "490716",
+        "unsat_screen": [
+          "490717_0-31",
+          "490751_0-7"
+        ],
+        "selection": "490785",
+        "proofs": "490760_0-63",
+        "sat_screen": "490828",
+        "model_validation": "490829_0-7",
+        "delta_debug": "490807",
+        "reproducer_controls": "490830",
+        "stats": "490841_0-15",
+        "receipts": "490838",
+        "final_lint_and_csv_audit": "490858"
+      },
+      "resources": {
+        "proofs": "64 shards, at most 24 concurrent, one CPU requested and 5 GiB per task. 30 s per export, challenge construction, prover and kernel. 4 GiB virtual memory and 256 MiB per file for proof tasks.",
+        "model_validation": "8 shards, one CPU, 4 GiB per task, 30 s each for model production and Dolmen validation. Dolmen --strict=false, size 1G. Separate from solver screening.",
+        "stats": "16 one-CPU tasks with 4 GiB; same frozen inputs and default policy; stats-only repeat, with source export on UNSAT and plain solve on SAT."
+      },
+      "commands": {
+        "harness": "scripts/qualification/source_prefix/easy_corpus.py; set PRIMO_WORKDIR, PRIMO_CORPUS, PRIMO_SPLIT_REFERENCE=Z3, PRIMO_PREFIX_UM, PRIMO_PREFIX_AXIOMS, PRIMO_SAT_SOLVER=CaDiCaL. Run phases census, screen, select, proof, stats with --out DIR. For SAT use a separate directory, --status sat, census --end 145 and select --count 105. Shard screen/proof/stats with --shards N --shard I.",
+        "frozen_replay": "For each UNSAT row in results.csv: primo --quiet --export-source-prefix PREFIX INPUT; smt/build-lra-challenge FINITARY_BASE INPUT CHALLENGE; smt/prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical CADICAL; check-solution CHALLENGE PROOF. The SAT trace uses the existing direct LRAT backend.",
+        "models": "scripts/slurm_qf_uflra_model_validation.sbatch using SAT manifest, qualified Primo solver (--quiet) and direct Dolmen. scripts/qualification/source_prefix/easy_results.py DIR results.csv joins each validation receipt to the frozen inputs.",
+        "seed": "Deterministic selection; no generation or random seed."
+      },
+      "results": {
+        "primo_z3_agreements": 500,
+        "compared": {
+          "sat": 105,
+          "unsat": 395
+        },
+        "outcomes": {
+          "verified": 175,
+          "unproved_early_contradiction": 13,
+          "unsupported_source_clause": 152,
+          "folding_operator_error": 4,
+          "prove_timeout": 51,
+          "dolmen_pass": 105
+        },
+        "all_unsat_exports_built": true,
+        "all_unsat_challenges_built": true,
+        "kernel_rejections": 0,
+        "model_rejections": 0,
+        "crashes_observed": 0,
+        "by_family": {
+          "LassoRanker": {
+            "prove_timeout": 3
+          },
+          "TM": {
+            "prove_timeout": 1
+          },
+          "check": {
+            "verified": 1,
+            "dolmen_pass": 1
+          },
+          "clock_synchro": {
+            "unsupported_source_clause": 18,
+            "verified": 3,
+            "prove_timeout": 2
+          },
+          "keymaera": {
+            "verified": 21
+          },
+          "meti-tarski": {
+            "verified": 137,
+            "unproved_early_contradiction": 2,
+            "unsupported_source_clause": 7,
+            "folding_operator_error": 4,
+            "dolmen_pass": 104
+          },
+          "miplib": {
+            "prove_timeout": 3,
+            "unsupported_source_clause": 1
+          },
+          "sal": {
+            "verified": 11,
+            "unproved_early_contradiction": 9,
+            "unsupported_source_clause": 50,
+            "prove_timeout": 26
+          },
+          "sc": {
+            "unsupported_source_clause": 8
+          },
+          "spider_benchmarks": {
+            "unsupported_source_clause": 34,
+            "verified": 2,
+            "unproved_early_contradiction": 2,
+            "prove_timeout": 4
+          },
+          "tta_startup": {
+            "unsupported_source_clause": 25,
+            "prove_timeout": 11
+          },
+          "uart": {
+            "unsupported_source_clause": 9,
+            "prove_timeout": 1
+          }
+        },
+        "interpretation": "Failure to construct a proof or a prover timeout leaves the UNSAT result independently unverified. No wrong answer was demonstrated by this run."
+      },
+      "one_sided_real_elimination": {
+        "positive_counter_sat": 99,
+        "dolmen_pass": 99,
+        "positive_counter_unsat": 107,
+        "unsat_results": {
+          "verified": 53,
+          "unsupported_source_clause": 25,
+          "prove_timeout": 29
+        },
+        "unreported_counters": 20,
+        "notes": "Both counters were present for 480 files. The 20 omitted rows were all UNSAT. Counts denote observed positive elimination statistics and do not attribute proof failures to this pass."
+      },
+      "smallest_failure": {
+        "source": "meti-tarski/atan/problem/2/weak2/atan-problem-2-weak2-chunk-0030.smt2",
+        "original_bytes": 820,
+        "reduced_bytes": 48,
+        "reduced_file": "benchmarks/checker-regressions/qf-lra-easy-500/early-constant-equality.smt2",
+        "reduced_sha256": "c32eca69b1c09f2850284b3e07bac38852fbe40db855797a5fcb4c06f94501ae",
+        "method": "ddSMT 2.0.6, --jobs 2 --timeout 6 with 110 s overall budget. Preserve both UNSAT results, challenge construction and the producer diagnostic for a missing early contradiction. Reducer completed normally; reduced input independently replayed.",
+        "controls": "(= 1 0) and (< 1 0) each gave matching UNSAT and failed early source reconstruction; (= 1 1) gave matching SAT. Diagnostic identifies the stage; it does not establish a common implementation cause for all 13 failures."
+      },
+      "artifacts": {
+        "per_case": "benchmarks/checker-regressions/qf-lra-easy-500/results.csv",
+        "per_case_sha256": "073cdaff88c5a5e043d475cc892b252094055d009ef820910074b8ebb9fff41c",
+        "cluster_and_collected_receipts": "results/qflra-easy-490716/{candidates.json,cohort.json,screen,proof,sat,models,reduction-490807,stats}",
+        "details": "Cluster proof/case-NNNN holds the failed prefix, challenge and stage logs. Successful proof hashes and byte counts appear in the CSV; the first successful proof was retained in full. Model shards retain solver output, response and Dolmen logs. Local receipt archive omits bulky proof payloads."
+      }
+    },
+    {
+      "date": "2026-12-05",
       "status": "verified focused source-proof candidate, local uM history",
       "scope": "SAL pursuit-safety-1 with default preprocessing and its three reductions, followed by one small new real input. Same Primo and kernel binaries as the three-file pilot.",
       "primo_equivalent_after_history_rewrite": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
