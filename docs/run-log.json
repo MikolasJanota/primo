@@ -3,6 +3,110 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-05-tgc-original-cnf-replay",
+      "date": "2026-12-05",
+      "kind": "QF_LRA original-source proof coverage",
+      "evidence_status": "current",
+      "scope": "The two SAL TGC inputs and the frozen early-contradiction regression cohort. The v20 source-prefix producer falls back from early direct proof attempts to existing source-CNF clausification and checked LRAT replay. Solver and checker kernel binaries used for the pinned comparison are unchanged.",
+      "provenance": {
+        "primo": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+        "um_baseline": "49283f58fdc29b963b3fb5e38b6d233d6be32d90",
+        "um_implementation": "9137d4519488ce96461f7de04ca840443d33ba92",
+        "um_final_with_reviewed_documentation": "434873b85f916634db974cabd1d0b593eb05f3a7",
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "offline_queue": "Private _external/tgc-v20 (incremental patches from v19, exact-commit bundle, offline recovery archive, per-path inventory and checksums).",
+        "shared_tool_hashes": "See 2026-12-05-qflra-ground-rewrites for pinned Primo, Z3, CaDiCaL and finitary base.",
+        "pinned_sha256": {
+          "v19_prove_lra": "080ee1cc1ce4cb717152010f1875f4b8c7da744f801652fab05d763291e59a44",
+          "v20_prove_lra": "7a7986cedf379b6af85bd9439a76d46e66e2ed4c661103315cccd32c1ad07322",
+          "build_lra_challenge": "df10c5d88af49fa35bd3200c4d01fabdc98e4a2985f1f550e069af9478de7430",
+          "check_solution": "ee0630154b445a8c664cfd3aa6ad1291cf2f9c927c0daeb60e35cd51bfe89981"
+        }
+      },
+      "method": {
+        "environment": "SLURM. Two CPUs and 3 GiB for ddSMT; one CPU / 3 GiB for the native comparison; two CPUs / 4 GiB for the candidate build and initial replay. The offline recovery job requested four CPUs / 6 GiB; 3 GiB per fuzz shard and 5 GiB per retention shard.",
+        "reduction": "ddSMT, two workers; 530-second wall budget, 6-second reducer subprocess cap, with a predicate requiring successful matching UNSAT answers, original challenge construction and the v19 early source-entailment failure. Replay the saved input with scripts/qualification/source_prefix/unproved_early.py. No minimality claim.",
+        "commands": [
+          "python3 -m ddsmt --jobs 2 --timeout 6 original.smt2 reduced.smt2 PREDICATE",
+          "python3 scripts/qualification/source_prefix/tgc_replay.py --out DIR --reduced reduced.smt2",
+          "python3 scripts/qualification/source_prefix/ground_rewrites.py --out DIR --baseline EASY/results.csv",
+          "scripts/slurm_fuzz_source_prefix.sbatch (10 x 100, seeds 2026120450..2026120459, Z3 -smt2; 60 seconds per subprocess)",
+          "scripts/qualification/source_prefix/easy_corpus.py proof --out RETENTION --shard I --shards 10 (frozen v18 verified cohort of 175)."
+        ],
+        "limits": "TGC driver and ground cohort: 2 seconds per Z3/Primo screen, 30 seconds per export, challenge construction, producer and independent kernel check.",
+        "artifacts": "results/tgc-v20/{reduction,diagnostic,native,final,ground,retention,fuzz}. The final TGC proof files and kernel logs are in final/reduced-check/."
+      },
+      "results": {
+        "diagnosis": "On both TGC sources a diagnostic v19 build reported BOOLEAN_UNSUPPORTED with 82 supplied atoms in the direct call and BOOLEAN_BUDGET_EXCEEDED with 80 supplied atoms after normalization. The formula visitor still had 3397/3395 nodes remaining. The unmodified v19 standalone source-CNF prover checked both with an empty conflict list; switching off preprocessing also produced checked prefixes.",
+        "reduction": {
+          "original_bytes": 4337,
+          "accepted_candidate_bytes": 3154,
+          "sha256": "3223b63cfd287dbdef664bcae0129ce5b498baa488cbdaf454f9764a764b044d",
+          "ddsmt_exit": 124,
+          "v19_replay": "unproved-early-contradiction",
+          "v20_kernel": "challenge proven",
+          "v20_proof_bytes": 57660,
+          "v20_proof_sha256": "72475c94b86b6b403bd38012ce457e0eeb41c3d6412e5df0a18ee93fa1df73f9"
+        },
+        "new_real_proofs": [
+          {
+            "path": "sal/carpark/Carpark2-ausgabe-1.smt2",
+            "sha256": "f13077bb1f2242500e62f65149a7025da8fe020aa88914a6451f3021efa49923",
+            "proof_bytes": 84689,
+            "proof_sha256": "e5c8a065dd02df22b088848c2eff0079c703572eb44cb1ea69cab3dedbe78f1d"
+          },
+          {
+            "path": "sal/carpark/Carpark2-ausgabe-3.smt2",
+            "sha256": "99bc454b21699b1a7c1c6656b9e931228224efe8353245fa606125d75c0023f4",
+            "proof_bytes": 196858,
+            "proof_sha256": "ad32d464b4d4a735aadcc9ca7ae8c159f862340b675297c88124ce0730199578"
+          },
+          {
+            "path": "sal/tgc/tgc_io-nosafe-1.smt2",
+            "sha256": "7c69596eae99d7775ccfec8563ca47116c4f54628b0590291851dfd0af867a33",
+            "proof_bytes": 62346,
+            "proof_sha256": "3a24d1625f40f966849ce37cce9442e95bc6290b445751b68838be3a02b46304"
+          },
+          {
+            "path": "sal/tgc/tgc_io-safe-1.smt2",
+            "sha256": "95f68071aab87b3cb657b16be3af92f5e3b4d598c7c81608e38d5f0cfab6032e",
+            "proof_bytes": 62346,
+            "proof_sha256": "46ee8eec13f287a09254914edd7d9d75f1621bf5a03ba88a0eb0ecb073b4ecf5"
+          }
+        ],
+        "tgc": "Both TGC proofs needed 13/19 source clauses and 30 gate clauses (of 360 and 359), zero theory conflict clauses. Both independently replayed. Removing the safety property from the safe input gave SAT in Primo and Z3; v20 rejected the genuine prefix on the weakened source, the kernel rejected the saved proof, and a forged UNSAT exit with an empty LRAT trace could not prove the original.",
+        "early_cohort": {
+          "unproved": 4,
+          "verified": 9
+        },
+        "unproved_early_paths": [
+          "sal/carpark/Carpark2-t1-1.smt2",
+          "spider_benchmarks/fs_not_sc_seen.base.smt2",
+          "spider_benchmarks/fs_init_no_op_accs.base.smt2",
+          "sal/carpark/Carpark2-t1-2.smt2"
+        ],
+        "controls": {
+          "verified": 10,
+          "rejected": 4
+        },
+        "retained_prior_real_unsat_proofs": 180,
+        "frozen_395_confirmed": 184,
+        "other_unsat_rows_outside_replay": 207,
+        "fuzz": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        }
+      }
+    },
+    {
       "id": "2026-12-05-qflra-ground-rewrites",
       "date": "2026-12-05",
       "kind": "proof coverage",

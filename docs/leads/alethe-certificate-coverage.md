@@ -369,7 +369,13 @@ a globally valid clause. The uM prover uses the Boolean library to justify
 that clause independently of the source assertions.
 
 The artifact `(primo-source-prefix-v1 (bindings (:early-false)) (cnf (clause)))`
-requests a proof of contradiction from the source conjunction and bypasses CaDiCaL. Primo always emits v1 on this path, even if lowering collected Real definitions earlier. uM first tries bounded direct Boolean refutation. If that fails, it normalizes Boolean structure and affine comparisons and tries to derive falsity with `prefix_entailment`.
+requests a proof of contradiction from the source conjunction. Primo always emits
+v1 on this path, even if lowering collected Real definitions earlier. uM first
+tries bounded direct Boolean refutation, normalization of Boolean structure
+and affine comparisons, and substitution of a directly asserted binding.
+These attempts can finish without a SAT executable. The v20 source-CNF
+fallback described below uses CaDiCaL when these attempts leave the
+contradiction unproved.
 On the ordinary export path without Real auxiliary definitions Primo emits version 1 for zero retained theory clauses and version 2 for a nonempty set. Version 3 records fresh Real definitions. The source reconstruction
 can also fail on an otherwise valid Primo export when a needed clause uses an
 unsupported transformation or exceeds the Boolean proof budget. A successful
@@ -583,3 +589,25 @@ The {download}`regression driver <../../scripts/qualification/source_prefix/grou
 replays the controls and selects those 13 by failure class from the frozen
 evaluation CSV. The {download}`run ledger <../run-log.json>` records the revisions
 and outcomes.
+
+### Reconstructing early contradictions from the original Boolean clauses
+
+The SAL train-gate-controller inputs `tgc_io-safe-1` and `tgc_io-nosafe-1`
+exercise a limitation of direct Boolean proof search. On both inputs v19
+reported an unsupported shape in its direct attempt and exhausted its Boolean
+proof budget after normalization. Both v1 prefixes carry the early-false
+marker and one empty clause. Both original challenges have Boolean
+refutations using zero arithmetic conflict lemmas. In each proof LRAT selects
+13 clauses from the source assertions and 30 clauses from Boolean gate
+definitions. The selected inputs suffice to derive the empty clause.
+
+The v20 uM producer reuses its ordinary checked source clausification and LRAT
+replay when the earlier proof attempts fail. This follows the division between
+CNF proofs and Boolean resolution in CPC §§3.2–3.3. The producer constructs SAT variables for atoms and Boolean gates from
+the original challenge. It proves each required assertion clause under the
+source guard and each required gate clause as a Boolean theorem. The exported empty clause serves only as a request.
+A satisfiable Boolean abstraction can leave a theory contradiction unresolved.
+The {download}`TGC regression driver <../../scripts/qualification/source_prefix/tgc_replay.py>`
+checks that deleting the safety property leaves a satisfiable formula, that
+the kernel rejects the original proof on that weakened challenge, and that
+the producer rejects an UNSAT exit accompanied by an empty LRAT file.
