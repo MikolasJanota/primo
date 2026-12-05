@@ -131,6 +131,37 @@ occurrence metadata is therefore separate from ownership of the v4 parser
 and proof expansion. The pilot measures downstream feasibility. It records
 no upstream decision or handoff.
 
+### A signed unit that v22 can already check
+
+Two frozen failures give a small test for deciding where proof work belongs.
+In the first reduction the original source asserts a single conjunction of
+`s = 0`, `k < 0` and `¬(s ≤ −k)`. Primo exports the prepared unit
+`¬(0 ≤ −k)`. The second has `s = 0`, `p < 0` and `¬(p × 1 ≤ s)`.
+The selected unit is `¬(p ≤ 0)`. In each case removing the equality makes
+the formula satisfiable in Primo and Z3. Writing the conjuncts as separate
+assertions leaves the automatically exported v2 prefix byte-for-byte identical
+and replay still fails on its second input clause. This distinguishes a
+missing witness from an input-layout workaround.
+
+In job `491696` we added explicit v4 references to the equality and the signed
+inequality **in the split control**. The prover consumed the substitution for
+input one and the independent kernel accepted both original-source challenges
+for that control. Existing uM code can therefore perform the signed transport
+once Primo identifies those two assertion occurrences. The original frozen
+files instead put the premises inside a conjunction. Their source obligations
+still require a checked projection to the two subformulas. Primo can keep
+the projection path at the point it selects the conjunct. The remaining
+interface decision is whether a Primo-owned producer expands that path into
+kernel operations or uM accepts a path and performs the expansion. Neither
+alternative requires Mirek to implement search for the substituted equality.
+
+The [reduction and replay receipts](../../../docs/evidence/data/qflra-v22-negative-units/manifest.json)
+include both source forms, the generated and annotated prefixes, and the
+proof-producer traces. Job `491677` reduced the two inputs under the
+[replay predicate](../../../scripts/qualification/source_prefix/unproved_negative_unit.py).
+Job `491694` checked the source controls. These two examples do not classify
+the remaining selected-clause failures.
+
 ## Patch-by-patch responsibility
 
 The rows follow application order from upstream base `e43fd81`. The patch link gives the exact diff. Queue links identify the milestone and its recovery record. Where qualification was measured for a later integrated revision, its result is identified separately. Patches 0018–0024 are preserved in v21. The earlier [run log](../../../docs/run-log.json) records measurements for their respective families. A later successful replay does not measure each intervening patch in isolation.

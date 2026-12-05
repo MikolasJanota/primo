@@ -3,6 +3,21 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-negative-unit-diagnostics",
+      "date": "2026-12-06",
+      "kind": "QF_LRA source-prefix residual reduction",
+      "evidence_status": "current",
+      "manifest": "docs/evidence/data/qflra-v22-negative-units/manifest.json",
+      "primo": "48d3f86116b5eea2aaba6caf8b77e9c8f9a57aee",
+      "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+      "jobs": [
+        491677,
+        491694,
+        491696
+      ],
+      "scope": "Two v22 unsupported selected-unit failures reduced and replayed against original single-assertion and split controls; manually annotated split controls verified. Official frozen score unchanged."
+    },
+    {
       "id": "2026-12-06-qflra-source-facts-v22",
       "date": "2026-12-06",
       "kind": "QF_LRA original-source proof qualification",
@@ -163,6 +178,69 @@
           "ctest": 54,
           "exit": 0
         }
+      },
+      "static_analysis": {
+        "job": 491660,
+        "artifacts": "primo-qflra-v4-20261206/results/analysis-491660",
+        "checks": {
+          "tidy": {
+            "units": 157,
+            "nonzero": 0,
+            "diagnostic_errors": 0,
+            "distinct_header_and_source_warnings": 826,
+            "unused_header_diagnostics": [
+              "src/cli/options.cpp:1:1",
+              "src/core/rewrite.cpp:1:1",
+              "src/core/sort.cpp:1:1",
+              "src/core/substitution.cpp:1:1",
+              "src/core/term.cpp:1:1",
+              "src/sat/assumptions.cpp:1:1",
+              "src/sat/clause.cpp:1:1",
+              "src/sat/cnf.cpp:1:1",
+              "src/sat/lit.cpp:1:1",
+              "src/sat/trail_view.cpp:1:1",
+              "src/smt/abstraction.cpp:1:1",
+              "src/smt/assertion_stack.cpp:1:1",
+              "src/smt/context.cpp:1:1",
+              "src/smt/explanation.cpp:1:1",
+              "src/smtlib/commands.cpp:1:1",
+              "src/theory/arithmetic/difference_logic.cpp:1:1",
+              "src/theory/theory_solver.cpp:1:1",
+              "src/util/error.cpp:1:1",
+              "src/util/logging.cpp:1:1",
+              "src/util/result.cpp:1:1"
+            ]
+          },
+          "include_cleaner": {
+            "units": 157,
+            "nonzero": 0,
+            "diagnostic_errors": 0,
+            "distinct_header_and_source_warnings": 450,
+            "unused_header_diagnostics": [
+              "src/cli/options.cpp:1:1",
+              "src/core/rewrite.cpp:1:1",
+              "src/core/sort.cpp:1:1",
+              "src/core/substitution.cpp:1:1",
+              "src/core/term.cpp:1:1",
+              "src/sat/assumptions.cpp:1:1",
+              "src/sat/clause.cpp:1:1",
+              "src/sat/cnf.cpp:1:1",
+              "src/sat/lit.cpp:1:1",
+              "src/sat/trail_view.cpp:1:1",
+              "src/smt/abstraction.cpp:1:1",
+              "src/smt/assertion_stack.cpp:1:1",
+              "src/smt/context.cpp:1:1",
+              "src/smt/explanation.cpp:1:1",
+              "src/smtlib/commands.cpp:1:1",
+              "src/theory/arithmetic/difference_logic.cpp:1:1",
+              "src/theory/theory_solver.cpp:1:1",
+              "src/util/error.cpp:1:1",
+              "src/util/logging.cpp:1:1",
+              "src/util/result.cpp:1:1"
+            ]
+          }
+        },
+        "notes": "Both scans used the exact 157 tracked translation units and the qualified compilation database. clang-tidy and the include-cleaner advisory produced warnings. None of the unused-header diagnostics named a modified source in this milestone."
       }
     },
     {

@@ -1,0 +1,5 @@
+(set-logic QF_LRA)
+(declare-fun s () Real)
+(declare-fun k () Real)
+(assert (and (= s 0) (> 0.0 k) (not (<= s (* k (- 1))))))
+(check-sat)
