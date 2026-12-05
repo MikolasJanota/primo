@@ -1,0 +1,52 @@
+{
+  "job": 491588,
+  "workspace": "primo-qflra-proof-20261205",
+  "candidate": "470aabfc39ed097dd600cdb88992a0b15d1fe19b",
+  "primo": "b3355ac7",
+  "predicate": "scripts/qualification/source_prefix/unproved_early.py",
+  "command": "timeout -k 5 300 python3 -m ddsmt --jobs 2 --timeout 12 original.smt2 reduced.smt2 PREDICATE",
+  "resources": "2 CPUs, 4 GiB, 7 min per shard",
+  "checks": "For the original and the saved reduction: Z3 -smt2 and Primo --quiet --export-source-prefix both report unsat, the prefix is the v1 early marker, challenge construction succeeds, and the uM prover rejects the claimed source contradiction. The original receipts specify that the source abstraction was SAT. Each ddSMT run reached its time limit. These are replayed reductions with no minimality claim.",
+  "rows": [
+    {
+      "path": "sal/carpark/Carpark2-t1-1.smt2",
+      "original_sha256": "035030b397465a3b3259a1e6608b872a231bf91dfd230b9fc8aef3cb64b39928",
+      "original_bytes": 8823,
+      "reduced_file": "Carpark2-t1-1.smt2",
+      "reduced_sha256": "d6d415b73a53e4b65e7d60b0eb27fdbd6ca01ccad15e5a45e6688bd04c79d49e",
+      "reduced_bytes": 5097,
+      "ddSMT_status": 124,
+      "shard": 0
+    },
+    {
+      "path": "spider_benchmarks/fs_not_sc_seen.base.smt2",
+      "original_sha256": "5e94f2303a57433dc5ecce32583745ba89fd6c7d237b77c42ef31feb39037428",
+      "original_bytes": 8834,
+      "reduced_file": "fs_not_sc_seen.base.smt2",
+      "reduced_sha256": "744b1d8aab86101422058fec567e6b113c3e73d64630b2b3b9d3b56d4e5b3141",
+      "reduced_bytes": 5668,
+      "ddSMT_status": 124,
+      "shard": 1
+    },
+    {
+      "path": "spider_benchmarks/fs_init_no_op_accs.base.smt2",
+      "original_sha256": "d7fcfecc7c1a7a2ce4caa9e83c6eddb7548893b838f95c512a0654606bf5605c",
+      "original_bytes": 8870,
+      "reduced_file": "fs_init_no_op_accs.base.smt2",
+      "reduced_sha256": "6162aa966c76469212d6f621e81edb1492c754665c5bc2625ca829f1c2f5183b",
+      "reduced_bytes": 5472,
+      "ddSMT_status": 124,
+      "shard": 2
+    },
+    {
+      "path": "sal/carpark/Carpark2-t1-2.smt2",
+      "original_sha256": "51894e59e4e6b6cc3f6e0a420240401a97b557eede54d6e5fed91570b52e60fb",
+      "original_bytes": 15723,
+      "reduced_file": "Carpark2-t1-2.smt2",
+      "reduced_sha256": "1c2d9e79f57ee7bc4e088316e8b87b4b7c5291adaaf373dec2b1525e7e78d51a",
+      "reduced_bytes": 8972,
+      "ddSMT_status": 124,
+      "shard": 3
+    }
+  ]
+}

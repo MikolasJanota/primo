@@ -82,6 +82,13 @@
         "remaining": 208,
         "interpretation": "Three additional verified rows are outside the earlier confirmed set. No paired test attributes those proofs to the reader change. The first-pass timeout and the subsequent successful pair remain separate."
       },
+      "residual_early_contradictions": {
+        "job": 491588,
+        "manifest": "docs/evidence/data/qflra-v21-early/manifest.json",
+        "original_and_reduced_meet_predicate": 4,
+        "reducer_time_limit_seconds": 300,
+        "minimality_established": false
+      },
       "models": {
         "job": 491548,
         "command": "scripts/validate_model.py --solver PRIMO --solver-arg=--quiet --dolmen DOLMEN --dolmen-arg=--strict=false --z3 Z3 --expect-sat --require-dolmen-pass --timeout 60 --dolmen-timeout 30 --manifest MANIFEST --root ROOT --shards 8 --shard-index I --out OUT",
