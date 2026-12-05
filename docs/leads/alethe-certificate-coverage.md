@@ -326,6 +326,67 @@ Boolean formulas as SAT atoms and check theory-specific equalities separately.
   negate the formula bound to a gate while preserving its signed clauses and substitute a satisfiable source in the early case
   to test rejection. A producer record alone establishes no theorem.
 
+### Source audit of QF_LRA preprocessing
+
+For one declared QF_LRA rebuild query, the certificate has to connect the **original
+assertions** to each prepared input clause used by LRAT, or directly to false if
+preprocessing closed the goal. The kernel checks that connection. A passing example
+establishes it for the particular proof. To assess a pass, start from its activation
+condition, enumerate its possible outputs, and ask which premises the checker needs
+for each output. This audit follows the strategy boundaries in Primo `61e0ccf3`
+and the source reader and proof producer in uM v20 (`434873b8`). Individual rewrite
+rules within a family can still have different coverage.
+
+| Where Primo changes the problem | Evidence available to uM v20 | Obligation or gap |
+|---|---|---|
+| Source reading, before tactics | uM independently reads the original SMT-LIB. | The readers can disagree before proof reconstruction starts. For example, Primo folds the inner quotient in `(/ x (/ 1 2))` to a nonzero rational, while the v20 reader clears the numeric-literal flag on that quotient and rejects it as the outer denominator. Exercise this at challenge construction. |
+| Conditional simplification and lowering | Optional constant-ITE and extended-term simplification precede mandatory lowering. Boolean gates have formula bindings. For a surviving goal, v3 also gives the fresh Real name and its defining conditional. | Check each simplification under its guard, including a branch rewritten by an earlier equality. Fresh Real definitions can be expanded in dependency order. A definition for a later lowering step does not explain an earlier contextual rewrite. |
+| Boolean and arithmetic normalization | Initial and final Boolean normalization and initial/catch-up arithmetic normalization can change terms. uM sees the surviving prepared formulas. Initial arithmetic canonicalization is optional. The catch-up stage also lowers Real equality. | Boolean identities, equality as two opposite bounds, and supported affine normal forms have checked routes. Test signs, strictness, coefficient scaling, and uses under implication. The prefix contains no per-rewrite history. |
+| Repeated propagation and equality derivation | Boolean units, forced atoms and unit-equality consequences change assertions. The equality bridge can add an equality common to disjunctive branches when the profile selects it. uM can project source facts, prove Boolean consequences and close supported guarded cases. | A surviving consequence can depend on facts obtained in different rounds. Retain the parent facts and branch assumptions for each derived fact. An equality proved only under a guard cannot justify unconditional substitution. |
+| Solved constants, Gaussian elimination and ground-unit substitution | Both a normal round and the large-input solve-eqs path can use Gaussian candidates. Primo normalizes pivot rows and subtracts their multiples from other rows. Its substitution result carries variable/definition pairs. v20 can transport an assertion using one directly asserted, Boolean-forced or supported case-derived equality. | The prefix carries neither the source row combination that produced a pivot equality nor the sequence of substitutions applied to an assertion. General multi-row elimination has no producer-supplied derivation. A particular result can still be reproved by another route. |
+| Conditional finite-domain and congruence steps | The profile can select at-most-one clauses or equality definitions, and the round can enable ground congruence. At-most-one generation can consume disequalities retained from forced-atom propagation. In-round finite-domain evaluation is disabled by this strategy. | For each *used* added clause, identify the supporting disequalities, equalities or definition. Check the sort and shape guards before counting a generic UF or integer rule toward QF_LRA coverage. The exporter disables symmetry breaking. |
+| One-sided Real variables | Automatic QF_LRA rebuild enables monotone elimination. Primo folds eligible atoms according to occurrence polarity and can retain bounds for SAT model reconstruction. | Dropping a conjunct weakens the problem, so its deletion needs no premise in an UNSAT proof. When folding changes a surviving Boolean clause, prove that the original clause implies it. For example, `(x ≥ 0 ∧ p) ∨ q` implies `p ∨ q` by Boolean reasoning alone. The reverse, extending a SAT model with a value for `x`, is a separate obligation. |
+| Optional interval bound tightening | Disabled by default. When enabled, it appends improved bounds or false. Its output contains endpoints and strictness, with no derivation linking each endpoint to the row and other endpoints used. | Replay the row, the supporting bounds, their coefficient signs and strictness when a derived bound is used. If conflicting bounds close the goal, retain both derivations. |
+| Mixed purification and the clause boundary | The strategy visits mixed purification. In pure QF_LRA export any declared function must be nullary, so there is no UF application to purify. The exporter binds each SAT variable to its prepared formula and can include checked signed theory clauses. | Prove each selected clause at its LRAT input ID. A later theory conflict explains that lemma. It supplies no automatic justification for a prepared input that preprocessing changed. |
+| Early false, from any phase | `record_preprocessing_unsat()` takes no proof argument and emits only `(:early-false)` and the empty clause. v20 tries direct source reasoning and can replay a Boolean refutation of the original assertions. | The identity of the closing pass and its premises are lost at this boundary. A Boolean fallback cannot supply missing arithmetic premises when the source's Boolean abstraction is satisfiable. |
+
+The pass order and activation conditions live in the {download}`strategy builder <../../src/smt/preprocessing_strategy.cpp>`.
+The {download}`round tactics <../../src/smt/preprocessing_tactics.cpp>`, {download}`row operations and monotone elimination <../../src/smt/preprocessing.cpp>`,
+{download}`bound analysis <../../src/smt/preprocess_bound_tightening.cpp>` and {download}`mixed purification <../../src/smt/solver_engines.cpp>`
+own the individual transformations. The {download}`source frontend <../../src/smt/frontend.cpp>`
+builds the original terms. The {download}`session <../../src/smt/solver_session.cpp>` passes the Real ITE
+definition collector into preprocessing. The {download}`CNF collector <../../src/smt/cnf_export.cpp>` writes
+the bindings or early marker. On the uM side, inspect `smt/lra-encoding.c` (source reading),
+`smt/source-prefix.inc` (input selection and replay), and `smt/source-{substitution,formula,cases}.inc`
+(checked reconstruction) at the v20 revision identified in the {download}`run ledger <../run-log.json>`.
+
+For local rewrites, enumerate the patterns in the pass and give each pattern a checked
+identity. For instance, the {download}`ITE simplifier <../../src/smt/preprocessing.cpp>` rewrites
+`ite(c, ite(c, a, b), d)` to `ite(c, a, d)`. With `c` true both select `a`; with
+`c` false both select `d`. That identity can be reused at any occurrence by congruence.
+Switch the inner condition to an independent `p` and the identity fails when
+`c` is true, `p` is false and `a ≠ b`. This gives a positive and a negative test
+directly from the matching condition in the code. A substitution using a source
+assertion additionally needs a reference to the proof of that assertion.
+
+**Next implementation slice.** Carry derivations for solved equalities from the point
+where Primo constructs them. Start each original assertion with a stable reference. At a
+Gaussian pivot, retain the input equalities and exact rational multipliers. At each use,
+link the derived equality and the assertion being rewritten to the resulting term. A later
+rewrite or early contradiction must be able to refer to those same steps. uM should check
+only the dependencies of a used clause or final contradiction.
+
+A small acceptance case follows from the row code. From `x + y = 3` and
+`x − y = 1`, addition gives `2x = 4`, hence `x = 2`. Substitution in
+`x + z ≤ 5` gives `z ≤ 3`. Check the derived bound under the original three
+premises, then close it with `z > 3`. Reuse the claimed bound after removing the
+second equality: `x = 0, y = 3, z = 4` satisfies the remaining premises and
+refutes the bound. Also guard the second equality with a fresh Boolean. Setting the guard to false
+gives the same countermodel. Both changes must invalidate the claimed unconditional
+derivation. Check the actual pivot and dependencies in the emitted proof, since an
+independent shortcut to false would leave the intended rule untested. Use corpus
+replay after these rule and composition checks to measure the remaining gaps.
+
 ### Deferred symmetry-breaking experiment
 
 A symmetry-breaking constraint can discard source models. A future experiment
