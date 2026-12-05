@@ -3,6 +3,170 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-reader-v21",
+      "date": "2026-12-06",
+      "kind": "QF_LRA original-source proof and model qualification",
+      "evidence_status": "current",
+      "scope": "Frozen 395 UNSAT and 105 SAT inputs. The measured downstream change admits exact nonzero computed rational divisors during original challenge construction. Solver preprocessing and kernel inference are unchanged in this comparison.",
+      "provenance": {
+        "primo": "b3355ac7b0d01a6975e7c000a413d9498732556b",
+        "primo_baseline": "eeacbac865b67658dea71a0e25445942d68e3837",
+        "um_revisions": [
+          "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+          "434873b85f916634db974cabd1d0b593eb05f3a7",
+          "470aabfc39ed097dd600cdb88992a0b15d1fe19b"
+        ],
+        "um_tree": "22fcf4c1341dc7986720f3288dabed32ac00dd93",
+        "candidate_source_tar_sha256": "bb80780c57aed77664ea9b5fe96581fc39d7b3a582f86d8670bebdfa980def2a",
+        "sha256": {
+          "unsat_cohort.json": "51ed34ecb220f758d8cfd8e7052a74593ee6bbb134dc19d6a50aad8389c6bc50",
+          "primo": "1a7a4c8fa038940f63b21fa3c7185bd20725d75daf6a153fbf4303558a8b0ad4",
+          "build-lra-challenge": "755810f985bed84cf9d29b5490dc29b8d6a2cca1447d93ae691e6637a719ff4f",
+          "prove-lra": "25db8577da3adeb805e20c9a5c92e170d2a50e622a69920dfae0d833604ba808",
+          "check-solution": "66071f4e527f1def0ecaeeea5b4d45eaab8f90f20560ab1ccdc92479e3a18bfc",
+          "base": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+          "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+          "sat_cohort.json": "7913a1c491ea699fad1875d004a97ddbd82eed14f4a27c184b65c05e8887a402",
+          "manifest.txt": "a05d01d57541f23f0e0e2e44602c322745eee4891186f8906db773471d60a9c5"
+        },
+        "per_input": "docs/evidence/data/qflra-original-v21.csv",
+        "per_input_sha256": "ccc0cf82a31a5778c735670ac4d2ed21561019eb5b081801b32965c31bc64d45",
+        "ownership_ledger": "contrib/patches/micromath/QF_LRA-ledger.md",
+        "baseline": "2026-12-05-tgc-original-cnf-replay and preceding frozen-cohort records"
+      },
+      "build": {
+        "job": 491546,
+        "command": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target primo_preprocessing_tests --jobs 8 (qualified workspace and pinned dependency manifest)",
+        "cadical": "cadical-3.0.0-7b99c07"
+      },
+      "reader": {
+        "jobs": [
+          491547,
+          491586
+        ],
+        "commands": [
+          "python3 tests/smt/test-lra-encoding.py",
+          "build-slurm-rel/primo_preprocessing_tests",
+          "build-lra-challenge BASE double.smt2 challenge",
+          "primo --quiet --export-source-prefix prefix double.smt2",
+          "prove-lra challenge prefix proof --source-prefix --cadical CADICAL",
+          "check-solution challenge proof"
+        ],
+        "positive": "Negated doubling with computed divisor. Kernel reported challenge proven.",
+        "proof_sha256": "2082b165e91076c08877254a436cd7f1d2d4c261b3386f26bfc5eb322c870c7f",
+        "negative": "Factor three gave SAT in Primo and Z3, failed proof generation, and the saved proof failed against the changed challenge. Exact zero from decimal cancellation failed original challenge construction."
+      },
+      "proofs": {
+        "job": 491556,
+        "command": "python3 scripts/qualification/source_prefix/easy_corpus.py proof --out OUT --shard I --shards 20",
+        "resources": "20 shards, concurrency 12, 1 CPU, 5 GiB, 26 min per allocation. Each of four stages capped at 30 s. Address-space limit 4 GiB, ulimit -f 262144.",
+        "first_pass": {
+          "verified": 186,
+          "unsupported_source_clause": 152,
+          "prove_exit": 4,
+          "prove_timeout": 53
+        },
+        "retry_job": 491587,
+        "retry_command": "easy_corpus.py proof --out ARM --first 233 --end 234 in order v21, v20 on one CPU with the same per-stage and process limits",
+        "retry_sha256": "6ef1cdfc57392df0877bfa6857eb6b3ef6238256f1ac83657aa05c30804ddfc2",
+        "retry_seconds": {
+          "v20": 29.6388,
+          "v21": 29.4882
+        },
+        "cumulative_verified": 187,
+        "prior_confirmed": 184,
+        "prior_confirmed_retained_on_first_pass": 183,
+        "prior_confirmed_retained_after_retry": 184,
+        "remaining": 208,
+        "interpretation": "Three additional verified rows are outside the earlier confirmed set. No paired test attributes those proofs to the reader change. The first-pass timeout and the subsequent successful pair remain separate."
+      },
+      "models": {
+        "job": 491548,
+        "command": "scripts/validate_model.py --solver PRIMO --solver-arg=--quiet --dolmen DOLMEN --dolmen-arg=--strict=false --z3 Z3 --expect-sat --require-dolmen-pass --timeout 60 --dolmen-timeout 30 --manifest MANIFEST --root ROOT --shards 8 --shard-index I --out OUT",
+        "dolmen": "0.10",
+        "resources": "1 CPU, 3 GiB, 7 min per shard",
+        "counts": {
+          "sat_dolmen_pass": 105
+        },
+        "original_files_hash_checked": 105
+      },
+      "fuzz": {
+        "job": 491557,
+        "command": "sbatch scripts/slurm_fuzz_source_prefix.sbatch",
+        "reference": "Z3 -smt2",
+        "generator": "scripts/fuzz_source_prefix.py",
+        "resources": "Ten shards of 100, 1 CPU, 3 GiB, 28 min each, 60 seconds per subprocess.",
+        "shards": [
+          {
+            "job": "491570",
+            "seed": 2026120450,
+            "count": 100
+          },
+          {
+            "job": "491571",
+            "seed": 2026120451,
+            "count": 100
+          },
+          {
+            "job": "491572",
+            "seed": 2026120452,
+            "count": 100
+          },
+          {
+            "job": "491573",
+            "seed": 2026120453,
+            "count": 100
+          },
+          {
+            "job": "491574",
+            "seed": 2026120454,
+            "count": 100
+          },
+          {
+            "job": "491575",
+            "seed": 2026120455,
+            "count": 100
+          },
+          {
+            "job": "491576",
+            "seed": 2026120456,
+            "count": 100
+          },
+          {
+            "job": "491577",
+            "seed": 2026120457,
+            "count": 100
+          },
+          {
+            "job": "491578",
+            "seed": 2026120458,
+            "count": 100
+          },
+          {
+            "job": "491557",
+            "seed": 2026120459,
+            "count": 100
+          }
+        ],
+        "counts": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "artifacts": "results/source-prefix-fuzz-491557/shard-{0..9}"
+      },
+      "artifacts": "SLURM workspace primo-qflra-proof-20261205, results/{proofs-491556,retention-491587,models-491548,reader-491547,reader-control-491586,source-prefix-fuzz-491557}. Timings are stage-specific. SAT validation is separate."
+    },
+    {
       "id": "2026-12-05-tgc-original-cnf-replay",
       "date": "2026-12-05",
       "kind": "QF_LRA original-source proof coverage",

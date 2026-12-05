@@ -1,0 +1,58 @@
+From 17256d61b81032d384fb1a31f47e5dd266760758 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 4 Dec 2026 23:57:10 +0100
+Subject: [PATCH 19/25] Probe case reconstruction with multiple proved source
+ units
+
+---
+ smt/source-cases.inc | 34 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+index 8f849bc..79eceb0 100644
+--- a/smt/source-cases.inc
++++ b/smt/source-cases.inc
+@@ -270,6 +270,40 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+         } else
+           theory_scratch_reset(attempt);
+       }
++
++      if (!result) {
++        size_t used = 0, indices[8];
++        Symbol units[8], context = s;
++        for (size_t j = 0; j < count && used < 8; ++j) {
++          LraClause other = lra_clause(j);
++          if (other.global || j == i || !case_unit(other.source)) continue;
++          Symbol unit = other.source;
++          bool duplicate = false;
++          for (size_t k = 0; k < used; ++k)
++            if (unit == units[k]) duplicate = true;
++          if (duplicate) continue;
++          ThmBody sign = case_head(unit);
++          unsigned visits = 4096;
++          if (!case_occurs(s, sign.f == boolean.Not ? sign.x : unit, &visits, 0)) continue;
++          indices[used] = j;
++          units[used++] = unit;
++          context = term(boolean.And, context, unit);
++        }
++        if (used >= 2) {
++          CaseBranch branch = {.state = state, .guard = context};
++          unsigned budget = CASE_SEARCH_NODES;
++          Theorem found = case_add(&branch, logic_assume(context))
++                              ? case_search(&branch, t, p.formula.le, &budget, 0)
++                              : 0;
++          if (found) {
++            Theorem premise = meet_rewrite(lra_prove_boolean_clause(i), source);
++            for (size_t k = 0; k < used; ++k)
++              premise = meet_conjoin(premise, lra_prove_boolean_clause(indices[k]));
++            result = meet_rewrite(meet_chain(premise, meet_from_implication(found)), proof_symm(target));
++            fprintf(stderr, "Source cases: clause %zu with %zu signed units\n", i, used);
++          }
++        }
++      }
+     }
+     if (result)
+       result = theory_scratch_return(mark, result);
+-- 
+2.53.0
+

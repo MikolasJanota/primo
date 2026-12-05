@@ -1,0 +1,30 @@
+From 4e76b0cc286bda2fce38f43b8a851fe4f538f58f Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 12:32:44 +0100
+Subject: [PATCH 13/25] Describe prepared assertion references in the
+ arithmetic challenge
+
+---
+ smt/LRA.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 5470d43..1240a39 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -115,9 +115,9 @@ Unary minus is represented by multiplication by `-1`; arithmetic sums and
+ products are balanced binary trees. Rational operators have infix metadata.
+ 
+ The `assertions` definition is the conjunction of the original assertions;
+-`challenge` is its negation. The snapshot contains source-variable mappings,
+-not SAT atoms, clause literals, gate recipes, clause names, or a second CNF
+-expression. The prover reconstructs the Boolean encoding from the source DAG
++`challenge` is its negation. The snapshot records source-variable mappings and, for marked prepared
++statements, a reference to each assertion expression. SAT atom numbers, gate
++recipes and the replay CNF are generated later. The prover reconstructs the Boolean encoding from the source DAG
+ and records any new clause definitions in the proof stream. Optional
+ `--cnf FILE` on the builder reconstructs the same initial Boolean abstraction
+ without adding it to the snapshot. Its comments identify the source symbols
+-- 
+2.53.0
+

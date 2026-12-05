@@ -1,0 +1,424 @@
+From 8f810f0ea7e1ad318b9f4982077fb4a1917296a9 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 4 Dec 2026 11:12:11 +0100
+Subject: [PATCH 17/25] Derive Real order consequences across guarded source
+ disjunctions
+
+Keep one source conjunct and at most one explicit signed Boolean unit in scope. Prove the required bound in both branches and use the existing rational transitivity theorem for a shared endpoint. The original signed LRAT input receives the composed, guarded theorem.
+---
+ Makefile              |   2 +-
+ smt/LRA.md            |  23 +++-
+ smt/lra-boolean.c     |  16 +--
+ smt/lra-boolean.h     |   2 +
+ smt/source-cases.inc  | 281 ++++++++++++++++++++++++++++++++++++++++++
+ smt/source-prefix.inc |   4 +
+ 6 files changed, 317 insertions(+), 11 deletions(-)
+ create mode 100644 smt/source-cases.inc
+
+diff --git a/Makefile b/Makefile
+index fe9ad19..d5c0b2e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,7 +178,7 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+-build/smt/prove-lra.o: smt/source-prefix.inc
++build/smt/prove-lra.o: smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc
+ 
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 4e56412..fa63054 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -339,8 +339,7 @@ with Primo's `--export-source-prefix` artifact and check the solution against
+ that same challenge. A v1 prefix gives one Boolean formula per positive SAT ID
+ and signed clauses in LRAT input order. The prover checks selected clauses by
+ Boolean tautology, source projection or the rational equality-to-order bridge.
+-A preprocessing contradiction with the early-false marker requires a direct
+-Boolean proof and bypasses SAT. Unknown bindings, missing source derivations
++The early-false marker bypasses SAT. The prover tries direct Boolean refutation, then refutation after checked affine normalization. Unknown bindings, missing source derivations
+ and failed Boolean proofs stop replay. Primo emits v1 when zero theory clauses remain.
+ 
+ Version 2 adds a nonempty `(theory (lemma (clause ...) (step ...)) ...)`
+@@ -370,3 +369,23 @@ bridges, and collects affine comparisons over the rationals. A positive
+ coefficient rescaling is checked in both directions. The original source
+ conjunction is available for deriving falsity when preprocessing finishes
+ early. All three versions end in the same challenge checker.
++
++
++When those paths leave an ordinary LRAT premise open, the [source case
++prover](source-cases.inc) tries a consequence of one original arithmetic
++conjunct. It can use one additional asserted Boolean variable or its negation
++if the variable occurs in that conjunct. For example, from
++`(a = u ∧ b = u) ∨ (a = v ∧ b = v)` it derives `a ≤ b`. In the first
++arm the equality-to-order bridge gives `a ≤ u` and `u ≤ b`. The library's
++`rat-le-transitive` gives the desired bound. The second arm uses `v` as
++the intermediate value. `logic_or_cases` discharges both local guards.
++The log identifies the selected original clause, an optional unit clause,
++and the number of branch-search nodes visited on the successful attempt.
++
++The prover expands checked Boolean and arithmetic bridges and normalizes
++affine operands separately so a common intermediate value stays visible.
++Each branch retains up to 512 facts and tests at most two order edges for
++a requested bound. Each source and unit combination has a 256-node search
++budget and a 32-split depth limit. Formula traversals have separate
++4,096-visit and depth-256 limits. A successful implication is composed with
++the actual source theorem before replay attaches it to the required SAT ID.
+diff --git a/smt/lra-boolean.c b/smt/lra-boolean.c
+index 3a18a34..cf1d8e1 100644
+--- a/smt/lra-boolean.c
++++ b/smt/lra-boolean.c
+@@ -61,18 +61,18 @@ static Theorem gate_selection(LraBoolean gate,Theorem eq) {
+   Theorem right=proof_congruence(boolean.And,involution(lra_literal(-gate.a)),proof_refl(c));
+   return proof_trans(eq,proof_congruence(boolean.Or,proof_refl(term(boolean.And,a,b)),right));
+ }
++Theorem lra_boolean_equivalence(Symbol a,Symbol b) {
++  Theorem first=lra_proposition(a),second=lra_proposition(b);
++  Theorem t=proof_congruence(equality_axioms.Eq,first,second);
++  t=proof_trans(t,eq_round_iff(a,b));
++  t=proof_trans(t,ite_round_boolean(prover_iff(),a,b));
++  return proof_trans(t,proof_congruence(prover_iff(),proof_symm(first),proof_symm(second)));
++}
+ static Theorem gate_equation(LraBoolean gate) {
+   Theorem alias_proof=lra_boolean_alias_proof(gate.s);
+   if (alias_proof) return gate_selection(gate,alias_proof);
+   Symbol a=gate.a?lra_literal(gate.a):boolean.False,b=gate.b?lra_literal(gate.b):boolean.False;
+-  if (gate.kind==LRA_EQUIV) {
+-    Theorem first=lra_proposition(a),second=lra_proposition(b);
+-    Theorem t=proof_congruence(equality_axioms.Eq,first,second);
+-    t=proof_trans(t,eq_round_iff(a,b));
+-    t=proof_trans(t,ite_round_boolean(prover_iff(),a,b));
+-    t=proof_trans(t,proof_congruence(prover_iff(),proof_symm(first),proof_symm(second)));
+-    return t;
+-  }
++  if (gate.kind==LRA_EQUIV) return lra_boolean_equivalence(a,b);
+   if (gate.kind==LRA_CONDITIONAL) return gate_selection(gate,lra_boolean_selection(a,b,lra_literal(gate.c)));
+   return proof_refl(gate.s);
+ }
+diff --git a/smt/lra-boolean.h b/smt/lra-boolean.h
+index c7261cc..e7856dd 100644
+--- a/smt/lra-boolean.h
++++ b/smt/lra-boolean.h
+@@ -7,6 +7,8 @@ void lra_boolean_proofs_end(void);
+  * after bridges finish adding clauses, before proving any source clause. */
+ void lra_boolean_proofs_select(const bool *needed,size_t count);
+ /* Roundedness is proved once per expression, including named input aliases. */
++/* Exact Eq(a,b)=Iff(a,b) for two provably Boolean operands. */
++Theorem lra_boolean_equivalence(Symbol a,Symbol b);
+ Theorem lra_boolean_selection(Symbol condition,Symbol yes,Symbol no);
+ Theorem lra_proposition(Symbol);
+ Theorem lra_boolean_alias_proof(Symbol); /* borrowed, zero if absent */
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+new file mode 100644
+index 0000000..2393021
+--- /dev/null
++++ b/smt/source-cases.inc
+@@ -0,0 +1,281 @@
++#include "prover/core/library.h"
++
++/* A bounded sequent proof for a consequence common to several arithmetic
++ * branches. Every fact below is an implication with an explicit guard. */
++typedef struct {
++  PrefixFormula formula;
++  unsigned nodes;
++  bool arithmetic;
++} CaseProblem;
++
++static ThmBody case_head(Symbol s) {
++  Theorem d = theory_node(s).definition;
++  return d ? *get_thm(d) : (ThmBody){0};
++}
++
++/* Return the exact equation from the signed input to its Boolean normal
++ * form. Preserve order endpoints for the two-edge transitivity check. */
++static Theorem case_form(CaseProblem* p, Symbol s, bool negative, unsigned depth) {
++  Symbol from = negative ? unary(boolean.Not, s) : s;
++  if (!p->nodes || depth > 256) return proof_refl(from);
++  --p->nodes;
++  ThmBody h = case_head(s);
++  Theorem rewrite = 0;
++  if (s == boolean.True || s == boolean.False)
++    return negative ? bool_evaluate(from) : proof_refl(s);
++  if (h.f == boolean.Not) {
++    Theorem inner = case_form(p, h.x, !negative, depth + 1);
++    return negative ? prefix_chain(
++                          proof_equation_symm(proof_instantiate(boolean.involution, h.x, Y)), inner)
++                    : inner;
++  }
++  if (h.f == boolean.And || h.f == boolean.Or) {
++    Symbol op = negative ? (h.f == boolean.Or ? boolean.And : boolean.Or) : h.f;
++    Theorem a = case_form(p, h.x, negative, depth + 1), b = case_form(p, h.y, negative, depth + 1);
++    Theorem children = proof_congruence(op, a, b);
++    return negative
++               ? prefix_chain(h.f == boolean.Or ? bool_not_or(h.x, h.y) : bool_not_and(h.x, h.y),
++                              children)
++               : children;
++  }
++  rewrite = lra_boolean_alias_proof(s);
++  if (!rewrite && h.f == conditional.Ite) {
++    ThmBody pair = case_head(h.y);
++    rewrite = lra_boolean_selection(h.x, pair.x, pair.y);
++  }
++  if (!rewrite && h.f == equality_axioms.Eq) {
++    for (size_t i = 0; i < lra_boolean_count(); ++i) {
++      LraBoolean gate = lra_boolean(i);
++      if (gate.s != s || gate.kind != LRA_EQUIV) continue;
++      rewrite = lra_boolean_equivalence(h.x, h.y);
++      break;
++    }
++  }
++  if (!rewrite && (h.f == boolean.Impl || h.f == prover_iff())) {
++    Symbol atoms[] = {h.x, h.y};
++    Symbol yes = term(boolean.Or, unary(boolean.Not, h.x), h.y);
++    if (h.f == prover_iff())
++      yes = term(boolean.Or, term(boolean.And, h.x, h.y),
++                 term(boolean.And, unary(boolean.Not, h.x), unary(boolean.Not, h.y)));
++    rewrite = boolean_equation(s, yes, h.x == h.y ? 1 : 2, atoms);
++  }
++  if (!rewrite && h.f == p->formula.less) rewrite = rational_open(p->formula.state, h.f, h.x, h.y);
++  if (rewrite) {
++    Symbol to = get_thm(rewrite)->f;
++    if (negative) rewrite = proof_diagonal_congruence(boolean.Not, rewrite);
++    return prefix_chain(rewrite, case_form(p, to, negative, depth + 1));
++  }
++  if (h.f == p->formula.le) {
++    p->arithmetic = true;
++    RationalNumber unused, av, bv;
++    Theorem a = lra_affine_form(p->formula.normal, h.x, &unused);
++    Theorem b = lra_affine_form(p->formula.normal, h.y, &unused);
++    Symbol x = get_thm(a)->f, y = get_thm(b)->f;
++    RationalCalculator* calc = lra_normalizer_calculator(p->formula.normal);
++    bool closed =
++        x == y || (rational_number_read(calc, x, &av) && rational_number_read(calc, y, &bv));
++    if (closed) {
++      p->formula.remaining = 4096;
++      rewrite = prefix_formula(&p->formula, s, 0);
++    } else
++      rewrite = proof_congruence(h.f, a, b);
++    if (negative) {
++      rewrite = proof_diagonal_congruence(boolean.Not, rewrite);
++      if (closed) {
++        Symbol to = get_thm(rewrite)->f;
++        if (to != boolean.True && to != boolean.False)
++          rewrite = prefix_chain(rewrite, bool_evaluate(to));
++      }
++    }
++    return prefix_chain(proof_refl(from), rewrite);
++  }
++  return proof_refl(from);
++}
++
++enum { CASE_FACTS = 512, CASE_SEARCH_NODES = 256 };
++typedef struct {
++  DefinitionState* state;
++  Symbol guard, facts[CASE_FACTS];
++  Theorem proofs[CASE_FACTS];
++  bool split[CASE_FACTS];
++  size_t count;
++} CaseBranch;
++
++static bool case_add(CaseBranch* b, Theorem proof) {
++  Symbol s = get_thm(proof)->y;
++  for (size_t i = 0; i < b->count; ++i)
++    if (b->facts[i] == s) return true;
++  if (b->count == CASE_FACTS) return false;
++  size_t n = b->count++;
++  b->facts[n] = s;
++  b->proofs[n] = proof;
++  b->split[n] = false;
++  ThmBody h = case_head(s);
++  return h.f != boolean.And ||
++         (case_add(b, logic_and_left(proof)) && case_add(b, logic_and_right(proof)));
++}
++
++static Theorem case_exact(const CaseBranch* b, Symbol s) {
++  for (size_t i = 0; i < b->count; ++i)
++    if (b->facts[i] == s) return b->proofs[i];
++  return 0;
++}
++
++/* Proof search may fail. Success always constructs guard -> target. */
++static Theorem case_goal(const CaseBranch* b, Symbol target, Symbol le, unsigned depth,
++                         unsigned* remaining) {
++  if (!*remaining || depth > 256) return 0;
++  --*remaining;
++  Theorem exact = case_exact(b, target);
++  if (exact) return exact;
++  if (target == boolean.True) return logic_from_truth(b->guard, proof_refl(boolean.True));
++  ThmBody h = case_head(target);
++  if (h.f == boolean.Or || h.f == boolean.And) {
++    Theorem a = case_goal(b, h.x, le, depth + 1, remaining);
++    if (h.f == boolean.Or && a) return logic_or_intro(a, h.y, false);
++    if (h.f == boolean.And && !a) return 0;
++    Theorem c = case_goal(b, h.y, le, depth + 1, remaining);
++    if (!c) return 0;
++    return h.f == boolean.And ? bool_implications_conjoin(a, c) : logic_or_intro(c, h.x, true);
++  }
++  if (h.f == le) {
++    for (size_t i = 0; i < b->count; ++i) {
++      ThmBody ab = case_head(b->facts[i]);
++      if (ab.f != le || ab.x != h.x) continue;
++      Theorem bc = case_exact(b, term(le, ab.y, h.y));
++      if (bc) {
++        Theorem law =
++            rational_implication(b->state, "rat-le-transitive", term(boolean.Pair, h.x, ab.y), h.y);
++        return bool_implication_transitive(bool_implications_conjoin(b->proofs[i], bc), law);
++      }
++    }
++  }
++  return 0;
++}
++
++/* Discharge one disjunction by proving the same conclusion under both
++ * branch guards. A failed arm makes the whole candidate unusable. */
++static Theorem case_search(CaseBranch* b, Symbol target, Symbol le, unsigned* budget,
++                           unsigned depth) {
++  if (!*budget || depth > 32) return 0;
++  --*budget;
++  unsigned visits = 4096;
++  Theorem goal = case_goal(b, target, le, 0, &visits);
++  if (goal) return goal;
++  for (size_t i = 0; i < b->count; ++i) {
++    Symbol s = b->facts[i];
++    if (s == boolean.False) {
++      Theorem truth = boolean_tautology(term(boolean.Impl, boolean.False, target), 1, &target);
++      return bool_implication_transitive(
++          b->proofs[i], proof_as_application(truth, boolean.Impl, boolean.False, target));
++    }
++    ThmBody h = case_head(s);
++    if (h.f == boolean.Not) {
++      Theorem pos = case_exact(b, h.x);
++      if (pos) return logic_contradiction(pos, b->proofs[i], target);
++    }
++  }
++  for (size_t i = 0; i < b->count; ++i) {
++    ThmBody h = case_head(b->facts[i]);
++    if (h.f != boolean.Or || b->split[i] || case_exact(b, h.x) || case_exact(b, h.y)) continue;
++    b->split[i] = true;
++    Theorem parts[2] = {0};
++    Symbol alternatives[] = {h.x, h.y};
++    for (size_t j = 0; j < 2; ++j) {
++      Symbol extra = alternatives[j];
++      CaseBranch sub = {
++          .state = b->state, .guard = term(boolean.And, b->guard, extra), .count = b->count};
++      for (size_t k = 0; k < b->count; ++k) {
++        sub.facts[k] = b->facts[k];
++        sub.proofs[k] = logic_under(extra, b->proofs[k]);
++        sub.split[k] = b->split[k];
++      }
++      if (case_add(&sub, bool_and_projection(b->guard, extra, true)))
++        parts[j] = case_search(&sub, target, le, budget, depth + 1);
++      if (!parts[j]) return 0;
++    }
++    return logic_or_cases(b->proofs[i], parts[0], parts[1]);
++  }
++  return 0;
++}
++
++/* The context may refine only a Boolean already present in this source
++ * formula. Treat its normalized arithmetic comparisons as atomic. */
++static bool case_occurs(Symbol formula, Symbol atom, unsigned* visits, unsigned depth) {
++  if (formula == atom) return true;
++  if (!*visits || depth > 256) return false;
++  --*visits;
++  ThmBody h = case_head(formula);
++  if (h.f == boolean.Not) return case_occurs(h.x, atom, visits, depth + 1);
++  return (h.f == boolean.And || h.f == boolean.Or) &&
++         (case_occurs(h.x, atom, visits, depth + 1) || case_occurs(h.y, atom, visits, depth + 1));
++}
++
++/* Context is one signed Boolean declaration asserted at top level. Trying
++ * one at a time keeps proofs and unsuccessful case searches local. */
++static bool case_unit(Symbol s) {
++  ThmBody h = case_head(s);
++  Symbol atom = h.f == boolean.Not ? h.x : s;
++  for (size_t i = 0; i < lra_variable_count(); ++i) {
++    LraValue v = lra_variable(i);
++    if (v.sort == LRA_BOOL && v.s == atom) return true;
++  }
++  return false;
++}
++
++static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbol body) {
++  CaseProblem p = {.formula = {.state = state,
++                               .normal = normal,
++                               .le = require_rational_le(state),
++                               .less = require_rational_less(state)},
++                   .nodes = 4096};
++  Theorem target = case_form(&p, body, false, 0), result = 0;
++  size_t count = lra_clause_count();
++  for (size_t i = 0; i < count && !result; ++i) {
++    LraClause c = lra_clause(i);
++    if (c.global) continue;
++    ScratchMark mark = theory_scratch_mark();
++    p.nodes = 4096;
++    p.arithmetic = false;
++    Theorem source = case_form(&p, c.source, false, 0);
++    Symbol s = get_thm(source)->f, t = get_thm(target)->f;
++    if (p.arithmetic) {
++      for (size_t j = 0; j <= count && !result; ++j) {
++        Symbol unit = 0;
++        if (j) {
++          LraClause other = lra_clause(j - 1);
++          if (other.global || j - 1 == i || !case_unit(other.source)) continue;
++          unit = other.source;
++          ThmBody signed_unit = case_head(unit);
++          unsigned visits = 4096;
++          if (!case_occurs(s, signed_unit.f == boolean.Not ? signed_unit.x : unit, &visits, 0))
++            continue;
++        }
++        ScratchMark attempt = theory_scratch_mark();
++        CaseBranch branch = {.state = state, .guard = unit ? term(boolean.And, s, unit) : s};
++        bool valid =
++            case_add(&branch, unit ? bool_and_projection(s, unit, false) : logic_assume(s));
++        if (unit) valid = valid && case_add(&branch, bool_and_projection(s, unit, true));
++        unsigned budget = CASE_SEARCH_NODES;
++        Theorem found = valid ? case_search(&branch, t, p.formula.le, &budget, 0) : 0;
++        if (found) {
++          Theorem premise = meet_rewrite(lra_prove_boolean_clause(i), source);
++          if (unit) premise = meet_conjoin(premise, lra_prove_boolean_clause(j - 1));
++          result =
++              meet_rewrite(meet_chain(premise, meet_from_implication(found)), proof_symm(target));
++          fprintf(stderr, "Source cases: clause %zu", i);
++          if (unit) fprintf(stderr, " with unit clause %zu", j - 1);
++          fprintf(stderr, ", %u search nodes\n", CASE_SEARCH_NODES - budget);
++          result = theory_scratch_return(attempt, result);
++        } else
++          theory_scratch_reset(attempt);
++      }
++    }
++    if (result)
++      result = theory_scratch_return(mark, result);
++    else
++      theory_scratch_reset(mark);
++  }
++  free(p.formula.atoms);
++  return result;
++}
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index e8c23d8..cf31126 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -120,6 +120,7 @@ static Theorem prefix_projection(Symbol target,const Symbol *atoms,size_t count)
+ }
+ #include "source-substitution.inc"
+ #include "source-formula.inc"
++#include "source-cases.inc"
+ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,DefinitionState *state,
+                             LraNormalizer *normal,const char *solver) {
+   size_t atom_count=0;Symbol *atoms=calloc(lra_boolean_count()+1,sizeof(*atoms));
+@@ -174,6 +175,9 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+           proof=prefix_entailment(state,normal,body,&global);
+           reason="checked Boolean/affine entailment";
+         }
++        if (!proof && normal) {
++          proof=prefix_cases(state,normal,body);global=false;reason="guarded source cases";
++        }
+         if (!proof) fprintf(stderr,"Unsupported source-prefix input.%zu\n",i);
+         theory_require(proof!=0,"cannot justify prepared clause from original assertions");
+         fprintf(stderr,"Source prefix input.%zu: %s\n",i,reason);
+-- 
+2.53.0
+

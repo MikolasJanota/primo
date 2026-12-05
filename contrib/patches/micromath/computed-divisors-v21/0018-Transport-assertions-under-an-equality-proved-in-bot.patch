@@ -1,0 +1,144 @@
+From f6f7fe78ba7015892f5ebff28175f4c90ebfefe0 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 4 Dec 2026 11:16:21 +0100
+Subject: [PATCH 18/25] Transport assertions under an equality proved in both
+ directions by cases
+
+Discover a candidate pair of declared Reals at a mismatching leaf, require full fixed-head alignment, and establish both orientations of rational order before invoking the existing guarded substitution. Update the proof guide with the search cost and exact version selection.
+---
+ smt/LRA.md                  | 13 +++++++---
+ smt/source-cases.inc        | 51 +++++++++++++++++++++++++++++++++++++
+ smt/source-prefix.inc       |  3 +++
+ smt/source-substitution.inc | 11 +++++---
+ 4 files changed, 71 insertions(+), 7 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index fa63054..bf166f0 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -340,7 +340,7 @@ that same challenge. A v1 prefix gives one Boolean formula per positive SAT ID
+ and signed clauses in LRAT input order. The prover checks selected clauses by
+ Boolean tautology, source projection or the rational equality-to-order bridge.
+ The early-false marker bypasses SAT. The prover tries direct Boolean refutation, then refutation after checked affine normalization. Unknown bindings, missing source derivations
+-and failed Boolean proofs stop replay. Primo emits v1 when zero theory clauses remain.
++and failed Boolean proofs stop replay. On the ordinary export path Primo emits v1 when there are neither Real definitions nor retained theory clauses.
+ 
+ Version 2 adds a nonempty `(theory (lemma (clause ...) (step ...)) ...)`
+ section. Each retained Alethe conclusion must agree in arity, order and sign
+@@ -384,8 +384,15 @@ and the number of branch-search nodes visited on the successful attempt.
+ 
+ The prover expands checked Boolean and arithmetic bridges and normalizes
+ affine operands separately so a common intermediate value stays visible.
+-Each branch retains up to 512 facts and tests at most two order edges for
+-a requested bound. Each source and unit combination has a 256-node search
++Each branch retains up to 512 facts. A derived order bound uses a path of at most two edges. Finding that path can scan the fact list once for each candidate first edge. Each source and unit combination has a 256-node search
+ budget and a 32-split depth limit. Formula traversals have separate
+ 4,096-visit and depth-256 limits. A successful implication is composed with
+ the actual source theorem before replay attaches it to the required SAT ID.
++
++Case proofs also supply equalities needed to rewrite another assertion. The
++first mismatch between the source and prepared syntax suggests two declared
++Real variables. The fixed-head matcher checks all occurrences. The prover
++then derives both `a ≤ b` and `b ≤ a` by cases and uses the existing
++equality-to-order theorem in reverse to obtain `a = b`. The logged source
++clause is transported using that equality. A single bound cannot establish
++the equation. This extends transport to one pair of variables per assertion.
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+index 2393021..8f849bc 100644
+--- a/smt/source-cases.inc
++++ b/smt/source-cases.inc
+@@ -279,3 +279,54 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+   free(p.formula.atoms);
+   return result;
+ }
++
++/* A source assertion and its prepared target can first differ at a pair of
++ * Real variables. The full fixed-head match must agree with this candidate
++ * at every differing occurrence before either order proof is attempted. */
++static bool case_replacement(Symbol source, Symbol target, PrefixRewrite* r) {
++  for (unsigned depth = 0; depth <= 512 && source != target; ++depth) {
++    if (prefix_real_variable(source) && prefix_real_variable(target)) {
++      r->from = source;
++      r->to = target;
++      return true;
++    }
++    ThmBody a = case_head(source), b = case_head(target);
++    if (!a.f || a.f != b.f) return false;
++    bool left = a.x != b.x;
++    source = left ? a.x : a.y;
++    target = left ? b.x : b.y;
++  }
++  return false;
++}
++
++static Theorem prefix_case_substitution(DefinitionState* state, LraNormalizer* normal,
++                                        Symbol target) {
++  PrefixRewrite r = prefix_rewrite_heads(state);
++  Symbol le = require_rational_le(state);
++  for (size_t i = 0; i < lra_clause_count(); ++i) {
++    LraClause c = lra_clause(i);
++    if (c.global || !case_replacement(c.source, target, &r)) continue;
++    unsigned budget = 4096;
++    if (!prefix_align(&r, c.source, target, 0, &budget, NULL)) continue;
++    ScratchMark mark = theory_scratch_mark();
++    Theorem forward = prefix_cases(state, normal, term(le, r.from, r.to));
++    Theorem reverse = forward ? prefix_cases(state, normal, term(le, r.to, r.from)) : 0;
++    if (reverse) {
++      Theorem typed =
++          proof_congruence(equality_axioms.Eq, proof_symm(lra_rational_identity(normal, r.from)),
++                           proof_symm(lra_rational_identity(normal, r.to)));
++      Theorem order = prefix_chain(typed, rational_equation(state, "rat-eq-order", r.from, r.to));
++      Theorem bounds = meet_conjoin(forward, reverse);
++      Theorem align = prefix_chain(proof_refl(get_thm(bounds)->y), proof_symm(order));
++      r.equality = meet_rewrite(bounds, align);
++      Theorem lifted = 0;
++      budget = 4096;
++      theory_require(prefix_align(&r, c.source, target, 0, &budget, &lifted),
++                     "source case substitution match");
++      fprintf(stderr, "Source clause %zu rewritten with both proved order bounds\n", i);
++      return theory_scratch_return(mark, meet_eq_rewrite(lra_prove_boolean_clause(i), lifted));
++    }
++    theory_scratch_reset(mark);
++  }
++  return 0;
++}
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index cf31126..be3332a 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -178,6 +178,9 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+         if (!proof && normal) {
+           proof=prefix_cases(state,normal,body);global=false;reason="guarded source cases";
+         }
++        if (!proof && normal) {
++          proof=prefix_case_substitution(state,normal,body);global=false;reason="source substitution by cases";
++        }
+         if (!proof) fprintf(stderr,"Unsupported source-prefix input.%zu\n",i);
+         theory_require(proof!=0,"cannot justify prepared clause from original assertions");
+         fprintf(stderr,"Source prefix input.%zu: %s\n",i,reason);
+diff --git a/smt/source-substitution.inc b/smt/source-substitution.inc
+index 04c91a9..6bf94a5 100644
+--- a/smt/source-substitution.inc
++++ b/smt/source-substitution.inc
+@@ -79,11 +79,14 @@ static Theorem prefix_forced_equality(Symbol eq) {
+   truth = proof_trans(truth, proof_congruence(boolean.Impl, proof_symm(open), proof_refl(eq)));
+   return meet_from_implication(proof_as_application(truth, boolean.Impl, lra_assertions(), eq));
+ }
++static PrefixRewrite prefix_rewrite_heads(DefinitionState* state) {
++  return (PrefixRewrite){.ops = {require_rational_le(state), require_rational_less(state),
++                                 require_rational_add(state), require_rational_mul(state),
++                                 require_rational_div(state), boolean.And, boolean.Or, boolean.Not,
++                                 boolean.Impl, equality_axioms.Eq, conditional.Ite, boolean.Pair}};
++}
+ static Theorem prefix_substitute(DefinitionState* state, Symbol target) {
+-  PrefixRewrite r = {.ops = {require_rational_le(state), require_rational_less(state),
+-                             require_rational_add(state), require_rational_mul(state),
+-                             require_rational_div(state), boolean.And, boolean.Or, boolean.Not,
+-                             boolean.Impl, equality_axioms.Eq, conditional.Ite, boolean.Pair}};
++  PrefixRewrite r = prefix_rewrite_heads(state);
+   for (size_t e = 0; e < lra_boolean_count(); ++e) {
+     Symbol eq = lra_boolean(e).s;
+     Theorem def = theory_node(eq).definition;
+-- 
+2.53.0
+

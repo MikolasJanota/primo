@@ -1,5 +1,7 @@
 # uM changes for Mirek
 
+The [QF_LRA responsibility ledger](QF_LRA-ledger.md) records the source-proof changes for Mirek, their qualification, and the alternatives that place work in Primo.
+
 The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
 sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays
