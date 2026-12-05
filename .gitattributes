@@ -7,3 +7,4 @@ contrib/patches/micromath/alethe-lia-v10/*.patch -whitespace
 contrib/patches/micromath/source-prefix-v15/*.patch -whitespace
 contrib/patches/micromath/source-prefix-v16/*.patch -whitespace
 contrib/patches/micromath/computed-divisors-v21/*.patch -whitespace
+contrib/patches/micromath/source-facts-v22/*.patch -whitespace

@@ -44,14 +44,21 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
 
-    def run_case(name, script, expected):
+    def run_case(name, script, expected, options=()):
         d = out / name
         d.mkdir()
         src = d / "original.smt2"
         src.write_text(script)
         ref = invoke([args.reference, "-smt2", src], d / "z3.log")
         solver = invoke(
-            [args.solver, "--quiet", "--export-source-prefix", d / "prefix", src],
+            [
+                args.solver,
+                "--quiet",
+                *options,
+                "--export-source-prefix",
+                d / "prefix",
+                src,
+            ],
             d / "export.log",
         )
         if ref.strip() != expected or solver.strip() != expected:
@@ -117,7 +124,10 @@ def main():
         "wrong-source": prefix.replace("(source 1)", "(source 2)"),
         "unknown": prefix.replace("(linear ", "(unrecognized "),
         "conclusion": prefix.replace("(substitute (<= z 3)", "(substitute (<= z 2)"),
-        "forward-reference": prefix.replace(f"(weight {linear[1]} ", "(weight 500 "),
+        "out-of-range-predecessor": prefix.replace(
+            f"(weight {linear[1]} ", "(weight 500 "
+        ),
+        "forward-reference": prefix.replace(f"(weight {linear[1]} ", "(weight 5 "),
     }
     for name, damaged in variants.items():
         d = out / ("corrupt-" + name)
@@ -143,7 +153,12 @@ def main():
         ("boolean", "(declare-const b Bool)(assert (not (=> b b)))"),
         ("arithmetic", "(declare-const x Real)(assert (< (+ x 1) x))"),
     ):
-        d = run_case(name, "(set-logic QF_LRA)" + assertions + "(check-sat)", "unsat")
+        options = (
+            ("--arithmetic-atom-canonicalization",) if name == "arithmetic" else ()
+        )
+        d = run_case(
+            name, "(set-logic QF_LRA)" + assertions + "(check-sat)", "unsat", options
+        )
         text = (d / "prefix").read_text()
         replay = prove(d, d / "prefix", d / "prove.log")
         if "(:early-false)" not in text or "checked fact" not in replay:

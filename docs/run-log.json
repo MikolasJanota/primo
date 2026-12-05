@@ -3,6 +3,169 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-source-facts-v22",
+      "date": "2026-12-06",
+      "kind": "QF_LRA original-source proof qualification",
+      "evidence_status": "current",
+      "scope": "Gaussian row combinations, selected unit substitution, and two early-false source derivations in the downstream v4 format. Family-specific qualification; the all-395 target remains open.",
+      "provenance": {
+        "primo_fixture_baseline": "00c9be67d3be1f452583277f27281b57663850d8",
+        "primo_initial_export": "aea34c0ae4efb0ad2cb31a07dd055cfe8b67add6",
+        "primo_qualified": "48d3f86116b5eea2aaba6caf8b77e9c8f9a57aee",
+        "primo_solver_baseline": "eeacbac865b67658dea71a0e25445942d68e3837",
+        "um_revisions": [
+          "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+          "470aabfc39ed097dd600cdb88992a0b15d1fe19b",
+          "27fe5c39c61012183268d1c1f456cfe862fe1be3"
+        ],
+        "um_tree": "1a839ffd47ad6dd50341735aa937e54e0ba7a997",
+        "um_source_and_tools": {
+          "qflra-v22-1a839ffd47ad6dd50341735aa937e54e0ba7a997.tar": "2b13257ffbf52f9c8d1bacd3e15766abf39411a17afd3b255add8a7047a866b6",
+          "prove-lra": "36187196ebc4af8a5313fcce3d6e19abffc6b4076ed977c9ba40b8ebf97ac1c2",
+          "build-lra-challenge": "f4c3159c73078ea42233c0dba891923bb4bc2f0ef80dbf5370206fdbc9c42c1c",
+          "check-solution": "97797800b851c941e102b6793840e7cdf5528a3d40be89d9e47aa60676f8a531"
+        },
+        "ledger": "contrib/patches/micromath/QF_LRA-ledger.md",
+        "offline_queue": "contrib/patches/micromath/source-facts-v22"
+      },
+      "verification": {
+        "primo_build_jobs": [
+          491592,
+          491612,
+          491616
+        ],
+        "primo_build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target primo_preprocessing_tests; --check-only before submission",
+        "um_job": 491617,
+        "um_reader_and_replay": [
+          "python3 tests/smt/test-lra-encoding.py",
+          "python3 tests/smt/test-lra.py with LRAT-capable CaDiCaL"
+        ],
+        "earlier_build_attempts": {
+          "491614": "Test setup omitted build-axioms.",
+          "491615": "Reader regression still required exactly one metadata property. The v22 tests now check the original assertion count and continue to forbid SAT encoding metadata."
+        },
+        "focused_jobs": {
+          "491609": "Primo unit suite passed. v21 refused prepared input zero in the Gaussian fixture. Primo and Z3 agreed on UNSAT and the two SAT alternatives.",
+          "491611": "Proof pilot with manually annotated v4 facts. Kernel accepted.",
+          "491613": "Automatically emitted Gaussian input, independent kernel pass and corruption controls. The preliminary Boolean fixture reached SAT instead of early preprocessing closure.",
+          "491618": "Frontend-folded Boolean early false passed. The arithmetic fixture used default options and closed with a theory lemma.",
+          "491619": "Final seven corruption controls, missing/guarded source rows, selected Gaussian input and separate Boolean and arithmetic early contradictions passed."
+        },
+        "focused_command": "python3 scripts/qualification/source_prefix/gaussian.py --solver PRIMO --reference Z3 --um UM --base FINITARY --cadical CADICAL --out OUT",
+        "focused_driver_sha256": "9ac5e3d9d41e084e59803c3a4f662e000757633ccbb72cac4fcc5ecb7e5c023a",
+        "focused_limits": "1 CPU, 4 GiB, 7 minutes per SLURM allocation, 60 seconds per subprocess.",
+        "focused_proofs": {
+          "kernel_proof": "3336bd1df9cb79ba199425910a33b5b374d0269a7dbfca1bf9e58f190da74500",
+          "original": "ccd2d1135470ffc6685b25dd071d8f5d418d42f453e28192672cb7cc4467c3fc",
+          "prefix": "167df6ad984deb4a7d8629c726b4254df7e67d8cb551e5a6cbbf272576874b7c",
+          "boolean_proof": "f5c151a6fef7988db5937d7eb7215a69f91ff869506d4511338054a70089b55e",
+          "arithmetic_proof": "cfaaf32eb33a8bdbe885240afaa242e43038ff05a5fcf9230c305a35c42aa005"
+        },
+        "corrupted": {
+          "corrupt-conclusion": "Logic failure: source fact normalization disagrees with conclusion",
+          "corrupt-forward-reference": "Logic failure: fact reference out of range",
+          "corrupt-out-of-range-predecessor": "Logic failure: fact reference out of range",
+          "corrupt-reference": "Logic failure: fact reference out of range",
+          "corrupt-unknown": "Logic failure: unknown fact rule or malformed closure",
+          "corrupt-weight": "Logic failure: inexact weighted equality conclusion",
+          "corrupt-wrong-source": "Logic failure: source fact has the wrong operator"
+        },
+        "early_arithmetic_profile": "--arithmetic-atom-canonicalization; default profile used for the other final fixtures"
+      },
+      "artifacts": "SLURM primo-qflra-gaussian-20261206/results/{gauss-fixture-491609,v4-pilot-491611,v22-build-491617} and primo-qflra-v4-20261206/results/v4-source-{491613,491618,491619}.",
+      "qualification_jobs": {
+        "proofs": 491622,
+        "models": 491645,
+        "fuzz": 491620,
+        "check": 491621,
+        "asan": 491623
+      },
+      "full_corpus": {
+        "per_input": "docs/evidence/data/qflra-original-v22.csv",
+        "receipt_sha256": "e9bab7955e9136a26b2a193e03ea9ba53c0fefe89410511a5dd96ce546c40a25",
+        "outcomes": {
+          "verified": 187,
+          "unsupported_source_clause": 152,
+          "prove_exit": 4,
+          "prove_timeout": 52,
+          "dolmen_pass": 105
+        },
+        "baseline_preserved": 184,
+        "v21_preserved": 187,
+        "new_relative_to_v21": 0,
+        "commands": {
+          "proof": "scripts/qualification/source_prefix/easy_corpus.py proof --out OUT --shard N --shards 20; original frozen UNSAT cohort",
+          "model": "scripts/validate_model.py --solver PRIMO --solver-arg=--quiet --dolmen DOLMEN --dolmen-arg=--strict=false --z3 Z3 --expect-sat --require-dolmen-pass --timeout 60 --dolmen-timeout 30 --manifest MANIFEST --root ROOT --shards 8 --shard-index N --out OUT"
+        },
+        "limits": "Proof: 30 s/stage, 4 GiB virtual memory, 256 MiB regular-file limit, one CPU/5 GiB/26 minutes per shard. SAT models: one CPU/3 GiB/7 minutes per shard. Solver and Dolmen times are separate.",
+        "artifacts": "primo-qflra-v4-20261206/results/{proofs-491622,models-491645}",
+        "open": "All 152 unsupported selected clauses and 4 early exits stopped in the proof producer after challenge construction. The four early logs explicitly report satisfiable original Boolean abstractions. For 52 other inputs the proof producer hit the stage time limit. No kernel rejection was observed."
+      },
+      "fuzz": {
+        "command": "scripts/slurm_fuzz_source_prefix.sbatch: python3 scripts/fuzz_source_prefix.py --solver PRIMO --reference Z3 --cadical CADICAL --um UM --count 100 --seed (2026120450+shard) --out OUT; 1 CPU, 3 GiB and 28 minutes per SLURM allocation.",
+        "seeds": [
+          2026120450,
+          2026120451,
+          2026120452,
+          2026120453,
+          2026120454,
+          2026120455,
+          2026120456,
+          2026120457,
+          2026120458,
+          2026120459
+        ],
+        "counts": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "mixed_unsat": 53,
+          "substitution_bypassed": 42,
+          "early_affine_bypassed": 48,
+          "real_ite_used": 57,
+          "boolean_ite_used": 42,
+          "normalization_bypassed": 41,
+          "branch_order_used": 50
+        },
+        "shards": [
+          "491624",
+          "491625",
+          "491626",
+          "491627",
+          "491628",
+          "491629",
+          "491630",
+          "491631",
+          "491632",
+          "491620"
+        ],
+        "artifacts": "primo-qflra-v4-20261206/results/source-prefix-fuzz-491620",
+        "reference": "Z3 -smt2",
+        "qualified_commit": "48d3f86116b5eea2aaba6caf8b77e9c8f9a57aee"
+      },
+      "suites": {
+        "make check": {
+          "job": 491621,
+          "ctest": 54,
+          "python_run": 562,
+          "python_skipped": 2,
+          "exit": 0
+        },
+        "make asan-test": {
+          "job": 491623,
+          "ctest": 54,
+          "exit": 0
+        }
+      }
+    },
+    {
       "id": "2026-12-06-qflra-reader-v21",
       "date": "2026-12-06",
       "kind": "QF_LRA original-source proof and model qualification",

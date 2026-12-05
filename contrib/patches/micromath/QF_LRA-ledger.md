@@ -12,7 +12,7 @@ The [Primo rule inventory](../../../docs/leads/alethe-certificate-coverage.md#ga
 | Change | Implemented responsibility | Alternative for assessment | Status |
 |---|---|---|---|
 | Computed Real divisors, patch 0025 | The uM statement reader keeps the source operation and checks the value of its denominator. Primo already folds the divisor when building its internal term. See the worked example below. | Keep the restricted reader and build a checked source adapter. The adapter would have to prove that replacing the divisor by its literal value preserves the original statement, with an independent representation of the original term. Supplying only Primo's simplified assertion changes what the kernel checks. | Implemented and tested downstream. Mirek's decision is open. |
-| Gaussian elimination | Primo already chooses the pivot and performs exact row operations. The v20 source prefix omits their dependencies. | Primo could emit its selected source equations and multipliers for a uM prover routine that builds an equality proof using existing kernel operations, or expand the combination and substitution into existing equality and arithmetic proof operations. A checker that searches for pivots again would duplicate Primo's choice and could find a different proof. | Design under development. The reader change introduces no Gaussian rule. |
+| Gaussian elimination, patch 0026 | Primo chooses pivots and retains signed combinations of current-goal equalities. The downstream uM prover uses source occurrence references, the supplied coefficients and a checked substitution to construct an ordinary proof. | Keep proof generation on the Primo side by providing a separate producer linked to the uM theorem libraries. It would need to construct and serialize the same kernel proof, track compatible library versions, and preserve the original reader statement. | Downstream implementation and measured boundaries below. Mirek’s decision on the prover interface is open. |
 | Earlier Boolean and arithmetic reconstruction | The v20 prover attempts Boolean projection, guarded cases, equality transport, affine normalization and, for an early contradiction, source-CNF replay. | Primo can identify a used assertion, guard or branch at the point it rewrites a clause. The checker would verify the indicated premises and conclusion. Compare proof coverage, rejection controls and resource use for each family before retiring a replay route. | Inherited from the v20 baseline. Retention uses per-input kernel verdicts. |
 
 ### Patch 0025 — computed Real divisors
@@ -69,6 +69,68 @@ out and four exited during proof generation. The dedicated model run passed
 all 105 SAT inputs. Job `491557` passed 1,000 generated cases, including
 491 UNSAT cases with checked proofs.
 
+### Patch 0026 — source facts and Gaussian substitution
+
+**What Primo knows.** The equation $x+y=3$ and the equation $x-y=1$ are
+source occurrences zero and one in the qualification fixture. Primo selects
+both and supplies weights $1/2,1/2$. It also supplies occurrence two,
+$x+z\le5$, as the assertion to rewrite. The prepared unit sent to SAT is
+$(z+2)\le5$. The fourth assertion $z>3$ contradicts this unit. Its presence
+makes the annotated unit necessary for the recorded LRAT proof.
+
+**What uM adds.** The statement builder stores one integer per QF_LRA
+challenge, the number of original assertion occurrences. The meaning of the
+challenge remains the negation of the original conjunction. Because an
+assertion can itself be a conjunction, its boundary cannot always be
+recovered from the Boolean term alone. The count lets the prover descend to
+the correct occurrence in the balanced conjunction. It constructs a theorem
+for each used projection. The only other new data live in the prover. They
+are the per-replay fact table, predecessor IDs, weights and selected
+dependencies. Source projection, rational congruence, affine normalization
+and Boolean equivalence produce the proof consumed by the ordinary kernel.
+The kernel and axiom files have no modifications in patch 0026.
+See the [format and worked prefix](../../../docs/leads/alethe-certificate-coverage.md#query-local-preprocessing-facts).
+
+**What the experiments establish.** In job `491609` the v21 prover stopped
+at prepared input zero. Job `491611` checked a manually annotated prefix,
+isolating proof construction. In job `491613` Primo emitted the references,
+weights, substitution and normalization, and the independent checker accepted
+the resulting proof against the original challenge. The producer rejected
+a changed weight, a changed endpoint, a different source occurrence, an
+out-of-range occurrence, a nonexistent predecessor and an unknown rule. Deleting
+the second equation or guarding it made both Primo and Z3 report SAT, and
+the saved proof failed on each changed challenge. The same pilot also showed
+why a fixture with two opposite Boolean units cannot establish preprocessing
+closure when those units survive to SAT. The exact uM source tree later
+passed the reader suite and LRA end-to-end proofs in job `491617`.
+Job `491619` also rejected a reference to existing later fact five from fact
+four. It checked the frontend-folded Boolean contradiction and an arithmetic
+contradiction with `--arithmetic-atom-canonicalization` enabled. Each used a
+source occurrence and an explicit normalization to false. The [v22 run record](../../../docs/run-log.json)
+is keyed `2026-12-06-qflra-source-facts-v22`.
+
+**Frozen corpus.** Job `491622` checked 187 of 395 UNSAT inputs against
+their original source, retaining all 187 established with v21. The Gaussian
+fixture demonstrates patch 0026 on a selected input. The frozen run added
+zero proofs. For 152 inputs the producer identified a selected clause it
+could not justify. For four it reported that the original Boolean abstraction
+was satisfiable. For 52 it reached its 30-second proof-production limit.
+None of these failure stages identifies a missing kernel inference. The
+separate model job `491645` passed all 105 SAT models with Dolmen. Job
+`491620` passed 1,000 generated inputs, including 491 original-source UNSAT
+proofs. The [500 input receipts](../../../docs/evidence/data/qflra-original-v22.csv)
+give individual results, timings and proof hashes.
+
+**Decision for Mirek.** The proposed interface asks the uM prover to expand
+explicit steps. It does not ask uM to discover omitted pivots or search for
+a Gaussian elimination order. Keeping that expansion in a Primo-maintained
+adapter would transfer maintenance of the expansion and proof-library
+integration to Primo. Stable references still need an independently checked
+way to find the original assertions. A decision about the original reader’s
+occurrence metadata is therefore separate from ownership of the v4 parser
+and proof expansion. The pilot measures downstream feasibility. It records
+no upstream decision or handoff.
+
 ## Patch-by-patch responsibility
 
 The rows follow application order from upstream base `e43fd81`. The patch link gives the exact diff. Queue links identify the milestone and its recovery record. Where qualification was measured for a later integrated revision, its result is identified separately. Patches 0018–0024 are preserved in v21. The earlier [run log](../../../docs/run-log.json) records measurements for their respective families. A later successful replay does not measure each intervening patch in isolation.
@@ -100,9 +162,12 @@ The rows follow application order from upstream base `e43fd81`. The patch link g
 | [0023](computed-divisors-v21/0023-Replay-source-CNF-when-direct-early-refutation-is-in.patch) `9137d451` | Boolean refutation | Prepares the Boolean encoding before direct early reconstruction. If that reconstruction fails, writes the prepared encoding to CNF and requests an LRAT proof. A Primo derivation of the closing fact could avoid repeating Boolean search. | [2026-12-05-tgc-original-cnf-replay](../../../docs/run-log.json) |
 | [0024](computed-divisors-v21/0024-Clarify-the-preparation-and-proof-scopes-of-early-so.patch) `434873b8` | Replay scope | Clarifies which preparation and proof stages the fallback covers. It changes documentation only. | [2026-12-05-tgc-original-cnf-replay](../../../docs/run-log.json) |
 | [0025](computed-divisors-v21/0025-Evaluate-computed-Real-divisors-exactly-when-buildin.patch) `470aabfc` | Computed divisors | Evaluates the denominator’s exact nonzero side condition and keeps the original arithmetic syntax in the challenge. The alternative and controls are described above. | [Queue](computed-divisors-v21/README.md) |
+| [0026](source-facts-v22/0026-Expand-source-indexed-Real-preprocessing-facts-into-.patch) `27fe5c39` | Explicit proof facts | Retains the original occurrence count and reads source references, signed combinations, substitution, normalization and closure. The independent kernel checks the resulting proof. | [v22 recovery](source-facts-v22/README.md), SLURM `491611`, `491613`, `491617` |
 
 The [v21 queue](computed-divisors-v21/README.md) has all 25 patches in order,
 the exact-commit bundle, the v20 and upstream references, and a standalone
 recovery archive. Its [path inventory](computed-divisors-v21/inventory.tsv) identifies the Git blob on each side of
-the measured v20 delta. No upstream review, handoff or acceptance of patch
-0025 is recorded.
+the measured v20 delta. The [v22 queue](source-facts-v22/README.md) contains all 26 patches, an
+exact-commit bundle, and an independently restorable archive with the base,
+v20 and v21 references. No upstream review, handoff or acceptance of either
+new patch is recorded.
