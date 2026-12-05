@@ -11,6 +11,10 @@
 
 namespace primo::smt {
 
+SolvedConstantSubstitutionResult solve_goal_constants(TacticContext& context,
+                                                      const std::vector<core::TermId>& input,
+                                                      bool gaussian);
+
 class Frontend;
 
 // Immutable settings for one equivalence/equisatisfiability-preserving

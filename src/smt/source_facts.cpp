@@ -1,0 +1,175 @@
+#include "smt/source_facts.hpp"
+
+#include <algorithm>
+#include <optional>
+#include <ostream>
+#include <unordered_set>
+
+#include "core/term_manager.hpp"
+#include "smt/preprocessing.hpp"
+#include "smtlib/term_printer.hpp"
+#include "theory/arithmetic/lra_atom.hpp"
+
+namespace primo::smt {
+namespace {
+using core::TermId;
+using core::TermKind;
+
+// A one-variable order atom has a readable endpoint. Its equivalence to the
+// actual prepared literal is checked separately by the proof consumer.
+TermId isolated_bound(core::TermManager& terms, TermId bound) {
+  const auto kind = terms.get(bound).kind;
+  if (kind != TermKind::Le && kind != TermKind::Lt) return bound;
+  const auto atom = theory::arithmetic::normalize_atom(terms, bound);
+  const auto& coeffs = atom.polynomial.terms();
+  if (coeffs.size() != 1) return bound;
+  const auto& [variable, weight] = *coeffs.begin();
+  const auto endpoint = terms.mk_rational(atom.rhs / weight);
+  const auto [left, right] =
+      weight.sign() > 0 ? std::pair{variable, endpoint} : std::pair{endpoint, variable};
+  return kind == TermKind::Le ? terms.mk_le(left, right) : terms.mk_lt(left, right);
+}
+}  // namespace
+
+std::size_t SourceFacts::add(Fact fact) {
+  const auto [it, inserted] = by_term_.try_emplace(fact.conclusion, facts_.size());
+  if (inserted) facts_.push_back(std::move(fact));
+  return it->second;
+}
+void SourceFacts::add_source(TermId term) { add({Rule::Source, term, source_count_++, {}, {}}); }
+
+void SourceFacts::record_solved(core::TermManager& terms, const std::vector<TermId>& before,
+                                const SolvedConstantSubstitutionResult& after,
+                                const std::vector<SolvedRealEquality>& witnesses) {
+  if (witnesses.empty()) return;
+  std::unordered_map<TermId, std::size_t> definitions;
+  for (const auto& w : witnesses) {
+    // Capture the combination only when every current equation has an earlier
+    // derivation. A changed term is never silently treated as a source root.
+    if (!std::ranges::all_of(w.premises, [&](const auto& p) { return by_term_.contains(p.first); }))
+      continue;
+    Fact fact{Rule::Linear, terms.mk_eq(w.variable, w.definition), 0, {}, {}};
+    for (const auto& [term, weight] : w.premises) {
+      fact.premises.push_back(by_term_.at(term));
+      fact.weights.push_back(weight);
+    }
+    definitions.emplace(w.variable, add(std::move(fact)));
+  }
+  if (definitions.empty()) return;
+  std::unordered_set<TermId> replaced;
+  for (const auto& substitution : after.substitutions) replaced.insert(substitution.first);
+  for (std::size_t i = 0; i < before.size(); ++i) {
+    const auto source = by_term_.find(before[i]);
+    const TermId changed = after.assertions.at(i);
+    if (source == by_term_.end() || changed == before[i] || by_term_.contains(changed)) continue;
+    const auto kind = terms.get(changed).kind;
+    const bool contradiction = kind == TermKind::BoolValue && !terms.get(changed).bool_value;
+    if (kind != TermKind::Le && kind != TermKind::Lt && !contradiction) continue;
+    const auto source_id = source->second;
+    std::vector<TermId> todo{before[i]};
+    std::unordered_set<TermId> seen;
+    std::optional<std::size_t> reason;
+    bool complete = true;
+    while (!todo.empty() && complete) {
+      const auto t = todo.back();
+      todo.pop_back();
+      if (!seen.insert(t).second) continue;
+      if (auto w = definitions.find(t); w != definitions.end()) {
+        if (reason && *reason != w->second) complete = false;
+        reason = w->second;
+      } else if (replaced.contains(t)) {
+        complete = false;
+      } else {
+        const auto& children = terms.get(t).children;
+        todo.insert(todo.end(), children.begin(), children.end());
+      }
+    }
+    if (!reason || !complete) continue;
+    const TermId isolated = isolated_bound(terms, changed);
+    const auto id = add({Rule::Substitute, isolated, 0, {source_id, *reason}, {}});
+    if (isolated != changed) add({Rule::Normalize, changed, 0, {id}, {}});
+  }
+}
+
+void SourceFacts::record_normalization(TermId from, TermId to) {
+  const auto premise = by_term_.find(from);
+  if (from != to && premise != by_term_.end() && !by_term_.contains(to))
+    add({Rule::Normalize, to, 0, {premise->second}, {}});
+}
+
+void SourceFacts::use_unit(TermId term, std::size_t clause) {
+  const auto found = by_term_.find(term);
+  if (found != by_term_.end() && facts_[found->second].rule != Rule::Source)
+    uses_.emplace_back(clause, found->second);
+}
+bool SourceFacts::close(core::TermManager& terms) {
+  const auto falsity = terms.mk_bool(false);
+  if (const auto found = by_term_.find(falsity); found != by_term_.end()) {
+    std::size_t id = found->second;
+    if (facts_[id].rule == Rule::Source) {
+      // The frontend folded an original assertion. Prove from its actual
+      // occurrence that the original formula normalizes to false.
+      facts_.push_back({Rule::Normalize, falsity, 0, {id}, {}});
+      id = facts_.size() - 1;
+    }
+    uses_.emplace_back(0, id);
+    return true;
+  }
+  for (std::size_t i = 0; i < facts_.size(); ++i) {
+    const auto t = facts_[i].conclusion;
+    const auto node = terms.get(t);
+    TermId opposite;
+    if (node.kind == TermKind::Le)
+      opposite = terms.mk_lt(node.children[1], node.children[0]);
+    else if (node.kind == TermKind::Lt)
+      opposite = terms.mk_le(node.children[1], node.children[0]);
+    else
+      opposite = terms.mk_not(t);
+    const auto p = by_term_.find(opposite);
+    if (p == by_term_.end() || i == p->second) continue;
+    if (node.kind == TermKind::BoolValue) continue;
+    const auto id = add({Rule::Close, falsity, 0, {i, p->second}, {}});
+    if (facts_[id].rule != Rule::Close) continue;
+    uses_.emplace_back(0, id);
+    return true;
+  }
+  return false;
+}
+
+void SourceFacts::write(std::ostream& out, const core::TermManager& terms) const {
+  std::vector<bool> needed(facts_.size());
+  for (const auto& use : uses_) needed[use.second] = true;
+  for (std::size_t i = facts_.size(); i-- > 0;)
+    if (needed[i])
+      for (auto p : facts_[i].premises) needed[p] = true;
+  std::vector<std::size_t> ids(facts_.size());
+  std::size_t next = 0;
+  for (std::size_t i = 0; i < facts_.size(); ++i) {
+    if (!needed[i]) continue;
+    const auto& f = facts_[i];
+    ids[i] = ++next;
+    if (f.rule == Rule::Source) {
+      out << "\n    (source " << f.source_index << ')';
+      continue;
+    }
+    const char* name = f.rule == Rule::Linear       ? "linear"
+                       : f.rule == Rule::Substitute ? "substitute"
+                       : f.rule == Rule::Normalize  ? "normalize"
+                                                    : "close";
+    out << "\n    (" << name << ' ';
+    smtlib::print_ground_term(out, terms, f.conclusion);
+    for (std::size_t j = 0; j < f.premises.size(); ++j) {
+      const auto id = ids[f.premises[j]];
+      if (f.rule == Rule::Linear) {
+        out << " (weight " << id << ' ';
+        smtlib::print_rational(out, f.weights[j]);
+        out << ')';
+      } else
+        out << ' ' << id;
+    }
+    out << ')';
+  }
+  for (const auto& [clause, fact] : uses_)
+    out << "\n    (use " << clause << ' ' << ids[fact] << ')';
+}
+}  // namespace primo::smt

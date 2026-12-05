@@ -241,6 +241,11 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
     }
     for (std::size_t i = 0; i < input_clauses_->size(); ++i) {
       const auto clause = input_clauses_->read(i);
+      if (clause.size() == 1) {
+        const auto lit = clause.front().value;
+        const auto term = variables.at(static_cast<std::size_t>(std::abs(lit)));
+        source_facts_.use_unit(lit < 0 ? terms_.mk_not(term) : term, i);
+      }
       document_.clause(
           [&](std::ostream& out) {
             for (auto lit : clause) {
@@ -252,6 +257,8 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
           },
           clause.size());
     }
+    if (source_facts_.used())
+      document_.prefix_facts([&](std::ostream& out) { source_facts_.write(out, terms_); });
     finish();
     return;
   }
@@ -306,6 +313,8 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
 void CnfConflictCollector::record_preprocessing_unsat() {
   if (document_.is_source_prefix()) {
     if (bound_) throw std::logic_error("multiple source-prefix goals");
+    if (source_facts_.close(terms_))
+      document_.prefix_facts([&](std::ostream& out) { source_facts_.write(out, terms_); });
     document_.declaration("(:early-false)");
     document_.clause([](std::ostream&) {}, 0);
     record_input_clause({});
@@ -649,6 +658,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     }
     Frontend frontend;
     std::vector<core::TermId> assertions;
+    std::vector<core::TermId> original_assertions;
     bool checked = false;
     bool exited = false;
     bool logic = false;
@@ -686,6 +696,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
           throw UnsupportedInput("command unsupported by --export-cnf (no incremental solving)");
       }
       frontend.process_command(command, assertions);
+      if (options.export_source_prefix && command.kind == Kind::Assert)
+        original_assertions.push_back(assertions.back());
     }
     if (!logic || !checked)
       throw UnsupportedInput("--export-cnf requires an admitted logic and one check-sat");
@@ -743,6 +755,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     }
     CnfConflictCollector collector(frontend.terms(), document, options.export_cnf_reduction,
                                    options.experimental_export_erase_sorts, theory);
+    for (const auto t : original_assertions) collector.source_facts().add_source(t);
     const auto solve_started = std::chrono::steady_clock::now();
     diagnostics.enter(ExportDiagnostics::Solve);
     outcome = check_sat_frontend_export_once(frontend, std::move(assertions), options, collector);

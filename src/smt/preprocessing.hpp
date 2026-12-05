@@ -9,8 +9,11 @@
 #include "core/ids.hpp"
 #include "core/term_manager.hpp"
 #include "smt/model_reconstruction.hpp"
+#include "util/rational.hpp"
 
 namespace primo::smt {
+
+class SourceFacts;
 
 enum class ArithmeticAtomCanonicalizationScope {
   All,
@@ -37,7 +40,8 @@ struct ArithmeticAtomCanonicalizationResult {
 // Equality nodes define EUF applications and must remain owned by EUF.
 ArithmeticAtomCanonicalizationResult canonicalize_arithmetic_atoms(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
-    ArithmeticAtomCanonicalizationScope scope = ArithmeticAtomCanonicalizationScope::All);
+    ArithmeticAtomCanonicalizationScope scope = ArithmeticAtomCanonicalizationScope::All,
+    SourceFacts* facts = nullptr);
 
 enum class BooleanImpliesRewriteMode {
   Off,
@@ -270,6 +274,14 @@ RealEqualityLoweringResult lower_real_equalities(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
     bool enable_guarded_real_equality_distribution = false);
 
+// A signed sum of the premises' (left - right) polynomials equals
+// variable - definition. Each premise is an equality in the current goal.
+struct SolvedRealEquality {
+  core::TermId variable;
+  core::TermId definition;
+  std::vector<std::pair<core::TermId, util::Rational>> premises;
+};
+
 struct SolvedConstantSubstitutionResult {
   std::vector<core::TermId> assertions;
   std::vector<std::pair<core::TermId, core::TermId>> substitutions;
@@ -281,16 +293,14 @@ struct SolvedConstantSubstitutionResult {
   std::size_t gaussian_candidates = 0;
 };
 
-// enable_gaussian_elimination additionally row-reduces (Gauss-Jordan,
-// exact rationals) the system of asserted Real-sorted linear equalities
-// before the ordinary bare-variable-equality candidate scan, catching
-// definitions the latter can't (e.g. `2x = 5`, or a variable only solvable
-// jointly from several equations). Opt-in (default false in
-// CheckSatOptions) since it's materially new algorithmic machinery, not
-// yet campaign-fuzzed.
+// Direct definitions have priority. Gaussian elimination can additionally
+// recover definitions from combinations of top-level Real equations. A proof
+// consumer can request the exact signed combination for each accepted Real
+// definition. Ordinary solving does not construct row witnesses.
 SolvedConstantSubstitutionResult substitute_solved_constants(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
-    bool enable_gaussian_elimination = false);
+    bool enable_gaussian_elimination = false,
+    std::vector<SolvedRealEquality>* accepted_real_equalities = nullptr);
 
 struct MonotoneEliminationResult {
   std::vector<core::TermId> assertions;

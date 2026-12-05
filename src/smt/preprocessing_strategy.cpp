@@ -118,7 +118,7 @@ Tactic make_large_input_solve_eqs(bool gaussian_elimination) {
   return make_goal_tactic(
       "large-input-solve-eqs", [gaussian_elimination](TacticContext& context, const Goal& goal) {
         SolvedConstantSubstitutionResult solved =
-            substitute_solved_constants(context.terms(), goal.assertions(), gaussian_elimination);
+            solve_goal_constants(context, goal.assertions(), gaussian_elimination);
         context.statistics().increment(util::StatKey::SolvedConstantCandidates, solved.candidates);
         context.statistics().increment(util::StatKey::SolvedConstantAccepted, solved.accepted);
         context.statistics().increment(util::StatKey::SolvedConstantRewrites, solved.rewrites);

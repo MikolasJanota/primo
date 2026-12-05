@@ -21,6 +21,7 @@
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/model_reconstruction.hpp"
+#include "smt/source_facts.hpp"
 #include "theory/arithmetic/linear_polynomial.hpp"
 #include "theory/arithmetic/lra_atom.hpp"
 #include "theory/equality/congruence_stats.hpp"
@@ -389,6 +390,8 @@ struct SolvedConstantCandidate {
   core::TermId variable = core::kInvalidTermId;
   core::TermId definition = core::kInvalidTermId;
   std::size_t definition_size = 0;
+  core::TermId direct_equality = core::kInvalidTermId;
+  std::size_t gaussian_row = 0;
 };
 
 std::optional<SolvedConstantCandidate> solved_constant_candidate_from_equality(
@@ -408,7 +411,7 @@ std::optional<SolvedConstantCandidate> solved_constant_candidate_from_equality(
 
   const core::TermId variable = lhs_variable ? lhs : rhs;
   const core::TermId definition = lhs_variable ? rhs : lhs;
-  return SolvedConstantCandidate{variable, definition, tree_term_size(terms, definition)};
+  return SolvedConstantCandidate{variable, definition, tree_term_size(terms, definition), equality};
 }
 
 void collect_solved_constant_candidates(const core::TermManager& terms, core::TermId assertion,
@@ -600,7 +603,7 @@ core::TermId canonicalize_arithmetic_atom(
 
 ArithmeticAtomCanonicalizationResult canonicalize_arithmetic_atoms_impl(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
-    ArithmeticAtomCanonicalizationScope scope) {
+    ArithmeticAtomCanonicalizationScope scope, SourceFacts* facts) {
   ArithmeticAtomCanonicalizationResult result;
   const std::size_t source_term_count = terms.size();
   std::vector<core::TermId> rewritten(source_term_count, core::kInvalidTermId);
@@ -720,6 +723,7 @@ ArithmeticAtomCanonicalizationResult canonicalize_arithmetic_atoms_impl(
   std::unordered_map<core::TermId, core::TermId> first_source_by_replacement;
   for (const core::TermId assertion : assertions) {
     const core::TermId replacement = rewritten.at(assertion);
+    if (facts) facts->record_normalization(assertion, replacement);
     const auto [existing, inserted] = first_source_by_replacement.emplace(replacement, assertion);
     if (inserted || existing->second == assertion) {
       result.assertions.push_back(replacement);
@@ -754,7 +758,8 @@ constexpr std::size_t kGaussianEliminationMaxVariables = 256;
 // variable is scrubbed from every row but its own before the next pivot
 // is chosen.
 std::vector<SolvedConstantCandidate> collect_gaussian_elimination_candidates(
-    core::TermManager& terms, const std::vector<core::TermId>& assertions) {
+    core::TermManager& terms, const std::vector<core::TermId>& assertions,
+    std::vector<std::map<core::TermId, util::Rational>>* witnesses) {
   std::vector<SolvedConstantCandidate> result;
 
   std::vector<core::TermId> equalities;
@@ -789,6 +794,9 @@ std::vector<SolvedConstantCandidate> collect_gaussian_elimination_candidates(
     return result;
   }
   std::sort(eligible_variables.begin(), eligible_variables.end());
+  if (witnesses) {
+    for (const core::TermId equality : equalities) witnesses->push_back({{equality, 1}});
+  }
 
   std::vector<bool> row_used(rows.size(), false);
   std::unordered_map<core::TermId, std::size_t> pivot_row_of_variable;
@@ -814,6 +822,9 @@ std::vector<SolvedConstantCandidate> collect_gaussian_elimination_candidates(
       coefficient = coefficient / pivot_coefficient;
     }
     pivot_row.rhs = pivot_row.rhs / pivot_coefficient;
+    if (witnesses) {
+      for (auto& entry : (*witnesses)[*pivot_index]) entry.second /= pivot_coefficient;
+    }
 
     for (std::size_t i = 0; i < rows.size(); ++i) {
       if (i == *pivot_index) {
@@ -837,6 +848,14 @@ std::vector<SolvedConstantCandidate> collect_gaussian_elimination_candidates(
       }
       rows[i].rhs = rows[i].rhs - factor * pivot_row.rhs;
       rows[i].coefficients.erase(variable);
+      if (witnesses) {
+        auto& current = (*witnesses)[i];
+        for (const auto& [premise, weight] : (*witnesses)[*pivot_index]) {
+          auto& value = current[premise];
+          value -= factor * weight;
+          if (value.is_zero()) current.erase(premise);
+        }
+      }
     }
 
     pivot_row_of_variable.emplace(variable, *pivot_index);
@@ -852,8 +871,8 @@ std::vector<SolvedConstantCandidate> collect_gaussian_elimination_candidates(
       definition_polynomial.add_term(other_variable, -coefficient);
     }
     const core::TermId definition = polynomial_to_term(terms, definition_polynomial);
-    result.push_back(
-        SolvedConstantCandidate{variable, definition, tree_term_size(terms, definition)});
+    result.push_back(SolvedConstantCandidate{
+        variable, definition, tree_term_size(terms, definition), core::kInvalidTermId, row_index});
   }
   return result;
 }
@@ -3096,8 +3115,8 @@ void add_value_precedence_constraints(core::TermManager& terms,
 
 ArithmeticAtomCanonicalizationResult canonicalize_arithmetic_atoms(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
-    ArithmeticAtomCanonicalizationScope scope) {
-  return canonicalize_arithmetic_atoms_impl(terms, assertions, scope);
+    ArithmeticAtomCanonicalizationScope scope, SourceFacts* facts) {
+  return canonicalize_arithmetic_atoms_impl(terms, assertions, scope, facts);
 }
 
 ImplicitConjunctionAnalysis analyze_implicit_conjunction(
@@ -4684,7 +4703,7 @@ GroundEqualitySubstitutionResult substitute_ground_unit_equalities(
 
 SolvedConstantSubstitutionResult substitute_solved_constants(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
-    bool enable_gaussian_elimination) {
+    bool enable_gaussian_elimination, std::vector<SolvedRealEquality>* accepted_real_equalities) {
   // This is satisfiability-preserving definitional elimination for free
   // uninterpreted constants: a unit equality x = t may replace x when x does
   // not occur in t. It is deliberately smaller than a full solve-eqs tactic.
@@ -4695,9 +4714,11 @@ SolvedConstantSubstitutionResult substitute_solved_constants(
   for (const core::TermId assertion : assertions) {
     collect_solved_constant_candidates(terms, assertion, candidates);
   }
+  std::vector<std::map<core::TermId, util::Rational>> row_witnesses;
   if (enable_gaussian_elimination) {
     std::vector<SolvedConstantCandidate> gaussian_candidates =
-        collect_gaussian_elimination_candidates(terms, assertions);
+        collect_gaussian_elimination_candidates(
+            terms, assertions, accepted_real_equalities ? &row_witnesses : nullptr);
     result.gaussian_candidates = gaussian_candidates.size();
     candidates.insert(candidates.end(), gaussian_candidates.begin(), gaussian_candidates.end());
   }
@@ -4747,7 +4768,20 @@ SolvedConstantSubstitutionResult substitute_solved_constants(
       ++result.rejected_blowups;
       continue;
     }
-    replacements.emplace(candidate.variable, candidate.definition);
+    const bool inserted = replacements.emplace(candidate.variable, candidate.definition).second;
+    if (inserted && accepted_real_equalities &&
+        terms.get(candidate.variable).sort == terms.symbols().real_sort()) {
+      SolvedRealEquality witness{candidate.variable, candidate.definition, {}};
+      if (candidate.direct_equality != core::kInvalidTermId) {
+        const auto lhs = terms.get(candidate.direct_equality).children.front();
+        witness.premises.emplace_back(candidate.direct_equality,
+                                      lhs == candidate.variable ? 1 : -1);
+      } else {
+        const auto& row = row_witnesses.at(candidate.gaussian_row);
+        witness.premises.assign(row.begin(), row.end());
+      }
+      accepted_real_equalities->push_back(std::move(witness));
+    }
   }
 
   if (replacements.empty()) {

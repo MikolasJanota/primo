@@ -1030,15 +1030,30 @@ void gaussian_elimination_solves_joint_linear_system() {
   const primo::core::TermId formula =
       fixture.terms.mk_le(fixture.terms.mk_plus({x, y}), fixture.rational(10));
 
+  std::vector<primo::smt::SolvedRealEquality> witnesses;
   const primo::smt::SolvedConstantSubstitutionResult result =
       primo::smt::substitute_solved_constants(fixture.terms, {eq1, eq2, formula},
-                                              /*enable_gaussian_elimination=*/true);
+                                              /*enable_gaussian_elimination=*/true, &witnesses);
 
   check(result.gaussian_candidates == 2);
   check(result.accepted == 2);
   check(result.rejected_cycles == 0);
   const primo::core::TermId x_value = fixture.terms.mk_rational(primo::util::Rational(8, 5));
   const primo::core::TermId y_value = fixture.terms.mk_rational(primo::util::Rational(3, 5));
+  check(std::ranges::find(result.substitutions, std::pair{x, x_value}) !=
+        result.substitutions.end());
+  check(std::ranges::find(result.substitutions, std::pair{y, y_value}) !=
+        result.substitutions.end());
+  check(witnesses.size() == 2);
+  using Weight = std::pair<primo::core::TermId, primo::util::Rational>;
+  for (const auto& witness : witnesses) {
+    check(witness.premises.size() == 2);
+    const bool solves_x = witness.variable == x && witness.definition == x_value;
+    check(solves_x || (witness.variable == y && witness.definition == y_value));
+    // For x use (E1+3E2)/5. For y use (E1-2E2)/5.
+    check(witness.premises[0] == Weight{eq1, primo::util::Rational(1, 5)});
+    check(witness.premises[1] == Weight{eq2, primo::util::Rational(solves_x ? 3 : -2, 5)});
+  }
   const primo::core::TermId rewritten =
       fixture.terms.mk_le(fixture.terms.mk_plus({x_value, y_value}), fixture.rational(10));
   check(std::find(result.assertions.begin(), result.assertions.end(), rewritten) !=
@@ -1061,10 +1076,49 @@ void gaussian_elimination_solves_single_equation_with_coefficient() {
 
   check(result.gaussian_candidates == 1);
   check(result.accepted == 1);
-  const primo::core::TermId rewritten = fixture.terms.mk_le(
-      fixture.terms.mk_rational(primo::util::Rational(5, 2)), fixture.rational(100));
+  const primo::core::TermId x_value = fixture.terms.mk_rational(primo::util::Rational(5, 2));
+  check(result.substitutions.size() == 1);
+  check(result.substitutions.front() == std::pair{x, x_value});
+  const primo::core::TermId rewritten = fixture.terms.mk_le(x_value, fixture.rational(100));
   check(std::find(result.assertions.begin(), result.assertions.end(), rewritten) !=
         result.assertions.end());
+}
+
+void gaussian_witnesses_require_both_unconditional_equations() {
+  RealFixture f;
+  const auto x = f.constant(f.x);
+  const auto y = f.constant(f.y);
+  const auto z = f.constant(f.z);
+  const auto sum = f.terms.mk_eq(f.terms.mk_plus({x, y}), f.rational(3));
+  const auto difference =
+      f.terms.mk_eq(f.terms.mk_plus({x, f.terms.mk_times(-1, y)}), f.rational(1));
+  const auto bound = f.terms.mk_le(f.terms.mk_plus({x, z}), f.rational(5));
+  const auto two = f.rational(2);
+  std::vector<primo::smt::SolvedRealEquality> witnesses;
+  const auto result =
+      primo::smt::substitute_solved_constants(f.terms, {sum, difference, bound}, true, &witnesses);
+  const auto substituted = f.terms.mk_le(f.terms.mk_plus({two, z}), f.rational(5));
+  check(result.assertions.back() == substituted);
+  const auto solves_x = [x, two](const auto& w) { return w.variable == x && w.definition == two; };
+  const auto found = std::ranges::find_if(witnesses, solves_x);
+  check(found != witnesses.end());
+  using Weight = std::pair<primo::core::TermId, primo::util::Rational>;
+  const primo::util::Rational half(1, 2);
+  check(found->premises == std::vector<Weight>{{sum, half}, {difference, half}});
+
+  const auto guard = f.constant(f.symbols.declare_constant("guard", f.symbols.bool_sort()));
+  const auto guarded = f.terms.mk_implies(guard, difference);
+  for (const std::vector<primo::core::TermId>& available :
+       {std::vector{sum, bound}, std::vector{sum, guarded, bound}}) {
+    witnesses.clear();
+    const auto weakened =
+        primo::smt::substitute_solved_constants(f.terms, available, true, &witnesses);
+    check(std::ranges::none_of(witnesses, solves_x));
+    check(weakened.assertions.back() != substituted);
+    for (const auto& w : witnesses) {
+      for (const auto& entry : w.premises) check(entry.first == sum);
+    }
+  }
 }
 
 void gaussian_elimination_bails_out_above_equation_cap() {
@@ -2312,6 +2366,7 @@ int main() {
   solved_constant_substitution_eliminates_real_equality_definition();
   gaussian_elimination_solves_joint_linear_system();
   gaussian_elimination_solves_single_equation_with_coefficient();
+  gaussian_witnesses_require_both_unconditional_equations();
   gaussian_elimination_bails_out_above_equation_cap();
   lower_real_equalities_rewrites_real_sorted_equality_only();
   lower_real_equalities_distributes_single_guarded_real_equality();

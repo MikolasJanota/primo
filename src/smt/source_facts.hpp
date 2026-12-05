@@ -1,0 +1,49 @@
+#pragma once
+
+#include <cstddef>
+#include <iosfwd>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "core/ids.hpp"
+#include "util/rational.hpp"
+
+namespace primo::core {
+class TermManager;
+}
+
+namespace primo::smt {
+struct SolvedConstantSubstitutionResult;
+struct SolvedRealEquality;
+
+// A query owns a graph. IDs in the prefix are one-based; source assertion
+// ordinals are zero-based. Only facts reachable from a clause use are written.
+class SourceFacts {
+ public:
+  void add_source(core::TermId term);
+  void record_solved(core::TermManager& terms, const std::vector<core::TermId>& before,
+                     const SolvedConstantSubstitutionResult& after,
+                     const std::vector<SolvedRealEquality>& witnesses);
+  void record_normalization(core::TermId from, core::TermId to);
+  void use_unit(core::TermId term, std::size_t clause);
+  bool close(core::TermManager& terms);
+  bool used() const { return !uses_.empty(); }
+  void write(std::ostream& out, const core::TermManager& terms) const;
+
+ private:
+  enum class Rule { Source, Linear, Substitute, Normalize, Close };
+  struct Fact {
+    Rule rule;
+    core::TermId conclusion;
+    std::size_t source_index;
+    std::vector<std::size_t> premises;
+    std::vector<util::Rational> weights;
+  };
+  std::size_t add(Fact fact);
+  std::vector<Fact> facts_;
+  std::unordered_map<core::TermId, std::size_t> by_term_;
+  std::vector<std::pair<std::size_t, std::size_t>> uses_;
+  std::size_t source_count_ = 0;
+};
+}  // namespace primo::smt

@@ -10,7 +10,13 @@ class SymbolTable;
 class TermManager;
 }  // namespace primo::core
 
+namespace primo::util {
+class Rational;
+}
+
 namespace primo::smtlib {
+
+void print_rational(std::ostream& out, const util::Rational& value);
 
 // SMT-LIB text for a symbol or sort name: the name itself when it is a simple
 // symbol, otherwise quoted. Throws std::invalid_argument for a name containing

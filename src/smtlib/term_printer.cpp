@@ -50,6 +50,8 @@ const char* operator_name(core::TermKind kind) {
   }
 }
 
+}  // namespace
+
 // Arithmetic payloads are literal rationals, not child terms. Emit legal
 // SMT-LIB numerals, including unary minus rather than signed numeral tokens.
 void print_rational(std::ostream& output, const util::Rational& value) {
@@ -66,8 +68,6 @@ void print_rational(std::ostream& output, const util::Rational& value) {
     output << "(/ " << text.substr(0, slash) << ' ' << text.substr(slash + 1) << ')';
   if (negative) output << ')';
 }
-
-}  // namespace
 
 std::string symbol_text(const std::string& name) {
   if (is_simple_symbol(name) && name != "true" && name != "false") return name;

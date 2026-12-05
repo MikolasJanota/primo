@@ -573,10 +573,21 @@ def source_prefix_regressions(solver: str, directory: Path) -> None:
             result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
         )
         doc = parse(prefix.read_text())
-        require(doc[0] == "primo-source-prefix-v1", "wrong prefix version")
+        version = "v4" if name == "early" else "v1"
+        require(doc[0] == "primo-source-prefix-" + version, "wrong prefix version")
         if name == "early":
             require(
-                doc[1:] == [["bindings", [":early-false"]], ["cnf", ["clause"]]],
+                doc[1:]
+                == [
+                    ["bindings", [":early-false"]],
+                    ["cnf", ["clause"]],
+                    [
+                        "facts",
+                        ["source", "0"],
+                        ["normalize", "false", "1"],
+                        ["use", "0", "2"],
+                    ],
+                ],
                 "bad early prefix",
             )
         elif name == "gate":

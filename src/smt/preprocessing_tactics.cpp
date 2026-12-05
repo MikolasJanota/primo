@@ -13,11 +13,22 @@
 #include "smt/formula_metrics.hpp"
 #include "smt/model_reconstruction.hpp"
 #include "smt/preprocessing.hpp"
+#include "smt/source_facts.hpp"
 #include "smt/strategy.hpp"
 #include "smt/tactic.hpp"
 #include "util/statistics.hpp"
-
 namespace primo::smt {
+SolvedConstantSubstitutionResult solve_goal_constants(TacticContext& context,
+                                                      const std::vector<core::TermId>& input,
+                                                      bool gaussian) {
+  std::vector<SolvedRealEquality> witnesses;
+  auto result = substitute_solved_constants(context.terms(), input, gaussian,
+                                            context.source_facts ? &witnesses : nullptr);
+  if (context.source_facts)
+    context.source_facts->record_solved(context.terms(), input, result, witnesses);
+  return result;
+}
+
 namespace {
 
 ModelConversionChain append_boolean_model_assignments(
@@ -156,7 +167,7 @@ Goal run_phase(TacticContext& context, const Goal& goal, const PreprocessingRoun
 
     case RoundPhase::SolvedConstants: {
       SolvedConstantSubstitutionResult solved =
-          substitute_solved_constants(terms, goal.assertions(), options.gaussian_elimination);
+          solve_goal_constants(context, goal.assertions(), options.gaussian_elimination);
       statistics.increment(util::StatKey::SolvedConstantCandidates, solved.candidates);
       statistics.increment(util::StatKey::SolvedConstantAccepted, solved.accepted);
       statistics.increment(util::StatKey::SolvedConstantRewrites, solved.rewrites);
@@ -614,8 +625,8 @@ Tactic make_normalize_arithmetic(NormalizeArithmeticOptions options) {
               options.stage == ArithmeticNormalizationStage::PostPurification
                   ? ArithmeticAtomCanonicalizationScope::ComparisonsOnly
                   : ArithmeticAtomCanonicalizationScope::All;
-          ArithmeticAtomCanonicalizationResult canonicalized =
-              canonicalize_arithmetic_atoms(context.terms(), assertions, scope);
+          ArithmeticAtomCanonicalizationResult canonicalized = canonicalize_arithmetic_atoms(
+              context.terms(), assertions, scope, context.source_facts);
           assertions = std::move(canonicalized.assertions);
           record_arithmetic_canonicalization(canonicalized, statistics);
           if (options.stage == ArithmeticNormalizationStage::Catchup) {

@@ -263,8 +263,42 @@ elimination. It normalizes each pivot row and removes that variable from every
 other row, including rows used by earlier pivots. The reduced rows supply
 substitution candidates, which then pass the same acceptance checks as other
 definitions. For example, $2x+3y=5$ and $x-y=1$ yield $x=8/5$ and $y=3/5$;
-the {source}`joint-system regression <tests/unit/preprocessing_tests.cpp#L949-L977>`
+the {download}`joint-system regression <../../tests/unit/preprocessing_tests.cpp>`
 checks both substitutions.
+
+When a caller requests a witness, {download}`substitute_solved_constants <../../src/smt/preprocessing.cpp>`
+appends one {download}`SolvedRealEquality <../../src/smt/preprocessing.hpp>` per
+accepted Real definition. Its variable, definition and premise IDs belong to
+the same term manager. A premise ID identifies an equality term in the current
+goal. It supplies neither an original assertion occurrence nor the derivation
+that produced or projected that equality. A premise can be a Real
+equality nested under a top-level conjunction. An equality inside a disjunction
+or the consequent of an implication cannot supply an unconditional row.
+
+For a current-goal equality $L_i=R_i$, write $p_i=L_i-R_i$. The sparse map on a
+pivot row represents its left side minus its right side and satisfies $p_{\rm row}=\sum_i w_i p_i$. It starts with a single
+unit coefficient. Dividing a pivot by $a$ divides every weight by $a$.
+Eliminating $b$ times that pivot from another row subtracts the same multiple
+from the other row's weights and removes zero entries. Thus the final weights
+for an accepted definition $x=t$ satisfy $x-t=\sum_i w_i p_i$. A directly
+selected equality carries weight $1$ in the forward orientation or $-1$ in
+reverse. Tracking adds at most one weight per distinct input equality per row.
+The optional output owns its coefficients and IDs after the pass returns.
+
+In the joint-system fixture above the weights are $(1/5,3/5)$ for $x$ and
+$(1/5,-2/5)$ for $y$. In the three-premise fixture, $x+y=3$ and $x-y=1$
+give $x=2$ with weights $(1/2,1/2)$. Substitution changes the surviving
+$x+z\le5$ to $2+z\le5$. Removing the second equation or guarding it leaves
+the pass without that definition or the substituted bound. Every witness in
+either control names only the sum equation. The unit tests inspect the row dependencies themselves.
+The source-prefix path can link these equalities to original assertions and
+to a prepared unit input. See [the v4 proof format](../leads/alethe-certificate-coverage.md#query-local-preprocessing-facts).
+When an equation first appears in a later round, the exporter needs an earlier
+fact that establishes it. A collected equality inside a conjunction may lack
+an independently recorded projection. Such a row cannot yet supply a v4 premise.
+The algebra and proof obligations follow the [Gaussian rule inventory](../leads/alethe-certificate-coverage.md#gaussian-row-and-substitution-inventory).
+Section 3.5 of [the CPC reading note](../papers/cooperating-proof-calculus.md)
+describes the related arithmetic scaling and polynomial normalization rules.
 
 The generator skips systems with more than 128 collected equalities or 256
 eligible pivot variables. It is a bounded candidate-generation stage, not a

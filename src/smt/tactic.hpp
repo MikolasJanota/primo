@@ -26,6 +26,8 @@ class Statistics;
 
 namespace primo::smt {
 
+class SourceFacts;
+
 // A goal is the conjunction of its ordered assertions.  The order is retained
 // because preprocessing and search heuristics are allowed to observe it.
 struct Goal {
@@ -106,6 +108,7 @@ class TacticContext {
   void require_incremental_safety() { incremental_ = true; }
   // Optional collector-owned sink for source-prefix proofs of fresh Real ite definitions.
   std::vector<std::pair<core::TermId, core::TermId>>* source_ite_definitions = nullptr;
+  SourceFacts* source_facts = nullptr;
   bool incremental() const { return incremental_; }
   std::optional<Clock::time_point> deadline() const { return deadline_; }
   bool can_create_fresh_constants() const { return static_cast<bool>(fresh_constant_); }

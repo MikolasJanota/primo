@@ -130,6 +130,7 @@ class ConflictSpool::Implementation {
     std::uint64_t offset;
     std::uint64_t length;
   };
+  std::unique_ptr<Section> facts;
   Section signature;
   Section clauses;
   Section conflicts;
@@ -174,12 +175,17 @@ class ConflictSpool::Implementation {
       }
     }
     if (format == ConflictFormat::SourcePrefix) {
-      output << (has_prefix_definitions ? "(primo-source-prefix-v3 (bindings"
-                 : conflict_count       ? "(primo-source-prefix-v2 (bindings"
-                                        : "(primo-source-prefix-v1 (bindings");
+      output << (facts                    ? "(primo-source-prefix-v4 (bindings"
+                 : has_prefix_definitions ? "(primo-source-prefix-v3 (bindings"
+                 : conflict_count         ? "(primo-source-prefix-v2 (bindings"
+                                          : "(primo-source-prefix-v1 (bindings");
       signature.copy(output, 0, signature.bytes());
       output << ")\n  (cnf";
       clauses.copy(output, 0, clauses.bytes());
+      if (facts) {
+        output << ")\n  (facts";
+        facts->copy(output, 0, facts->bytes());
+      }
       if (conflict_count) {
         output << ")\n  (theory";
         conflicts.copy(output, 0, conflicts.bytes());
@@ -217,6 +223,13 @@ ConflictSpool::~ConflictSpool() = default;
 void ConflictSpool::declaration(std::string_view text) {
   auto& state = *implementation_;
   state.append([&] { state.signature.output() << "\n    " << text; });
+}
+void ConflictSpool::prefix_facts(const std::function<void(std::ostream&)>& write) {
+  auto& state = *implementation_;
+  state.append([&] {
+    state.facts = std::make_unique<Section>();
+    write(state.facts->output());
+  });
 }
 void ConflictSpool::prefix_definition(std::string_view text) {
   declaration(text);
@@ -333,6 +346,7 @@ void ConflictSpool::seal() {
   auto& state = *implementation_;
   state.require_writable();
   state.append([&] {
+    if (state.facts) state.facts->flush();
     state.signature.flush();
     state.clauses.flush();
     state.conflicts.flush();

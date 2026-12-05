@@ -15,6 +15,7 @@
 #include "sat/clause.hpp"
 #include "sat/clause_subset.hpp"
 #include "smt/check_sat.hpp"
+#include "smt/source_facts.hpp"
 
 namespace primo::core {
 class TermManager;
@@ -41,6 +42,7 @@ class CnfConflictCollector {
   std::vector<std::pair<core::TermId, core::TermId>>& source_ite_definitions() {
     return ite_definitions_;
   }
+  SourceFacts& source_facts() { return source_facts_; }
   void record_preprocessing_unsat();
   void register_integer_split(core::TermId term, sat::Lit literal);
   void record_input_clause(const sat::Clause& clause);
@@ -66,6 +68,7 @@ class CnfConflictCollector {
   ExportCnfTheory theory_;
   std::unique_ptr<NumericClauseSpool> numeric_;
   std::vector<std::pair<core::TermId, core::TermId>> ite_definitions_;
+  SourceFacts source_facts_;
   bool bound_ = false;
   std::uint64_t input_format_microseconds_ = 0;
   std::uint64_t conflict_format_microseconds_ = 0;

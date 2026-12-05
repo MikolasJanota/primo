@@ -462,6 +462,76 @@ that cvc5 disabled QF_UF symmetry breaking in its proof configuration. A
 kernel-checked example with a measured comparison would establish what Primo
 and uM can do here. This remains an open experiment.
 
+### Query-local preprocessing facts
+
+Primo records original assertion occurrences in command order. Side assertions
+introduced by the frontend do not consume an occurrence number. The query's
+{download}`SourceFacts <../../src/smt/source_facts.cpp>` owns a graph of term IDs,
+predecessors and rational coefficients. Occurrence numbers start at zero.
+Repeated occurrences keep their positions in the source challenge. When a
+single fact suffices for identical terms, Primo uses the first occurrence.
+
+Primo chooses format v4 before LRAT selection, when a prepared unit matches
+a recorded derived fact or the early empty clause has a recorded justification. Earlier versions describe inputs that uM reconstructs without
+this graph. In v4 the new `facts` section follows `cnf` and precedes any
+retained `theory` lemmas. Fact IDs start at one and refer to earlier rows.
+`use` associates a zero-based prepared input ordinal with a fact. The ordinal
+of the empty clause for a preprocessing contradiction is zero.
+
+In the {download}`Gaussian qualification fixture <../../scripts/qualification/source_prefix/gaussian.py>`,
+$x+y=3$, $x-y=1$ and $x+z\le5$ imply a bound that contradicts the fourth
+assertion $z>3$. The following obligations explain the first prepared unit. The last two rows distinguish the convenient endpoint
+$z\le3$ from the literal $(z+2)\le5$ that actually entered SAT.
+
+```lisp
+(facts
+  (source 0) (source 1) (source 2)
+  (linear (= x 2) (weight 1 (/ 1 2)) (weight 2 (/ 1 2)))
+  (substitute (<= z 3) 3 4)
+  (normalize (<= (+ z 2) 5) 5)
+  (use 0 6))
+```
+
+A `source` row projects the indicated occurrence from the balanced conjunction
+in the original challenge. The v4-aware challenge builder records the
+assertion count. The proof follows the appropriate left and right conjunction
+edges under the original guard. A `linear` row names equality facts and the
+signed multipliers selected by the solver. uM scales and adds both sides
+under that guard, then proves polynomial identities for the claimed variable
+and definition. A multiplier that changes the resulting polynomial makes
+the identity check fail. Dependent equations can admit more than one valid
+combination. This rule verifies the combination supplied by Primo. The construction
+uses rational congruence, equality transitivity and affine normalization.
+It introduces no new kernel inference or axiom.
+
+A `substitute` row cites a formula and the equality used inside it. The left operand of that equality must be a declared
+Real variable with an occurrence under a supported operator. uM replaces it
+in the indicated direction, proves congruence, and normalizes the result.
+A `normalize` row applies supported affine and Boolean normalization and
+a bounded Boolean equivalence check. A `close` row applies that check to
+the conjunction of its two premises and false. For a selected
+input with a `use`, the cited derivation must succeed and conclude the selected
+literal or contradiction. Earlier Boolean, case and theory proof paths remain
+available for inputs without an annotation.
+
+The current producer handles single-variable substitution in a surviving
+arithmetic bound, or one rewritten to false. The source assertion and all
+row premises must already have graph references. Every replaced occurrence
+must use the same known definition and the changed term must lack an existing
+fact. The arithmetic canonicalizer can record a new, locally equivalent assertion whose
+input already has a fact. For a frontend-folded false assertion, a separate
+normalization row cites its original occurrence. At an early return Primo can cite a derived false or two complementary
+facts, including a non-strict bound and the reverse strict bound. A v4 early
+prefix requires a use for input zero and checks it directly. It emits
+only fact rows reachable from annotated inputs. The checker validates references
+and syntax, then constructs the transitive dependencies required by LRAT.
+Rows from distinct selected inputs may be replayed more than once. Recording
+depends on export mode. Ordinary solving does not allocate maps of proof weights.
+General guarded projection, chains involving unrecorded rewrites and certificates
+for all early contradictions remain open. The local rule basis is the Gaussian
+inventory above and Reynolds et al., §§3.4–3.5, on congruence, arithmetic
+scaling and polynomial normalization.
+
 ### Replaying a source prefix
 
 For a single QF_LRA query, build the challenge from the **original** SMT-LIB
