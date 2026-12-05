@@ -545,3 +545,41 @@ ran the older provers against the same challenge, DIMACS and LRAT as the v17 run
 In the default configuration the kernel now accepts all nine declared UNSAT
 real seeds. In the 1,000-case fuzz gate, 509 SAT verdicts agreed with Z3 and
 all 491 UNSAT verdicts agreed and had kernel-accepted source proofs.
+
+### Ground comparisons and substitution in early contradictions
+
+The local v19 uM producer reconstructs ground folds from the original QF_LRA
+assertions. For example, an assertion of `(= 1 0)` yields an equation from
+that predicate to false. The equation and the assertion establish the
+contradiction requested by `:early-false`. CPC §3.12 describes ground
+evaluation as a single equation. Alethe rules 84 (`eq_simplify`) and 90
+(`comp_simplify`) give the corresponding
+numeric equality and order reductions. Here the producer builds the equation
+with uM's existing rational and Boolean theorems. In particular the challenge
+encoding shares the values zero and one with false and true, so a gate imported
+as Boolean equivalence uses its Boolean theorem. An original order atom can
+activate the rational normalizer even when the problem declares no Real variable
+and the certificate contains no theory lemma.
+
+A source such as `(and (= t 0) (not (<= t 1)))` needs two premises.
+Under the original assertion guard, uM projects the equality and the signed
+bound. It uses congruence to transport the bound to `(not (<= 0 1))`,
+then uses the ground equation to derive false. The same derivation works
+with a reversed binding after equality symmetry. An equality inside a
+disjunction supplies no such projection. The regression with
+`(or (= t 0) (= t 2))` admits the model `t = 2` and must reject the
+early-contradiction claim.
+
+This fallback tries one directly asserted variable-to-numeral binding at a
+time. It considers strict and non-strict bounds of either polarity whose two
+operands become ground, including supported sums, products and quotients.
+`prefix_ground_contradiction` shares a budget of 65,536 inner clause and
+operand visits across the search. Each candidate uses the existing bounded
+formula normalizer and congruence reconstruction. In the earlier group of 13
+failed early contradictions, the two MetiTarski proofs used the binding step.
+Three SAL windowreal proofs closed during formula normalization. Eight inputs
+in that group still lack a derivation.
+The {download}`regression driver <../../scripts/qualification/source_prefix/ground_rewrites.py>`
+replays the controls and selects those 13 by failure class from the frozen
+evaluation CSV. The {download}`run ledger <../run-log.json>` records the revisions
+and outcomes.

@@ -3,6 +3,143 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-05-qflra-ground-rewrites",
+      "date": "2026-12-05",
+      "kind": "proof coverage",
+      "evidence_status": "current",
+      "scope": "Closed QF_LRA comparisons and a single source variable bound to a numeral in an early contradiction. The experiment changes the local uM producer only.",
+      "provenance": {
+        "primo": "f57a86f560c7e4cd3045f0ee77a83d71223d5660",
+        "um_parent": "927956b937451268e672423f7f4a3b7e16f0f7b9",
+        "um_candidate": "49283f58fdc29b963b3fb5e38b6d233d6be32d90",
+        "producer_sha256": "1c98fc7f2dcc6bf9d294897a5bfef2755f88bbedf471378eba9e56cdd7d2ddc0",
+        "shared_tools_sha256": {
+          "primo": "49a30c3afc9cde3d00134836b6b408e78d1dde2d45f8f31d77e2a37dd6b3d97a",
+          "build-lra-challenge": "b9c86243a01a70761d99546dfa97b66d56e126d1b0f0f8f0dea80bf1e01eae6c",
+          "check-solution": "a1881621363fbba4215d69a02176b5dee0c59be83c54adb88c4e848e54deaa46",
+          "finitary-base": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+        },
+        "recovery": "Local _external/ground-rewrites-v19, including the incremental patch from v18, exact Git bundle, offline recovery archive, SHA256SUMS and the inventory relative to the upstream base and v18."
+      },
+      "execution": {
+        "environment": "SLURM. Original source, unchanged Primo and Z3 binaries. One CPU per replay/fuzz task. Focused replay and retention requested 4 and 5 GiB respectively; fuzz 3 GiB.",
+        "selection": "All 13 frozen unproved_early_contradiction rows from the 500-case results.csv. Separately replayed all 175 previously kernel-verified UNSAT rows. The remaining 207 UNSAT rows and 105 SAT models are outside this replay.",
+        "controls": "Closed literal equality, strict and non-strict order, nested rational and Boolean terms, reversed equality, negative literals, and direct versus disjunctive binding.",
+        "limits": "Reference and Primo screens use 2 s each. Export, source challenge, proof producer and kernel each have 30 s. Generated fuzz subprocesses have 60 s.",
+        "commands": [
+          "python3 scripts/qualification/source_prefix/ground_rewrites.py --out DIR --baseline EASY/results.csv",
+          "Select the old verified UNSAT rows by SHA256 from EASY/cohort.json into RETENTION/cohort.json. Run python3 scripts/qualification/source_prefix/easy_corpus.py proof --out RETENTION --shard I --shards 10.",
+          "scripts/slurm_fuzz_source_prefix.sbatch with PRIMO_PREFIX_UM set to v19; 10 x 100 cases, seeds 2026120450 through 2026120459, Z3 -smt2, Primo --quiet and independent check-solution for UNSAT."
+        ],
+        "archive_recheck": "Restored the offline v19 Git archive on SLURM, rebuilt the QF_LRA and QF_LIA producers, checked the change inventory against v18, and ran qualify_source_prefix.py, qualify_gasburner_prefix.py and ground_rewrites.py. The clean build matched all 27 control/corpus outcomes and all 15 successful proof hashes.",
+        "artifacts": "Local results/ground-rewrites-v19/{diagnostics,regression,retention,fuzz,clean}. The clean/ground directory contains the original inputs, challenges, kernel-accepted proofs and stage receipts."
+      },
+      "results": {
+        "controls": {
+          "verified": 10,
+          "rejected": 4
+        },
+        "early": {
+          "verified": 5,
+          "unproved": 8
+        },
+        "retained_previous_proofs": 175,
+        "confirmed_kernel_proofs_in_frozen_unsat_cohort": 180,
+        "fuzz": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "real_cases": [
+          {
+            "path": "meti-tarski/atan/problem/2/weak2/atan-problem-2-weak2-chunk-0030.smt2",
+            "source_sha256": "290b97b5e0621f1ec60ee42e50a1d57b18e17c7015484b013bd1d81e71f9f3ae",
+            "result": "verified",
+            "proof_sha256": "bf0c31f0e47f678834184305d3eacd6dc1f330f6296cb6d515f77fb516383143",
+            "proof_bytes": 2776233
+          },
+          {
+            "path": "meti-tarski/CMOS/CMOS-opamp-chunk-0024.smt2",
+            "source_sha256": "8affaafb58b57ddc7a48a447a57d88cc0dee86174572f8f661be1399d2e73164",
+            "result": "verified",
+            "proof_sha256": "ffe875e45071c5241355e71ee2b6876641fa465493bdb8ecea3e9e72707381eb",
+            "proof_bytes": 2511388
+          },
+          {
+            "path": "sal/tgc/tgc_io-safe-1.smt2",
+            "source_sha256": "95f68071aab87b3cb657b16be3af92f5e3b4d598c7c81608e38d5f0cfab6032e",
+            "result": "unproved"
+          },
+          {
+            "path": "sal/tgc/tgc_io-nosafe-1.smt2",
+            "source_sha256": "7c69596eae99d7775ccfec8563ca47116c4f54628b0590291851dfd0af867a33",
+            "result": "unproved"
+          },
+          {
+            "path": "sal/windowreal/windowreal-no_t_deadlock-1.smt2",
+            "source_sha256": "ce9acaacced210ad83b3dd496e7933580e7e99979c88fcba3c50e63e724a3bc8",
+            "result": "verified",
+            "proof_sha256": "a61f7557075abe4fb15de0d93e7a9b71b104e8bf285149d0adcd080eb21211db",
+            "proof_bytes": 4691411
+          },
+          {
+            "path": "sal/windowreal/windowreal-safe2-1.smt2",
+            "source_sha256": "3c7260ea273c3ec0f0c3b4c0a35135067f92ab5eae858f90bff1376d9424e4e7",
+            "result": "verified",
+            "proof_sha256": "82ab9412361490dc3e09d176c46e4c203251219a9d27da1e39c45829ce87fcd4",
+            "proof_bytes": 4712229
+          },
+          {
+            "path": "sal/windowreal/windowreal-safe-1.smt2",
+            "source_sha256": "73cd4cf1353a67ded9cafcfeed4ffd69f2a27845da764ee13d6d1da0ef60a688",
+            "result": "verified",
+            "proof_sha256": "445bd725369ab42eb73a22aad2648f8794c6c0008dd5f26157ace9d23e6af412",
+            "proof_bytes": 4745448
+          },
+          {
+            "path": "sal/carpark/Carpark2-t1-1.smt2",
+            "source_sha256": "035030b397465a3b3259a1e6608b872a231bf91dfd230b9fc8aef3cb64b39928",
+            "result": "unproved"
+          },
+          {
+            "path": "spider_benchmarks/fs_not_sc_seen.base.smt2",
+            "source_sha256": "5e94f2303a57433dc5ecce32583745ba89fd6c7d237b77c42ef31feb39037428",
+            "result": "unproved"
+          },
+          {
+            "path": "spider_benchmarks/fs_init_no_op_accs.base.smt2",
+            "source_sha256": "d7fcfecc7c1a7a2ce4caa9e83c6eddb7548893b838f95c512a0654606bf5605c",
+            "result": "unproved"
+          },
+          {
+            "path": "sal/carpark/Carpark2-ausgabe-1.smt2",
+            "source_sha256": "f13077bb1f2242500e62f65149a7025da8fe020aa88914a6451f3021efa49923",
+            "result": "unproved"
+          },
+          {
+            "path": "sal/carpark/Carpark2-t1-2.smt2",
+            "source_sha256": "51894e59e4e6b6cc3f6e0a420240401a97b557eede54d6e5fed91570b52e60fb",
+            "result": "unproved"
+          },
+          {
+            "path": "sal/carpark/Carpark2-ausgabe-3.smt2",
+            "source_sha256": "99bc454b21699b1a7c1c6656b9e931228224efe8353245fa606125d75c0023f4",
+            "result": "unproved"
+          }
+        ],
+        "interpretation": "Direct binding and signed-bound projection closed both MetiTarski cases. Three SAL windowreal cases closed in the preceding formula-normalization step. The eight outstanding rows reached source entailment without deriving false. No cause assigned from the diagnostic alone."
+      }
+    },
+    {
       "date": "2026-12-05",
       "status": "completed 500-input correctness evaluation; substantial source-proof coverage gaps",
       "scope": "Small and jointly easy existing nonincremental SMT-LIB QF_LRA problems, checking original-source UNSAT proofs and separately validating printed SAT models.",
