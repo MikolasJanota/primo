@@ -578,6 +578,16 @@ Tactic make_simplify_extended_terms(const SimplifyExtendedTermsOptions& options)
       [options](TacticContext& context, const Goal& goal) {
         SimplifyExtendedTermsResult simplified =
             simplify_extended_terms(context.terms(), goal.assertions(), options);
+        if (context.source_facts && simplified.ite_rewrites != 0) {
+          // The rewriter preserves assertion order. A closing false must
+          // retain its own predecessor before tactic triage drops the goal.
+          for (std::size_t i = 0; i < simplified.assertions.size(); ++i) {
+            const auto term = simplified.assertions[i];
+            const auto& node = context.terms().get(term);
+            if (node.kind == core::TermKind::BoolValue && !node.bool_value)
+              context.source_facts->record_normalization(goal.assertions().at(i), term);
+          }
+        }
         util::Statistics& statistics = context.statistics();
         statistics.increment(util::StatKey::SimplifiedIteRewrites, simplified.ite_rewrites);
         statistics.increment(util::StatKey::SimplifiedEqualityDistributions,

@@ -1,10 +1,16 @@
 #include "smt/source_facts.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <optional>
 #include <ostream>
+#include <unordered_map>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
+#include "core/ids.hpp"
+#include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/preprocessing.hpp"
 #include "smtlib/term_printer.hpp"
@@ -64,7 +70,11 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
     if (source == by_term_.end() || changed == before[i] || by_term_.contains(changed)) continue;
     const auto kind = terms.get(changed).kind;
     const bool contradiction = kind == TermKind::BoolValue && !terms.get(changed).bool_value;
-    if (kind != TermKind::Le && kind != TermKind::Lt && !contradiction) continue;
+    // A negative prepared unit is keyed by its signed formula. Keep the
+    // negation in the substitution conclusion so use_unit can select it.
+    const auto atom_kind =
+        kind == TermKind::Not ? terms.get(terms.get(changed).children[0]).kind : kind;
+    if (atom_kind != TermKind::Le && atom_kind != TermKind::Lt && !contradiction) continue;
     const auto source_id = source->second;
     std::vector<TermId> todo{before[i]};
     std::unordered_set<TermId> seen;
