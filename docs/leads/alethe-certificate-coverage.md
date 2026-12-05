@@ -387,6 +387,69 @@ derivation. Check the actual pivot and dependencies in the emitted proof, since 
 independent shortcut to false would leave the intended rule untested. Use corpus
 replay after these rule and composition checks to measure the remaining gaps.
 
+### Original QF_LRA reader inventory
+
+The source challenge represents the negation of the conjunction of the original
+assertions. A failure to build that challenge precedes every LRAT or arithmetic
+proof step. Compare the source-export entry point {download}`export_cnf_once <../../src/smt/cnf_export.cpp>`,
+the {download}`command parser <../../src/smtlib/parser.cpp>` and the
+{download}`term builder <../../src/smt/frontend.cpp>` with `lra_encoding_build` and `compile` in uM
+`smt/lra-encoding.c`. The table describes Primo `eeacbac8` and uM
+`434873b8`. The {download}`run ledger <../run-log.json>` identifies the archived
+v20 checkout. Arity counts exclude the operator. uM also imposes a reader
+depth limit of 512.
+
+| Input | Primo source export | uM original challenge |
+|---|---|---|
+| Problem boundaries | Requires one admitted logic and a single final query. QF_LRA source export uses rebuild mode. | Requires QF_LRA before declarations and assertions. A second query or an assertion after the query fails. End of file checks the logic and declaration count but permits an omitted query. Both readers reject commands after exit. |
+| Declarations and definitions | Admits nullary Real and Bool declarations. The frontend expands nonrecursive `define-fun` applications. | Collects declaration names and sorts on a first pass, then checks visibility on the second. Admits `declare-const` and nullary `declare-fun`. There is no `define-fun` command arm. |
+| Metadata and scopes | The parser ignores validated `set-info` with an optional attribute value. Export rejects `set-option`, push/pop and get-model. | Accepts two operands to `set-info`. The reserved `:primo-input-refs` marker requires `true` before the first assertion. Rejects the same option, stack and model commands. |
+| Names and bindings | Resolves nonempty simultaneous `let` bindings in the outer scope. The last duplicate name wins. Accepts annotated terms with valid attributes. | Simultaneous `let` bindings carry compiled values. Accepts an empty binding list and rejects duplicate names. Quoted names can name declared variables. There is no term-annotation operator. |
+| Boolean operators | Unary `not`, right-associated implication, folded `xor`, and three-argument sorted `ite`. Accepts empty and singleton `and` and `or`. | Same operators, with at least two operands for `and`, `or`, implication and `xor`. Checks the condition and both branch sorts for `ite`. |
+| Equality and order | Expands chained comparisons into adjacent pairs and `distinct` into all pairwise disequalities. With fewer than two operands `distinct` returns true. | Same pair selection for arity two and above. Requires at least two operands for all six comparisons, including `distinct`. |
+| Numerals | Decimal digit strings and fractional decimal notation represent exact Real values. The lexer rejects leading zeroes in a multi-digit integer part. Use unary minus for a negative literal. | Builds decimal `digits / 10^places` from integer numerals. Its numeral scanner accepts leading zeroes. A bare undeclared `-1` is an unknown name. |
+| Sums and differences | `+` accepts one or more operands. Unary minus negates; n-ary subtraction subtracts each operand after the first. | Same subtraction and negation. Requires at least two operands for addition. |
+| Products | Binary. A child must have become a rational literal in the term manager; this includes a folded scalar expression. | Accepts two or more operands when at most one lacks the constant flag. This syntactic flag propagates through products and sums of flagged children. A closed Real `ite` has no such flag. |
+| Quotients | Binary. Visits both children first, then requires a nonzero rational divisor. For a symbolic numerator it constructs reciprocal scaling. | Accepts left-associated quotients of two or more operands. The numeric flag marks a numeral or its unary negations, including a let-bound value of that shape. Each divisor must have that flag and pass the zero check. Building a quotient clears the numeric flag. |
+
+For a diagnostic that distinguishes reader failure from arithmetic proof failure,
+declare Real `x` and assert `(not (= (/ x (/ 1 2)) (* 2 x)))`. v20 rejects this input during challenge construction. The inner
+quotient denotes exactly $1/2$. Once computed divisors are supported, replacing the denominator with
+`(- (/ 3 2) 1.5)` must fail at challenge construction because its value is
+zero. Changing the outer multiplier to 3 instead gives a satisfiable assertion
+(witness $x=1$) that must defeat a purported refutation. v20 also rejects both modified inputs before replay. The
+literal-divisor variant `(not (= (/ x 0.5) (* 3 x)))` keeps the same
+countermodel and passes the divisor syntax check. Existing
+`tests/smt/test-lra-encoding.py` at uM v20 evaluates translated expressions
+over rational assignments, including `(* (/ 2 3) x)` and the left-associated
+quotient `(/ (+ x 1) 2 3)`. Neither fixture uses a quotient as a divisor.
+
+### Gaussian row and substitution inventory
+
+Both the large-input solve-eqs leaf and the enabled solve-eqs phase of a
+normal QF_LRA round call `substitute_solved_constants`. Gaussian candidates
+additionally require the Gaussian option. Ordinary bare-variable candidates
+are collected first. The following operations are in
+{download}`the solve-eqs implementation <../../src/smt/preprocessing.cpp>`; the baseline prefix has no row-operation record.
+
+| Operation | Premises and conclusion | Baseline evidence and test boundary |
+|---|---|---|
+| Select a row | `collect_real_equalities` projects a positive Real equality through top-level conjunctions. An equality inside a disjunction needs a separate proof before it can serve as an unconditional row. | v20 can project conjuncts. Guarding the second equation of the worked example tests that row selection keeps this boundary. |
+| Construct an affine row | From equality $l=r$, {download}`normalize_atom <../../src/theory/arithmetic/lra_atom.cpp>` collects $l-r$ into a coefficient map and a constant $c$. The row equates the variable part to $-c$. | The checker needs the equality premise and exact normalization of both sides. A change to the sign of the constant changes the row. |
+| Normalize a pivot | With $a$ the nonzero pivot coefficient of an equality, divide every coefficient and the right-hand side by $a$. A negative $a$ is valid for equality. | `gaussian_elimination_solves_single_equation_with_coefficient` tests $2x=5$. The baseline unit test checks the substitution result; there is no prefix step to inspect. |
+| Eliminate a column | For each other row with coefficient $b$ in the pivot column, replace it by that row minus $b$ times the normalized pivot, including its right-hand side. Revisit already pivoted rows. | `gaussian_elimination_solves_joint_linear_system` uses a system with solution $x=8/5$, $y=3/5$. A proof must identify both contributing rows and their signed weights. |
+| Construct a solved equality | A final pivot row $x+\sum_i a_i t_i=r$ yields $x=r-\sum_i a_i t_i$. Candidates are restricted to eligible constants. The Gaussian scan returns no candidates above 128 collected equations or 256 eligible variables. | `gaussian_elimination_bails_out_above_equation_cap` checks the equation limit. The first accepted definition wins. If that is a direct candidate, cite its equality. If it is Gaussian, cite its pivot row. |
+| Substitute into a surviving assertion | From the solved equalities and an assertion, use congruence at the replaced occurrences. `substitute_solved_constants` filters cyclic, pending-dependent and excessively large definitions, then rewrites using the accepted map. | v20 has checked transport for some source equalities in `source-substitution.inc` and `source-cases.inc`. The variable/definition pairs alone omit the Gaussian dependencies. The three-premise bound and its guarded and missing-row controls above exercise those dependencies. |
+
+The cited Gaussian fixtures are solver unit tests in
+{download}`preprocessing_tests.cpp <../../tests/unit/preprocessing_tests.cpp>`.
+At the baseline, the two positive tests check candidate counts and look for a
+rewritten ground inequality that folds to true. A rewritten input equation can
+also supply true. Checking the returned variable/definition pairs distinguishes
+the predicted rational values. Independent qualification still requires a proof of the derived bound using
+the advertised row references, rejection of a corrupted multiplier, and a
+kernel verdict on the contradiction.
+
 ### Deferred symmetry-breaking experiment
 
 A symmetry-breaking constraint can discard source models. A future experiment
