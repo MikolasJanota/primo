@@ -79,7 +79,7 @@ def main():
                 or not match
                 or match[2] != expected_path
                 or not re.search(
-                    rf"\(project\) from \d+ path {expected_path}$", log, re.M
+                    rf"\(project\) from \d+ path {expected_path}$", log, re.MULTILINE
                 )
                 or "(substitute)" not in log
             ):

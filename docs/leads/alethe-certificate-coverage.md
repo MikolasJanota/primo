@@ -945,7 +945,9 @@ of length n at floor(n/2)). Bind the path to the TermId returned when that
 exact child finishes translation, before its enclosing constructor can fold
 constants or discard duplicates. Stop when a path exceeds 4096 edges. The query owns the
 paths until prefix emission. Traversal visits the written conjunction spine,
-and the storage bound is the sum of the retained path lengths.
+and temporary path storage is proportional to the sum of path lengths over
+all enumerated source occurrences. The query keeps one path per admitted
+projected TermId. Only reachable paths appear in the prefix.
 
 A project row must cite an earlier theorem under the original assertion guard.
 For each direction the proof producer must expose a binary Boolean meet and
