@@ -36,11 +36,23 @@ def main():
             .replace("(= s 0)", "(= s c)")
             .replace("\n(check-sat)", "))\n(check-sat)", 1)
         )
+        # The parallel RHS for "body" sees outer c=0. Inner c=1 and the
+        # unused contradictory binding must have no effect on the challenge.
+        alias = (
+            source.replace(
+                "(assert ",
+                "(assert (let ((c 0)) (let ((c 1) (unused (= s 99)) (body ",
+                1,
+            )
+            .replace("(= s 0)", "(= s c)")
+            .replace("\n(check-sat)", ") body)))\n(check-sat)", 1)
+        )
         for arm, script, expected_path in (
             ("original", source, "L"),
             ("nested", nested, "LL"),
             ("collapsed", collapsed, "RLL"),
             ("scoped", scoped, "L"),
+            ("alias", alias, "L"),
         ):
             d = args.out / (fixture.stem + "-" + arm)
             d.mkdir()
@@ -113,7 +125,9 @@ def main():
             for name, premise in (("removed", "true"), ("guarded", "(=> g (= s 0))")):
                 altered = d / (name + ".smt2")
                 altered.write_text(
-                    script.replace("(= s c)" if arm == "scoped" else "(= s 0)", premise)
+                    script.replace(
+                        "(= s c)" if arm in {"scoped", "alias"} else "(= s 0)", premise
+                    )
                 )
                 if (
                     invoke(

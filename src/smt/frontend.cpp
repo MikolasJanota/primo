@@ -93,6 +93,7 @@ class TermBuilder {
                                                                     std::size_t start);
 
   void dispatch(const smtlib::SExpr& expr, Continuation k);
+  void collect_conjunct_paths(const smtlib::SExpr& root);
   void dispatch_let(const smtlib::SExpr& expr, Continuation k);
   void dispatch_quantifier(const smtlib::SExpr& expr, bool universal, Continuation k);
   void dispatch_ite(const smtlib::SExpr& expr, Continuation k);
@@ -546,39 +547,77 @@ struct Frontend::Implementation {
   bool validate_parameterized_definitions_ = false;
 };
 
+void TermBuilder::collect_conjunct_paths(const smtlib::SExpr& root) {
+  // Syntax belongs to this translation. Parallel let RHSs are interpreted
+  // in the outer scope. Only an occurrence on a positive path can select one.
+  struct Scope {
+    std::size_t outer;
+    std::unordered_map<std::string_view, const smtlib::SExpr*> bindings;
+  };
+  struct Visit {
+    const smtlib::SExpr* expr;
+    std::size_t scope;
+    std::string path;
+  };
+  std::vector<Scope> scopes{{0, {}}};
+  std::vector<Visit> pending{{&root, 0, {}}};
+  std::unordered_set<const smtlib::SExpr*> visited;
+  std::size_t scope_lookups = 0;
+  while (!pending.empty()) {
+    auto [parent, scope, prefix] = std::move(pending.back());
+    pending.pop_back();
+    if (!visited.insert(parent).second) continue;
+    if (parent->is_symbol()) {
+      for (auto current = scope; current && scope_lookups < 100000;
+           current = scopes[current].outer) {
+        ++scope_lookups;
+        const auto& frame = scopes[current];
+        const auto match = frame.bindings.find(parent->atom);
+        if (match != frame.bindings.end()) {
+          pending.push_back({match->second, frame.outer, std::move(prefix)});
+          break;
+        }
+      }
+      continue;
+    }
+    const auto& args = parent->list;
+    if (args.size() == 3 && args.front().atom_kind == smtlib::TokenKind::Reserved &&
+        args.front().is_atom("let")) {
+      Scope inner{scope, {}};
+      for (const auto& binding : args[1].list) {
+        if (binding.list.size() == 2 && binding.list[0].is_symbol())
+          inner.bindings.insert_or_assign(binding.list[0].atom, &binding.list[1]);
+      }
+      const auto id = scopes.size();
+      scopes.push_back(std::move(inner));
+      pending.push_back({&args[2], id, std::move(prefix)});
+      continue;
+    }
+    if (args.size() < 3 || !args.front().is_symbol() || args.front().atom != "and") continue;
+    for (std::size_t i = 0; i < args.size() - 1; ++i) {
+      auto path = prefix;
+      std::size_t lo = 0, hi = args.size() - 1;
+      while (hi - lo > 1 && path.size() < 4096) {
+        const auto mid = lo + (hi - lo) / 2;
+        path += i < mid ? 'L' : 'R';
+        if (i < mid)
+          hi = mid;
+        else
+          lo = mid;
+      }
+      if (hi - lo != 1) continue;
+      const auto* child = &args[i + 1];
+      paths_.emplace(child, path);
+      if (!child->list.empty() || (scope && child->is_symbol()))
+        pending.push_back({child, scope, std::move(path)});
+    }
+  }
+}
+
 core::TermId TermBuilder::run(const smtlib::SExpr& root, std::vector<SourceConjunct>* conjuncts) {
-  // Paths are derived from original syntax. Bind them to the child's actual
-  // result before mk_and can remove a constant, duplicate or enclosing node.
   if (conjuncts) {
     conjuncts_ = conjuncts;
-    std::vector<std::pair<const smtlib::SExpr*, std::string>> pending{{&root, {}}};
-    while (!pending.empty()) {
-      auto [parent, prefix] = std::move(pending.back());
-      pending.pop_back();
-      const auto& args = parent->list;
-      if (args.size() == 3 && args.front().atom_kind == smtlib::TokenKind::Reserved &&
-          args.front().is_atom("let")) {
-        pending.emplace_back(&args[2], std::move(prefix));
-        continue;
-      }
-      if (args.size() < 3 || !args.front().is_symbol() || args.front().atom != "and") continue;
-      for (std::size_t i = 0; i < args.size() - 1; ++i) {
-        auto path = prefix;
-        std::size_t lo = 0, hi = args.size() - 1;
-        while (hi - lo > 1 && path.size() < 4096) {
-          const auto mid = lo + (hi - lo) / 2;
-          path += i < mid ? 'L' : 'R';
-          if (i < mid)
-            hi = mid;
-          else
-            lo = mid;
-        }
-        if (hi - lo != 1) continue;
-        const auto* child = &args[i + 1];
-        paths_.emplace(child, path);
-        if (!child->list.empty()) pending.emplace_back(child, std::move(path));
-      }
-    }
+    collect_conjunct_paths(root);
   }
   schedule(root, [this](core::TermId id) { result_ = id; });
   while (!result_.has_value()) {

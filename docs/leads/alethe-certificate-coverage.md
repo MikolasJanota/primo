@@ -967,8 +967,12 @@ and [uM prover patch](../../contrib/patches/micromath/conjunct-projection-v23/00
 
 A written `let` contributes no Boolean edge. Both readers evaluate its
 parallel bindings in the outer scope and return the body in the extended
-scope. Follow only the body at the same path. Values bound on the right-hand
-side can be arbitrary formulas, so a binding alone supplies no premise.
+scope. Visit the body at the same path. When that occurrence is a bound name,
+follow its right-hand side in the scope that preceded the declaration.
+Unused bindings supply no premises. A shared written right-hand side needs
+one derivation, so visit its syntax once. Cap outward scope lookups at
+100,000 per original assertion; reaching the cap skips additional alias
+expansion. This is proof enumeration, separate from normal term translation.
 The frontend still records each conjunct's actual scoped translation. An
 unused binding that contains a false equality must leave a satisfiable body
 satisfiable. A nested binding that shadows a symbol must name the inner value
