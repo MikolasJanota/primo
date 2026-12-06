@@ -3,6 +3,416 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-optional-bound-source-obligations",
+      "date": "2026-12-06",
+      "kind": "QF_LRA optional bound tightening proof controls",
+      "evidence_status": "current",
+      "primo": "461c857f",
+      "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+      "jobs": [
+        491839,
+        491841
+      ],
+      "manifest": "docs/evidence/data/qflra-bound-proof-controls.json",
+      "counts": {
+        "automatic_refusals": 2,
+        "manual_kernel_proofs": 2,
+        "bad_weight_refusals": 2,
+        "sat_source_controls": 3,
+        "original_proof_rejections": 3
+      },
+      "scope": "Strict and chained interval conflicts. Current early export lacks the endpoint reasons. No promotion or change to the optional profile."
+    },
+    {
+      "id": "2026-12-06-qflra-one-sided-checked-roots",
+      "date": "2026-12-06",
+      "kind": "QF_LRA source reconstruction and SAT model control",
+      "evidence_status": "current",
+      "primo": "461c857f",
+      "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+      "jobs": [
+        491797,
+        491812,
+        491875
+      ],
+      "manifest": "docs/evidence/data/qflra-one-sided-controls.json",
+      "counts": {
+        "unsat_kernel": 5,
+        "sat_models_dolmen": 5,
+        "additional_branch_forced_models_dolmen": 3
+      },
+      "scope": "Upper, strict lower, negative, mixed-polarity and top-level deletion controls. Positive Boolean implications discharged by existing guarded-source replay."
+    },
+    {
+      "id": "2026-12-06-qflra-conditional-identities",
+      "date": "2026-12-06",
+      "kind": "QF_LRA per-rule structural Boolean conditional proof coverage",
+      "evidence_status": "current",
+      "baseline_primo": "48d3f86116b5eea2aaba6caf8b77e9c8f9a57aee",
+      "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+      "baseline_job": 491703,
+      "command": "python3 scripts/qualification/source_prefix/conditional.py --solver PRIMO --reference Z3 --um UM --base FINITARY --cadical CADICAL --out OUT",
+      "limits": "1 CPU, 4 GiB, 7 minutes per SLURM allocation, 60 seconds per subprocess.",
+      "baseline_artifacts": "primo-qflra-v4-20261206/results/conditional-491703",
+      "baseline": {
+        "rules": 10,
+        "local_v4_accepted": 10,
+        "automatically_exported_v1_accepted": 10,
+        "negative_primo_sat": 10,
+        "negative_z3_sat": 10,
+        "kernel_invalid_solution": 10
+      },
+      "receipts": {
+        "equal-arms": {
+          "local": {
+            "proof": "ba32ca6d8a4962d39b72ec9b8a133d9d9dbae1d861fc8f511e392c36909c4308",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "60fb28117b38b2a056b3872083d96027eb3906d56ab3094b331276945dfefc02",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "negated-guard": {
+          "local": {
+            "proof": "46151868b9cd45151732429e57addee0668b3f334375ddafefcde39e9e044009",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "bd9238ef5158830e7d583d2cc467f89c8ee9794e9cda7b8ece85ad23e37f6023",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "repeated-then": {
+          "local": {
+            "proof": "bb40801c16378d22b0be077d0906746f971a47e45c417db3d016c57f03275923",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "eaf0232fcac90a5f559372c2527340226c2bd7e983325e5f5161159c5eda9683",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "repeated-else": {
+          "local": {
+            "proof": "d79940d05fc8c19f82307b1fe63806c8bafda069205d3db860cbe31550f4856d",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "997023012a001226b7e04c92530ccad6c28674e28ccc8a65f6707e6182b7c317",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "true-then": {
+          "local": {
+            "proof": "b52d89ba0f0d469f17e022f8824f3d074f5fc116e55a5af2dc181b947efcbefb",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "7ee99adf18f03b9eb1224b35a4f8315cb6f2597a2ef361a194b8b189f5cae032",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "guard-then": {
+          "local": {
+            "proof": "811e235cce65bca4dbf3272ffe27e9c3685800a48c5d1c97d3d5f9d2549b8505",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "0291024698b42381a543fe1ea29f4624c579ced146638d7bcf317331909bb959",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "false-else": {
+          "local": {
+            "proof": "df899f36c2ae0f31d01005f1119a7a453fb971336439696804d5c24bd174d41a",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "a6e7a7aa2667318a61ab0aef099fa8ed84c02efdf141a179ea778ac2f205c912",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "guard-else": {
+          "local": {
+            "proof": "76f94c275f00bf47173ab0950dbdde727ecff125c8dbf8fcf53d421cf7fe720f",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "4048dbeb0c80824ec9f6d83c0b2a7a9d5694b57be2513c26321411c307d2e976",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "false-then": {
+          "local": {
+            "proof": "64886cf13dae98ef3cc825c39ebcb357d98d869e2ace363045295b6ba71cfab3",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "736ab68cd2c4f3285a19a25d733a8482960695118d4a5dbc204536d4ef9fc717",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        },
+        "true-else": {
+          "local": {
+            "proof": "8517e5dcea7ccbc0755776697c34696ec1856386d1047fd823a537d042461fbb",
+            "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+            "checked_normalize": true
+          },
+          "exported": {
+            "proof": "e375873ba4743494e4ba048bb497ca1863498bba9aa20b506f2eca75274488b4",
+            "prefix": "86b619b54c7cf4c3505782dbf60eecfea92901808b6a9695a33042fad1ea7330",
+            "checked_normalize": false
+          }
+        }
+      },
+      "candidate": {
+        "primo": "461c857fcb763683f9dd8e8edf853ec022c169d3",
+        "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+        "build_job": 491737,
+        "fixture_job": 491765,
+        "driver_sha256": "867ac6d251ec536df3751b49c92f2253339bfa034219adf9e1af6b12034cd93b",
+        "required_option": "--require-exported-normalization",
+        "artifacts": "primo-qflra-conditional-20261206/results/conditional-491765",
+        "receipts": {
+          "equal-arms": {
+            "local": {
+              "proof": "ba32ca6d8a4962d39b72ec9b8a133d9d9dbae1d861fc8f511e392c36909c4308",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "ba32ca6d8a4962d39b72ec9b8a133d9d9dbae1d861fc8f511e392c36909c4308",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "negated-guard": {
+            "local": {
+              "proof": "46151868b9cd45151732429e57addee0668b3f334375ddafefcde39e9e044009",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "46151868b9cd45151732429e57addee0668b3f334375ddafefcde39e9e044009",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "repeated-then": {
+            "local": {
+              "proof": "bb40801c16378d22b0be077d0906746f971a47e45c417db3d016c57f03275923",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "bb40801c16378d22b0be077d0906746f971a47e45c417db3d016c57f03275923",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "repeated-else": {
+            "local": {
+              "proof": "d79940d05fc8c19f82307b1fe63806c8bafda069205d3db860cbe31550f4856d",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "d79940d05fc8c19f82307b1fe63806c8bafda069205d3db860cbe31550f4856d",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "true-then": {
+            "local": {
+              "proof": "b52d89ba0f0d469f17e022f8824f3d074f5fc116e55a5af2dc181b947efcbefb",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "b52d89ba0f0d469f17e022f8824f3d074f5fc116e55a5af2dc181b947efcbefb",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "guard-then": {
+            "local": {
+              "proof": "811e235cce65bca4dbf3272ffe27e9c3685800a48c5d1c97d3d5f9d2549b8505",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "811e235cce65bca4dbf3272ffe27e9c3685800a48c5d1c97d3d5f9d2549b8505",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "false-else": {
+            "local": {
+              "proof": "df899f36c2ae0f31d01005f1119a7a453fb971336439696804d5c24bd174d41a",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "df899f36c2ae0f31d01005f1119a7a453fb971336439696804d5c24bd174d41a",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "guard-else": {
+            "local": {
+              "proof": "76f94c275f00bf47173ab0950dbdde727ecff125c8dbf8fcf53d421cf7fe720f",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "76f94c275f00bf47173ab0950dbdde727ecff125c8dbf8fcf53d421cf7fe720f",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "false-then": {
+            "local": {
+              "proof": "64886cf13dae98ef3cc825c39ebcb357d98d869e2ace363045295b6ba71cfab3",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "64886cf13dae98ef3cc825c39ebcb357d98d869e2ace363045295b6ba71cfab3",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          },
+          "true-else": {
+            "local": {
+              "proof": "8517e5dcea7ccbc0755776697c34696ec1856386d1047fd823a537d042461fbb",
+              "prefix": "3472ce496715119e46039ad8f311a2ce5af9f422a32db9812347be06c81bd9dd",
+              "checked_normalize": true
+            },
+            "exported": {
+              "proof": "8517e5dcea7ccbc0755776697c34696ec1856386d1047fd823a537d042461fbb",
+              "prefix": "dabced847a8b62c304d147deaeac5cf729d7d36359c9263590ef5d3a6995099f",
+              "checked_normalize": true
+            }
+          }
+        }
+      },
+      "qualification": {
+        "primo": "461c857fcb763683f9dd8e8edf853ec022c169d3",
+        "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+        "jobs": {
+          "proofs": 491772,
+          "models": 491774,
+          "fuzz": 491773,
+          "check": 491767,
+          "asan": 491768,
+          "static": 491775
+        },
+        "per_input": "docs/evidence/data/qflra-original-conditional.csv",
+        "csv_sha256": "290f3e9b34ef9de0f5ce7af4d6d24adfb7b8e22927afc51a7803fa1ad91f001b",
+        "outcomes": {
+          "verified": 187,
+          "unsupported_source_clause": 152,
+          "prove_exit": 4,
+          "prove_timeout": 52,
+          "dolmen_pass": 105
+        },
+        "preserved_v20": 184,
+        "preserved_v21": 187,
+        "preserved_v22": 187,
+        "added_relative_to_v22": 0,
+        "commands_and_limits": "Identical scripts, original frozen cohorts, reference binaries and resource limits to run 2026-12-06-qflra-source-facts-v22. Separate Dolmen stage and fresh source-prefix fuzz on current code.",
+        "artifacts": "primo-qflra-conditional-20261206/results/{proofs-491772,models-491774,source-prefix-fuzz-491773,check-491767,asan-491768,analysis-491775}",
+        "fuzz": {
+          "command": "scripts/slurm_fuzz_source_prefix.sbatch; 10 x python3 scripts/fuzz_source_prefix.py --solver PRIMO --reference Z3 --cadical CADICAL --um UM --count 100 --seed (2026120450+shard) --out SHARD_DIR",
+          "reference": "Z3 -smt2",
+          "seeds": [
+            2026120450,
+            2026120451,
+            2026120452,
+            2026120453,
+            2026120454,
+            2026120455,
+            2026120456,
+            2026120457,
+            2026120458,
+            2026120459
+          ],
+          "counts": {
+            "pass": 1000,
+            "sat": 509,
+            "unsat": 491,
+            "wrong_answer": 0,
+            "crash": 0,
+            "invalid_proof": 0,
+            "parser_error": 0,
+            "timeout": 0,
+            "unsupported": 0,
+            "reference_disagreement": 0,
+            "mixed_unsat": 53,
+            "substitution_bypassed": 42,
+            "early_affine_bypassed": 48,
+            "real_ite_used": 57,
+            "boolean_ite_used": 42,
+            "normalization_bypassed": 41,
+            "branch_order_used": 50
+          },
+          "limits": "60 seconds per subprocess, 1 CPU/3 GiB/28 min per shard."
+        },
+        "make_check": {
+          "ctest": 54,
+          "python": 562,
+          "skipped": 2
+        },
+        "make_asan_test": {
+          "ctest": 54
+        },
+        "verification_commands": [
+          "make lint",
+          "make check (SLURM 491767)",
+          "make asan-test (SLURM 491768)",
+          "PRIMO_DOCS_VENV=DOCS_VENV make docs-site",
+          "python3 scripts/check_doc_links.py docs/_build/site --report docs/_build/linkcheck-local.json",
+          "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --extra-target primo_preprocessing_tests",
+          "scripts/slurm_prepare_benchmark_workspace.py --check-only before submission"
+        ],
+        "static_analysis": {
+          "tidy": {
+            "units": 157,
+            "nonzero": 0,
+            "diagnostic_errors": 0,
+            "distinct_header_and_source_warnings": 819,
+            "unused_headers": 20
+          },
+          "include_cleaner": {
+            "units": 157,
+            "nonzero": 0,
+            "diagnostic_errors": 0,
+            "distinct_header_and_source_warnings": 443,
+            "unused_headers": 20
+          }
+        }
+      }
+    },
+    {
       "id": "2026-12-06-qflra-negative-unit-diagnostics",
       "date": "2026-12-06",
       "kind": "QF_LRA source-prefix residual reduction",
@@ -15,7 +425,232 @@
         491694,
         491696
       ],
-      "scope": "Two v22 unsupported selected-unit failures reduced and replayed against original single-assertion and split controls; manually annotated split controls verified. Official frozen score unchanged."
+      "scope": "Two v22 unsupported selected-unit failures reduced and replayed against original single-assertion and split controls; manually annotated split controls verified. Official frozen score unchanged.",
+      "primo_side_control": {
+        "job": 491738,
+        "primo": "48d3f86116b5eea2aaba6caf8b77e9c8f9a57aee",
+        "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+        "option": "--preprocessing-mode=off",
+        "limits": "30 seconds per stage, 4 GiB virtual memory, 256 MiB per file, 1 CPU/5 GiB/4 minutes in total.",
+        "artifacts": "primo-qflra-v4-20261206/results/source-off-491738",
+        "outcomes": {
+          "0-original": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.024,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0692,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.036,
+              "status": "ok"
+            },
+            "kernel_text": "challenge proven",
+            "proof_sha256": "25c981b72469ae39f4f0ba4869eadc9a9b6942ce1c91b5708f868e3bed498fdb",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.618,
+              "status": "ok"
+            },
+            "sha256": "9738f8eb7a0a219ca2bc42977074625286d5f0ee1809b2ae065d2a9864deaed6"
+          },
+          "0-reduced": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0096,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0194,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.0341,
+              "status": "ok"
+            },
+            "kernel_text": "challenge proven",
+            "proof_sha256": "79ee15660114625795dac4cab35c8455a52b1874e081c0e0564ccd55f0db21db",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.6171,
+              "status": "ok"
+            },
+            "sha256": "384b734375dc075844432a6dbe685d4ff6c488af18bdd36993bf294df416d958"
+          },
+          "1-original": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0095,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0193,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.0341,
+              "status": "ok"
+            },
+            "kernel_text": "challenge proven",
+            "proof_sha256": "7ad772da4478f66cda53ed521b25ab2baf93930158ad9bc6b0168eab7a6f1346",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.6172,
+              "status": "ok"
+            },
+            "sha256": "d0b3a2fd861da2d5ea25521786de5625d2d4898f83057cc0e9092c4e9ac8436d"
+          },
+          "1-reduced": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0099,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0195,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.0341,
+              "status": "ok"
+            },
+            "kernel_text": "challenge proven",
+            "proof_sha256": "be83990a8a394504330d45165f235e554244c6208bc69049cd2cea590e855466",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.6172,
+              "status": "ok"
+            },
+            "sha256": "0d79f2189622e81d18722939516f803770a355dec66030c13f314a937bd90bec"
+          }
+        },
+        "scope": "Both original frozen files and both reductions received original-statement proofs with optional preprocessing off. The units and Alethe conflict differ from the default export."
+      },
+      "profile_comparison": {
+        "job": 491745,
+        "receipts": "docs/evidence/data/qflra-v22-preprocessing-control.csv",
+        "receipts_sha256": "59f45f47ff08181143274a02b91ca4dd8e2e29edb14b0f868b0da02026897daf",
+        "driver": "scripts/qualification/source_prefix/preprocessing_control.sbatch",
+        "option": "--preprocessing-mode=off",
+        "scope": "All 208 unsuccessful default proofs from 491622. Same solver, uM version, frozen source hashes, resource limits and challenges. Source-off solves a different set of clause obligations.",
+        "counts": {
+          "prove_timeout": 92,
+          "unsupported_source_clause": 94,
+          "verified": 22
+        },
+        "artifacts": "primo-qflra-v4-20261206/results/preprocessing-control-491745",
+        "submitted_script_sha256": "8a4086751eb73501edfd16b629fa5ebb34fae8541093d9ad910c5e1b0ffa72d8",
+        "replay_script_note": "Only Python whitespace was reformatted after the run. The two embedded Python syntax trees were compared for equality."
+      },
+      "automatic_signed_controls": {
+        "build_job": 491702,
+        "intermediate_primo": "3c6ed250",
+        "intermediate_job": 491720,
+        "qualified_primo": "461c857f",
+        "qualified_job": 491766,
+        "artifacts": "primo-qflra-conditional-20261206/results/signed-focused-491766",
+        "results": {
+          "0-original": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0092,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.019,
+              "status": "ok"
+            },
+            "first_unproved_input": 1,
+            "prove": {
+              "rc": 1,
+              "seconds": 0.4663,
+              "status": "exit"
+            },
+            "result": "unsupported_source_clause"
+          },
+          "0-split": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0173,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0695,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.0338,
+              "status": "ok"
+            },
+            "proof_bytes": 3138697,
+            "proof_sha256": "3e421cf44bae1203a895345b8d71387b1bbbde377c63e30e4077f11746d41947",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.5665,
+              "status": "ok"
+            },
+            "result": "verified"
+          },
+          "1-original": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0091,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0191,
+              "status": "ok"
+            },
+            "first_unproved_input": 1,
+            "prove": {
+              "rc": 1,
+              "seconds": 0.4663,
+              "status": "exit"
+            },
+            "result": "unsupported_source_clause"
+          },
+          "1-split": {
+            "challenge": {
+              "rc": 0,
+              "seconds": 0.0093,
+              "status": "ok"
+            },
+            "export": {
+              "rc": 0,
+              "seconds": 0.0192,
+              "status": "ok"
+            },
+            "kernel": {
+              "rc": 0,
+              "seconds": 0.0338,
+              "status": "ok"
+            },
+            "proof_bytes": 3100261,
+            "proof_sha256": "803f2202375e8366024e1dba5d80bc32333a989da5b98275de8ea7f5b425d9c6",
+            "prove": {
+              "rc": 0,
+              "seconds": 0.5667,
+              "status": "ok"
+            },
+            "result": "verified"
+          }
+        }
+      }
     },
     {
       "id": "2026-12-06-qflra-source-facts-v22",
@@ -241,6 +876,41 @@
           }
         },
         "notes": "Both scans used the exact 157 tracked translation units and the qualified compilation database. clang-tidy and the include-cleaner advisory produced warnings. None of the unused-header diagnostics named a modified source in this milestone."
+      },
+      "timeout_diagnostic": {
+        "jobs": [
+          491698,
+          491704
+        ],
+        "per_input": "docs/evidence/data/qflra-v22-timeout-replays.csv",
+        "sha256": "364f8b937f56f1690d01a2b29a3f48403fd8c2436462d2b84a8309bfff51114e",
+        "cases": 52,
+        "limits": "120 seconds for prove-lra, 30 seconds for check-solution, 4 GiB virtual memory, 256 MiB regular file, 1 CPU/5 GiB/4 minutes per task. The frozen job retains its 30-second proof deadline.",
+        "method": "Replay the identical saved challenge and default prefix from job 491622. Use the same finitary base, CaDiCaL and uM prover/kernel.",
+        "outcomes": {
+          "verified": 9,
+          "unsupported_source_clause": 23,
+          "prove_timeout": 20
+        },
+        "artifacts": "primo-qflra-v4-20261206/results/timeout-probes-{491698,491704}"
+      },
+      "unproved_input_shapes": {
+        "per_input": "docs/evidence/data/qflra-v22-unsupported-clauses.csv",
+        "sha256": "07247a54b6394629c41090772b7cecccef4194e4366a4496cd936bb102681292",
+        "source": "job 491622: index the CNF clause at first_unproved_input; map each signed integer to its one-based SAT binding, excluding fresh Real definition declarations.",
+        "prefix_versions": {
+          "v2": 49,
+          "v3": 100,
+          "v1": 3
+        },
+        "clause_widths": {
+          "1": 86,
+          "9": 19,
+          "2": 24,
+          "10": 21,
+          "3": 2
+        },
+        "scope": "Describes the first unsupported LRAT-selected input in each of 152 retained prefixes. Head symbols are printed syntax. Inferring the transformation or missing proof operation requires more evidence."
       }
     },
     {

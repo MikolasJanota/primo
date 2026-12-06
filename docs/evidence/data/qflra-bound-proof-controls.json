@@ -1,0 +1,132 @@
+{
+  "jobs": [
+    491839,
+    491841
+  ],
+  "primo": "461c857f",
+  "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+  "artifacts": "primo-qflra-conditional-20261206/results/{bound-491839,bound-witness-491841}",
+  "commands": [
+    "z3 -smt2 FILE",
+    "primo --quiet --stats --preprocess-bound-tightening --export-source-prefix PREFIX FILE",
+    "build-lra-challenge BASE FILE CHALLENGE",
+    "prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical CADICAL",
+    "check-solution CHALLENGE PROOF"
+  ],
+  "limits": "1 CPU/4 GiB, 7 minutes for optional-pass run, 4 minutes for weighted source proof, 30 seconds per subprocess.",
+  "cases": [
+    {
+      "name": "chain-conflict",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const g Bool)\n(assert (<= (+ x y) 5))\n(assert (<= (- z y) 2))\n(assert (>= z 4))\n(assert (> x 3))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "bounds": {
+        "cancelled": "0",
+        "constraints": "4",
+        "contradictions": "1",
+        "emission-truncated": "0",
+        "emitted": "0",
+        "endpoint-updates": "4",
+        "newly-finite": "0",
+        "row-visits": "2",
+        "time-us": "32",
+        "work": "60",
+        "work-exhaustion": "0"
+      },
+      "exported_prefix": "(primo-source-prefix-v1 (bindings\n    (:early-false))\n  (cnf\n    (clause)))\n",
+      "automatic_rejection": "Logic failure: original source does not establish a contradiction in Boolean replay (tautology check): source abstraction is SAT.",
+      "hand_written_prefix": "(primo-source-prefix-v2 (bindings (<= (+ x y) 5) (<= (- z y) 2) (<= 4 z) (< 3 x)) (cnf (clause 1) (clause 2) (clause 3) (clause 4)) (theory (lemma (clause -1 -2 -3 -4) (step lemma.0 (cl (not (<= (+ x y) 5)) (not (<= (- z y) 2)) (not (<= 4 z)) (not (< 3 x))) :rule la_generic :args (1.0 1.0 1.0 1.0)))))\n",
+      "proof_sha256": "7bfa42caba6d279f6d8202e5c198836fdc2d15b02c8c087b743992bede8c98c9",
+      "kernel": "challenge proven",
+      "bad_weight": "weighted variables do not cancel",
+      "saved_proof_controls": {}
+    },
+    {
+      "name": "closed-control",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const g Bool)\n(assert (<= (+ x y) 5))\n(assert (>= y 2))\n(assert (>= x 3))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "bounds": {
+        "cancelled": "0",
+        "constraints": "3",
+        "contradictions": "0",
+        "emission-truncated": "0",
+        "emitted": "2",
+        "endpoint-updates": "4",
+        "newly-finite": "2",
+        "row-visits": "2",
+        "time-us": "32",
+        "work": "38",
+        "work-exhaustion": "0"
+      }
+    },
+    {
+      "name": "guarded-endpoint",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const g Bool)\n(assert (< (+ x y) 5))\n(assert (=> g (>= y 2)))\n(assert (>= x 3))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "bounds": {
+        "cancelled": "0",
+        "constraints": "2",
+        "contradictions": "0",
+        "emission-truncated": "0",
+        "emitted": "1",
+        "endpoint-updates": "2",
+        "newly-finite": "1",
+        "row-visits": "2",
+        "time-us": "30",
+        "work": "34",
+        "work-exhaustion": "0"
+      }
+    },
+    {
+      "name": "missing-endpoint",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const g Bool)\n(assert (< (+ x y) 5))\n(assert (>= x 3))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "bounds": {
+        "cancelled": "0",
+        "constraints": "2",
+        "contradictions": "0",
+        "emission-truncated": "0",
+        "emitted": "1",
+        "endpoint-updates": "2",
+        "newly-finite": "1",
+        "row-visits": "2",
+        "time-us": "31",
+        "work": "33",
+        "work-exhaustion": "0"
+      }
+    },
+    {
+      "name": "strict-conflict",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const g Bool)\n(assert (< (+ x y) 5))\n(assert (>= y 2))\n(assert (>= x 3))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "bounds": {
+        "cancelled": "0",
+        "constraints": "3",
+        "contradictions": "1",
+        "emission-truncated": "0",
+        "emitted": "0",
+        "endpoint-updates": "3",
+        "newly-finite": "0",
+        "row-visits": "1",
+        "time-us": "26",
+        "work": "31",
+        "work-exhaustion": "0"
+      },
+      "exported_prefix": "(primo-source-prefix-v1 (bindings\n    (:early-false))\n  (cnf\n    (clause)))\n",
+      "automatic_rejection": "Logic failure: original source does not establish a contradiction in Boolean replay (tautology check): source abstraction is SAT.",
+      "hand_written_prefix": "(primo-source-prefix-v2 (bindings (< (+ x y) 5) (<= 2 y) (<= 3 x)) (cnf (clause 1) (clause 2) (clause 3)) (theory (lemma (clause -1 -2 -3) (step lemma.0 (cl (not (< (+ x y) 5)) (not (<= 2 y)) (not (<= 3 x))) :rule la_generic :args (1.0 1.0 1.0)))))\n",
+      "proof_sha256": "326369b0ea1886eaf1650be644a46d78d91caa97368b21dd7b95eae5da007440",
+      "kernel": "challenge proven",
+      "bad_weight": "weighted variables do not cancel",
+      "saved_proof_controls": {
+        "closed-control": "invalid solution",
+        "missing-endpoint": "invalid solution",
+        "guarded-endpoint": "invalid solution"
+      }
+    }
+  ]
+}

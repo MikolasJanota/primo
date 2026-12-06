@@ -293,6 +293,11 @@ the pass without that definition or the substituted bound. Every witness in
 either control names only the sum equation. The unit tests inspect the row dependencies themselves.
 The source-prefix path can link these equalities to original assertions and
 to a prepared unit input. See [the v4 proof format](../leads/alethe-certificate-coverage.md#query-local-preprocessing-facts).
+For a negated Real comparison the graph keys the result by its signed
+formula. A negative CNF unit therefore refers to the substituted negative
+assertion. The unchanged uM v22 prover checked both signed substitutions on
+the split controls in job `491766`; the {download}`uM ledger <../../contrib/patches/micromath/QF_LRA-ledger.md>`
+describes the single-conjunction inputs and the distinct projection they need.
 When an equation first appears in a later round, the exporter needs an earlier
 fact that establishes it. A collected equality inside a conjunction may lack
 an independently recorded projection. Such a row cannot yet supply a v4 premise.
@@ -370,6 +375,17 @@ coefficients out of integer comparisons. This pass precedes extended-term
 simplification because it can produce Boolean ITEs that those structural
 rules simplify further. Fewer
 auxiliary variables can come at the cost of more Boolean structure.
+
+For source export, `make_simplify_extended_terms` checks the pass-wide ITE
+rewrite count. When it is positive, the tactic inspects each false output and
+its input at the same assertion position before returning the new goal.
+`SourceFacts::record_normalization` adds a predecessor edge only if the input
+and output differ, the input already has a graph reference, and false has no
+earlier fact. The first such fact supplies the dependency when triage closes
+the goal. The pass-wide count does not assign individual subterm rewrites
+to each assertion. The
+[Boolean conditional rule inventory](../leads/alethe-certificate-coverage.md#structural-boolean-conditional-rules)
+gives the ten checked identities and their SAT controls.
 
 ### Constant-comparison work inside CITE simplification
 

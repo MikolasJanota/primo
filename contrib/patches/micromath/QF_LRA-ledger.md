@@ -121,6 +121,25 @@ separate model job `491645` passed all 105 SAT models with Dolmen. Job
 proofs. The [500 input receipts](../../../docs/evidence/data/qflra-original-v22.csv)
 give individual results, timings and proof hashes.
 
+The [152 unsupported selected clauses](../../../docs/evidence/data/qflra-v22-unsupported-clauses.csv)
+have different shapes. Of 86 unit clauses, 59 selected a positive
+`≤` binding and nine selected a negative one. Forty clauses were disjunctions
+of nine or ten positively signed conjunction gates. The remaining 26 had two
+or three literals. Every first failure was in a v1–v3 prefix. These are counts
+of printed clauses and signs; identifying the missing transformation still
+requires tracing its premises. The two signed substitutions below analyze two
+members of the nine negative comparison units.
+
+We reran all 52 timed-out prefixes against the identical challenges with
+120 seconds for proof production. Nine produced proofs that the independent
+kernel accepted. For 23 the producer eventually named an unsupported input
+clause. Twenty were still running at the longer deadline. A faster proof
+producer could help the first group. For the second group, more time alone
+exposed a missing justification. The third group has no final diagnosis.
+These results use a separate budget from the frozen 30-second score. See
+the [52 timed replays](../../../docs/evidence/data/qflra-v22-timeout-replays.csv)
+and SLURM jobs `491698` and `491704`.
+
 **Decision for Mirek.** The proposed interface asks the uM prover to expand
 explicit steps. It does not ask uM to discover omitted pivots or search for
 a Gaussian elimination order. Keeping that expansion in a Primo-maintained
@@ -155,12 +174,52 @@ interface decision is whether a Primo-owned producer expands that path into
 kernel operations or uM accepts a path and performs the expansion. Neither
 alternative requires Mirek to implement search for the substituted equality.
 
+There is also a measured Primo-side alternative when an independent proof of
+the original problem is sufficient. Job `491738` reran both frozen originals
+and both reductions with `--preprocessing-mode=off`. All four received kernel
+proofs within the original time and memory limits. For the first reduction
+the new prefix retains the two bounds from `s = 0`, the strict inequality on
+`k` and the signed bound on `s`. A three-literal arithmetic lemma then closes
+the problem. This route uses a different conflict. It establishes the original
+UNSAT result and leaves the default substitution’s provenance as a distinct
+obligation. The four hashes and timings are in the [run log](../../../docs/run-log.json)
+under `2026-12-06-qflra-negative-unit-diagnostics`.
+
+Job `491745` tested that alternative on all 208 default failures, using the
+same source files, checker and 30-second per-stage deadlines. It added 22
+independent proofs using a different preprocessing profile. Of the remaining
+186 attempts, 94 identified an unsupported selected clause and 92 hit the
+proof-production deadline. Together the two 30-second profiles verified 209
+distinct frozen inputs. The [per-input profile comparison](../../../docs/evidence/data/qflra-v22-preprocessing-control.csv)
+records which ones. Disabling optional preprocessing changes the proof path
+and carries its own costs. It addresses a subset of the failures without
+adding uM operations.
+
 The [reduction and replay receipts](../../../docs/evidence/data/qflra-v22-negative-units/manifest.json)
 include both source forms, the generated and annotated prefixes, and the
 proof-producer traces. Job `491677` reduced the two inputs under the
 [replay predicate](../../../scripts/qualification/source_prefix/unproved_negative_unit.py).
 Job `491694` checked the source controls. These two examples do not classify
 the remaining selected-clause failures.
+
+### What Primo can supply with the current uM operations
+
+| Proof obligation | What the runs establish | Remaining responsibility |
+|---|---|---|
+| Signed substitution using separately asserted premises | After a Primo-only change, job `491766` exported both witnesses automatically. Each kernel proof consumed the equality and the signed source assertion. | Primo selects and emits the two dependencies. Selecting subformulas from a single conjunctive assertion remains a separate interface question. |
+| Structural Boolean conditional simplification | Job `491765` checked ten automatically emitted closing facts using v22. Both solvers returned SAT on each altered source and the kernel rejected the saved proof. | Primo records which assertion became false. uM already expands the indicated Boolean equivalence. |
+| One-sided Real elimination | Job `491797` checked lower, upper and negative occurrences in a surviving root, a mixed-polarity control and a separate deleted conjunct. Dolmen checked all five SAT models in job `491812`. | Primo owns polarity analysis and model extension. The measured surviving root was proved by uM’s existing guarded-source operation. |
+| Interval tightening to contradiction | In job `491839` two original Boolean abstractions remained SAT after Primo emitted only an empty clause. In job `491841` the same original challenges accepted manually supplied weighted sums of three and four bound premises. Wrong weights failed. | Primo owns the row, contributing endpoint derivations and strictness. The present uM arithmetic prover can check both examples. Automatic witness export for this optional pass remains open. |
+
+The [rule inventory](../../../docs/leads/alethe-certificate-coverage.md)
+describes the exact formulas and negative controls. All four experiments used
+the same uM source tree. No further downstream patch was required to run them.
+Across the three frozen-input comparisons, source hashes identify **218**
+distinct UNSAT inputs with at least one independently checked proof. Of these,
+187 passed the default 30-second proof run, 22 additional inputs passed with
+optional preprocessing off at 30 seconds, and nine others passed with the
+original default prefix at 120 seconds. The latter two sets are disjoint.
+The default-profile result at the frozen 30-second limit remains 187 of 395.
 
 ## Patch-by-patch responsibility
 

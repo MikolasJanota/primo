@@ -387,6 +387,134 @@ derivation. Check the actual pivot and dependencies in the emitted proof, since 
 independent shortcut to false would leave the intended rule untested. Use corpus
 replay after these rule and composition checks to measure the remaining gaps.
 
+### Structural Boolean conditional rules
+
+`TermManager::mk_ite` checks the guard and branch sorts. It selects a branch
+immediately for a literal guard. For a symbolic guard, the initial
+`simplify-extended-terms` tactic rewrites the conditional bottom up when
+extended simplification is enabled. The rows below cover the Boolean-result
+cases of the ITE arm in `simplify_extended_node`. The first four rules also admit Real
+branches. These fixtures instantiate the branches with Booleans. The
+subsequent Real-conditional lowering has its own freshness and guard
+obligations. See the {download}`term constructor <../../src/core/term_manager.cpp>`
+and {download}`structural rewrite switch <../../src/smt/preprocessing.cpp>`.
+
+In the table, `c` and `p` are independent Boolean variables. The expressions
+`a`, `b` and `d` are Boolean. Each control changes the source while retaining
+the stated result. A valuation refuting the resulting identity makes the
+control satisfiable.
+
+| Input | Result | Premise used under the guard | Change in the SAT control |
+|---|---|---|---|
+| `ite(c,a,a)` | `a` | Both branches have the same term ID. | Change the else branch to `b`. |
+| `ite(¬c,a,b)` | `ite(c,b,a)` | Negating the guard interchanges the two selections. | Remove the guard negation. |
+| `ite(c,ite(c,a,b),d)` | `ite(c,a,d)` | The then branch is reached with `c` true. | Replace the inner guard with `p`. |
+| `ite(c,a,ite(c,b,d))` | `ite(c,a,d)` | The else branch is reached with `c` false. | Replace the inner guard with `p`. |
+| `ite(c,true,b)` | `c ∨ b` | The selected then branch is true. | Replace true with `p`. |
+| `ite(c,c,b)` | `c ∨ b` | In the then branch the guard is true. | Replace the then occurrence of `c` with `p`. |
+| `ite(c,a,false)` | `c ∧ a` | The selected else branch is false. | Replace false with `p`. |
+| `ite(c,a,c)` | `c ∧ a` | In the else branch the guard is false. | Replace the else occurrence of `c` with `p`. |
+| `ite(c,false,b)` | `¬c ∧ b` | Only the else branch can satisfy the formula. | Replace false with `p`. |
+| `ite(c,a,true)` | `¬c ∨ a` | The else branch always satisfies the formula. | Replace true with `p`. |
+
+For each row the {download}`conditional qualification script <../../scripts/qualification/source_prefix/conditional.py>`
+asserts the negation of the claimed identity. Job `491703` tested Primo
+`48d3f861` with uM v22. All ten automatically exported early contradictions
+received independent kernel proofs using v1 source entailment. A second,
+manually supplied v4 prefix selected the same original assertion and requested
+a `normalize` step to false. The prover consumed that step in each case.
+In `smt/source-formula.inc`, uM proves a Boolean selection identity for the
+conditional, lifts subterm equations through the surrounding connectives and
+checks the resulting Boolean equivalence. On each changed source, Primo and
+Z3 returned SAT and the kernel rejected the saved positive proof. The paired
+routes distinguish the identity the checker can prove from the evidence the
+exporter actually supplied in that job.
+
+Primo `461c857f` can record the predecessor when the conditional rewrite
+pass produces a false assertion. In job `491765` each of the ten **automatic**
+prefixes selected its original assertion and requested normalization to false.
+The prover consumed that fact in every case. The checker verifies the entire
+assertion under its original guard. The trace identifies the closing assertion
+and its predecessor. It does not encode the sequence of individual subterm
+rewrites inside that assertion. The ten changed sources again produced SAT
+in both solvers and invalidated the corresponding fixed positive kernel proof.
+
+### One-sided Real elimination in a surviving root
+
+The {download}`monotone eliminator <../../src/smt/preprocessing.cpp>` traverses
+assertions with Boolean polarity. For an order atom with a positive occurrence,
+a positive coefficient bounds its variable above and a negative coefficient
+bounds it below. A negative occurrence reverses both directions. The pass
+collects directions over the whole assertion set before replacing a uniformly
+signed atom with its favorable Boolean value. Opposing directions
+disqualify a variable. Reconstruction separately chooses a Real value
+satisfying its original bounds. See [one-sided Real variables](../implementation/preprocessing.md#one-sided-real-variables).
+
+Job `491797` used the surviving root `(A ∧ b) ∨ c`. Four Boolean clauses
+force both `b` and `c` false through two independent guards; deleting the last
+clause admits a model. After eliminating the sole Real variable, the first
+prepared clause is `b ∨ c`. From the original root, either `c` already holds
+or its other branch supplies `b`, for either truth value of the underlying
+order atom. The uM producer used its guarded-source proof for input zero, and
+the kernel checked that implication as part of the proof of contradiction.
+
+| Case and premise | Observed result and proof |
+|---|---|
+| Upper bound, `A ≡ x ≤ 4` | One variable and one atom folded. Input zero was `b ∨ c`. |
+| Strict lower bound, `A ≡ 7 < x` | One variable and one atom folded. The same guarded-source implication justified input zero. |
+| Negative occurrence, `A ≡ ¬(x ≤ 4)` | An upper bound under negation pushes `x` up. The solver folded one atom and the kernel checked the surviving root. |
+| Mixed polarity, with `A ≡ x ≤ 4` and additional assertion `¬A ∨ z` | No variable or atom folded. The prefix retained `x ≤ 4`, the conjunction gate, and its guarded clauses. |
+| Separate upper-bound conjunct alongside `b ∨ c` | The separate bound disappeared. The surviving input zero replayed by direct source projection. |
+
+All five UNSAT inputs received kernel proofs. All five controls returned SAT in
+Primo and Z3. In separate job `491812`, Dolmen checked the reconstructed model
+against every complete SAT control. The upper, lower and negative branch-root
+models set `c` true, so the truth of that root did not require its arithmetic
+branch. The separate-conjunct control required the returned Real value to
+satisfy `x ≤ 4`. In job `491875` three additional controls forced `c` false,
+so each model had to satisfy the upper, strict lower or negated arithmetic
+literal in its surviving branch. All three passed Dolmen. The
+{download}`per-case evidence <../evidence/data/qflra-one-sided-controls.json>`
+contains the assertions, counters, prepared bindings, selected proof traces
+and model-validation outcomes.
+
+### Optional interval tightening and the early source prefix
+
+With `--preprocess-bound-tightening`, the pass derives endpoints from
+unconditional rows. For example, from `x + y < 5` and `y ≥ 2` it obtains
+`x < 3`, which conflicts with `x ≥ 3`. Strictness is necessary at equality:
+the closed version admits `x = 3, y = 2`. Removing the lower bound on `y`
+or guarding it with a free Boolean also makes the formula satisfiable.
+A second example uses `x + y ≤ 5`, `z − y ≤ 2`, `z ≥ 4`, and `x > 3`.
+From `z ≥ 4` and `z − y ≤ 2` we obtain `y ≥ 2`, hence `x ≤ 3`,
+which conflicts with `x > 3`. In exact
+row form their unit-weight sum gives the impossible strict comparison
+`0 < 0`.
+
+In job `491839`, both conflicts incremented the optional pass's contradiction
+counter. Original-source replay failed for both: the automatic prefix only
+contained the early-false marker and the empty clause, and the original
+Boolean abstraction was satisfiable. The three changed sources agreed SAT
+in Primo and Z3. In job `491841`, separate hand-written prefixes bound the
+original comparison literals and supplied the positive unit weight for each
+row of the contradictory sum. The uM producer projected the input units from the source and proved a
+globally valid signed conflict clause with `la_generic`. LRAT used this
+lemma as input four in the strict case and input five in the chain case.
+The kernel checked both original challenges. Doubling the
+first weight left uncancelled variables and the prover rejected the lemma in
+both fixtures. The kernel rejected the saved strict-conflict proof on all
+three SAT controls.
+
+The {download}`row and replay receipts <../evidence/data/qflra-bound-proof-controls.json>`
+distinguish the weighted proofs from the actual early exports. In
+{download}`the bound analyzer <../../src/smt/preprocess_bound_tightening.cpp>`,
+`Endpoint` retains a rational value and a strictness flag, while
+`PreprocessBoundResult` returns the contradiction as a Boolean. To reproduce
+the witnessed route automatically, Primo needs to carry the contributing
+row, endpoint predecessors, rational multipliers, and the conflicting bound
+through this return. The two fixtures establish that the current uM arithmetic
+operations suffice for these contradictions.
+
 ### Original QF_LRA reader inventory
 
 The source challenge represents the negation of the conjunction of the original

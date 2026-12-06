@@ -1,0 +1,223 @@
+{
+  "jobs": {
+    "proofs": 491797,
+    "models": 491812,
+    "forced_branch_models": 491875
+  },
+  "primo": "461c857f",
+  "um": "27fe5c39c61012183268d1c1f456cfe862fe1be3",
+  "commands": [
+    "primo --quiet --stats --monotone-elimination --export-source-prefix PREFIX SOURCE",
+    "z3 -smt2 SOURCE",
+    "build-lra-challenge BASE SOURCE CHALLENGE",
+    "prove-lra CHALLENGE PREFIX PROOF --source-prefix --cadical CADICAL",
+    "check-solution CHALLENGE PROOF",
+    "scripts/validate_model.py --solver PRIMO --solver-arg=--quiet --solver-arg=--monotone-elimination --dolmen DOLMEN --dolmen-arg=--strict=false --z3 Z3 --expect-sat --require-dolmen-pass --timeout 60 --dolmen-timeout 30 --manifest MANIFEST --root ROOT --out OUT"
+  ],
+  "limits": "Proof and decision stages 30 s each, 1 CPU/4 GiB/7 minutes. Separate model stage 1 CPU/3 GiB/4 minutes.",
+  "artifacts": "primo-qflra-conditional-20261206/results/{monotone-491797,monotone-models-491812}",
+  "cases": [
+    {
+      "case": "delete-sat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (<= x 4))\n(assert (or b c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "dolmen": "pass",
+      "solver_seconds": "0.009",
+      "dolmen_seconds": "0.011"
+    },
+    {
+      "case": "delete-unsat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (<= x 4))\n(assert (or b c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(assert (or (not c) (not q)))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "prefix": "(primo-source-prefix-v1 (bindings\n    b\n    c\n    p\n    q)\n  (cnf\n    (clause 1 2)\n    (clause -1 3)\n    (clause -1 -3)\n    (clause -2 4)\n    (clause -2 -4)))\n",
+      "prove": [
+        "Source prefix input.0: source projection",
+        "Source prefix input.1: source projection",
+        "Source prefix input.2: source projection",
+        "Source prefix input.3: source projection",
+        "Source prefix input.4: source projection"
+      ],
+      "kernel": "challenge proven"
+    },
+    {
+      "case": "lower-sat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (< 7 x) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "dolmen": "pass",
+      "solver_seconds": "0.010",
+      "dolmen_seconds": "0.059"
+    },
+    {
+      "case": "lower-unsat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (< 7 x) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(assert (or (not c) (not q)))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "prefix": "(primo-source-prefix-v1 (bindings\n    b\n    c\n    p\n    q)\n  (cnf\n    (clause 1 2)\n    (clause -1 3)\n    (clause -1 -3)\n    (clause -2 4)\n    (clause -2 -4)))\n",
+      "prove": [
+        "Source cases: clause 3, 3 search nodes",
+        "Source prefix input.0: guarded source cases",
+        "Source prefix input.1: source projection",
+        "Source prefix input.2: source projection",
+        "Source prefix input.3: source projection",
+        "Source prefix input.4: source projection"
+      ],
+      "kernel": "challenge proven"
+    },
+    {
+      "case": "mixed-sat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (<= x 4) b) c))\n(assert (or (not (<= x 4)) z))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "counts": {
+        "variables": "0",
+        "atoms-folded": "0"
+      },
+      "dolmen": "pass",
+      "solver_seconds": "0.009",
+      "dolmen_seconds": "0.011"
+    },
+    {
+      "case": "mixed-unsat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (<= x 4) b) c))\n(assert (or (not (<= x 4)) z))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(assert (or (not c) (not q)))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "counts": {
+        "variables": "0",
+        "atoms-folded": "0"
+      },
+      "prefix": "(primo-source-prefix-v1 (bindings\n    (<= x 4)\n    b\n    c\n    (and (<= x 4) b)\n    z\n    p\n    q)\n  (cnf\n    (clause -4 1)\n    (clause -4 2)\n    (clause 4 -1 -2)\n    (clause 4 3)\n    (clause -1 5)\n    (clause -2 6)\n    (clause -2 -6)\n    (clause -3 7)\n    (clause -3 -7)))\n",
+      "prove": [
+        "Source prefix input.0: Boolean theorem",
+        "Source prefix input.1: Boolean theorem",
+        "Source prefix input.3: source projection",
+        "Source prefix input.4: source projection",
+        "Source prefix input.5: source projection",
+        "Source prefix input.6: source projection",
+        "Source prefix input.7: source projection",
+        "Source prefix input.8: source projection"
+      ],
+      "kernel": "challenge proven"
+    },
+    {
+      "case": "negative-sat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (not (<= x 4)) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "dolmen": "pass",
+      "solver_seconds": "0.008",
+      "dolmen_seconds": "0.011"
+    },
+    {
+      "case": "negative-unsat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (not (<= x 4)) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(assert (or (not c) (not q)))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "prefix": "(primo-source-prefix-v1 (bindings\n    b\n    c\n    p\n    q)\n  (cnf\n    (clause 1 2)\n    (clause -1 3)\n    (clause -1 -3)\n    (clause -2 4)\n    (clause -2 -4)))\n",
+      "prove": [
+        "Source cases: clause 3, 3 search nodes",
+        "Source prefix input.0: guarded source cases",
+        "Source prefix input.1: source projection",
+        "Source prefix input.2: source projection",
+        "Source prefix input.3: source projection",
+        "Source prefix input.4: source projection"
+      ],
+      "kernel": "challenge proven"
+    },
+    {
+      "case": "upper-sat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (<= x 4) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "dolmen": "pass",
+      "solver_seconds": "0.009",
+      "dolmen_seconds": "0.011"
+    },
+    {
+      "case": "upper-unsat",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(declare-const p Bool)\n(declare-const q Bool)\n(declare-const z Bool)\n(assert (or (and (<= x 4) b) c))\n(assert (or (not b) p))\n(assert (or (not b) (not p)))\n(assert (or (not c) q))\n(assert (or (not c) (not q)))\n(check-sat)\n",
+      "primo": "unsat",
+      "z3": "unsat",
+      "counts": {
+        "variables": "1",
+        "atoms-folded": "1"
+      },
+      "prefix": "(primo-source-prefix-v1 (bindings\n    b\n    c\n    p\n    q)\n  (cnf\n    (clause 1 2)\n    (clause -1 3)\n    (clause -1 -3)\n    (clause -2 4)\n    (clause -2 -4)))\n",
+      "prove": [
+        "Source cases: clause 3, 3 search nodes",
+        "Source prefix input.0: guarded source cases",
+        "Source prefix input.1: source projection",
+        "Source prefix input.2: source projection",
+        "Source prefix input.3: source projection",
+        "Source prefix input.4: source projection"
+      ],
+      "kernel": "challenge proven"
+    }
+  ],
+  "forced_branch_controls": [
+    {
+      "name": "upper.smt2",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(assert (or (and (<= x 4) b) c))\n(assert (not c))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "dolmen": "pass",
+      "solver_seconds": "0.010",
+      "dolmen_seconds": "0.014"
+    },
+    {
+      "name": "lower.smt2",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(assert (or (and (< 7 x) b) c))\n(assert (not c))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "dolmen": "pass",
+      "solver_seconds": "0.009",
+      "dolmen_seconds": "0.011"
+    },
+    {
+      "name": "negative.smt2",
+      "source": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const b Bool)\n(declare-const c Bool)\n(assert (or (and (not (<= x 4)) b) c))\n(assert (not c))\n(check-sat)\n",
+      "primo": "sat",
+      "z3": "sat",
+      "dolmen": "pass",
+      "solver_seconds": "0.008",
+      "dolmen_seconds": "0.010"
+    }
+  ],
+  "forced_branch_reference_check": {
+    "job": 491875,
+    "command": "Z3 -smt2 FILE",
+    "required_output": "sat",
+    "receipt": "Before starting validate_model.py, the batch script checks Z3 exit success and asserts exact SAT stdout for each source. Its output is captured in memory. The Dolmen stage does not invoke Z3 on its successful rows.",
+    "launcher_sha256": "fa2a0335fd655f9f6332eb5c92eab3ef988e9593cf3f4e15cbe39dda0b46dfb4"
+  }
+}
