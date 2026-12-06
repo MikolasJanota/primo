@@ -1091,3 +1091,30 @@ gives the frozen source SHA, job, outcome and checked proof SHA by route.
 The [native replay receipts](../evidence/data/qflra-native-cnf-routes.csv)
 record which alternate sidecar was used. The {download}`uM responsibility ledger <../../contrib/patches/micromath/QF_LRA-ledger.md>`
 records the ownership choice for the optional Real definition input.
+
+### Reproducing all 315 proofs on one build
+
+Job 492819 reproduced **315 of 315 selected proofs** using Primo
+`8c790d6c` and uM `a5bb7b04`. For each original input the
+[confirmation driver](../../scripts/qualification/source_prefix/confirm_routes.py)
+checked its path and SHA against the frozen manifest, selected a previously
+successful route, exported new evidence, built the challenge from the
+original SMT-LIB file and required the independent kernel verdict. The
+315 include all 184 baseline inputs. The frozen default benchmark above
+used a 30-second proof limit. This confirmation allowed 120 seconds for
+proof production and 30 seconds for each other stage.
+
+| Route chosen for confirmation | Original inputs |
+|---|---:|
+| Default source prefix, successful in the frozen v24 array | 201 |
+| Original CNF with the preprocessing-off arithmetic sidecar | 60 |
+| Same original CNF and sidecar, with fresh Real definitions | 42 |
+| Default source prefix selected from the longer-timeout run | 9 |
+| Source prefix with optional preprocessing off | 3 |
+
+The [confirmation receipts](../evidence/data/qflra-confirmed-originals.csv)
+locate the retained challenge and proof for each input under the cluster
+workspace `primo-qflra-native-final-20261206/results`. Job 492820 passed
+the two source-order fixtures, all 54 C++ tests and the Python suite (564
+tests, two skipped). Of the 80 outstanding inputs, the frozen default run
+rejected a selected source clause on 66 and reached its proof timeout on 14.

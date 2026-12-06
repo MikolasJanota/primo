@@ -372,3 +372,11 @@ The pilot in job 492653 used v23 with the production CLI diff applied. The
 exact v24 commit in 492704 additionally contains the documentation and
 regression fixture. The [per-input ledger](../../../docs/evidence/data/qflra-original-proof-coverage.csv)
 records the proof hashes and route overlaps.
+
+**Confirmation on the exact queue tip.** SLURM 492819 regenerated and
+checked all 315 previously successful originals on Primo `8c790d6c` with
+uM `a5bb7b04`. This includes the 42 chosen for original-CNF replay with
+Real definitions. For each of those 42 both the prover and the independent
+kernel came from the archived v24 build. The [315 receipts](../../../docs/evidence/data/qflra-confirmed-originals.csv)
+identify the retained proof and original challenge by SHA. The confirmation
+used a 120-second limit for proof production.

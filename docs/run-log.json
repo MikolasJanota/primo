@@ -64,7 +64,7 @@
         "order_492731": "80 outstanding raw challenges. Two-row order and closed comparison supplements added no new original proof. All 80 CNFs remained SAT. Initial 492711 used unsupported integer spelling for Alethe weights.",
         "order_positive_controls": "492767 accepted both, checked SAT strictness controls, missing lemmas and corrupted weight. 492764 wrongly required 1/1 when a legitimate 1/2 weighted clause was consumed. 492797 repeated both controls after review of numeric syntax and zero coefficients. Repeating all 80 outstanding originals in 492798 also left every Boolean abstraction satisfiable.",
         "original_boolean_default_492777": "Same 80 source challenges with the default preprocessing sidecar and its own Real ITE definitions; zero additional proofs.",
-        "driver_492769": "Published raw/filter/definitions driver accepted original indices 217,220,267 and independent kernel passed in all three modes.",
+        "driver_492769": "The kernel accepted 217 in raw mode, 220 in source-only mode, and 267 in definitions mode.",
         "early_inputs": [
           217,
           220,
@@ -166,7 +166,37 @@
         392,
         393,
         394
-      ]
+      ],
+      "same_snapshot_confirmation": {
+        "primo": "8c790d6c",
+        "um": "a5bb7b041aa210def6958996ce2eecfe71c1f1ae",
+        "build_job": 492818,
+        "proof_array": 492819,
+        "make_check_job": 492820,
+        "frozen_selection": "All 315 previously verified original inputs; each source SHA and path checked against the original manifest. All 184 baseline hashes included.",
+        "outcomes": {
+          "verified": 315,
+          "failed": 0,
+          "unselected": 80
+        },
+        "routes": {
+          "default_frozen": 201,
+          "native_off": 60,
+          "native_off_with_real_ite_definitions": 42,
+          "default_previously_longer_timeout": 9,
+          "prefix_with_preprocessing_off": 3
+        },
+        "resources": "20 shards, 1 CPU/5 GiB/26 minutes, ulimit -v 4194304 -f 262144. 120 s for prove-lra, 30 s per other stage. Every original challenge and proof retained.",
+        "driver": "scripts/qualification/source_prefix/confirm_routes.sbatch, confirm_routes.py. Measured copy SHA256 8e505f8634ce04582cce75b1a79c2adaead002f533692a398b3175ac74ee58d7",
+        "receipt": "docs/evidence/data/qflra-confirmed-originals.csv",
+        "sha256": "202bea91e8bd3036f0b1a859e4d27bc901739d827c88047602841b6d504adfc4",
+        "artifacts": "SLURM primo-qflra-native-final-20261206/results/confirmed-originals-492819/NNNN/{challenge,proof,result.json}; indices are zero-padded to four digits.",
+        "verification": "make check passed: lint, 54/54 C++ tests, Python suite 564 tests including two skips. The versioned source_order_controls.py passed both fixtures and changed-source tests before make check in 492820.",
+        "remaining_default": {
+          "unsupported_source_clause": 66,
+          "prove_timeout": 14
+        }
+      }
     },
     {
       "stage": "qflra-v23-alias",
