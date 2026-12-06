@@ -1,9 +1,17 @@
 # uM change ledger for Primo's original QF_LRA proofs
 
-Mirek's decision concerns where to construct evidence. The acceptance test fixes
-what that evidence must establish. The final uM kernel verdict must apply to a
-challenge built from the original SMT-LIB assertions. Primo can change how it
-explains a preprocessing step without changing the statement of the challenge.
+## Decisions for Mirek, ranked by impact
+
+**Who should maintain the code that turns Primo’s preprocessing evidence into a uM proof?** The ranking below reflects the long-term responsibility uM would take on. The frozen run checked proofs for all 395 UNSAT originals. That establishes that the downstream combination works. Upstream adoption is a separate choice.
+
+| Impact | Decision | Recommendation for review |
+|---|---|---|
+| **High** | **Who builds the proof?** Patches 0026–0027 let Primo name an original assertion, a path to a conjunct, or the coefficients used to derive an equality. The uM prover expands that evidence into kernel steps. Earlier patches also try to reconstruct missing premises. | Keep selecting premises, pivots, guards and weights in Primo. Ask Mirek whether uM should maintain the expansion of explicit evidence. If he prefers a smaller prover interface, Primo can own an adapter using the uM theorem libraries and maintain compatibility. In either design the standalone kernel checks the proof against the original challenge. |
+| **High** | **What must the original challenge reader preserve?** Patch 0025 evaluates denominators built from closed rational arithmetic and its `let` bindings, and rejects zero. Patch 0026 records the number of original assertion occurrences so a proof can identify a written premise even when it is itself a conjunction. | Keep original-statement identification in uM. Review the reader changes separately from the evidence format. A Primo-side translation would need a checked connection to the written input. |
+| **Medium** | **Should the prover accept definitions for fresh Real names?** Patch 0028 allows a name in an Alethe conflict to stand for a checked Real conditional. | Keep the optional input if Mirek wants to support it. In the measured comparison, binding definitions checked 42 of 102 affected originals. Filtering the clauses on the Primo side checked 32 of those 42. A Primo-only replacement would need to recover the other ten on that route. |
+| **Low · defer** | **Should uM publish a stable map from Boolean variable IDs to arithmetic comparisons?** The current Primo search reads diagnostic CNF markers. | Keep the adapter in Primo for now. A change in numbering can break search, but the final proof uses terms and weights and goes through the independent kernel. |
+
+The allocation, storage and LRAT replay changes in patches 0001–0008 warrant a separate uM engineering review. Their trade-offs concern memory use, allocation failures and replay cost. The [patch inventory](#patch-by-patch-responsibility) links the measurements for each.
 
 On 2026-12-06 the verified v24 commit `a5bb7b041aa210def6958996ce2eecfe71c1f1ae`
 was published for Mirek's review. The branch starts from the measured queue
