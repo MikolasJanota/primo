@@ -30,10 +30,17 @@ def main():
         collapsed = nested.replace("(assert ", "(assert (and true ", 1).replace(
             "\n(check-sat)", ")\n(check-sat)", 1
         )
+        # Shadow a different outer value. Only the body entails its conjuncts.
+        scoped = (
+            source.replace("(assert ", "(assert (let ((c 1)) (let ((c 0)) ", 1)
+            .replace("(= s 0)", "(= s c)")
+            .replace("\n(check-sat)", "))\n(check-sat)", 1)
+        )
         for arm, script, expected_path in (
             ("original", source, "L"),
             ("nested", nested, "LL"),
             ("collapsed", collapsed, "RLL"),
+            ("scoped", scoped, "L"),
         ):
             d = args.out / (fixture.stem + "-" + arm)
             d.mkdir()
@@ -105,7 +112,9 @@ def main():
                 )
             for name, premise in (("removed", "true"), ("guarded", "(=> g (= s 0))")):
                 altered = d / (name + ".smt2")
-                altered.write_text(script.replace("(= s 0)", premise))
+                altered.write_text(
+                    script.replace("(= s c)" if arm == "scoped" else "(= s 0)", premise)
+                )
                 if (
                     invoke(
                         [args.reference, "-smt2", altered], d / (name + "-z3.log")

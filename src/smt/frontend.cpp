@@ -556,6 +556,11 @@ core::TermId TermBuilder::run(const smtlib::SExpr& root, std::vector<SourceConju
       auto [parent, prefix] = std::move(pending.back());
       pending.pop_back();
       const auto& args = parent->list;
+      if (args.size() == 3 && args.front().atom_kind == smtlib::TokenKind::Reserved &&
+          args.front().is_atom("let")) {
+        pending.emplace_back(&args[2], std::move(prefix));
+        continue;
+      }
       if (args.size() < 3 || !args.front().is_symbol() || args.front().atom != "and") continue;
       for (std::size_t i = 0; i < args.size() - 1; ++i) {
         auto path = prefix;

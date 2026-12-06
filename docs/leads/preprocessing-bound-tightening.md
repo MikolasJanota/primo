@@ -204,17 +204,28 @@ The trial profile Boolean and redundant-endpoint counter are not retained.
 
 ### Source proof of an interval conflict
 
-In the Real inequality subset, a lower or upper endpoint follows from its
-source row and the endpoints used for all the other entries in that row
-(Dutertre and de Moura, §4.5). Record just those parent handles when the
-candidate improves its target. A direct singleton has no parents. Both
-direction and strictness belong to the endpoint being installed. Opposing
-endpoints that cross, or meet with at least one strict endpoint, close the
-goal. The proof collector must preserve the support before the tactic returns
-false. Flatten the two endpoint derivations to the original signed rows and
-reconstruct exact Farkas coefficients using Primo's existing certificate
-checker. The independent prover can then consume ordinary signed units and a
-weighted Alethe conflict. An integer rounding or equality step requires a
-different explanation. Missing evidence leaves the existing export path
-available. Exercise a strict crossing and a chained crossing, then break a
-necessary coefficient or source premise.
+Dutertre and de Moura §4.5 derives an endpoint from a row and bounds on
+the other variables. Primo records the row and the endpoints its interval
+pass used. For example, `x+y<5` and `y>=2` imply `x<3`. That strict upper
+bound meets `x>=3` at 3 and closes the goal. Replacing the first inequality
+with `x+y<=5` admits `x=3, y=2`.
+
+Primo's [reason tracker](../../src/smt/preprocess_bound_tightening.cpp)
+assigns one-based handles to signed Real input inequalities and to combinations
+of an input row with earlier endpoints. The pass snapshots the participating
+endpoints before changing any interval. A handle of zero denotes unavailable
+evidence, including integer rounding, equality rows and exhaustion of the
+separate proof budget. Crossing endpoints yield a deduplicated set of signed
+inequalities from the current tactic goal. The temporary handles expire at the
+end of analysis. The [source graph](../../src/smt/source_facts.cpp) keeps the
+support only when every signed term already has a graph entry.
+
+On this path, the [exporter](../../src/smt/cnf_export.cpp) emits a signed unit
+for each support row and one conflict containing their negations. Primo's
+[certificate reconstruction](../../src/theory/arithmetic/lra_certificate.cpp)
+finds exact nonnegative coefficients and checks cancellation and strictness.
+The downstream uM prover uses its existing weighted Alethe and LRAT operations.
+Missing support leaves ordinary early-false export available. A reconstruction
+failure after selecting the interval proof is reported by the exporter. This
+path currently explains conflicts; individually emitted nonconflicting
+endpoints still need their own proof use sites.

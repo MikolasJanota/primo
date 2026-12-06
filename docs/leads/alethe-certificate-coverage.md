@@ -964,3 +964,12 @@ one-based IDs. The unquoted path has 1–4096 letters from L and R. Only a
 projection reachable from a clause use selects v5. See the [frontend
 translation](../../src/smt/frontend.cpp), [fact writer](../../src/smt/source_facts.cpp)
 and [uM prover patch](../../contrib/patches/micromath/conjunct-projection-v23/0027-Check-supplied-Boolean-conjunction-paths-in-v5-sourc.patch).
+
+A written `let` contributes no Boolean edge. Both readers evaluate its
+parallel bindings in the outer scope and return the body in the extended
+scope. Follow only the body at the same path. Values bound on the right-hand
+side can be arbitrary formulas, so a binding alone supplies no premise.
+The frontend still records each conjunct's actual scoped translation. An
+unused binding that contains a false equality must leave a satisfiable body
+satisfiable. A nested binding that shadows a symbol must name the inner value
+in the projected target.
