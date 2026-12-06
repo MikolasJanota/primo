@@ -714,8 +714,10 @@ collector visits the positive conjunctions of the current assertions and
 can record a changed signed inequality together with the equality it used.
 Ordinary solving discards that memo after rewriting. The exporter writes
 only dependencies of used facts. When a signed comparison uses up to eight independent solved Real constants,
-Primo serializes their substitutions one at a time and requires agreement
-with the actual simultaneous rewrite. A conjunct guarded by implication
+Primo reconstructs the intermediate terms and requires agreement with the
+actual simultaneous rewrite. An already known conclusion reuses its existing
+fact. The exporter serializes only reachable dependencies. A single-variable
+rewrite uses the pass result directly. A conjunct guarded by implication
 requires additional evidence for the guard.
 The [rule inventory](../leads/alethe-certificate-coverage.md#projecting-a-substitution-premise-from-an-original-conjunction)
 describes the checked prefix operation.

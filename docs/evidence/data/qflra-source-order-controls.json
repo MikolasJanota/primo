@@ -1,0 +1,18 @@
+{
+  "ground": {
+    "changed": "bd13bfa921582646355b502aa30a7ebdab6fbbe8cf69b7826b6008b5cb43784d",
+    "input": "eb5431c728374fba7a5695a001dad23525eeb8cee00af6b8088e6b4a586edccf",
+    "proof": "5faa70e42812d0faa7279d40c7e37a9f61e69560c20f934bfe8a3aefb46d874e",
+    "result": "verified",
+    "sidecar": "3cad90850e7d1d36c9443425126f0e60851fbb87487d459e60669d76cf9b4f47",
+    "used": "1/1"
+  },
+  "pair": {
+    "changed": "f500b68af86c87673e9b2be3281593a939cc24b3bdda97a725d2053f1ca8a876",
+    "input": "1f3a7536b503f0f30708e95a078c80a201baec0004b2385f8667d8185e7badd1",
+    "proof": "e83d64efc35a1febd0306217f19f55d10a0edadc261ca51bd95a5fd6412a2764",
+    "result": "verified",
+    "sidecar": "9053ee08770f5043e33eba0ebd9fa61354cffe37cd5933fdb9c69835bcfc07d8",
+    "used": "1/2"
+  }
+}

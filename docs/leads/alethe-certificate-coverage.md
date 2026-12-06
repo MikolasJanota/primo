@@ -642,7 +642,7 @@ input with a `use`, the cited derivation must succeed and conclude the selected
 literal or contradiction. Earlier Boolean, case and theory proof paths remain
 available for inputs without an annotation.
 
-The current producer handles single-variable substitution in a surviving
+The v22 producer handled single-variable substitution in a surviving
 arithmetic bound, or one rewritten to false. The source assertion and all
 row premises must already have graph references. Every replaced occurrence
 must use the same known definition and the changed term must lack an existing
@@ -971,7 +971,7 @@ scope. Visit the body at the same path. When that occurrence is a bound name,
 follow its right-hand side in the scope that preceded the declaration.
 Unused bindings supply no premises. A shared written right-hand side needs
 one derivation, so visit its syntax once. Cap outward scope lookups at
-100,000 per original assertion; reaching the cap skips additional alias
+100,000 per original assertion. Reaching the cap skips additional alias
 expansion. This is proof enumeration, separate from normal term translation.
 The frontend still records each conjunct's actual scoped translation. An
 unused binding that contains a false equality must leave a satisfiable body
@@ -986,13 +986,108 @@ equivalent to a sequence of single equality rewrites. During source export,
 collect every replaced variable in the signed comparison and require a checked
 equality for each. Replay the pass's own term reconstruction one definition at
 a time, in stable variable order. Admit the sequence only if its final TermId
-matches the actual pass result. Emit a distinct substitution fact for each
-change. The uM producer checks each step with its existing congruence and
+matches the actual pass result. For each changed intermediate, add a substitution fact or reuse an earlier
+fact with that conclusion. Export only dependencies of used facts. The
+single-variable path takes the pass's actual result directly. The uM producer checks each step with its existing congruence and
 normalization operations under the original guard.
 
 For a comparison containing k accepted definitions, reconstruction takes at
 most k additional walks over the intermediate terms. Limit this proof-only
 expansion to eight definitions per comparison. Ordinary solving uses its
-single memoized walk. A fixture with two independently necessary equalities
-must consume both substitutions and lose its proof if either equality is
-removed, guarded, or replaced by an unrelated premise.
+single memoized walk. The [composition fixture](../../scripts/qualification/source_prefix/composed_substitution.py)
+removes or guards each of two independently necessary source equalities.
+Its malformed-prefix control gives the second substitution the equality used
+by the first. In the positive case the replay log must show the second
+substitution consuming the first. The [path fixture](../../scripts/qualification/source_prefix/conjunct_projection.py)
+exercises the original conjunction, folded and nested forms, and lexical
+scope.
+
+### Residual clauses on the original challenge
+
+The [reduction manifest](../evidence/data/qflra-v23-reductions/manifest.json)
+records the source and reduced file hashes, the comparison with Z3, and the
+first selected clause that v23 could not derive. The ddSMT runs used a
+bounded search. Row 193 still exhibits a disjunction of two equality gates,
+each written as opposing non-strict inequalities. Its source permits the
+equalities in branches. Treating either branch as an unconditional equality
+would be unsound. On rows 205 and 272 the first unsupported clause is a
+positive comparison. Row 266 selects a bound on a generated Real ITE. The
+first rejected clause locates the missing proof, but does not establish
+which preprocessing pass introduced it. Reduced row 132 now checks with
+the scoped source facts. See the [reduced inputs](../evidence/data/qflra-v23-reductions/manifest.json)
+and the [per-input proof ledger](../evidence/data/qflra-original-proof-coverage.csv).
+
+The [source-CNF replay](../../scripts/qualification/source_prefix/source_cnf_replay.py)
+runs Primo with optional preprocessing off and exports an Alethe sidecar.
+uM reads the original challenge, reconstructs the Boolean CNF and checks the
+weighted arithmetic conflicts needed by the SAT refutation. Only a separate
+successful kernel verdict on the original challenge enters the ledger.
+A generated Real ITE name can prevent the arithmetic reader from reading
+even an unused lemma. The [source-only filter](../../scripts/qualification/source_prefix/source_only_clauses.py)
+drops whole lemma groups whose clause contains the generated-name spelling.
+It keeps the remaining clauses, weights, weakening and permutation steps and
+renumbers identifiers and their references together. A proof still needs a
+refutation with the remaining groups. Missing conflicts can leave this
+Boolean abstraction satisfiable.
+
+#### Original comparison identities in a theory sidecar
+
+The source-CNF prover splits supported Real ITE operands first. A binary
+Real equality whose operands need no further ITE splitting gives it two
+non-strict order atoms. Primo can fold a closed comparison while translating the input,
+so its Alethe sidecar can omit the corresponding arithmetic fact. For a
+signed comparison, write its exact affine form as `a.x <= b` or `a.x < b`.
+When all coefficients vanish, emit a unit clause if that signed premise
+contradicts rational order. For two premises with opposite proportional
+coefficient vectors, use positive multipliers that cancel the coefficients.
+Emit the negations of the premises if their combined right-hand side is
+negative, or zero with a strict premise. These are instances of the weighted
+linear rule already used by the Farkas exporter. The kernel checks the
+concrete terms and coefficients. A syntactic match alone supplies no premise.
+
+The [qualification producer](../../scripts/qualification/source_prefix/source_order_clauses.py) visits numeric terms in original assertions and
+the two directions of Real equality. It evaluates parallel let bindings in
+the enclosing scope. It groups signed rows by normalized coefficient vector
+and considers pairs only in opposite groups. It keeps up to 4,096 distinct order atoms,
+limits each expanded numeric expression to 256 nodes, and stops after
+200,000 candidate pairs or 12,000 emitted clauses. The parser and recursive
+walk still visit the input beyond those enumeration budgets. Unhandled terms and budget exhaustion
+can leave missing clauses. Admission requires an independent proof of the
+unchanged original challenge, followed by a changed-source negative control.
+
+The [standalone fixture](../../scripts/qualification/source_prefix/source_order_controls.py) reproduces the terms, mutation and independent checks. SLURM 492767 required the new clause to close a constant strict comparison
+and a scaled two-row conflict. Removing all offered clauses left the Boolean
+problem satisfiable. Changing strictness made each original SMT problem
+satisfiable, and reuse of the proof failed. Changing a positive multiplier
+from 1/2 to 1/3 failed cancellation. In job 492731 the producer added
+comparison clauses to 80 remaining original inputs. All 80 Boolean
+abstractions were still satisfiable with the offered clauses. This generator
+is a qualification experiment. See the [fixture receipts](../evidence/data/qflra-source-order-controls.json).
+
+### Frozen result and open obligations
+
+At Primo `71135a19` with downstream uM `a5bb7b04`, the default
+source-prefix route checked **201 of 395** original UNSAT inputs in SLURM
+492732. All 184 baseline inputs are included. The remaining 194 consisted
+of 139 unsupported selected clauses, 51 proof-stage timeouts and four early
+exits whose original Boolean abstraction was satisfiable. Dolmen separately
+validated all 105 original SAT models on the same solver binary (492542).
+
+Across the measured configurations and prior revisions, **315 distinct
+original UNSAT inputs** have a kernel-checked proof. All four early
+contradictions have original-statement proofs through a supplemental route.
+Their direct default derivations are still open. On the other 80 original
+inputs the arithmetic sidecars and added closed or two-row comparison
+clauses still left a satisfiable Boolean abstraction. The reduced disjunctive
+equality, positive bound, and conditional-bound examples above identify
+specific selected clauses for further proof production. Proving conjoined
+premises in a fixed scope does not discharge a premise available on just one
+branch. Optional nonconflicting interval bounds and the remaining unverified
+inventory entries also remain open.
+
+The [coverage CSV](../evidence/data/qflra-original-proof-coverage.csv)
+gives the frozen source SHA, job, outcome and checked proof SHA by route.
+`default` denotes the v23 alias array. `v24_default` denotes job 492732.
+The [native replay receipts](../evidence/data/qflra-native-cnf-routes.csv)
+record which alternate sidecar was used. The {download}`uM responsibility ledger <../../contrib/patches/micromath/QF_LRA-ledger.md>`
+records the ownership choice for the optional Real definition input.

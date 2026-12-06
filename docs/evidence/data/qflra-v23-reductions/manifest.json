@@ -1,0 +1,164 @@
+{
+  "132": {
+    "challenge": {
+      "rc": 0,
+      "seconds": 0.0092,
+      "status": "ok"
+    },
+    "export": {
+      "rc": 0,
+      "seconds": 0.0175,
+      "status": "ok"
+    },
+    "kernel": {
+      "rc": 0,
+      "seconds": 0.0346,
+      "status": "ok"
+    },
+    "original_index": 132,
+    "proof_bytes": 2892003,
+    "proof_sha256": "84c7f5d807fe8b8b40362bdff66be63c599d54e5f9869de544b19ebf0fdf625f",
+    "prove": {
+      "rc": 0,
+      "seconds": 0.5164,
+      "status": "ok"
+    },
+    "result": "verified",
+    "sha256": "e4eedee110a84f3d5055b53ecfd817d8bb888d4b71b09c06cf6eff584aacaf57",
+    "source_sha256": "9b6f6d484fd2ffeae4edd01b7005d1c420f72eee98a5f3f6c6202fc91c3c918b",
+    "original_path": "clock_synchro/clocksynchro_2clocks.worst_case_skew.base.smt2",
+    "reduction_job": 492186,
+    "replay_job": 492543,
+    "reference": "unsat"
+  },
+  "193": {
+    "challenge": {
+      "rc": 0,
+      "seconds": 0.0217,
+      "status": "ok"
+    },
+    "export": {
+      "rc": 0,
+      "seconds": 0.018,
+      "status": "ok"
+    },
+    "first_unproved_input": 24,
+    "original_index": 193,
+    "prove": {
+      "rc": 1,
+      "seconds": 0.9678,
+      "status": "exit"
+    },
+    "result": "unsupported_source_clause",
+    "selected_bindings": [
+      "(and (<= 1 x_16) (<= x_16 1))",
+      "(and (<= x_3 x_6) (<= x_6 x_3))"
+    ],
+    "selected_literals": [
+      23,
+      24
+    ],
+    "sha256": "0b1e4076433cc87fa0bad8185051daa60b38477739dd3003d20a2a1d1f128892",
+    "source_sha256": "deef7dcaeedabf3c81e202123df052a109760a543a9a1c6c299b768d3cc9bf19",
+    "original_path": "sal/pursuit/pursuit-safety-2.smt2",
+    "reduction_job": 492186,
+    "replay_job": 492543,
+    "reference": "unsat"
+  },
+  "205": {
+    "challenge": {
+      "rc": 0,
+      "seconds": 0.0173,
+      "status": "ok"
+    },
+    "export": {
+      "rc": 0,
+      "seconds": 0.0174,
+      "status": "ok"
+    },
+    "first_unproved_input": 33,
+    "original_index": 205,
+    "prove": {
+      "rc": 1,
+      "seconds": 3.672,
+      "status": "exit"
+    },
+    "result": "unsupported_source_clause",
+    "selected_bindings": [
+      "(<= x_24 x_25)"
+    ],
+    "selected_literals": [
+      34
+    ],
+    "sha256": "999ab8d5ebd1b044225b78ed4f371e1042a4db5c1e40455e7fd0e94cf7996c81",
+    "source_sha256": "f779499799f09942a98482131d900cda9a0956faf0d74b83157bd3d6ea60e55a",
+    "original_path": "spider_benchmarks/pd_init_op_accs.induction.smt2",
+    "reduction_job": 492416,
+    "replay_job": 492543,
+    "reference": "unsat"
+  },
+  "266": {
+    "challenge": {
+      "rc": 0,
+      "seconds": 0.0173,
+      "status": "ok"
+    },
+    "export": {
+      "rc": 0,
+      "seconds": 0.0336,
+      "status": "ok"
+    },
+    "first_unproved_input": 41,
+    "original_index": 266,
+    "prove": {
+      "rc": 1,
+      "seconds": 2.0692,
+      "status": "exit"
+    },
+    "result": "unsupported_source_clause",
+    "selected_bindings": [
+      "(<= $primo_ite_0 0)"
+    ],
+    "selected_literals": [
+      42
+    ],
+    "sha256": "692de1c9f930a855e76bd6d36c42cc75a827f70b4bcefea640653432f76aea49",
+    "source_sha256": "e613a7167888e0e7dbe63c23f9e92b2c3c3b7de92fea0b527a5bfbd099b9acbe",
+    "original_path": "tta_startup/simple_startup_3nodes.synchro.base.smt2",
+    "reduction_job": 492416,
+    "replay_job": 492543,
+    "reference": "unsat"
+  },
+  "272": {
+    "challenge": {
+      "rc": 0,
+      "seconds": 0.0172,
+      "status": "ok"
+    },
+    "export": {
+      "rc": 0,
+      "seconds": 0.0333,
+      "status": "ok"
+    },
+    "first_unproved_input": 50,
+    "original_index": 272,
+    "prove": {
+      "rc": 1,
+      "seconds": 2.8202,
+      "status": "exit"
+    },
+    "result": "unsupported_source_clause",
+    "selected_bindings": [
+      "(<= 0 x_38)"
+    ],
+    "selected_literals": [
+      51
+    ],
+    "sha256": "5a285bd3fb7563a95b743925cf517c63d2d85b1619afafa5ae4b1d5ff86f333b",
+    "source_sha256": "b7ae35380934eba2f43f3d08f21c3744efe72516112b73cef71d0e6d31055954",
+    "original_path": "uart/uart-5.base.cvc.smt2",
+    "reduction_job": 492416,
+    "replay_job": 492543,
+    "reference": "unsat"
+  }
+}

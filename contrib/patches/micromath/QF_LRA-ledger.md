@@ -254,6 +254,7 @@ The rows follow application order from upstream base `e43fd81`. The patch link g
 | [0025](computed-divisors-v21/0025-Evaluate-computed-Real-divisors-exactly-when-buildin.patch) `470aabfc` | Computed divisors | Evaluates the denominator’s exact nonzero side condition and keeps the original arithmetic syntax in the challenge. The alternative and controls are described above. | [Queue](computed-divisors-v21/README.md) |
 | [0026](source-facts-v22/0026-Expand-source-indexed-Real-preprocessing-facts-into-.patch) `27fe5c39` | Explicit proof facts | Retains the original occurrence count and reads source references, signed combinations, substitution, normalization and closure. The independent kernel checks the resulting proof. | [v22 recovery](source-facts-v22/README.md), SLURM `491611`, `491613`, `491617` |
 | [0027](conjunct-projection-v23/0027-Check-supplied-Boolean-conjunction-paths-in-v5-sourc.patch) `a26799f6` | Selected conjunction premises | The downstream producer checks the path supplied by Primo and constructs meet eliminations under the same source guard. | [v23 recovery](conjunct-projection-v23/README.md), SLURM checker build and suites `492170` |
+| [0028](native-real-definitions-v24/0028-Read-fresh-Real-ITE-definitions-alongside-original-C.patch) `a5bb7b04` | Fresh Real ITE names in original-CNF Alethe conflicts | Primo supplies earlier definitions. The downstream producer checks and binds them with its existing Real ITE reader. | [v24 recovery](native-real-definitions-v24/README.md), SLURM 492653, 492665 and 492704 |
 
 The [v21 queue](computed-divisors-v21/README.md) has all 25 patches in order,
 the exact-commit bundle, the v20 and upstream references, and a standalone
@@ -329,3 +330,45 @@ paths and the substitution steps consumed by the proof producer. All 105
 SAT models passed the separate Dolmen stage and all 1,000 differential cases
 passed. Compare the [interval array](../../../docs/evidence/data/qflra-v23-interval.csv)
 with the [scoped-body array](../../../docs/evidence/data/qflra-v23-let.csv) by input digest.
+
+### Scoped aliases, composed substitutions and the original-CNF replay
+
+Primo owns two further premise-selection decisions. At `e8b48d8f` it
+composes up to eight accepted Real definitions in a signed comparison. At
+`71135a19` it follows a used Boolean alias in the scope of its right-hand
+side. uM v23 checks the resulting individual substitutions and projections
+with the same operations as before. Job 492512 traced both substitutions,
+rejected four missing or guarded equality controls, and exercised five source shapes
+on each of two reductions. Its interval coefficient control changes a positive weight and
+fails cancellation. The [fixture receipts](../../../docs/evidence/data/qflra-v23-alias-controls.json)
+identify the checked inputs and proofs.
+
+Primo can also supply only its Alethe arithmetic clauses. In this route uM
+constructs Boolean clauses from the original challenge and checks the
+arithmetic clauses selected by LRAT. The prepared SMT-LIB output contributes
+no assertion to the challenge. Job 492595 checked 60 original inputs that
+missed the latest default replay. A generated Real ITE name blocked the
+reader on 102 others. Primo can discard whole closed lemma groups mentioning
+these names and renumber the survivors. Job 492638 independently checked 32
+more inputs this way, including the fourth original early contradiction,
+`fs_not_sc_seen.base.smt2`. Of the 60 raw-sidecar successes, six already had a proof in the earlier
+218-input union. All 32 filtered successes were additional to that union.
+This pruning adds no checker operation. These
+certificates establish the original results through a different Boolean
+encoding. Proofs for the four default early transformations remain open.
+
+### Optional Real definitions for Alethe, patch 0028
+
+| Decision for review | Implementation and evidence |
+|---|---|
+| What Primo owns | The name, sort, dependency order and defining conditional come from the same preprocessing configuration as the Alethe export. Its replay driver selects and serializes the definitions. |
+| What the uM prover owns | Before reading Alethe clauses, `--real-definitions FILE` imports the definitions using the v3 binding operation. A name must be fresh. Its branches must be Real and its guard Boolean. Each use denotes that conditional. The original source CNF still supplies the assertions. |
+| Why accept this downstream | The raw reader rejected 102 sidecars at an unknown name. Inlining the full ITE made the weighted polynomial reader reject the term on rows 205 and 220 (492615). Binding names in the prover checked 42 of the 102 with the independent v23 kernel (492665). The source-only filter checked 32 of these. Ten inputs used the additional route. |
+| What joint review can choose | Keep the optional prover input, or have Primo emit sufficient lemmas over original source terms. In the measured source-only alternative, row 267 lost its refutation after the affected lemma groups were omitted. The kernel accepted the complete sidecar with definitions. |
+| Tests and recovery | The exact [v24 queue](native-real-definitions-v24/README.md) records the base, tip, patch order, file inventory, checksums and offline archive. Job 492704 checked a conflict using the actual original conditional, six malformed or mismatched definition inputs and a changed satisfiable source. The offline clone and all 28 patch applications reproduced the tip tree. |
+| Upstream status | The working `smt` branch is downstream. Handoff and adoption by Mirek remain unconfirmed. |
+
+The pilot in job 492653 used v23 with the production CLI diff applied. The
+exact v24 commit in 492704 additionally contains the documentation and
+regression fixture. The [per-input ledger](../../../docs/evidence/data/qflra-original-proof-coverage.csv)
+records the proof hashes and route overlaps.

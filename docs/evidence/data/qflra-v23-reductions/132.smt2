@@ -1,0 +1,6 @@
+(set-logic QF_LRA)
+(declare-fun x () Real)
+(declare-fun _2 () Real)
+(declare-fun _7 () Real)
+(assert (and true (= x 0) (> _7 _2) (<= _7 (+ x _2))))
+(check-sat)

@@ -73,10 +73,15 @@ class CaptureTests(unittest.TestCase):
         pid = int((Path(self.tmp.name) / "child.pid").read_text())
         status = Path(f"/proc/{pid}/stat")
         for _ in range(100):
-            if not status.exists() or status.read_text().split()[2] == "Z":
+            try:
+                state = status.read_text().split()[2]
+            except (FileNotFoundError, ProcessLookupError):
+                break
+            if state == "Z":
                 break
             time.sleep(0.01)
-        self.assertTrue(not status.exists() or status.read_text().split()[2] == "Z")
+        else:
+            self.fail(f"descendant {pid} still running after capture timed out")
         self.assertFalse(report["complete"])
         self.assertLess(report["seconds"], 3)
 
