@@ -380,3 +380,21 @@ Real definitions. For each of those 42 both the prover and the independent
 kernel came from the archived v24 build. The [315 receipts](../../../docs/evidence/data/qflra-confirmed-originals.csv)
 identify the retained proof and original challenge by SHA. The confirmation
 used a 120-second limit for proof production.
+
+### Original-CNF assignment refinement in Primo
+
+Primo selects arithmetic premises from a satisfying assignment of the
+source CNF augmented with the existing sidecar, order lemmas and diagnostic
+tautologies. Its existing exact multiplier solver supplies Alethe weights.
+The reference between a Boolean variable and a source comparison is used
+only to search for candidate clauses. Final replay uses source terms and
+weights with the existing v24 prover and standalone kernel. This procedure
+adds no uM patch. Mirek can review the use of the native DIMACS clause
+order as a downstream diagnostic interface. A change to that order can
+disable the search. It cannot certify a proof on its own.
+
+The smallest original input was `sal/pursuit/pursuit-safety-2.smt2`
+(5,500 bytes). Job 492962 learned 36 conflicts and obtained a kernel
+proof. Job 492965 removed its final disjunction of equalities. Both
+solvers recognized the changed file as SAT and the kernel rejected reuse
+of that proof. Ownership of this premise search stays with Primo.

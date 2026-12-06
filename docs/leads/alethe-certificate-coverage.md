@@ -1118,3 +1118,57 @@ workspace `primo-qflra-native-final-20261206/results`. Job 492820 passed
 the two source-order fixtures, all 54 C++ tests and the Python suite (564
 tests, two skipped). Of the 80 outstanding inputs, the frozen default run
 rejected a selected source clause on 66 and reached its proof timeout on 14.
+
+### Seeking missing arithmetic conflicts in the smallest original inputs
+
+The smallest open input after job 492819 is `sal/pursuit/pursuit-safety-2.smt2`
+(5,500 bytes). Start with the original Boolean CNF, Primo's preprocessing-off Alethe sidecar
+and the closed and two-row order clauses. Import the Real ITE definitions
+from the corresponding prefix. Seek an assignment satisfying this enlarged
+Boolean abstraction. Registration can introduce additional branch atoms. For a registered comparison A,
+append the globally valid Alethe conflict clause A or not A to a diagnostic
+sidecar. In the native prover's DIMACS output its two literals identify the
+variable and sign used for A. Check that they are opposites. This map is
+local to that encoding. Give the signed comparisons from a SAT assignment
+to Primo's existing [exact multiplier reconstruction](lra-conflict-certificates.md).
+A valid witness cancels every variable and contradicts the right-hand bound,
+including the strict zero case. Its positive-weight premises yield a clause
+that excludes that assignment. Substitute the newly learned clause into
+the next Boolean search. Bound the number of assignments and the sizes of
+candidate sets. An assignment consistent on the available comparisons
+establishes no UNSAT result.
+
+Final replay uses the original challenge, the same Real definitions, the seed
+sidecar and the learned Alethe clauses.
+Discard the SAT model, the diagnostic clauses and their numeric IDs. uM
+must generate a proof which the standalone kernel accepts. A satisfiable
+source control must reject the old proof. The mathematical operations here
+are the existing weighted conflict rule and lazy Boolean/theory check.
+
+The maintained driver defaults to 512 learned clauses. It checks a
+180-second search budget between SAT iterations. An individual assignment
+has 30 seconds, weight reconstruction has 45 seconds, and capture and final
+proof production each have 120 seconds. Kernel checking has 30 seconds.
+A `verified` receipt requires the positive original-kernel verdict. The
+changed-source experiment is a separate control.
+
+The first prototype in SLURM 492962 checked original index 193, then
+492963 checked the next ten original inputs in byte-size order. The
+prototype used a 550-second loop budget, with a 110-second outer limit per
+input in the second job. Its diagnostic wrapper copied the CNF and
+returned status 10. The maintained wrapper forwards the actual SAT command.
+Both use real CaDiCaL assignments for arithmetic refinement. Job 492965
+replaced the final disjunction of equalities in index 193 with true and
+updated the input's expected-status annotation. Primo and Z3 both returned
+SAT, and the independent kernel rejected the original proof on this
+changed challenge. The first control run, 492964, left the expected status
+as UNSAT and Z3 reported a stale annotation.
+
+The first eleven [size-ranked pilot receipts](../evidence/data/qflra-smallest-pilot.csv)
+record original sizes, proof hashes and learned clause counts. The
+[maintained driver](../../scripts/qualification/source_prefix/refine_source_cnf.py)
+takes the original source, output directory, Primo, the `primo_source_witness`
+executable, the uM build directory, the finitary axiom file and CaDiCaL.
+Build the numeric adapter as an extra CMake target in the qualified SLURM
+workspace. It invokes the existing exact multiplier solver on normalized
+signed rows. Only the final independent uM replay decides acceptance.

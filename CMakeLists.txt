@@ -221,6 +221,12 @@ add_library(primo_theory STATIC ${PRIMO_THEORY_SOURCES})
 primo_configure_owned_library(primo_theory)
 target_link_libraries(primo_theory PUBLIC primo_terms primo_sat primo_util)
 
+# Numeric adapter used by the original-source proof qualification scripts.
+add_executable(primo_source_witness EXCLUDE_FROM_ALL scripts/qualification/source_prefix/source_witness.cpp)
+primo_enable_warnings(primo_source_witness)
+primo_enable_sanitizers(primo_source_witness)
+target_link_libraries(primo_source_witness PRIVATE primo_theory)
+
 add_library(primo_smtlib STATIC ${PRIMO_SMTLIB_SOURCES})
 primo_configure_owned_library(primo_smtlib)
 target_link_libraries(primo_smtlib PUBLIC primo_terms)

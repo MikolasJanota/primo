@@ -2,6 +2,7 @@
 """Build bounded, globally valid Alethe order clauses from original affine comparisons."""
 
 import argparse
+import itertools
 import re
 import sys
 from collections import defaultdict
@@ -12,8 +13,8 @@ from check_lra_certificate import inequality, name
 from quantifier_pool_check import parse, serialize
 
 
-def source_comparisons(forms):
-    """Keep written comparison syntax. A numeric binding owns its expanded term and size."""
+def source_comparisons(forms, *, split_real_ite=False):
+    """Enumerate written affine atoms and optionally their Real ITE branch terms."""
     sorts = {}
     atoms = {}
 
@@ -21,44 +22,54 @@ def source_comparisons(forms):
         if isinstance(node, str):
             if node in scope:
                 return scope[node]
-            # SMT-LIB uses unary minus for negative numerals. The shared affine
-            # checker also accepts signed numeral tokens in witness files.
-            # Skip that ambiguous spelling in this proof-only enumerator.
+            # The witness reader accepts signed numeral tokens. In original
+            # SMT-LIB a negative-looking unquoted name can denote a variable.
             if re.fullmatch(r"-[0-9]+(?:\.[0-9]+)?", node):
-                return None
+                return []
             if sorts.get(name(node)) == "Real" or re.fullmatch(
                 r"[0-9]+(?:\.[0-9]+)?", node
             ):
-                return node, 1
-            return None
+                return [(node, 1)]
+            return []
         if not node:
-            return None
+            return []
         op, *args = node
         if op == "let":
             bindings, body = args
             local = {key: visit(value, scope) for key, value in bindings}
             return visit(body, scope | local)
         children = [visit(child, scope) for child in args]
-        if not children or any(child is None for child in children):
-            return None
-        size = 1 + sum(child[1] for child in children)
-        if size > 256:
-            return None
-        terms = [child[0] for child in children]
-        if op in ("+", "-", "*", "/"):
-            return [op, *terms], size
-        if op in ("<", "<=", ">", ">=", "=", "distinct") and len(terms) == 2:
-            left, right = terms
-            pairs = [(op, left, right)]
-            if op in ("=", "distinct"):
-                pairs = [("<=", left, right), ("<=", right, left)]
-            for relation, lhs, rhs in pairs:
-                if relation in (">", ">="):
-                    relation, lhs, rhs = ("<" if relation == ">" else "<="), rhs, lhs
-                atom = [relation, lhs, rhs]
-                if len(atoms) < 4096:
-                    atoms[serialize(atom)] = atom
-        return None
+        if split_real_ite and op == "ite" and len(children) == 3:
+            # The source-CNF prover splits ordered comparisons over Real ITEs.
+            # Registering a branch atom never asserts that its guard holds.
+            unique = {serialize(t): (t, size) for t, size in children[1] + children[2]}
+            return list(unique.values())[:128]
+        if not children or any(not choices for choices in children):
+            return []
+        result = []
+        for combination in itertools.islice(itertools.product(*children), 128):
+            size = 1 + sum(n for _, n in combination)
+            if size > 256:
+                continue
+            terms = [term for term, _ in combination]
+            if op in ("+", "-", "*", "/"):
+                result.append(([op, *terms], size))
+            elif op in ("<", "<=", ">", ">=", "=", "distinct") and len(terms) == 2:
+                left, right = terms
+                pairs = [(op, left, right)]
+                if op in ("=", "distinct"):
+                    pairs = [("<=", left, right), ("<=", right, left)]
+                for relation, lhs, rhs in pairs:
+                    if relation in (">", ">="):
+                        relation, lhs, rhs = (
+                            ("<" if relation == ">" else "<="),
+                            rhs,
+                            lhs,
+                        )
+                    atom = [relation, lhs, rhs]
+                    if len(atoms) < 4096:
+                        atoms[serialize(atom)] = atom
+        return result
 
     constants = {}
     for command in forms:
