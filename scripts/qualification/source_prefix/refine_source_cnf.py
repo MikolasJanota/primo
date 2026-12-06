@@ -6,15 +6,19 @@ import json
 import shlex
 import subprocess
 import time
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
 from easy_corpus import answer, digest, run_stage, save
+from source_cnf_guidance import core_request, core_source, guided_lemmas, write_query
 from source_order_clauses import inequality, order_clauses, parse, source_comparisons
 
 
-def comparison_rows(text):
-    atoms, sorts = source_comparisons(parse(text), split_real_ite=True)
+def comparison_rows(text, max_nodes=256):
+    atoms, sorts = source_comparisons(
+        parse(text), split_real_ite=True, max_nodes=max_nodes
+    )
     rows = []
     for spelling, atom in atoms.items():
         try:
@@ -88,13 +92,77 @@ def learned_conflict(labels, output, index):
     return " ".join(signed) + " 0", lemma, len(signed)
 
 
-def refine(directory, source, primal, witness, um, axioms, cadical, limit, seconds):
-    result = {"sha256": digest(source), "learned_widths": []}
+def model_support(clauses, selected, model):
+    """Cover source clauses with true comparison literals and free Boolean assignments."""
+    required = set()
+    choices = []
+    for clause in clauses:
+        if any(-literal in clause for literal in clause):
+            continue
+        true = clause & model
+        if not true:
+            raise ValueError("assignment does not satisfy the captured source clauses")
+        if any(abs(literal) not in selected for literal in true):
+            continue
+        if len(true) == 1:
+            required.update(true)
+        else:
+            choices.append(true)
+    choices = [c for c in choices if c.isdisjoint(required)]
+    while choices:
+        counts = Counter(literal for c in choices for literal in c)
+        best = min(counts, key=lambda x: (-counts[x], x))
+        required.add(best)
+        choices = [c for c in choices if best not in c]
+    return {abs(literal) for literal in required}
+
+
+def refine(
+    directory,
+    source,
+    primal,
+    witness,
+    um,
+    axioms,
+    cadical,
+    limit,
+    seconds,
+    guide=False,
+    core_reference=None,
+    max_nodes=256,
+):
+    result = {
+        "sha256": digest(source),
+        "learned_widths": [],
+        "max_term_nodes": max_nodes,
+    }
     start = time.monotonic()
 
     def stage(name, cmd, timeout=30):
         result[name] = run_stage(directory, name, cmd, timeout)
         return result[name]["status"] == "ok"
+
+    search_source = source
+    if core_reference is not None:
+        named = directory / "named.smt2"
+        try:
+            request = core_request(source, named)
+        except ValueError as error:
+            return result | {
+                "result": "unsupported_core_request",
+                "message": str(error),
+            }
+        if not stage("core", [core_reference, named], 60):
+            return result | {"result": "core_failed"}
+        search_source = directory / "reduced.smt2"
+        try:
+            result["core_indices"] = core_source(
+                (directory / "core.log").read_text(), request, search_source
+            )
+        except ValueError as error:
+            return result | {"result": "invalid_core_reply", "message": str(error)}
+        result["source_assertions"] = len(request[2])
+        result["search_source_sha256"] = digest(search_source)
 
     prepared = directory / "prepared"
     prefix = directory / "prefix"
@@ -107,7 +175,7 @@ def refine(directory, source, primal, witness, um, axioms, cadical, limit, secon
         ("prefix", "--export-source-prefix", prefix),
     ):
         if (
-            not stage(name, [*cli, flag, output, source])
+            not stage(name, [*cli, flag, output, search_source])
             or answer(directory / (name + ".log")) != "unsat"
         ):
             return result | {"result": name + "_failed"}
@@ -122,20 +190,13 @@ def refine(directory, source, primal, witness, um, axioms, cadical, limit, secon
     ]
     defs.write_text("".join(line + "\n" for line in definitions))
 
-    text = source.read_text()
+    text = search_source.read_text()
     original = (directory / "prepared.alethe").read_text()
     count = sum(step[4] == "la_generic" for step in parse(original))
     initial = order_clauses(text, count)
     seed = original + "\n" + "".join(initial)
     count += len(initial)
-    rows = comparison_rows(text)
-    markers = directory / "markers"
-    with markers.open("w") as stream:
-        stream.write(seed)
-        for i, (spelling, *_) in enumerate(rows, count):
-            stream.write(
-                f"(step lemma.{i} (cl {spelling} (not {spelling})) :rule la_generic :args (1.0 1.0))\n"
-            )
+    rows = comparison_rows(text, max_nodes)
     # Keep a copy of the exact native DIMACS input while forwarding every
     # argument to the real SAT solver. No assumed clause enters final replay.
     capture = directory / "capture.sh"
@@ -159,30 +220,101 @@ def refine(directory, source, primal, witness, um, axioms, cadical, limit, secon
             sat,
         ]
 
-    ok = stage("capture", prove(markers, directory / "diagnostic", capture), 120)
-    if not ok and (
-        result["capture"]["rc"] != 1
-        or "s SATISFIABLE" not in (directory / "capture.log").read_text().splitlines()
-    ):
+    def capture_rows(label):
+        markers = directory / "markers"
+        with markers.open("w") as stream:
+            stream.write(seed)
+            for i, (spelling, *_) in enumerate(rows, count):
+                stream.write(
+                    f"(step lemma.{i} (cl {spelling} (not {spelling})) :rule la_generic :args (1.0 1.0))\n"
+                )
+        ok = stage(label, prove(markers, directory / "diagnostic", capture), 120)
+        if not ok and (
+            result[label]["rc"] != 1
+            or "s SATISFIABLE"
+            not in (directory / (label + ".log")).read_text().splitlines()
+        ):
+            return None
+        raw = (directory / "capture.cnf").read_text().splitlines()
+        header = raw.pop(0).split()
+        if len(header) != 4 or header[:2] != ["p", "cnf"] or len(raw) != int(header[3]):
+            raise ValueError("unexpected DIMACS layout")
+        selected = marker_map(raw, rows)
+        return int(header[2]), raw, selected
+
+    def check_original(final, label):
+        if not stage(label, prove(final, proof, cadical), 120):
+            return result | {"result": label + "_" + result[label]["status"]}
+        if (
+            not stage("kernel", [um / "check-solution", challenge, proof])
+            or "challenge proven"
+            not in (directory / "kernel.log").read_text().splitlines()
+        ):
+            return result | {"result": "kernel_failed"}
+        return result | {
+            "result": "verified",
+            "proof_sha256": digest(proof),
+            "challenge_sha256": digest(challenge),
+            "sidecar_sha256": digest(final),
+        }
+
+    captured = capture_rows("capture")
+    if captured is None:
         return result | {"result": "capture_failed"}
-    raw = (directory / "capture.cnf").read_text().splitlines()
-    header = raw.pop(0).split()
-    if len(header) != 4 or header[:2] != ["p", "cnf"] or len(raw) != int(header[3]):
-        raise ValueError("unexpected DIMACS layout")
-    selected = marker_map(raw, rows)
+    variables, raw, selected = captured
+    result.update(atoms=len(rows), mapped=len(selected), seed_lemmas=count)
+    if guide:
+        q = directory / "guide.smt2"
+        sorts = write_query(
+            q, search_source, variables, raw[: len(raw) - len(rows)], selected
+        )
+        if (
+            stage(
+                "guide_export", [*cli, "--export-alethe", directory / "guide", q], 100
+            )
+            and answer(directory / "guide_export.log") == "unsat"
+        ):
+            extra, conflicts, bridges = guided_lemmas(
+                directory / "guide.alethe", count, rows, sorts
+            )
+            result.update(guide_conflicts=conflicts, guide_bridges=bridges)
+            if extra:
+                seed += extra
+                count += conflicts + bridges
+                side = directory / "guided.alethe"
+                side.write_text(seed)
+                verdict = check_original(side, "guide_prove")
+                if verdict["result"] in ("verified", "kernel_failed"):
+                    return verdict
+                if (
+                    "s SATISFIABLE"
+                    not in (directory / "guide_prove.log").read_text().splitlines()
+                ):
+                    return verdict
+                captured = capture_rows("guided_capture")
+                if captured is None:
+                    return result | {"result": "guided_capture_failed"}
+                variables, raw, selected = captured
+    source_clauses = (
+        [
+            set(map(int, line.split()[:-1]))
+            for line in raw[: len(raw) - len(rows) - count]
+        ]
+        if guide
+        else []
+    )
     columns = {
         s: i
         for i, s in enumerate(
             sorted({symbol for _, cs, _, _ in selected.values() for symbol in cs})
         )
     }
-    result.update(atoms=len(rows), mapped=len(selected), seed_lemmas=count)
     learned = []
     while True:
         if time.monotonic() - start > seconds:
             return result | {"result": "search_timeout"}
         trial = directory / "trial.cnf"
-        trial.write_text(f"p cnf {header[2]} {len(raw)}\n" + "\n".join(raw) + "\n")
+        trial.write_text(f"p cnf {variables} {len(raw)}\n" + "\n".join(raw) + "\n")
         meta = run_stage(directory, "assignment", [cadical, "-q", trial], 30)
         sat_output = (directory / "assignment.log").read_text().splitlines()
         if meta["rc"] == 20 and "s UNSATISFIABLE" in sat_output:
@@ -197,16 +329,26 @@ def refine(directory, source, primal, witness, um, axioms, cadical, limit, secon
             if line.startswith("v ")
             for t in line.split()[1:]
         }
-        labels, query = weight_problem(selected, model, columns)
         try:
-            weights = subprocess.run(
-                [witness],
-                input=query,
-                capture_output=True,
-                text=True,
-                timeout=45,
-                check=True,
-            ).stdout
+            candidates = [selected]
+            if guide:
+                support = model_support(source_clauses, selected, model)
+                if support and len(support) < len(selected):
+                    candidates.insert(
+                        0, {v: row for v, row in selected.items() if v in support}
+                    )
+            for candidate in candidates:
+                labels, query = weight_problem(candidate, model, columns)
+                weights = subprocess.run(
+                    [witness],
+                    input=query,
+                    capture_output=True,
+                    text=True,
+                    timeout=45,
+                    check=True,
+                ).stdout
+                if weights.strip() != "no-witness":
+                    break
         except subprocess.TimeoutExpired:
             return result | {"result": "witness_timeout"}
         except subprocess.CalledProcessError as error:
@@ -227,19 +369,7 @@ def refine(directory, source, primal, witness, um, axioms, cadical, limit, secon
         result["learned_widths"].append(width)
     final = directory / "learned.alethe"
     final.write_text(seed + "".join(learned))
-    if not stage("prove", prove(final, proof, cadical), 120):
-        return result | {"result": "prove_" + result["prove"]["status"]}
-    if (
-        not stage("kernel", [um / "check-solution", challenge, proof])
-        or "challenge proven" not in (directory / "kernel.log").read_text().splitlines()
-    ):
-        return result | {"result": "kernel_failed"}
-    return result | {
-        "result": "verified",
-        "proof_sha256": digest(proof),
-        "challenge_sha256": digest(challenge),
-        "sidecar_sha256": digest(final),
-    }
+    return check_original(final, "prove")
 
 
 def main():
@@ -248,9 +378,27 @@ def main():
         parser.add_argument(name, type=Path)
     parser.add_argument("--limit", type=int, default=512)
     parser.add_argument("--seconds", type=int, default=180)
+    parser.add_argument(
+        "--guide",
+        action="store_true",
+        help="seek conflicts on the native Boolean clauses before refining models",
+    )
+    parser.add_argument(
+        "--core-reference",
+        type=Path,
+        help="ask Z3 to select original assertions for search",
+    )
+    parser.add_argument(
+        "--max-term-nodes",
+        type=int,
+        default=256,
+        help="maximum nodes per expanded comparison candidate during registration",
+    )
     args = parser.parse_args()
-    if args.limit < 0 or args.seconds <= 0:
-        parser.error("limits must be nonnegative and time must be positive")
+    if args.limit < 0 or args.seconds <= 0 or args.max_term_nodes <= 0:
+        parser.error(
+            "conflict limit must be nonnegative; time and maximum comparison nodes must be positive"
+        )
     directory = args.out.resolve()
     directory.mkdir(parents=True)
     result = refine(
@@ -263,6 +411,9 @@ def main():
         args.cadical.resolve(),
         args.limit,
         args.seconds,
+        args.guide,
+        args.core_reference.resolve() if args.core_reference else None,
+        args.max_term_nodes,
     )
     save(directory / "result.json", result)
     print(

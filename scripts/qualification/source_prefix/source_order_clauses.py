@@ -13,7 +13,7 @@ from check_lra_certificate import inequality, name
 from quantifier_pool_check import parse, serialize
 
 
-def source_comparisons(forms, *, split_real_ite=False):
+def source_comparisons(forms, *, split_real_ite=False, max_nodes=256):
     """Enumerate written affine atoms and optionally their Real ITE branch terms."""
     sorts = {}
     atoms = {}
@@ -49,7 +49,7 @@ def source_comparisons(forms, *, split_real_ite=False):
         result = []
         for combination in itertools.islice(itertools.product(*children), 128):
             size = 1 + sum(n for _, n in combination)
-            if size > 256:
+            if size > max_nodes:
                 continue
             terms = [term for term, _ in combination]
             if op in ("+", "-", "*", "/"):

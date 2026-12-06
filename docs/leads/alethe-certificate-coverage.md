@@ -1178,3 +1178,75 @@ Primo `db0cc059` and uM v24. All eleven proofs passed the independent
 kernel. The [per-input receipts](../evidence/data/qflra-smallest-confirmed.csv)
 identify the original, challenge, sidecar and proof by SHA-256. The 180-second
 budget starts before export and capture and is polled between SAT iterations.
+
+### Guided search on the original Boolean clauses
+
+The maintained driver can use Primo's own QF_LRA search to select arithmetic
+conflicts. `PRIMO_SOURCE_GUIDE=1` enables this mode in the size-ranked SLURM
+array. It first captures the native DIMACS clauses and reads the comparison
+registrations as above. It writes one SMT-LIB assertion per clause, omitting
+the registration tautologies. Each registered variable denotes its source
+comparison. Other DIMACS variables become fresh Booleans. The query also
+contains the seed conflict clauses. Primo runs with optional preprocessing off
+and exports the arithmetic conflicts it found while solving this query.
+
+An exported atom can express the same signed half-space as an original
+comparison with different syntax. For a nonconstant affine row
+`a·x ≤ b` or `a·x < b`, choose the first variable in name order with
+nonzero coefficient and divide the whole row by the absolute value of
+that coefficient. Index the coefficients, right-hand side and strictness
+together. Negation reverses the signs and exchanges strict and non-strict
+bounds. When two keys match, the two positive reciprocal scales give the
+weights for the two implications between their literals. The driver
+renumbers each exported lemma group and its local premise references before
+appending these implications. The [guidance implementation](../../scripts/qualification/source_prefix/source_cnf_guidance.py)
+owns the temporary query, row index and name translation.
+
+If the strengthened Boolean abstraction still admits an assignment, the
+driver can select a smaller set of arithmetic facts for multiplier
+reconstruction. Discard the seed, guide and marker suffixes. For each non-tautological native
+clause, including encoding and gate clauses, skip it if an unmapped literal
+already satisfies it. Otherwise retain its only true comparison when unique. Greedily cover the
+remaining clauses with true comparison literals. Try the full assignment
+when the smaller set yields no witness. The numeric adapter checks exact
+rational constraints. The cube, the guidance query and its UNSAT answer
+are disposable search data. Final proof production starts from the full
+original challenge and independently checked Alethe conflict clauses.
+
+For the three largest originals, the first 4,096 registered atoms left the
+guidance query satisfiable. Before export, `PRIMO_SOURCE_CORE=1` can name
+the assertions of a single query and ask Z3 for an UNSAT core. Only names
+from that request may select assertions. Primo searches the selected
+assertions, preserving their source order. The captured CNF and the final
+challenge still come from the full input. In the successful runs Z3 chose
+five assertions per file, from 199, 566 and 199 original assertions
+respectively. These cores are search hints. Checking the proof on the
+original file discharges the obligation without relying on Z3's answer.
+Both guidance modes are opt-in qualification tools. The array permits 100
+seconds for the guide export and 60 seconds for an optional core request.
+Its model-refinement loop allows 2,500 learned conflicts and polls a
+420-second budget measured from the beginning of the driver. Exported
+conflicts and matching implications are counted separately from the 2,500.
+A guide-only proof can finish before the loop starts. The greedy cover is
+a search heuristic. Ambiguous bare signed numeral spellings that also name
+a declared Real variable cannot supply matching implications.
+
+The changed-source control in job 492965 checks the qualification boundary.
+Job 493250 also doubled one weight in `lemma.405`, the first learned conflict
+of the maintained run on index 193. The v24 producer rejected it because the
+weighted variables did not cancel. This control tests the arithmetic check.
+It does not establish that LRAT needed this particular lemma.
+
+
+The registration pass accepts a positive `--max-term-nodes` value (array
+environment `PRIMO_SOURCE_MAX_TERM_NODES`). Its default is 256. Count an
+expanded candidate's comparison operator, arithmetic operators and leaves,
+so `(< x y)` costs three nodes. Traversal still visits subterms of larger
+expressions. Changing this limit affects registration. The seed order-clause
+generator retains its own 256-node limit. Registration still caps the total
+at 4,096 atoms and at 128 branch combinations per expression. Only the
+caller and available resources bound an increased node limit.
+
+For `miplib/vpm2-5.smt2`, the auxiliary query with 256-node registration
+returned SAT. Job 493394 let registration consider candidates up to 4,096
+nodes. The resulting guide supplied a proof for the complete original input.

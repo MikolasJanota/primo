@@ -405,3 +405,13 @@ producer and kernel. The signed arithmetic rows, model selection and exact
 multiplier adapter belong to Primo qualification. Mirek can review this
 allocation using the [per-input receipts](../../../docs/evidence/data/qflra-smallest-confirmed.csv)
 and the changed-source control in job 492965.
+
+### Original-CNF guided search and the large-file assertion cores
+
+| Decision for review | Evidence and ownership |
+|---|---|
+| Selection of arithmetic conflicts | Primo qualification constructs the auxiliary query, asks Primo for conflicts, matches equivalent signed half-spaces, and supplies exact weights to the existing v24 Alethe producer. Pilot 492975 obtained 65 of the 80 outstanding proofs this way. Model-directed search in 493017 recovered twelve more. |
+| Selection of assertions on the largest inputs | Z3 supplies candidate assertion indices. Primo uses them only for search. SLURM 493269 obtained three proofs checked against the full original challenges. Each selected five assertions. |
+| Scope of the checker | uM constructs the original challenge and checks the arithmetic and propositional proof using the existing v24 operations. Numeric IDs from diagnostic capture are local to one invocation. Job 493250 rejected a corrupted learned multiplier on the smallest outstanding input. |
+| Interface question for Mirek | Primo's downstream diagnostic code currently reads the native CNF marker order and the producer's SAT command line. The final proof contains terms and weights. Mirek and the Primo owner can decide whether to support a stable diagnostic atom map or keep the adapter downstream. No additional uM proof rule was needed for these inputs. |
+| Recovery and upstream status | The working `smt` checkout is still at `a5bb7b04`. The [v24 queue](native-real-definitions-v24/README.md) records the exact commits, ordered patches, offline history and checksums. Replaying all 28 patches offline again produced tree `1119271f3beda7964d7fa30be299bdfd58431d9d`. Upstream review and integration remain for the owners. |

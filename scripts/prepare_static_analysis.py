@@ -28,7 +28,9 @@ def tracked_sources(repo: Path) -> list[Path]:
         (repo / name.decode()).resolve()
         for name in result.stdout.split(b"\0")
         if name.endswith((b".cpp", b".hpp", b".h"))
-        and name.startswith((b"src/", b"tests/", b"docs/examples/"))
+        and name.startswith(
+            (b"src/", b"tests/", b"docs/examples/", b"scripts/qualification/")
+        )
     )
 
 

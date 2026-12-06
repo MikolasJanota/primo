@@ -32,5 +32,11 @@ out = Path("results") / ("source-refinement-" + os.environ["SLURM_ARRAY_JOB_ID"]
 cmd = [sys.executable, "scripts/qualification/source_prefix/refine_source_cnf.py",
        str(src), str(out), "build-slurm-rel/primo", "build-slurm-rel/primo_source_witness",
        os.environ["PRIMO_PREFIX_UM"], os.environ["PRIMO_PREFIX_AXIOMS"], os.environ["PRIMO_SAT_SOLVER"]]
+if os.environ.get("PRIMO_SOURCE_GUIDE") == "1":
+    cmd.extend(["--guide", "--limit", "2500", "--seconds", "420"])
+if os.environ.get("PRIMO_SOURCE_CORE") == "1":
+    cmd.extend(["--core-reference", os.environ["PRIMO_SPLIT_REFERENCE"]])
+if "PRIMO_SOURCE_MAX_TERM_NODES" in os.environ:
+    cmd.extend(["--max-term-nodes", os.environ["PRIMO_SOURCE_MAX_TERM_NODES"]])
 raise SystemExit(subprocess.run(cmd).returncode)
 PY
