@@ -415,3 +415,14 @@ and the changed-source control in job 492965.
 | Scope of the checker | uM constructs the original challenge and checks the arithmetic and propositional proof using the existing v24 operations. Numeric IDs from diagnostic capture are local to one invocation. Job 493250 rejected a corrupted learned multiplier on the smallest outstanding input. |
 | Interface question for Mirek | Primo's downstream diagnostic code currently reads the native CNF marker order and the producer's SAT command line. The final proof contains terms and weights. Mirek and the Primo owner can decide whether to support a stable diagnostic atom map or keep the adapter downstream. No additional uM proof rule was needed for these inputs. |
 | Recovery and upstream status | The working `smt` checkout is still at `a5bb7b04`. The [v24 queue](native-real-definitions-v24/README.md) records the exact commits, ordered patches, offline history and checksums. Replaying all 28 patches offline again produced tree `1119271f3beda7964d7fa30be299bdfd58431d9d`. Upstream review and integration remain for the owners. |
+
+The first complete standalone replay in 493398 passed 395/395 original
+challenges. Job 493435 repeated this check using the 315 regenerated proofs
+from 493176 and all 80 proofs from the final size-ranked array 493411. All
+184 v20 baseline originals are present. Dolmen validated 105/105 SAT models
+separately in 493174. The [frozen proof ledger](../../../docs/evidence/data/qflra-frozen-unsat-proofs.csv)
+and [model ledger](../../../docs/evidence/data/qflra-frozen-sat-models.csv)
+locate the individual receipts. The four direct early-default explanations
+and rule-specific consumed-step controls remain a Primo evidence question.
+The corpus result by itself gives Mirek no reason to extend uM's trusted
+kernel for these cases.

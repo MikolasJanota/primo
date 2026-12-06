@@ -3,6 +3,117 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-all-500-originals",
+      "date": "2026-12-06",
+      "kind": "independent original-source proof and model qualification; no speed comparison",
+      "primo_binary_revision": "db0cc0590f7c2894c1fa6ea0b26eb2617c7ead38",
+      "qualification_revision": "54aed17076f79db73409f7c5a09303b6ab6b87db",
+      "um_revision": "a5bb7b041aa210def6958996ce2eecfe71c1f1ae",
+      "workspace": "primo-qflra-refine-20261206",
+      "results": {
+        "unsat_kernel": 395,
+        "sat_dolmen": 105,
+        "previous_v20_retained": 184,
+        "previous_315_retained": 315,
+        "previous_315_same_proof_hash": 315,
+        "unproved_originals": 0,
+        "routes": {
+          "v24_default": 201,
+          "earlier_off": 3,
+          "native": 60,
+          "model-directed arithmetic refinement": 11,
+          "native_definitions": 42,
+          "extended": 9,
+          "guided conflicts": 55,
+          "guided conflicts with model refinement": 11,
+          "assertion-core guidance": 3
+        },
+        "default_profile": "201/395 in job 492732, 30-second proof limit. The current result combines proof routes."
+      },
+      "artifacts": {
+        "proofs": "docs/evidence/data/qflra-frozen-unsat-proofs.csv",
+        "sat_models": "docs/evidence/data/qflra-frozen-sat-models.csv",
+        "local_recovery": "Under results/qflra-preprocessing-20261205/results: 395 producer proofs and 395 newly built challenges (2025747407 bytes total) byte-verified against the final ledger. All 80 new arithmetic sidecars also matched their SHA256; their definitions and the eight SAT validation shards were copied.",
+        "cluster": "producer_artifact/proof and standalone_artifact/challenge are relative to the workspace results directory",
+        "checksums": {
+          "primo": "f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+          "primo_source_witness": "f2f6945c135eec335f737ab05266ba27818d58fb40ca05978189615fbb811784",
+          "check-solution": "666ee9ed1115092e6640c8f05f1ea03870da31b9e9475f28f9149f77c9561ed6",
+          "build-lra-challenge": "0061a9b0f3ecdf7ffd7ea0fe61d1492f012b45fbf53c1f2131f19a6d3750e066",
+          "prove-lra": "89ba7e029395b5b5e1dbee986dba31a017736b434133282c895c5fbc4d6203bf",
+          "base": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+          "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+          "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+          "unsat_manifest": "51ed34ecb220f758d8cfd8e7052a74593ee6bbb134dc19d6a50aad8389c6bc50",
+          "sat_manifest": "7913a1c491ea699fad1875d004a97ddbd82eed14f4a27c184b65c05e8887a402",
+          "check_frozen_proofs.py": "895effaabb157c1087a43f8c362cecda81c70a9c0b9827122cb19f2f3f51f116",
+          "source_order_clauses.py": "766ec0620da6718d242743073ae89ecf7db6d113c3d6b44a268fa13712d2ca87",
+          "source_cnf_guidance.py": "6eb726953a8ae193acd022173dded30e143d93b3b363b896932173a0e1dfab2b",
+          "refine_source_cnf.py": "6044ff7a9fce6f7b66a862f3bb7b1cde9903945f5267c6864d8b3d71a828164a",
+          "qflra-size-qualify.sbatch": "001344f3cae3f7f9c1d16ca6fb0fe8aa7ebeced110c32aa00dcdf757cfc27b03",
+          "qflra-size-check-qualified.sbatch": "929816201cb9934fa2fe68adcd828d245a760b0f9c2980f515d96a45c7622b4f"
+        },
+        "version_probe_job": 493477,
+        "versions": [
+          "primo 0.2.0",
+          "git: db0cc059",
+          "build: Release, sanitizers: none",
+          "cadical: cadical-3.0.0-7b99c07",
+          "Z3 version 5.1.0 - 64 bit",
+          "0.10",
+          "3.0.0"
+        ]
+      },
+      "jobs": {
+        "release_build": 493028,
+        "prior_315_regeneration": 493176,
+        "remaining_80_regeneration": 493411,
+        "rebuild_all_challenges_and_check_395_proofs": 493435,
+        "independent_sat_models": 493174,
+        "earlier_complete_replay": 493398,
+        "fresh_fuzz": 493103,
+        "make_check": 493087,
+        "asan": 493175,
+        "whole_tree_static": 493104,
+        "added_qualification_cpp_and_final_tests": 493436
+      },
+      "commands": {
+        "prior_315": "sbatch scripts/qualification/source_prefix/confirm_routes.sbatch",
+        "remaining_80": "sbatch scripts/qualification/source_prefix/refine_by_size.sbatch; 1-11 default, 12-74 and 76-77 PRIMO_SOURCE_GUIDE=1, 75 add PRIMO_SOURCE_MAX_TERM_NODES=4096, 78-80 add PRIMO_SOURCE_CORE=1 to guidance. The measured wrapper selected these settings per array index and wrote source-qualified-493411. Its exact SHA is in checksums.",
+        "standalone": "PRIMO_PROOF_RECEIPTS=results/confirmed-originals-493176:results/source-qualified-493411 sbatch scripts/qualification/source_prefix/check_frozen_proofs.sbatch",
+        "models": "validate_model.py --solver build-slurm-rel/primo --solver-arg=--quiet --dolmen <Dolmen> --dolmen-arg=--strict=false --z3 <Z3> --expect-sat --require-dolmen-pass --timeout 60 --dolmen-timeout 30; pinned sat manifest, 8 shards",
+        "fuzz": "scripts/slurm_fuzz_source_prefix.sbatch; seeds 2026120450 through 2026120459; full command, reference, categories and counts in 2026-12-06-qflra-smallest-source-conflicts"
+      },
+      "limits": {
+        "regeneration": "1 CPU, 5 GiB, 12 min per outstanding row; 4 GiB virtual memory and 256 MiB regular file. Guided jobs use 2500 learned conflicts and a 420-second budget checked at loop boundaries. Core query 60 s; guide export 100 s; capture/final prove 120 s; production kernel 30 s.",
+        "standalone": "20 shards, 1 CPU/5 GiB/20 min per shard, 120 s each for rebuilding a challenge and standalone kernel verification.",
+        "models": "8 shards, 1 CPU/3 GiB/7 minutes per shard, 60 s solver/30 s Dolmen"
+      },
+      "control_and_trials": {
+        "lower_model_limit": "492962 and 492963 learned conflicts on size ranks 1\u201311; 492966 was a bounded 110 s/rank extension. Maintained 493088 independently reproduced the eleven.",
+        "negative_controls": "492965 accepted modified index 193 as SAT in Primo and Z3; original proof rejected. 493250 rejected a doubled multiplier in lemma.405 for non-cancelling variables.",
+        "guided_pilots": "492967 first focused guide; 492975 verified 65/80, 12 SAT Boolean abstractions and three SAT auxiliary queries. 493017 verified twelve additional originals with model-directed refinement. 493269 verified the three largest using five-assertion cores checked on full originals.",
+        "unselected_trials": "493177 explored assertion cores on guide failures. Job 493395 tried core selection with the original 256-node cap on MIPLIB index 376 and reached its search budget after 177 learned conflicts. 493270 increased atom capacity on the largest three; its three sidecars failed proof production. No results from either job enter the final proof ledger.",
+        "maintained_stages": "493225 with 256-node registration verified 76/80; index 376 reached search timeout and 392\u2013394 lacked a witness on mapped comparisons. 493351 reproduced the three core cases. 493394 verified 376 with 4096-node registration. 493397 independently replayed its archived pilot sidecar.",
+        "harness_corrections": "493360 imported the base driver from the temporary test directory. 493378 corrected the import path and passed. 493393 omitted the scripts directory from the temporary Python module search path. 493394 passed with the corrected path. 493372 was superseded before execution by 493398. These preliminary harness jobs supply no acceptance receipts."
+      },
+      "correctness": {
+        "check": "54/54 CTest; 566 Python tests with two skips (493087).",
+        "asan": "54/54 CTest on the address-sanitized build (493175).",
+        "static": "157 C++ translation units in both clang-tidy scans exited zero, with the added qualification adapter covered separately. Its include-cleaner log was empty. Tidy reported an advisory about the pre-existing LraCertificateStatus enum storage. Final 8 source-refinement Python tests passed on SLURM 493436.",
+        "fuzz": "1000/1000; no wrong answer, crash, invalid proof, parser error, timeout, unsupported input or reference disagreement.",
+        "source_scope": "Solved-count and original-model acceptance only. Direct explanations of all individual preprocessing transformations require separate consumed-evidence tests."
+      },
+      "um_ownership": {
+        "owner": "Primo downstream owns search, matching, query/core construction and the witness adapter. Existing v24 operations and kernel decide final validity.",
+        "queue": "contrib/patches/micromath/native-real-definitions-v24",
+        "base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "tree": "1119271f3beda7964d7fa30be299bdfd58431d9d",
+        "recovery": "Revalidated all queue SHA256SUMS, standalone offline clone and fsck, bundle prerequisite validation and all 28 ordered patches. Replayed tree matched. No new uM patch or handoff."
+      }
+    },
+    {
       "id": "2026-12-06-qflra-smallest-source-conflicts",
       "date": "2026-12-06",
       "commit": "db0cc0590f7c2894c1fa6ea0b26eb2617c7ead38",

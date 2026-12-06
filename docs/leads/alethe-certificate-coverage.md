@@ -2,6 +2,10 @@
 
 For one UNSAT query, Primo currently exports the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. Keep **CaDiCaL → LRAT → uM** for that refutation. Introduce Alethe on the SMT side for theory lemmas and, later, derivations from the original assertions.
 
+The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inputs)
+now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
+SMT-LIB files. Its per-input ledger identifies the proof route used.
+
 ## From Primo to the uM kernel
 
 The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.
@@ -506,14 +510,20 @@ both fixtures. The kernel rejected the saved strict-conflict proof on all
 three SAT controls.
 
 The {download}`row and replay receipts <../evidence/data/qflra-bound-proof-controls.json>`
-distinguish the weighted proofs from the actual early exports. In
-{download}`the bound analyzer <../../src/smt/preprocess_bound_tightening.cpp>`,
-`Endpoint` retains a rational value and a strictness flag, while
-`PreprocessBoundResult` returns the contradiction as a Boolean. To reproduce
-the witnessed route automatically, Primo needs to carry the contributing
-row, endpoint predecessors, rational multipliers, and the conflicting bound
-through this return. The two fixtures establish that the current uM arithmetic
-operations suffice for these contradictions.
+distinguish the weighted proofs from the actual early exports.
+
+The subsequent v23 implementation records support for an optional interval
+contradiction. In the {download}`bound analyzer <../../src/smt/preprocess_bound_tightening.cpp>`,
+`Endpoint::reason` points into a query-local `BoundReasons` graph. At a
+conflict the analyzer collects signed source leaves for both endpoints.
+`SourceFacts::record_bound_conflict` requires each signed premise to have a
+known fact. The exporter can then reconstruct a weighted conflict from those
+rows. In job 492265 the two automatic prefixes had support of three and four
+rows. The original challenges passed the kernel. Both zero-weight alterations
+failed and six changed SAT challenges rejected the saved proofs. The
+[automatic fixtures](../evidence/data/qflra-interval-source-controls.json)
+identify the prefixes and proofs. A nonconflicting bound that is used later
+still needs its own derivation.
 
 ### Original QF_LRA reader inventory
 
@@ -1064,7 +1074,7 @@ comparison clauses to 80 remaining original inputs. All 80 Boolean
 abstractions were still satisfiable with the offered clauses. This generator
 is a qualification experiment. See the [fixture receipts](../evidence/data/qflra-source-order-controls.json).
 
-### Frozen result and open obligations
+### Earlier v24 default result and open obligations
 
 At Primo `71135a19` with downstream uM `a5bb7b04`, the default
 source-prefix route checked **201 of 395** original UNSAT inputs in SLURM
@@ -1073,7 +1083,7 @@ of 139 unsupported selected clauses, 51 proof-stage timeouts and four early
 exits whose original Boolean abstraction was satisfiable. Dolmen separately
 validated all 105 original SAT models on the same solver binary (492542).
 
-Across the measured configurations and prior revisions, **315 distinct
+At this v24 checkpoint, across configurations and prior revisions, **315 distinct
 original UNSAT inputs** have a kernel-checked proof. All four early
 contradictions have original-statement proofs through a supplemental route.
 Their direct default derivations are still open. On the other 80 original
@@ -1121,7 +1131,7 @@ rejected a selected source clause on 66 and reached its proof timeout on 14.
 
 ### Seeking missing arithmetic conflicts in the smallest original inputs
 
-The smallest open input after job 492819 is `sal/pursuit/pursuit-safety-2.smt2`
+The smallest open input after job 492819 was `sal/pursuit/pursuit-safety-2.smt2`
 (5,500 bytes). Start with the original Boolean CNF, Primo's preprocessing-off Alethe sidecar
 and the closed and two-row order clauses. Import the Real ITE definitions
 from the corresponding prefix. Seek an assignment satisfying this enlarged
@@ -1250,3 +1260,51 @@ caller and available resources bound an increased node limit.
 For `miplib/vpm2-5.smt2`, the auxiliary query with 256-node registration
 returned SAT. Job 493394 let registration consider candidates up to 4,096
 nodes. The resulting guide supplied a proof for the complete original input.
+
+
+### Qualification of all 500 frozen original inputs
+
+Every original UNSAT input has a standalone kernel-checked proof. All 184
+inputs verified at the v20 baseline are present among the 395. Separately,
+Dolmen accepted all 105 original SAT models in SLURM 493174. The reports
+are [per-input proof receipts](../evidence/data/qflra-frozen-unsat-proofs.csv)
+and [per-input model receipts](../evidence/data/qflra-frozen-sat-models.csv).
+
+The Primo binary and its multiplier adapter were built at `db0cc059`.
+The maintained Python qualification implementation is `54aed170`.
+The producer and standalone checker come from uM v24, `a5bb7b04`.
+The original manifest, executable identities, limits and trial history are
+in the {download}`run ledger <../run-log.json>`. These are proof and model
+correctness results. They carry no runtime comparison or default promotion.
+
+The first 315 proofs were regenerated in job 493176 using their recorded
+routes. For the other 80 originals, choose the following settings for
+`scripts/qualification/source_prefix/refine_by_size.sbatch`. Rank is by
+original file size in the frozen 80-input manifest.
+
+| Outstanding ranks | Arithmetic proof search |
+|---|---|
+| 1–11 | Default model-directed refinement |
+| 12–74 and 76–77 | `PRIMO_SOURCE_GUIDE=1` |
+| 75 | `PRIMO_SOURCE_GUIDE=1 PRIMO_SOURCE_MAX_TERM_NODES=4096` |
+| 78–80 | `PRIMO_SOURCE_GUIDE=1 PRIMO_SOURCE_CORE=1` |
+
+The [standalone replay](../../scripts/qualification/source_prefix/check_frozen_proofs.py)
+reads the original manifest and the proof directories, checks each source
+and proof hash, builds a new challenge from the full original file,
+compares its hash with the producer's and requires the standalone
+`check-solution` verdict. An earlier complete replay, 493398, used proof
+directories from the size-ranked pilots and 493176. The final per-input
+ledger identifies both the producer directory and independent replay
+directory relative to `primo-qflra-refine-20261206/results`.
+
+The exact route settings above were rerun in array 493411. The standalone
+check of that array and the 315 regenerated proofs is recorded under 493435.
+
+The direct default result remains 201/395 at the frozen 30-second proof limit
+in job 492732. The original-CNF procedures provide an alternative for a
+specific UNSAT input. A claim about a particular preprocessing rule still
+requires a fixture in which that rule's evidence is emitted and consumed,
+and a negative control. Direct default explanations for four early
+contradictions, evidence for nonconflicting optional interval bounds, and
+the remaining entries in the per-rule audit are separate implementation work.
