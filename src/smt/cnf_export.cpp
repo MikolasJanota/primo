@@ -11,6 +11,7 @@
 #include <exception>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -314,6 +315,31 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
 void CnfConflictCollector::record_preprocessing_unsat() {
   if (document_.is_source_prefix()) {
     if (bound_) throw std::logic_error("multiple source-prefix goals");
+    if (theory_ == ExportCnfTheory::Lra && !source_facts_.bound_conflict().empty()) {
+      // Feed the actual interval support to the existing signed-unit/LRAT and
+      // exact Farkas reconstruction path. Each source unit is checked by uM.
+      if (source_facts_.bound_conflict().size() >
+          static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw UnsupportedInput("too many variables in interval conflict certificate");
+      sat::Clause denied;
+      for (const auto& [term, positive] : source_facts_.bound_conflict()) {
+        const int var = static_cast<int>(denied.size()) + 1;
+        const int unit = positive ? var : -var;
+        std::ostringstream binding;
+        smtlib::print_ground_term(binding, terms_, term);
+        document_.declaration(binding.str());
+        document_.clause([&](std::ostream& out) { out << ' ' << unit; }, 1);
+        source_facts_.use_unit(positive ? term : terms_.mk_not(term), denied.size());
+        record_input_clause({sat::Lit{unit}});
+        atoms_.emplace(var, std::make_pair(term, var));
+        denied.push_back({-unit});
+      }
+      record(denied);
+      if (source_facts_.used())
+        document_.prefix_facts([&](std::ostream& out) { return source_facts_.write(out, terms_); });
+      bound_ = true;
+      return;
+    }
     if (source_facts_.close(terms_))
       document_.prefix_facts([&](std::ostream& out) { return source_facts_.write(out, terms_); });
     document_.declaration("(:early-false)");

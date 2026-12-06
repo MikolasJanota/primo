@@ -201,3 +201,20 @@ evidence, not a general rejection of later analysis.
 The earlier propagation repair changed which assertion streams help search;
 numeric redundancy alone does not establish a performance win from removal.
 The trial profile Boolean and redundant-endpoint counter are not retained.
+
+### Source proof of an interval conflict
+
+In the Real inequality subset, a lower or upper endpoint follows from its
+source row and the endpoints used for all the other entries in that row
+(Dutertre and de Moura, §4.5). Record just those parent handles when the
+candidate improves its target. A direct singleton has no parents. Both
+direction and strictness belong to the endpoint being installed. Opposing
+endpoints that cross, or meet with at least one strict endpoint, close the
+goal. The proof collector must preserve the support before the tactic returns
+false. Flatten the two endpoint derivations to the original signed rows and
+reconstruct exact Farkas coefficients using Primo's existing certificate
+checker. The independent prover can then consume ordinary signed units and a
+weighted Alethe conflict. An integer rounding or equality step requires a
+different explanation. Missing evidence leaves the existing export path
+available. Exercise a strict crossing and a chained crossing, then break a
+necessary coefficient or source premise.

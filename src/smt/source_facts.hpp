@@ -30,6 +30,9 @@ class SourceFacts {
   void record_normalization(core::TermId from, core::TermId to);
   void use_unit(core::TermId term, std::size_t clause);
   bool close(core::TermManager& terms);
+  void record_bound_conflict(core::TermManager& terms,
+                             const std::vector<std::pair<core::TermId, bool>>& support);
+  const auto& bound_conflict() const { return bound_conflict_; }
   bool used() const { return !uses_.empty(); }
   bool write(std::ostream& out, const core::TermManager& terms) const;
 
@@ -45,6 +48,7 @@ class SourceFacts {
   std::size_t add(Fact fact);
   std::vector<Fact> facts_;
   std::vector<std::string> paths_;
+  std::vector<std::pair<core::TermId, bool>> bound_conflict_;
   std::unordered_map<core::TermId, std::size_t> by_term_;
   std::vector<std::pair<std::size_t, std::size_t>> uses_;
   std::size_t source_count_ = 0;

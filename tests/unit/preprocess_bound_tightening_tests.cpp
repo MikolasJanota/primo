@@ -2,6 +2,7 @@
 #undef NDEBUG
 #endif
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <string>
@@ -196,9 +197,26 @@ void integration() {
   SmtSession assumptions(options);
   assert(assumptions.execute("(set-logic QF_LRA)").kind == ResponseKind::Error);
 }
+void conflict_support() {
+  Fixture f(
+      "(assert (<= (+ x y) 5))(assert (<= (- z y) 2))(assert (>= z 4))"
+      "(assert (> x 3))(assert (<= x 100))",
+      "Real", "QF_LRA");
+  const auto ordinary = f.analyze();
+  assert(ordinary.contradiction && ordinary.conflict_support.empty());
+  const auto captured =
+      primo::smt::analyze_preprocessing_bounds(f.frontend.terms(), f.assertions, 100000, {}, true);
+  assert(captured.contradiction && captured.conflict_support.size() == 4);
+  for (std::size_t i = 0; i < 4; ++i)
+    assert(std::ranges::find(captured.conflict_support, std::pair{f.assertions[i], true}) !=
+           captured.conflict_support.end());
+  assert(captured.work == ordinary.work);
+}
+
 }  // namespace
 
 int main() {
+  conflict_support();
   interval_rules();
   strictness_and_limits();
   emission_and_wide_rows();

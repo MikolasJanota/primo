@@ -134,6 +134,13 @@ void SourceFacts::use_unit(TermId term, std::size_t clause) {
       facts_[found->second].rule != Rule::Project)
     uses_.emplace_back(clause, found->second);
 }
+void SourceFacts::record_bound_conflict(core::TermManager& terms,
+                                        const std::vector<std::pair<TermId, bool>>& support) {
+  for (const auto& [term, positive] : support)
+    if (!by_term_.contains(positive ? term : terms.mk_not(term))) return;
+  bound_conflict_ = support;
+}
+
 bool SourceFacts::close(core::TermManager& terms) {
   const auto falsity = terms.mk_bool(false);
   if (const auto found = by_term_.find(falsity); found != by_term_.end()) {

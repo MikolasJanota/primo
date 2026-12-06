@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <functional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "core/ids.hpp"
@@ -25,6 +26,8 @@ struct PreprocessBoundEndpoint {
 // All values are owned. IDs belong to the unchanged input term manager.
 struct PreprocessBoundResult {
   std::vector<PreprocessBoundEndpoint> bounds;
+  // Signed current-goal inequalities, each reachable from a crossing endpoint.
+  std::vector<std::pair<core::TermId, bool>> conflict_support;
   std::size_t work = 0;
   std::size_t normalized_constraints = 0;
   std::size_t endpoint_updates = 0;
@@ -44,7 +47,8 @@ struct PreprocessBoundOptions {
 PreprocessBoundResult analyze_preprocessing_bounds(const core::TermManager& terms,
                                                    std::span<const core::TermId> assertions,
                                                    std::size_t work_limit = 100000,
-                                                   const std::function<bool()>& cancelled = {});
+                                                   const std::function<bool()>& cancelled = {},
+                                                   bool capture_support = false);
 
 // Create terms only after analysis is complete. Returns just the new conjuncts.
 std::vector<core::TermId> materialize_preprocessing_bounds(core::TermManager& terms,

@@ -16,6 +16,7 @@
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/inconclusive_reason.hpp"
+#include "smt/source_facts.hpp"
 #include "smt/strategy.hpp"
 #include "smt/tactic.hpp"
 #include "util/rational.hpp"
@@ -29,6 +30,7 @@ using util::Rational;
 struct Endpoint {
   Rational value;
   bool strict = false;
+  std::size_t reason = 0;
 };
 struct Interval {
   std::optional<Endpoint> lower;
@@ -43,6 +45,57 @@ struct Constraint {
   Rational rhs;
   bool strict;
   bool equality;
+  std::size_t reason;
+};
+
+// Nodes are stable one-based indices. A zero handle denotes unavailable
+// evidence, including integer rounding and equality orientations.
+class BoundReasons {
+ public:
+  explicit BoundReasons(std::size_t budget) : remaining_(budget) {}
+  std::size_t source(TermId atom, bool positive) {
+    if (!remaining_) return 0;
+    --remaining_;
+    nodes_.push_back({atom, positive, {}});
+    return nodes_.size();
+  }
+  std::size_t combine(std::size_t row, const std::vector<std::optional<Endpoint>>& bounds,
+                      std::size_t except) {
+    if (!row || bounds.size() > remaining_) return 0;
+    remaining_ -= bounds.size();
+    std::vector<std::size_t> parents{row};
+    for (std::size_t i = 0; i < bounds.size(); ++i) {
+      if (i == except) continue;
+      if (!bounds[i] || !bounds[i]->reason) return 0;
+      parents.push_back(bounds[i]->reason);
+    }
+    nodes_.push_back({core::kInvalidTermId, true, std::move(parents)});
+    return nodes_.size();
+  }
+  std::vector<std::pair<TermId, bool>> support(std::size_t a, std::size_t b) const {
+    if (!a || !b) return {};
+    std::set<std::pair<TermId, bool>> leaves;
+    std::vector<bool> used(nodes_.size() + 1);
+    used[a] = used[b] = true;
+    for (std::size_t id = nodes_.size(); id > 0; --id) {
+      if (!used[id]) continue;
+      const auto& node = nodes_[id - 1];
+      if (node.parents.empty())
+        leaves.emplace(node.atom, node.positive);
+      else
+        for (auto parent : node.parents) used[parent] = true;
+    }
+    return {leaves.begin(), leaves.end()};
+  }
+
+ private:
+  struct Node {
+    TermId atom;
+    bool positive;
+    std::vector<std::size_t> parents;
+  };
+  std::size_t remaining_;
+  std::vector<Node> nodes_;
 };
 
 bool stronger(const Endpoint& value, const std::optional<Endpoint>& old, bool upper) {
@@ -53,8 +106,11 @@ bool stronger(const Endpoint& value, const std::optional<Endpoint>& old, bool up
 class Analysis {
  public:
   Analysis(const core::TermManager& terms, std::size_t limit,
-           const std::function<bool()>& cancelled)
-      : terms_(terms), limit_(limit), cancelled_(cancelled) {}
+           const std::function<bool()>& cancelled, bool capture_support)
+      : terms_(terms),
+        limit_(limit),
+        cancelled_(cancelled),
+        reasons_(capture_support ? limit : 0) {}
 
   PreprocessBoundResult run(std::span<const TermId> assertions) {
     collect(assertions);
@@ -179,8 +235,10 @@ class Analysis {
     if (interval.lower && interval.upper &&
         (interval.lower->value > interval.upper->value ||
          (interval.lower->value == interval.upper->value &&
-          (interval.lower->strict || interval.upper->strict))))
+          (interval.lower->strict || interval.upper->strict)))) {
       result_.contradiction = true;
+      result_.conflict_support = reasons_.support(interval.lower->reason, interval.upper->reason);
+    }
     return true;
   }
 
@@ -235,7 +293,11 @@ class Analysis {
       }
       const Rational sign(negative ? -1 : 1);
       Constraint row{
-          {}, -difference.constant * sign, (node.kind == core::TermKind::Lt) != negative, equality};
+          {},
+          -difference.constant * sign,
+          (node.kind == core::TermKind::Lt) != negative,
+          equality,
+          !equality && sort == terms_.symbols().real_sort() ? reasons_.source(id, !negative) : 0};
       for (const auto& [term, coefficient] : difference.coefficients) {
         if (!charge()) return;
         row.entries.emplace_back(term, coefficient * sign);
@@ -243,12 +305,14 @@ class Analysis {
       ++result_.normalized_constraints;
       if (row.entries.empty()) {
         if (row.rhs.sign() < 0 || (row.rhs.is_zero() && row.strict) ||
-            (equality && !row.rhs.is_zero()))
+            (equality && !row.rhs.is_zero())) {
           result_.contradiction = true;
+          result_.conflict_support = reasons_.support(row.reason, row.reason);
+        }
       } else if (row.entries.size() == 1) {
         const auto& [term, coefficient] = row.entries.front();
         const bool upper = coefficient.sign() > 0;
-        update(term, Endpoint{row.rhs / coefficient, row.strict}, upper);
+        update(term, Endpoint{row.rhs / coefficient, row.strict, row.reason}, upper);
         if (equality) update(term, Endpoint{row.rhs / coefficient, false}, !upper);
       } else {
         rows_.push_back(std::move(row));
@@ -274,7 +338,12 @@ class Analysis {
       queued[index] = false;
       ++result_.row_visits;
       const auto& row = rows_[index];
-      std::vector<PreprocessBoundEndpoint> candidates;
+      struct Candidate {
+        TermId term;
+        Endpoint endpoint;
+        bool upper;
+      };
+      std::vector<Candidate> candidates;
       for (int direction = 0; direction < (row.equality ? 2 : 1); ++direction) {
         const Rational sign(direction == 0 ? 1 : -1);
         Rational sum(0);
@@ -288,7 +357,8 @@ class Analysis {
                                  : (coefficient.sign() * sign.sign() > 0 ? found->second.lower
                                                                          : found->second.upper);
           if (value) {
-            contributions.push_back(Endpoint{value->value * coefficient * sign, value->strict});
+            contributions.push_back(
+                Endpoint{value->value * coefficient * sign, value->strict, value->reason});
             // The immediately preceding insertion constructed an engaged optional.
             sum += contributions.back()->value;
             if (value->strict) ++strict;
@@ -305,15 +375,22 @@ class Analysis {
           const auto signed_coefficient = coefficient * sign;
           const auto other = sum - (own ? own->value : Rational(0));
           const auto other_strict = strict - static_cast<std::size_t>(own && own->strict);
-          candidates.push_back({term, (row.rhs * sign - other) / signed_coefficient,
-                                signed_coefficient.sign() > 0, row.strict || other_strict != 0});
+          const bool upper = signed_coefficient.sign() > 0;
+          Endpoint bound{(row.rhs * sign - other) / signed_coefficient,
+                         row.strict || other_strict != 0};
+          if (row.reason) {
+            const auto prior = intervals_.find(term);
+            if (prior == intervals_.end() ||
+                stronger(bound, upper ? prior->second.upper : prior->second.lower, upper))
+              bound.reason = reasons_.combine(row.reason, contributions, i);
+          }
+          candidates.push_back({term, std::move(bound), upper});
         }
       }
       // CAV2006 §4.5 interval rule. Finish the entire row snapshot before
       // updating endpoints, so excluded contributions always share a state.
       for (const auto& candidate : candidates) {
-        if (!update(candidate.term, Endpoint{candidate.value, candidate.strict}, candidate.upper))
-          continue;
+        if (!update(candidate.term, candidate.endpoint, candidate.upper)) continue;
         if (result_.contradiction) return;
         for (const auto affected : occurrences.at(candidate.term)) {
           if (!charge()) return;
@@ -329,6 +406,7 @@ class Analysis {
   const core::TermManager& terms_;
   std::size_t limit_;
   const std::function<bool()>& cancelled_;
+  BoundReasons reasons_;
   PreprocessBoundResult result_;
   std::map<TermId, std::optional<Polynomial>> polynomials_;
   std::map<TermId, Interval> intervals_;
@@ -339,8 +417,9 @@ class Analysis {
 PreprocessBoundResult analyze_preprocessing_bounds(const core::TermManager& terms,
                                                    std::span<const TermId> assertions,
                                                    std::size_t work_limit,
-                                                   const std::function<bool()>& cancelled) {
-  return Analysis(terms, work_limit, cancelled).run(assertions);
+                                                   const std::function<bool()>& cancelled,
+                                                   bool capture_support) {
+  return Analysis(terms, work_limit, cancelled, capture_support).run(assertions);
 }
 
 std::vector<TermId> materialize_preprocessing_bounds(core::TermManager& terms,
@@ -366,13 +445,16 @@ Tactic make_preprocess_bound_tightening(PreprocessBoundOptions options) {
   return make_goal_tactic("preprocess-bound-tightening", [options](TacticContext& context,
                                                                    const Goal& goal) {
     const auto start = std::chrono::steady_clock::now();
-    const auto result =
-        analyze_preprocessing_bounds(context.terms(), goal.assertions(), options.work_limit,
-                                     [&context] { return context.interrupted(); });
+    const auto result = analyze_preprocessing_bounds(
+        context.terms(), goal.assertions(), options.work_limit,
+        [&context] { return context.interrupted(); }, context.source_facts != nullptr);
+    if (context.source_facts && result.contradiction && !result.conflict_support.empty())
+      context.source_facts->record_bound_conflict(context.terms(), result.conflict_support);
     auto& statistics = context.statistics();
     const auto set = [&statistics](const char* key, std::size_t value) {
       statistics.set_dynamic(std::string(":preprocessing.bounds.") + key, value);
     };
+    if (context.source_facts) set("conflict-proof-rows", result.conflict_support.size());
     set("work", result.work);
     set("constraints", result.normalized_constraints);
     set("endpoint-updates", result.endpoint_updates);
