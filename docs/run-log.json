@@ -3,6 +3,59 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-06-qflra-smallest-source-conflicts",
+      "date": "2026-12-06",
+      "commit": "db0cc0590f7c2894c1fa6ea0b26eb2617c7ead38",
+      "um": "a5bb7b041aa210def6958996ce2eecfe71c1f1ae",
+      "kind": "independent original-source QF_LRA kernel proof qualification",
+      "workspace": "primo-qflra-refine-20261206",
+      "scope": "First eleven of the 80 outstanding frozen UNSAT originals ordered by original byte size, supplementing 315 previous proofs.",
+      "pilots": {
+        "first": 492962,
+        "next_ten": 492963,
+        "sat_control": 492965,
+        "stale_expected_status_control": 492964,
+        "receipts": "docs/evidence/data/qflra-smallest-pilot.csv"
+      },
+      "qualification": {
+        "slurm": 493088,
+        "command": "sbatch --array=1-11%6 scripts/qualification/source_prefix/refine_by_size.sbatch",
+        "per_input": "docs/evidence/data/qflra-smallest-confirmed.csv",
+        "limits": "1 CPU, 5 GiB, 12 minutes per task, 4 GiB virtual memory and 256 MiB regular file. Capture/producer 120 s, kernel 30 s, at most 512 learned clauses, 180 s checked before assignments.",
+        "verified": 11,
+        "make_check": 493087,
+        "tests": "54 CTest passed; 566 Python tests completed including 2 skips."
+      },
+      "fuzz": {
+        "array": 493103,
+        "command": "sbatch scripts/slurm_fuzz_source_prefix.sbatch; each task runs scripts/fuzz_source_prefix.py --solver build-slurm-rel/primo --reference $PRIMO_SPLIT_REFERENCE --cadical $PRIMO_SAT_SOLVER --um $PRIMO_PREFIX_UM --count 100 --seed (2026120450+task)",
+        "reference": "Z3",
+        "resources": "1 CPU, 3 GiB, 28 minutes per shard",
+        "artifacts": "results/source-prefix-fuzz-493103/shard-{0..9}",
+        "counts": {
+          "pass": 1000,
+          "sat": 509,
+          "unsat": 491,
+          "wrong_answer": 0,
+          "crash": 0,
+          "invalid_proof": 0,
+          "parser_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "early_affine_bypassed": 48,
+          "real_ite_used": 57,
+          "boolean_ite_used": 42,
+          "mixed_unsat": 53,
+          "branch_order_used": 50,
+          "substitution_bypassed": 42,
+          "normalization_bypassed": 41
+        },
+        "per_process_timeout_seconds": 60
+      },
+      "um_responsibility": "Search, assignments and exact witness selection are downstream qualification work. All final proofs use the archived v24 checker. No new checker commit or upstream handoff."
+    },
+    {
       "id": "2026-12-06-qflra-native-cnf-v24",
       "date": "2026-12-06",
       "kind": "independent original-source QF_LRA kernel proof qualification",

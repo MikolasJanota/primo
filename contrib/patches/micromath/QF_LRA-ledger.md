@@ -398,3 +398,10 @@ The smallest original input was `sal/pursuit/pursuit-safety-2.smt2`
 proof. Job 492965 removed its final disjunction of equalities. Both
 solvers recognized the changed file as SAT and the kernel rejected reuse
 of that proof. Ownership of this premise search stays with Primo.
+
+SLURM 493088 reproduced the first eleven size-ranked outstanding originals
+using the maintained Primo driver at `db0cc059` and the archived v24
+producer and kernel. The signed arithmetic rows, model selection and exact
+multiplier adapter belong to Primo qualification. Mirek can review this
+allocation using the [per-input receipts](../../../docs/evidence/data/qflra-smallest-confirmed.csv)
+and the changed-source control in job 492965.

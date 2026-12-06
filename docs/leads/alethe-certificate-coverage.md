@@ -1172,3 +1172,9 @@ executable, the uM build directory, the finitary axiom file and CaDiCaL.
 Build the numeric adapter as an extra CMake target in the qualified SLURM
 workspace. It invokes the existing exact multiplier solver on normalized
 signed rows. Only the final independent uM replay decides acceptance.
+
+SLURM 493088 reran the maintained driver on the first eleven originals with
+Primo `db0cc059` and uM v24. All eleven proofs passed the independent
+kernel. The [per-input receipts](../evidence/data/qflra-smallest-confirmed.csv)
+identify the original, challenge, sidecar and proof by SHA-256. The 180-second
+budget starts before export and capture and is polled between SAT iterations.
