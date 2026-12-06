@@ -967,9 +967,32 @@ and [uM prover patch](../../contrib/patches/micromath/conjunct-projection-v23/00
 
 A written `let` contributes no Boolean edge. Both readers evaluate its
 parallel bindings in the outer scope and return the body in the extended
-scope. Follow only the body at the same path. Values bound on the right-hand
-side can be arbitrary formulas, so a binding alone supplies no premise.
+scope. Visit the body at the same path. When that occurrence is a bound name,
+follow its right-hand side in the scope that preceded the declaration.
+Unused bindings supply no premises. A shared written right-hand side needs
+one derivation, so visit its syntax once. Cap outward scope lookups at
+100,000 per original assertion; reaching the cap skips additional alias
+expansion. This is proof enumeration, separate from normal term translation.
 The frontend still records each conjunct's actual scoped translation. An
 unused binding that contains a false equality must leave a satisfiable body
 satisfiable. A nested binding that shadows a symbol must name the inner value
 in the projected target.
+
+### Several solved Real constants in one comparison
+
+The solved-definition pass rejects a definition containing any other candidate
+variable. For the accepted definitions this makes simultaneous substitution
+equivalent to a sequence of single equality rewrites. During source export,
+collect every replaced variable in the signed comparison and require a checked
+equality for each. Replay the pass's own term reconstruction one definition at
+a time, in stable variable order. Admit the sequence only if its final TermId
+matches the actual pass result. Emit a distinct substitution fact for each
+change. The uM producer checks each step with its existing congruence and
+normalization operations under the original guard.
+
+For a comparison containing k accepted definitions, reconstruction takes at
+most k additional walks over the intermediate terms. Limit this proof-only
+expansion to eight definitions per comparison. Ordinary solving uses its
+single memoized walk. A fixture with two independently necessary equalities
+must consume both substitutions and lose its proof if either equality is
+removed, guarded, or replaced by an unrelated premise.

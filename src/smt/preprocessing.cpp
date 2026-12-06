@@ -4701,6 +4701,13 @@ GroundEqualitySubstitutionResult substitute_ground_unit_equalities(
   return result;
 }
 
+core::TermId apply_one_solved_definition(core::TermManager& terms, core::TermId source,
+                                         core::TermId variable, core::TermId definition) {
+  std::unordered_map<core::TermId, core::TermId> memo;
+  std::size_t rewrites = 0;
+  return rewrite_with_solved_constants(terms, source, {{variable, definition}}, memo, rewrites);
+}
+
 SolvedConstantSubstitutionResult substitute_solved_constants(
     core::TermManager& terms, const std::vector<core::TermId>& assertions,
     bool enable_gaussian_elimination, std::vector<SolvedRealEquality>* accepted_real_equalities) {
