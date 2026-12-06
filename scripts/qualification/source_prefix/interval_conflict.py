@@ -90,12 +90,9 @@ def main():
                 "challenge proven"
                 in invoke([checker, challenge, proof], d / "kernel.log").splitlines()
             )
-            # Zeroing all weights destroys the contradiction in both examples.
-            bad, n = re.subn(
-                r":args \(([^()]*)\)",
-                lambda m: ":args (" + " ".join("0" for _ in m[1].split()) + ")",
-                text,
-            )
+            # These fixtures require a positive weight of one for each row.
+            # Doubling just one remains grammatically valid but fails cancellation.
+            bad, n = re.subn(r":args \(1\.0 ", ":args (2.0 ", text)
             assert n == 1 and bad != text
             damaged = d / "wrong-weights.prefix"
             damaged.write_text(bad)

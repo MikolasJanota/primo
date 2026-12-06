@@ -304,6 +304,11 @@ SolvedConstantSubstitutionResult substitute_solved_constants(
     bool enable_gaussian_elimination = false,
     std::vector<SolvedRealEquality>* accepted_real_equalities = nullptr);
 
+// Reuse the pass's constructor semantics when spelling out a multi-equality
+// source witness. This function only constructs one intermediate signed term.
+core::TermId apply_one_solved_definition(core::TermManager& terms, core::TermId source,
+                                         core::TermId variable, core::TermId definition);
+
 struct MonotoneEliminationResult {
   std::vector<core::TermId> assertions;
   // Sorted by TermId for reproducibility. No dependency order is needed:

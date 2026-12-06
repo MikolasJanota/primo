@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <optional>
 #include <ostream>
 #include <unordered_map>
 #include <unordered_set>
@@ -59,7 +58,11 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
                                 const SolvedConstantSubstitutionResult& after,
                                 const std::vector<SolvedRealEquality>& witnesses) {
   if (witnesses.empty()) return;
-  std::unordered_map<TermId, std::size_t> definitions;
+  struct Definition {
+    std::size_t fact;
+    TermId replacement;
+  };
+  std::unordered_map<TermId, Definition> definitions;
   for (const auto& w : witnesses) {
     // Capture the combination only when every current equation has an earlier
     // derivation. A changed term is never silently treated as a source root.
@@ -70,7 +73,7 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
       fact.premises.push_back(by_term_.at(term));
       fact.weights.push_back(weight);
     }
-    definitions.emplace(w.variable, add(std::move(fact)));
+    definitions.emplace(w.variable, Definition{add(std::move(fact)), w.definition});
   }
   if (definitions.empty()) return;
   std::unordered_set<TermId> replaced;
@@ -99,15 +102,15 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
     const auto source_id = source->second;
     std::vector<TermId> todo{original};
     std::unordered_set<TermId> seen;
-    std::optional<std::size_t> reason;
+    std::vector<TermId> variables;
     bool complete = true;
     while (!todo.empty() && complete) {
       const auto t = todo.back();
       todo.pop_back();
       if (!seen.insert(t).second) continue;
-      if (auto w = definitions.find(t); w != definitions.end()) {
-        if (reason && *reason != w->second) complete = false;
-        reason = w->second;
+      if (definitions.contains(t)) {
+        variables.push_back(t);
+        if (variables.size() > 8) complete = false;
       } else if (replaced.contains(t)) {
         complete = false;
       } else {
@@ -115,9 +118,25 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
         todo.insert(todo.end(), children.begin(), children.end());
       }
     }
-    if (!reason || !complete) continue;
-    const TermId isolated = isolated_bound(terms, changed);
-    const auto id = add({Rule::Substitute, isolated, 0, {source_id, *reason}, {}});
+    if (variables.empty() || !complete) continue;
+    std::ranges::sort(variables);
+    std::vector<std::pair<TermId, std::size_t>> steps;
+    TermId intermediate = original;
+    for (const auto variable : variables) {
+      const auto definition = definitions.at(variable);
+      const auto next =
+          variables.size() == 1
+              ? changed
+              : apply_one_solved_definition(terms, intermediate, variable, definition.replacement);
+      if (next != intermediate) steps.emplace_back(next, definition.fact);
+      intermediate = next;
+    }
+    if (steps.empty() || intermediate != changed) continue;
+    const auto isolated = isolated_bound(terms, changed);
+    steps.back().first = isolated;
+    auto id = source_id;
+    for (const auto& [target, equality] : steps)
+      id = add({Rule::Substitute, target, 0, {id, equality}, {}});
     if (isolated != changed) add({Rule::Normalize, changed, 0, {id}, {}});
   }
 }

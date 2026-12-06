@@ -973,3 +973,22 @@ The frontend still records each conjunct's actual scoped translation. An
 unused binding that contains a false equality must leave a satisfiable body
 satisfiable. A nested binding that shadows a symbol must name the inner value
 in the projected target.
+
+### Several solved Real constants in one comparison
+
+The solved-definition pass rejects a definition containing any other candidate
+variable. For the accepted definitions this makes simultaneous substitution
+equivalent to a sequence of single equality rewrites. During source export,
+collect every replaced variable in the signed comparison and require a checked
+equality for each. Replay the pass's own term reconstruction one definition at
+a time, in stable variable order. Admit the sequence only if its final TermId
+matches the actual pass result. Emit a distinct substitution fact for each
+change. The uM producer checks each step with its existing congruence and
+normalization operations under the original guard.
+
+For a comparison containing k accepted definitions, reconstruction takes at
+most k additional walks over the intermediate terms. Limit this proof-only
+expansion to eight definitions per comparison. Ordinary solving uses its
+single memoized walk. A fixture with two independently necessary equalities
+must consume both substitutions and lose its proof if either equality is
+removed, guarded, or replaced by an unrelated premise.
