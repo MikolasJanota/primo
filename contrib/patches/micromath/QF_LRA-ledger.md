@@ -5,6 +5,12 @@ what that evidence must establish. The final uM kernel verdict must apply to a
 challenge built from the original SMT-LIB assertions. Primo can change how it
 explains a preprocessing step without changing the statement of the challenge.
 
+On 2026-12-06 the verified v24 commit `a5bb7b041aa210def6958996ce2eecfe71c1f1ae`
+was published for Mirek's review. The branch starts from the measured queue
+base `e43fd81`. Forgejo reported `main` at `d871177a` before and after branch
+creation. Maintainer review and integration are pending.
+[Browse the uM review branch](https://git.olsak.net/mirek/Micromath/src/branch/primo/qflra-v24-review).
+
 The [Primo rule inventory](../../../docs/leads/alethe-certificate-coverage.md#gaussian-row-and-substitution-inventory) describes the Gaussian row operations. The [v20 replay audit](../../../docs/leads/alethe-certificate-coverage.md#source-audit-of-qf-lra-preprocessing) describes the reconstruction paths.
 
 ## Decision record
