@@ -2,11 +2,20 @@
 
 ## Decisions for Mirek, ranked by impact
 
-**Who should maintain the code that turns Primo’s preprocessing evidence into a uM proof?** The ranking below reflects the long-term responsibility uM would take on. The frozen run checked proofs for all 395 UNSAT originals. That establishes that the downstream combination works. Upstream adoption is a separate choice.
+**The first decision is whether uM should maintain the reader that turns Primo’s Alethe arithmetic lemmas into uM theorems.**
+
+| Artifact | What crosses the interface |
+|---|---|
+| **Alethe arithmetic lemma** | Primo supplies a clause of signed Real inequalities and exact rational weights. For example, `x ≤ 1` and `2 ≤ x` cannot both hold. Adding them with weights 1 and 1 gives `0 ≤ −1`. The Alethe rule `la_generic` proves the clause `¬(x ≤ 1) ∨ ¬(2 ≤ x)`. The uM prover reads this supported fragment and can construct the corresponding arithmetic theorem. |
+| **Primo source prefix** | On the preprocessing replay route, this separate format connects prepared clauses to the original assertions. It can name a source occurrence, a substitution, or a path into a conjunction. It can also carry Alethe theory lemmas alongside those records. On the original-CNF route, uM builds the Boolean clauses from the original challenge and reads the Alethe lemmas from a separate file. |
+| **LRAT trace** | When Boolean replay is needed, CaDiCaL supplies a propositional refutation in LRAT. The uM prover replays it using the justified input clauses and arithmetic theorems. |
+| **Final uM proof** | The uM prover emits the proof stream. The standalone uM kernel checks it against the original SMT-LIB challenge. |
+
+All 395 original UNSAT inputs passed that final kernel check. A complete end-to-end Alethe refutation for another Alethe consumer is a separate export target. [Worked arithmetic example and proof formats](../../../docs/leads/alethe-certificate-coverage.md#joining-a-real-theory-clause-to-the-source-prefix)
 
 | Impact | Decision | Recommendation for review |
 |---|---|---|
-| **High** | **Who builds the proof?** Patches 0026–0027 let Primo name an original assertion, a path to a conjunct, or the coefficients used to derive an equality. The uM prover expands that evidence into kernel steps. Earlier patches also try to reconstruct missing premises. | Keep selecting premises, pivots, guards and weights in Primo. Ask Mirek whether uM should maintain the expansion of explicit evidence. If he prefers a smaller prover interface, Primo can own an adapter using the uM theorem libraries and maintain compatibility. In either design the standalone kernel checks the proof against the original challenge. |
+| **High** | **Which proof formats should uM maintain?** Patch 0011 handles the Real-arithmetic Alethe steps. Patches 0026–0027 handle Primo-specific preprocessing records. Mirek can support the Alethe fragment while leaving expansion of those source records to Primo. | Keep arithmetic search, choice of premises and calculation of weights in Primo. My recommendation is for uM to maintain the small Alethe reader. Review the source-prefix interface separately. A Primo-maintained adapter could expand those preprocessing records using uM’s theorem libraries. |
 | **High** | **What must the original challenge reader preserve?** Patch 0025 evaluates denominators built from closed rational arithmetic and its `let` bindings, and rejects zero. Patch 0026 records the number of original assertion occurrences so a proof can identify a written premise even when it is itself a conjunction. | Keep original-statement identification in uM. Review the reader changes separately from the evidence format. A Primo-side translation would need a checked connection to the written input. |
 | **Medium** | **Should the prover accept definitions for fresh Real names?** Patch 0028 allows a name in an Alethe conflict to stand for a checked Real conditional. | Keep the optional input if Mirek wants to support it. In the measured comparison, binding definitions checked 42 of 102 affected originals. Filtering the clauses on the Primo side checked 32 of those 42. A Primo-only replacement would need to recover the other ten on that route. |
 | **Low · defer** | **Should uM publish a stable map from Boolean variable IDs to arithmetic comparisons?** The current Primo search reads diagnostic CNF markers. | Keep the adapter in Primo for now. A change in numbering can break search, but the final proof uses terms and weights and goes through the independent kernel. |
