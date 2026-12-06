@@ -1,0 +1,38 @@
+{
+  "strict-original": {
+    "input": "7c4ee2de37569e04d364bf1a0295957b0d1243c6163b95aa9ab6c3102b8b6b07",
+    "prefix": "d675e98928170a73c725ee3acfeb0fc59b7673831bae2be74e5f1f372a3d63ba",
+    "proof": "32c078c7950c5a3f12dd4278a448142aa3f4e4a8f100c9265d456dc026c8b869",
+    "support_rows": 3
+  },
+  "strict-removed": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  },
+  "strict-guarded": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  },
+  "strict-closed": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  },
+  "chained-original": {
+    "input": "d6d9a71439836af635fdc8c6679622299d5ea1a98f4a9da02db4efb36cba9761",
+    "prefix": "0f4c33dd556eded54503cd5bf1ba451507ee0387c4ee90ef7779bf7f27b57180",
+    "proof": "f3849c96f09730038ff76b5d403f9b35369ed525b5edb175c71aba07f51b3c2c",
+    "support_rows": 4
+  },
+  "chained-removed": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  },
+  "chained-guarded": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  },
+  "chained-closed": {
+    "reference": "sat",
+    "old_proof_rejected": true
+  }
+}

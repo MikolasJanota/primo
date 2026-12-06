@@ -717,3 +717,9 @@ only dependencies of used facts. Multiple simultaneous substitutions in one
 literal and a conjunct guarded by implication require other proof steps.
 The [rule inventory](../leads/alethe-certificate-coverage.md#projecting-a-substitution-premise-from-an-original-conjunction)
 describes the checked prefix operation.
+
+For the optional interval tactic, source-prefix export can now retain the
+signed Real inequalities contributing to a contradictory pair of endpoints.
+The [interval proof design](../leads/preprocessing-bound-tightening.md#source-proof-of-an-interval-conflict)
+describes the query-local reason handles, the exact coefficient check and the
+limits on eligible source rows.

@@ -1,0 +1,114 @@
+{
+  "atan-negative-unit-original": {
+    "input": "e0efcbbe2f04a004e3aef2fc547b6a530e01139a3dba9d80c4a7da02278c786d",
+    "prefix": "db9c437d181233039838a238758d5020bde6a6966076d5c9a97697aa8b2e9cf9",
+    "proof": "08751f3d4dfb36222631daaabb65546b5b046310055098a57c80b8113329d1d7",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "atan-negative-unit-nested": {
+    "input": "c40861fa4c2377033763add5098283d50a7e2c20216ec70d0447c12fb4f49c09",
+    "prefix": "b01680f3a23e1e11fbb4463eaf92a5ccddbb65cf1c6aae3786f5fc30f60765da",
+    "proof": "9f2eadad2b36a64bb1836266873a5dd2a702899376d56b5e226244830701cdef",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "atan-negative-unit-collapsed": {
+    "input": "971346a5eeb382230f1cd2357b8187401853020fd6681badb10cbb85dbbe824d",
+    "prefix": "919dfb8fb0a505948fe6623e27c5eb68ea47589aad83372fd2f3f41aa21e7608",
+    "proof": "c413bd73cf2f16c137e256b72f92a66b15d1b0276bc1034184bfb687967ab499",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "atan-negative-unit-scoped": {
+    "input": "bf7b543fa9ee29917ba493eeabecf2c22bee9fafc1fc2e6696adaddb58a79072",
+    "prefix": "db9c437d181233039838a238758d5020bde6a6966076d5c9a97697aa8b2e9cf9",
+    "proof": "08751f3d4dfb36222631daaabb65546b5b046310055098a57c80b8113329d1d7",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "sin-negative-unit-original": {
+    "input": "8907d49f18045db8869b8d9fd17498a16a55fa53eeb91fb849cfd596b377f2f7",
+    "prefix": "b4907f62c590192da4c69edcfa7ea5cc8ccdbb1d3e1315aba327f25086f1a913",
+    "proof": "5cff2250afa6faf9f7d2cfe71a6f440ea9c615592ef838f32c089e72ced2f487",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "sin-negative-unit-nested": {
+    "input": "6f0c9d18c684ac3a6fc93e35635dd01aa0c160a25d4ad27b2b3ed1c94a52fd01",
+    "prefix": "7926e8d7620e816cd2ce4652ffa61624e02af9789c380202a6f6e31ebfb5b91e",
+    "proof": "80184f5a0a168a2dbefc099de337c3b7903c11a2e2c5f84c382f7b08448ee325",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "sin-negative-unit-collapsed": {
+    "input": "8baa11ebdf98cd52faea85ae521d05796a894f427aa9559398ffb34562815f76",
+    "prefix": "261fdd94be2d480d41c65cd8b04e66875c079bb80858b956c22a4a38ff47650d",
+    "proof": "d470d451b027ec5b82aec535892c65de3e22f2b1c5ddb74bea9e13b5fe659bc9",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  },
+  "sin-negative-unit-scoped": {
+    "input": "9bb43d3c7f5677d362399e308025bbf1b108ae606f94b5a101e4d198257a6dc2",
+    "prefix": "b4907f62c590192da4c69edcfa7ea5cc8ccdbb1d3e1315aba327f25086f1a913",
+    "proof": "5cff2250afa6faf9f7d2cfe71a6f440ea9c615592ef838f32c089e72ced2f487",
+    "controls": [
+      "other-child",
+      "over-descent",
+      "path-alphabet",
+      "forward-reference",
+      "wrong-target",
+      "removed",
+      "guarded"
+    ]
+  }
+}

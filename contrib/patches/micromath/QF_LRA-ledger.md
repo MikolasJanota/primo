@@ -286,3 +286,46 @@ tip `a26799f6`. The [file inventory](conjunct-projection-v23/inventory.tsv)
 records the blob changes. An offline clone passed Git object checks and bundle
 verification. Reapplying all 27 patches to the archived base reproduced the
 exact tip tree.
+
+**What the kernel checked.** At Primo `e6943a3d`, SLURM 492187 proved the
+two reduced negative units in their original, nested and folded-conjunction
+forms. The expected projection and substitution were consumed in all six.
+Each rejected five damaged rows. Removing or guarding the equality produced
+SAT according to Z3, and both reuse of the prefix and reuse of the proof
+failed on each changed challenge. The [fixture digests](../../../docs/evidence/data/qflra-v23-projection-controls.json)
+identify the exact inputs, prefixes and proofs. In the 395-input array,
+190 inputs verified in the array. A retry with the same 30-second proof-stage
+timeout brought the total to
+191 different verified inputs, including all 184 v20-verified inputs. The [per-input ledger](../../../docs/evidence/data/qflra-v23-conjunction.csv)
+keeps the original array timeout and the retry. Each array task requested
+1 CPU, 5 GiB and 26 minutes with process memory and file-size limits. The
+retry requested 1 CPU, 4 GiB and four minutes with no shell limits.
+The comparison column uses Primo `461c857f` and uM `27fe5c39` (job 491772).
+
+### Responsibilities retained by Primo after patch 0027
+
+- **Scoped source terms, Primo `e7f5a0b9`.** Primo follows the body of a written `let` at
+  the same projection path and records the actual scoped child TermId.
+  The existing uM reader already evaluates that binding. SLURM 492320
+  includes nested shadowing in both reduced families.
+- **Optional interval conflicts, Primo `c9022262`.** Primo records the row and contributing
+  endpoints during refinement. This export requires nonempty support consisting
+  entirely of signed terms with an earlier source-graph entry. At a contradiction
+  it emits unit premises and
+  asks its existing Farkas reconstruction to compute exact coefficients on
+  that support. The downstream uM prover consumes its existing v2 weighted
+  Alethe conflict and LRAT proof. SLURM 492265 independently checked the
+  strict and chained examples. The reader rejected both all-zero coefficient
+  lists because their entries must be positive. The kernel rejected
+  the old proofs on six SAT source controls. These changes add no uM patch.
+  See the [interval design](../../../docs/leads/preprocessing-bound-tightening.md#source-proof-of-an-interval-conflict)
+  and [fixture digests](../../../docs/evidence/data/qflra-interval-source-controls.json).
+
+The scoped-body candidate reached 201 of 395 UNSAT inputs in its frozen
+array, including all 184 v20-verified inputs. The previous array on the
+interval candidate verified 191. Ten additional original inputs completed.
+For clock-synchronization row 132, job 492368 records the actual source
+paths and the substitution steps consumed by the proof producer. All 105
+SAT models passed the separate Dolmen stage and all 1,000 differential cases
+passed. Compare the [interval array](../../../docs/evidence/data/qflra-v23-interval.csv)
+with the [scoped-body array](../../../docs/evidence/data/qflra-v23-let.csv) by input digest.
