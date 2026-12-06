@@ -22,6 +22,11 @@ namespace primo::smt {
 
 class TermBuilder;
 
+struct SourceConjunct {
+  core::TermId term;
+  std::string path;
+};
+
 // Owns one SMT-LIB-to-core translation session. No syntax node escapes this
 // boundary: clients receive only TermIds owned by terms().
 class Frontend {
@@ -32,7 +37,8 @@ class Frontend {
   Frontend(const Frontend&) = delete;
   Frontend& operator=(const Frontend&) = delete;
 
-  void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions);
+  void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions,
+                       std::vector<SourceConjunct>* conjuncts = nullptr);
   const std::optional<std::string>& logic() const;
   bool saw_check_sat() const;
   bool requested_model() const;

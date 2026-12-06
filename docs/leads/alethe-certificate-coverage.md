@@ -933,3 +933,32 @@ The {download}`TGC regression driver <../../scripts/qualification/source_prefix/
 checks that deleting the safety property leaves a satisfiable formula, that
 the kernel rejects the original proof on that weakened challenge, and that
 the producer rejects an UNSAT exit accompanied by an empty LRAT file.
+
+### Projecting a substitution premise from an original conjunction
+
+In the two reduced negative-unit cases, the equality and the inequality are
+children of one assertion. A source ordinal alone names their conjunction.
+Primo can identify the children while it still has both the original syntax
+and the term built from it. Follow positive written `and` nodes with at least two operands. For each child
+record the left/right path in the original reader's tree (split an interval
+of length n at floor(n/2)). Bind the path to the TermId returned when that
+exact child finishes translation, before its enclosing constructor can fold
+constants or discard duplicates. Stop when a path exceeds 4096 edges. The query owns the
+paths until prefix emission. Traversal visits the written conjunction spine,
+and the storage bound is the sum of the retained path lengths.
+
+A project row must cite an earlier theorem under the original assertion guard.
+For each direction the proof producer must expose a binary Boolean meet and
+derive the selected child under that same guard. At the leaf it must prove any
+normalization to the printed target before substitution can consume the fact.
+This specializes the Boolean reasoning in the cooperating proof calculus,
+section 3.2, using the existing meet-elimination theorems. Neither the kernel
+nor the source challenge needs another axiom. Check the two reduced negative
+units, inspect selected facts, and corrupt an edge, a leaf and a premise.
+
+
+The row syntax is `(project conclusion earlier-fact path)`. Facts have
+one-based IDs. The unquoted path has 1–4096 letters from L and R. Only a
+projection reachable from a clause use selects v5. See the [frontend
+translation](../../src/smt/frontend.cpp), [fact writer](../../src/smt/source_facts.cpp)
+and [uM prover patch](../../contrib/patches/micromath/conjunct-projection-v23/0027-Check-supplied-Boolean-conjunction-paths-in-v5-sourc.patch).

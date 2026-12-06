@@ -34,7 +34,7 @@ class ConflictSpool {
   ConflictSpool& operator=(const ConflictSpool&) = delete;
 
   void declaration(std::string_view text);
-  void prefix_facts(const std::function<void(std::ostream&)>& write);
+  void prefix_facts(const std::function<bool(std::ostream&)>& write);
   void prefix_definition(std::string_view text);
   void clause(const std::function<void(std::ostream&)>& literals, std::size_t arity);
   void conflict(const std::function<void(std::ostream&)>& facts);

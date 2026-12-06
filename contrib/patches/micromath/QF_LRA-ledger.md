@@ -253,6 +253,7 @@ The rows follow application order from upstream base `e43fd81`. The patch link g
 | [0024](computed-divisors-v21/0024-Clarify-the-preparation-and-proof-scopes-of-early-so.patch) `434873b8` | Replay scope | Clarifies which preparation and proof stages the fallback covers. It changes documentation only. | [2026-12-05-tgc-original-cnf-replay](../../../docs/run-log.json) |
 | [0025](computed-divisors-v21/0025-Evaluate-computed-Real-divisors-exactly-when-buildin.patch) `470aabfc` | Computed divisors | Evaluates the denominator’s exact nonzero side condition and keeps the original arithmetic syntax in the challenge. The alternative and controls are described above. | [Queue](computed-divisors-v21/README.md) |
 | [0026](source-facts-v22/0026-Expand-source-indexed-Real-preprocessing-facts-into-.patch) `27fe5c39` | Explicit proof facts | Retains the original occurrence count and reads source references, signed combinations, substitution, normalization and closure. The independent kernel checks the resulting proof. | [v22 recovery](source-facts-v22/README.md), SLURM `491611`, `491613`, `491617` |
+| [0027](conjunct-projection-v23/0027-Check-supplied-Boolean-conjunction-paths-in-v5-sourc.patch) `a26799f6` | Selected conjunction premises | The downstream producer checks the path supplied by Primo and constructs meet eliminations under the same source guard. | [v23 recovery](conjunct-projection-v23/README.md), SLURM checker build and suites `492170` |
 
 The [v21 queue](computed-divisors-v21/README.md) has all 25 patches in order,
 the exact-commit bundle, the v20 and upstream references, and a standalone
@@ -261,3 +262,27 @@ the measured v20 delta. The [v22 queue](source-facts-v22/README.md) contains all
 exact-commit bundle, and an independently restorable archive with the base,
 v20 and v21 references. No upstream review, handoff or acceptance of either
 new patch is recorded.
+
+## Conjunction premises, patch 0027
+
+Two reductions of frozen cases 13 and 56 retain a solved equality and a
+negative inequality inside a single top-level conjunction. Splitting them
+into separate assertions changes the source ordinals. Primo now identifies
+each needed child in the written assertion and records its path, the equality
+used for substitution, and the rewritten signed literal. The v5 prefix
+preserves the original assertion as the common premise.
+
+| Review item | Downstream implementation |
+|---|---|
+| Primo responsibility | Bind a written child to the result of its frontend translation before folding the enclosing conjunction. Select the positive conjunction path, preserve the actual substitution and name the resulting prepared input. |
+| uM responsibility | Validate the path alphabet and earlier reference in the v5 reader. In the proof producer, check the And operator at each edge, apply meet elimination under the source guard, and prove any normalization to the named leaf. |
+| Kernel and challenge | Patch 0027 changes the source-prefix reader, proof producer and producer documentation. The existing kernel checks the resulting proof against the original challenge. |
+| Alternative for Mirek and the Primo owner | A Primo-side producer linked to the uM theorem libraries could emit the same meet eliminations and leaf normalization. This would place serialization and library compatibility in Primo. |
+| Maintainer decision | This is a downstream interface choice for joint review. Handoff and upstream inclusion are unconfirmed. |
+
+The [v23 queue](conjunct-projection-v23/README.md) preserves the upstream base
+`e43fd815`, the measured v22 comparison `27fe5c39` and the exact downstream
+tip `a26799f6`. The [file inventory](conjunct-projection-v23/inventory.tsv)
+records the blob changes. An offline clone passed Git object checks and bundle
+verification. Reapplying all 27 patches to the archived base reproduced the
+exact tip tree.

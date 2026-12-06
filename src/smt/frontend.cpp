@@ -57,7 +57,7 @@ class TermBuilder {
  public:
   explicit TermBuilder(Frontend::Implementation& frontend) : frontend_(frontend) {}
 
-  core::TermId run(const smtlib::SExpr& root);
+  core::TermId run(const smtlib::SExpr& root, std::vector<SourceConjunct>* conjuncts = nullptr);
 
  private:
   using Continuation = std::function<void(core::TermId)>;
@@ -110,6 +110,8 @@ class TermBuilder {
   void dispatch_instantiate_definition(const std::string& name, std::vector<core::TermId> args,
                                        Continuation k);
 
+  std::vector<SourceConjunct>* conjuncts_ = nullptr;
+  std::unordered_map<const smtlib::SExpr*, std::string> paths_;
   Frontend::Implementation& frontend_;
   std::vector<std::function<void()>> pending_;
   std::optional<core::TermId> result_;
@@ -126,7 +128,8 @@ struct Frontend::Implementation {
     return builder.run(expr);
   }
 
-  void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions) {
+  void process_command(const smtlib::Command& command, std::vector<core::TermId>& assertions,
+                       std::vector<SourceConjunct>* conjuncts) {
     switch (command.kind) {
       case smtlib::CommandKind::Ignored:
       case smtlib::CommandKind::Exit:
@@ -168,7 +171,8 @@ struct Frontend::Implementation {
       case smtlib::CommandKind::Assert:
         clear_side_assertion_capture();
         {
-          const core::TermId assertion = build_term(command.assertion);
+          TermBuilder builder(*this);
+          const core::TermId assertion = builder.run(command.assertion, conjuncts);
           if (terms_.get(assertion).sort != symbols_.bool_sort()) {
             throw UnsupportedInput("assert expects a Bool term");
           }
@@ -542,7 +546,35 @@ struct Frontend::Implementation {
   bool validate_parameterized_definitions_ = false;
 };
 
-core::TermId TermBuilder::run(const smtlib::SExpr& root) {
+core::TermId TermBuilder::run(const smtlib::SExpr& root, std::vector<SourceConjunct>* conjuncts) {
+  // Paths are derived from original syntax. Bind them to the child's actual
+  // result before mk_and can remove a constant, duplicate or enclosing node.
+  if (conjuncts) {
+    conjuncts_ = conjuncts;
+    std::vector<std::pair<const smtlib::SExpr*, std::string>> pending{{&root, {}}};
+    while (!pending.empty()) {
+      auto [parent, prefix] = std::move(pending.back());
+      pending.pop_back();
+      const auto& args = parent->list;
+      if (args.size() < 3 || !args.front().is_symbol() || args.front().atom != "and") continue;
+      for (std::size_t i = 0; i < args.size() - 1; ++i) {
+        auto path = prefix;
+        std::size_t lo = 0, hi = args.size() - 1;
+        while (hi - lo > 1 && path.size() < 4096) {
+          const auto mid = lo + (hi - lo) / 2;
+          path += i < mid ? 'L' : 'R';
+          if (i < mid)
+            hi = mid;
+          else
+            lo = mid;
+        }
+        if (hi - lo != 1) continue;
+        const auto* child = &args[i + 1];
+        paths_.emplace(child, path);
+        if (!child->list.empty()) pending.emplace_back(child, std::move(path));
+      }
+    }
+  }
   schedule(root, [this](core::TermId id) { result_ = id; });
   while (!result_.has_value()) {
     std::function<void()> job = std::move(pending_.back());
@@ -553,6 +585,16 @@ core::TermId TermBuilder::run(const smtlib::SExpr& root) {
 }
 
 void TermBuilder::schedule(const smtlib::SExpr& expr, Continuation k) {
+  if (conjuncts_) {
+    if (auto match = paths_.find(&expr); match != paths_.end()) {
+      k = [out = conjuncts_, path = std::move(match->second),
+           next = std::move(k)](core::TermId term) {
+        out->push_back({term, path});
+        next(term);
+      };
+      paths_.erase(match);
+    }
+  }
   pending_.push_back([this, &expr, k = std::move(k)]() mutable { dispatch(expr, std::move(k)); });
 }
 
@@ -1191,9 +1233,10 @@ Frontend::Frontend(bool validate_parameterized_definitions)
 Frontend::~Frontend() = default;
 
 void Frontend::process_command(const smtlib::Command& command,
-                               std::vector<core::TermId>& assertions) {
+                               std::vector<core::TermId>& assertions,
+                               std::vector<SourceConjunct>* conjuncts) {
   try {
-    implementation_->process_command(command, assertions);
+    implementation_->process_command(command, assertions, conjuncts);
   } catch (const std::invalid_argument& error) {
     // Core constructors deliberately use invalid_argument for violated sort,
     // arity, and declaration preconditions. At the SMT-LIB translation

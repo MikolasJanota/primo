@@ -42,7 +42,18 @@ std::size_t SourceFacts::add(Fact fact) {
   if (inserted) facts_.push_back(std::move(fact));
   return it->second;
 }
-void SourceFacts::add_source(TermId term) { add({Rule::Source, term, source_count_++, {}, {}}); }
+std::size_t SourceFacts::add_source(TermId term) {
+  // Preserve a direct source if an earlier assertion also contained this term.
+  const auto id = facts_.size();
+  facts_.push_back({Rule::Source, term, source_count_++, {}, {}});
+  by_term_.insert_or_assign(term, id);
+  return id;
+}
+void SourceFacts::add_projection(TermId term, std::size_t root, std::string path) {
+  if (by_term_.contains(term)) return;
+  add({Rule::Project, term, paths_.size(), {root}, {}});
+  paths_.push_back(std::move(path));
+}
 
 void SourceFacts::record_solved(core::TermManager& terms, const std::vector<TermId>& before,
                                 const SolvedConstantSubstitutionResult& after,
@@ -64,10 +75,20 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
   if (definitions.empty()) return;
   std::unordered_set<TermId> replaced;
   for (const auto& substitution : after.substitutions) replaced.insert(substitution.first);
-  for (std::size_t i = 0; i < before.size(); ++i) {
-    const auto source = by_term_.find(before[i]);
-    const TermId changed = after.assertions.at(i);
-    if (source == by_term_.end() || changed == before[i] || by_term_.contains(changed)) continue;
+  std::vector<TermId> pending(before.rbegin(), before.rend());
+  std::unordered_set<TermId> visited;
+  while (!pending.empty()) {
+    const auto original = pending.back();
+    pending.pop_back();
+    if (!visited.insert(original).second) continue;
+    const auto& node = terms.get(original);
+    if (node.kind == TermKind::And)
+      pending.insert(pending.end(), node.children.rbegin(), node.children.rend());
+    const auto source = by_term_.find(original);
+    const auto outcome = after.proof_rewrites.find(original);
+    if (outcome == after.proof_rewrites.end()) continue;
+    const TermId changed = outcome->second;
+    if (source == by_term_.end() || changed == original || by_term_.contains(changed)) continue;
     const auto kind = terms.get(changed).kind;
     const bool contradiction = kind == TermKind::BoolValue && !terms.get(changed).bool_value;
     // A negative prepared unit is keyed by its signed formula. Keep the
@@ -76,7 +97,7 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
         kind == TermKind::Not ? terms.get(terms.get(changed).children[0]).kind : kind;
     if (atom_kind != TermKind::Le && atom_kind != TermKind::Lt && !contradiction) continue;
     const auto source_id = source->second;
-    std::vector<TermId> todo{before[i]};
+    std::vector<TermId> todo{original};
     std::unordered_set<TermId> seen;
     std::optional<std::size_t> reason;
     bool complete = true;
@@ -109,7 +130,8 @@ void SourceFacts::record_normalization(TermId from, TermId to) {
 
 void SourceFacts::use_unit(TermId term, std::size_t clause) {
   const auto found = by_term_.find(term);
-  if (found != by_term_.end() && facts_[found->second].rule != Rule::Source)
+  if (found != by_term_.end() && facts_[found->second].rule != Rule::Source &&
+      facts_[found->second].rule != Rule::Project)
     uses_.emplace_back(clause, found->second);
 }
 bool SourceFacts::close(core::TermManager& terms) {
@@ -146,7 +168,7 @@ bool SourceFacts::close(core::TermManager& terms) {
   return false;
 }
 
-void SourceFacts::write(std::ostream& out, const core::TermManager& terms) const {
+bool SourceFacts::write(std::ostream& out, const core::TermManager& terms) const {
   std::vector<bool> needed(facts_.size());
   for (const auto& use : uses_) needed[use.second] = true;
   for (std::size_t i = facts_.size(); i-- > 0;)
@@ -154,6 +176,7 @@ void SourceFacts::write(std::ostream& out, const core::TermManager& terms) const
       for (auto p : facts_[i].premises) needed[p] = true;
   std::vector<std::size_t> ids(facts_.size());
   std::size_t next = 0;
+  bool projected = false;
   for (std::size_t i = 0; i < facts_.size(); ++i) {
     if (!needed[i]) continue;
     const auto& f = facts_[i];
@@ -162,7 +185,8 @@ void SourceFacts::write(std::ostream& out, const core::TermManager& terms) const
       out << "\n    (source " << f.source_index << ')';
       continue;
     }
-    const char* name = f.rule == Rule::Linear       ? "linear"
+    const char* name = f.rule == Rule::Project      ? "project"
+                       : f.rule == Rule::Linear     ? "linear"
                        : f.rule == Rule::Substitute ? "substitute"
                        : f.rule == Rule::Normalize  ? "normalize"
                                                     : "close";
@@ -177,9 +201,14 @@ void SourceFacts::write(std::ostream& out, const core::TermManager& terms) const
       } else
         out << ' ' << id;
     }
+    if (f.rule == Rule::Project) {
+      projected = true;
+      out << ' ' << paths_.at(f.source_index);
+    }
     out << ')';
   }
   for (const auto& [clause, fact] : uses_)
     out << "\n    (use " << clause << ' ' << ids[fact] << ')';
+  return projected;
 }
 }  // namespace primo::smt

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iosfwd>
+#include <string>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -21,7 +22,8 @@ struct SolvedRealEquality;
 // ordinals are zero-based. Only facts reachable from a clause use are written.
 class SourceFacts {
  public:
-  void add_source(core::TermId term);
+  std::size_t add_source(core::TermId term);
+  void add_projection(core::TermId term, std::size_t root, std::string path);
   void record_solved(core::TermManager& terms, const std::vector<core::TermId>& before,
                      const SolvedConstantSubstitutionResult& after,
                      const std::vector<SolvedRealEquality>& witnesses);
@@ -29,10 +31,10 @@ class SourceFacts {
   void use_unit(core::TermId term, std::size_t clause);
   bool close(core::TermManager& terms);
   bool used() const { return !uses_.empty(); }
-  void write(std::ostream& out, const core::TermManager& terms) const;
+  bool write(std::ostream& out, const core::TermManager& terms) const;
 
  private:
-  enum class Rule { Source, Linear, Substitute, Normalize, Close };
+  enum class Rule { Source, Linear, Substitute, Normalize, Close, Project };
   struct Fact {
     Rule rule;
     core::TermId conclusion;
@@ -42,6 +44,7 @@ class SourceFacts {
   };
   std::size_t add(Fact fact);
   std::vector<Fact> facts_;
+  std::vector<std::string> paths_;
   std::unordered_map<core::TermId, std::size_t> by_term_;
   std::vector<std::pair<std::size_t, std::size_t>> uses_;
   std::size_t source_count_ = 0;

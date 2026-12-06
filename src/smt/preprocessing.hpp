@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <functional>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -283,6 +284,7 @@ struct SolvedRealEquality {
 };
 
 struct SolvedConstantSubstitutionResult {
+  std::unordered_map<core::TermId, core::TermId> proof_rewrites;
   std::vector<core::TermId> assertions;
   std::vector<std::pair<core::TermId, core::TermId>> substitutions;
   std::size_t candidates = 0;

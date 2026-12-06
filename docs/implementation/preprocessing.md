@@ -696,3 +696,24 @@ documentation review.
 
 Further ITE preprocessing and strategy synthesis are recorded as proposals
 in the {source}`open-leads register <docs/open-leads.md>`.
+
+## Source witnesses for substitutions in conjunctions
+
+During QF_LRA source-prefix export, the frontend can return a vector of
+`SourceConjunct` records alongside the asserted TermId. A record pairs the
+child's actual translation with its path through the original positive
+conjunction. For example, in `(and true (and P Q))` the path to `P` is
+`RL`. The frontend binds that path before the outer conjunction folds to its
+second child. The temporary map of syntax addresses lives only for translation
+of the assertion. The query's `SourceFacts` then owns the selected paths
+and refers back to the original assertion ordinal.
+
+When solved-constant substitution produces a Real equality witness, the
+preprocessor passes its term-rewrite memo to the proof collector. The
+collector visits the positive conjunctions of the current assertions and
+can record a changed signed inequality together with the equality it used.
+Ordinary solving discards that memo after rewriting. The exporter writes
+only dependencies of used facts. Multiple simultaneous substitutions in one
+literal and a conjunct guarded by implication require other proof steps.
+The [rule inventory](../leads/alethe-certificate-coverage.md#projecting-a-substitution-premise-from-an-original-conjunction)
+describes the checked prefix operation.
