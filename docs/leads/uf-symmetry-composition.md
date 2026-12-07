@@ -42,6 +42,17 @@ simplify the domains, the candidates use the overlapping value sets
 $\{b,c\}$, $\{a,c\}$ and $\{a,b\}$. Independently fixing the first value of each
 set can impose incompatible two-cycle or repeated-image requirements.
 
+A later
+{download}`cross-referencing regression <../../benchmarks/regressions/qf_uf_cross_referencing_symmetry_groups.smt2>`
+covers the disjoint case. Its value sets $\{a,b\}$ and $\{p,q\}$ do not
+overlap, but the fixed terms $f(p),f(q)$ of the $\{a,b\}$ group mention
+$p$ and $q$, and the fixed terms $g(a),g(b)$ of the $\{p,q\}$ group mention
+$a$ and $b$. Each group passes the input check. Their
+exclusions together force $f(p)=a$ and $g(a)=p$, which contradicts the
+asserted $(f(p)=a)\Leftrightarrow(g(a)=q)$; without the guard, Primo answered
+`unsat` on this satisfiable input. With the guard, the first group examined
+is accepted and the other is rejected.
+
 The repair checks the original assertions as before, then checks the already
 generated restriction vector against the same cycle/swap permutations. If both
 conjunctions are invariant, so is $F\land S$. For the weaker prefix exclusions, Theorem 5 preserves satisfiability.

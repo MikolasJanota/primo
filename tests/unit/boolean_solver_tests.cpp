@@ -1948,6 +1948,27 @@ void compatible_symmetry_groups_both_retain_restrictions() {
   assert(result.statistics.get(primo::util::StatKey::UfSymmetryRejectedPriorConstraints) == 0);
 }
 
+void cross_referencing_symmetry_groups_preserve_a_model() {
+  // The value sets {a,b} and {p,q} are disjoint, but each group's fixed terms
+  // mention the other group's values. Both groups pass the input check; their
+  // exclusions together force f(p)=a and g(a)=p, which no model of the input
+  // satisfies. Whichever group comes first, the guard rejects the other one.
+  const std::string input =
+      read_text_file("../benchmarks/regressions/qf_uf_cross_referencing_symmetry_groups.smt2");
+  for (const bool value_precedence : {false, true}) {
+    for (const auto mode :
+         {primo::smt::PreprocessingMode::Auto, primo::smt::PreprocessingMode::Strong}) {
+      CheckSatOptions options;
+      options.finite_domain_value_precedence = value_precedence;
+      options.preprocessing_mode = mode;
+      const auto result = check_sat_smtlib(input, options);
+      assert(result.result == CheckSatResult::Sat);
+      assert(result.statistics.get(primo::util::StatKey::UfSymmetryAcceptedSets) == 1);
+      assert(result.statistics.get(primo::util::StatKey::UfSymmetryRejectedPriorConstraints) == 1);
+    }
+  }
+}
+
 void no_symmetry_breaking_disables_strong_preset_symmetry_only() {
   primo::smt::CheckSatOptions options;
   options.preprocessing_mode = primo::smt::PreprocessingMode::Strong;
@@ -3670,6 +3691,7 @@ int main() {
   qg_shape_uses_fixed_terms_but_not_moving_table_terms_for_symmetry();
   overlapping_symmetry_groups_preserve_a_derangement_model();
   compatible_symmetry_groups_both_retain_restrictions();
+  cross_referencing_symmetry_groups_preserve_a_model();
   no_symmetry_breaking_disables_strong_preset_symmetry_only();
   theory_phase_option_can_leave_backend_phase_unset();
   default_theory_phase_keeps_negative_phase();
