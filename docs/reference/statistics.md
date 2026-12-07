@@ -327,6 +327,7 @@ with the option enabled.
 - `:preprocessing.uf-symmetry.value-precedence-terms`;
 - `:preprocessing.uf-symmetry.value-precedence-constraints`;
 - `:preprocessing.uf-symmetry.rejected-noninvariant`;
+- `:preprocessing.uf-symmetry.rejected-prior-constraints`;
 - `:preprocessing.auto.single-assertion`;
 - `:preprocessing.auto.strong`;
 - `:preprocessing.auto.basic-single`;

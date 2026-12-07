@@ -473,10 +473,149 @@ The {source}`symmetry design note <docs/papers/smt-symmetry-breaking.md>`
 maps this subset to Déharbe et al.'s constant-permutation restriction.
 Theorem 5 justifies the restriction by renaming models, and Lemma 6 justifies
 checking only the two generating permutations {cite:p}`deharbe2011symmetry`.
-The value-precedence rule for fixed terms is described in the design note.
 General graph-automorphism detection is outside Primo's implementation.
 The [arithmetic-symmetry lead](../leads/arithmetic-symmetry.md) records broader
 SMT and integer-programming approaches and their evaluation requirements.
+The exact clauses, a worked example and the soundness argument follow.
+
+**What the pass adds.** A *group* is the set of choice terms whose
+recognized values are exactly $c_0,\dots,c_{n-1}$, listed in `TermId` order.
+The pass *accepts* a group when its cycle and swap preserve the input and,
+for a later group, the clauses already emitted, and at least one of its
+terms is fixed. Write the fixed terms of an accepted group as
+$t_0,\dots,t_{m-1}$, also in `TermId` order. With value precedence,
+{source}`add_value_precedence_constraints <src/smt/preprocessing.cpp#L3063-L3090>`
+adds two families of clauses for each position $k$:
+
+- **exclusions** $\neg(t_k=c_j)$ for each $j$ with $k<j<n$, so $t_k$ is one
+  of $c_0,\dots,c_k$;
+- **precedence clauses** $\neg(t_k=c_j)\lor\bigvee_{i<k}t_i=c_{j-1}$ for
+  each $j$ with $1\le j\le\min(k,n-1)$, so $t_k$ takes $c_j$ only if an
+  earlier term takes $c_{j-1}$.
+
+Together they require the values to occur for the first time along
+$t_0,t_1,\dots$ in the order $c_0,c_1,\dots$. This is the value-precedence
+constraint of Walsh §4, who attributes it to Law and Lee
+{cite:p}`walsh2006valueprecedence`. Primo writes it directly as clauses
+instead of Walsh's encoding with auxiliary variables.
+
+Without value precedence,
+{source}`add_paper_symmetry_constraints <src/smt/preprocessing.cpp#L3022-L3049>`
+adds only the exclusions. With Primo's orders, Déharbe et al.'s Algorithm 1
+(§4) adds the disjunction $t_k=c_0\lor\cdots\lor t_k=c_k$ instead
+{cite:p}`deharbe2011symmetry`. Given the choice disjunction for $t_k$ and
+the disequalities between the values, the two forms are equivalent. The
+paper leaves the next value open and picks terms by a heuristic; Primo takes
+both in `TermId` order.
+
+**Example.** The following input has one accepted group:
+
+```lisp
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-const a U) (declare-const b U) (declare-const c U)
+(declare-const x U) (declare-const y U) (declare-const z U)
+(assert (distinct a b c))
+(assert (or (= x a) (= x b) (= x c)))
+(assert (or (= y a) (= y b) (= y c)))
+(assert (or (= z a) (= z b) (= z c)))
+(check-sat)
+```
+
+The frontend expands `distinct` into pairwise disequalities, so the values
+$a,b,c$ are known to be distinct. Renaming them by the cycle or the swap
+only reorders the assertions and the arguments of `and`, `or` and `=`, so
+the invariance check passes. No choice term mentions $a$, $b$ or $c$, so
+$x$, $y$ and $z$ are all fixed. The frontend creates each constant's term
+at its first use, so the `TermId` orders are $a<b<c$ and $x<y<z$. The pass
+adds six clauses:
+
+| Term | Clauses added | Effect, given the earlier rows |
+| --- | --- | --- |
+| $x$ | $\neg(x=b)$; $\neg(x=c)$ | $x=a$ |
+| $y$ | $\neg(y=c)$; $\neg(y=b)\lor x=a$ | $y\in\{a,b\}$ |
+| $z$ | $\neg(z=b)\lor x=a\lor y=a$; $\neg(z=c)\lor x=b\lor y=b$ | $z=c$ only if $y=b$ |
+
+Write an assignment as the values of $x$, $y$ and $z$ in that order, so
+$aab$ means $x=a$, $y=a$, $z=b$. Each of $x,y,z$ equals exactly one of
+$a,b,c$, so there are 27 assignments. The clauses keep five: $aaa$, $aab$,
+$aba$, $abb$ and $abc$, one for each way of making $x,y,z$ equal or
+different. Without value precedence only the three exclusions are added.
+They keep six assignments; the extra one, $aac$, is $aab$ with $b$ and $c$
+swapped. `--stats` reports `:preprocessing.uf-symmetry.constraints` as 6,
+or as 3 with `--no-finite-domain-value-precedence`.
+
+The clauses are not consequences of the input. The model with $x=b$,
+$y=a$ and $z=b$ violates $\neg(x=b)$. Exchange the interpretations of the
+constants $a$ and $b$. The input stays true because it is invariant under
+this swap. The fixed terms keep their values because they do not mention
+$a$ or $b$. Now $x=a$, $y=b$ and $z=a$, which satisfies all six clauses.
+
+The general argument for one group runs as follows. Take a model of the input.
+By its choice disjunction, each $t_k$ denotes the same element as some
+value. List the distinct elements that $t_0,t_1,\dots$ denote, in order of
+first occurrence. Reinterpret $c_0,c_1,\dots$ as these elements, in this
+order, and give the remaining values the remaining elements that the values
+denote. The values are pairwise distinct, so this permutes their
+interpretations, and invariance keeps the input true. The fixed terms keep
+their values. At most $k+1$ distinct values occur among $t_0,\dots,t_k$,
+so $t_k$ is one of $c_0,\dots,c_k$. If $t_k=c_j$ with $j>0$, then $c_j$
+first occurs at a position no later than $k$, and $c_{j-1}$ first occurs
+strictly earlier. The renamed model therefore satisfies both families.
+Theorem 5, applied as in Algorithm 1, covers only the exclusions. The paper
+does not cover the precedence clauses; this renaming argument is Primo's
+justification for them.
+
+In the three-value example, declaring $f:U\to U$ and adding choices for
+$f(a)$, $f(b)$ and $f(c)$ keeps the input symmetric. These terms contain
+the values, so renaming changes them. Algorithm 1 admits such terms and
+marks the values they contain as used (lines 9–11). Primo leaves them out
+and still adds the same six clauses. A group whose choice terms all contain
+values is rejected and counted under
+`:preprocessing.uf-symmetry.rejected-noninvariant`, even when it is
+invariant. The
+{source}`symmetry unit tests <tests/unit/preprocessing_tests.cpp#L628-L718>`
+check the default-mode clause counts for close variants of the example:
+with an extra symmetric assertion, with the $f$ terms added, and with only
+the $f$ terms.
+
+**Several accepted groups.** Algorithm 1 checks each later constant set
+against the formula already extended with the earlier restrictions (lines 3
+and 13). The guard described above does the same, conservatively: it checks
+the input and the clauses emitted so far separately, and accepts a later
+group only if its cycle and swap preserve both. The
+argument above then applies to the input together with those clauses, one
+group at a time; the
+[symmetry-composition repair](../leads/uf-symmetry-composition.md) gives the
+full proof. Without the guard, two groups can pass separately while their
+clauses together remove every model, for example when the fixed terms of
+one group mention the values of the other:
+
+```lisp
+(set-logic QF_UF)
+(declare-sort U 0) (declare-sort V 0)
+(declare-const a U) (declare-const b U) (declare-const p V) (declare-const q V)
+(declare-fun f (V) U) (declare-fun g (U) V)
+(assert (not (= a b))) (assert (not (= p q)))
+(assert (or (= (f p) a) (= (f p) b))) (assert (or (= (f q) a) (= (f q) b)))
+(assert (or (= (g a) p) (= (g a) q))) (assert (or (= (g b) p) (= (g b) q)))
+(assert (= (= (f p) a) (= (g a) q))) (assert (= (= (f p) b) (= (g b) q)))
+(assert (= (= (f q) a) (= (g a) p))) (assert (= (= (f q) b) (= (g b) p)))
+(check-sat)
+```
+
+The input is satisfiable: $f(p)=a$, $f(q)=b$, $g(a)=q$, $g(b)=p$. Both
+groups pass the input check: $\{a,b\}$ with fixed terms $f(p),f(q)$, and
+$\{p,q\}$ with fixed terms $g(a),g(b)$. First use gives the orders $a<b$,
+$p<q$, $f(p)<f(q)$ and $g(a)<g(b)$, so the exclusions of both groups would
+force $f(p)=a$ and $g(a)=p$. This contradicts the assertion
+`(= (= (f p) a) (= (g a) q))`; revisions without the guard answer `unsat`.
+With the guard, the pass accepts whichever group it examines first. Swapping
+the other group's values changes the clauses already emitted, so the other
+group is rejected. `--stats` reports
+`:preprocessing.uf-symmetry.accepted-sets` as 1 and
+`:preprocessing.uf-symmetry.rejected-prior-constraints` as 1 (the rejected
+group also counts under `rejected-noninvariant`), and Primo answers `sat`.
 
 The {project}`repaired comparison <src/smt/preprocessing.cpp#L2036-L2070>`
 must preserve every semantic term field: kind, sort, symbol,
