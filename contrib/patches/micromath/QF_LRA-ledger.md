@@ -2,7 +2,7 @@
 
 ## Decisions for Mirek, ranked by impact
 
-**The first decision is whether uM should maintain the reader that turns Primo’s Alethe arithmetic lemmas into uM theorems.**
+**Decision recorded 2026-12-08. Primo produces the Alethe evidence. Mirek’s uM prover reads it and elaborates it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
 | Artifact | What crosses the interface |
 |---|---|
@@ -15,7 +15,7 @@ All 395 original UNSAT inputs passed that final kernel check. A complete end-to-
 
 | Impact | Decision | Recommendation for review |
 |---|---|---|
-| **High** | **Which proof formats should uM maintain?** Patch 0011 handles the Real-arithmetic Alethe steps. Patches 0026–0027 handle Primo-specific preprocessing records. Mirek can support the Alethe fragment while leaving expansion of those source records to Primo. | Keep arithmetic search, choice of premises and calculation of weights in Primo. My recommendation is for uM to maintain the small Alethe reader. Review the source-prefix interface separately. A Primo-maintained adapter could expand those preprocessing records using uM’s theorem libraries. |
+| **High · open** | **Who should maintain the existing Primo source-prefix format?** Patch 0011 handles Real-arithmetic Alethe steps. Patches 0026–0027 handle separate preprocessing records for source references, substitutions and conjunction paths. | Decide whether uM should continue reading those records directly or Primo should take on their translation. The Alethe decision above assigns elaboration to uM for any such steps ultimately expressed in Alethe. |
 | **High** | **What must the original challenge reader preserve?** Patch 0025 evaluates denominators built from closed rational arithmetic and its `let` bindings, and rejects zero. Patch 0026 records the number of original assertion occurrences so a proof can identify a written premise even when it is itself a conjunction. | Keep original-statement identification in uM. Review the reader changes separately from the evidence format. A Primo-side translation would need a checked connection to the written input. |
 | **Medium** | **Should the prover accept definitions for fresh Real names?** Patch 0028 allows a name in an Alethe conflict to stand for a checked Real conditional. | Keep the optional input if Mirek wants to support it. In the measured comparison, binding definitions checked 42 of 102 affected originals. Filtering the clauses on the Primo side checked 32 of those 42. A Primo-only replacement would need to recover the other ten on that route. |
 | **Low · defer** | **Should uM publish a stable map from Boolean variable IDs to arithmetic comparisons?** The current Primo search reads diagnostic CNF markers. | Keep the adapter in Primo for now. A change in numbering can break search, but the final proof uses terms and weights and goes through the independent kernel. |
