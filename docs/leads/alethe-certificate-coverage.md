@@ -6,6 +6,42 @@ The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inpu
 now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
 SMT-LIB files. Its per-input ledger identifies the proof route used.
 
+## Independent Alethe checking on frozen inputs
+
+**Carcara independently accepted all 80 sampled Primo arithmetic clauses exactly as emitted** at revision `819f309` with integer-to-Real subtyping enabled. It rejected every changed-weight control because the sum of the inequalities no longer gave a contradiction.
+
+The frozen proof ledger records a separate Alethe sidecar for 80 of the 395 UNSAT inputs. We tested all 80 with [Carcara](https://github.com/ufmg-smite/carcara), an independent Alethe checker. Each sidecar is a collection of derived clauses. A complete Alethe proof must derive the empty clause from the original assertions. A producer can derive clauses directly from those assertions or reuse preprocessed clauses and justify how it obtained them.
+
+For each sidecar we selected the first newly supplied `la_generic` step with at least two literals and a nonconstant inequality. To check the clause in isolation, the harness asserts the complement of each literal as a premise, inserts the original step unchanged, and resolves its clause against those premises to derive the empty clause. Auxiliary Real names stand for arbitrary reals in this test. Their relationship to the original input is a separate proof obligation. The sample contains one selected step per input and excludes seed lemmas.
+
+| Input to Carcara | Earlier revision `5d817d8` | Development `819f309` | Development + subtyping | Development + subtyping and let expansion |
+|---|---|---|---|---|
+| Archived Primo sidecar against the original SMT-LIB file | 80 invalid | 80 invalid | 80 invalid | 80 invalid |
+| Selected Primo step, exactly as emitted, against its own premises | 31 valid, 49 invalid | 35 valid, 45 invalid | 80 valid | 80 valid |
+| Same step, all weights scaled to integer-valued Reals | 80 valid | 35 valid, 45 invalid | 80 valid | 80 valid |
+| Same scaled step, one weight doubled (negative control) | 80 invalid | 80 invalid | 80 invalid | 80 invalid |
+| cvc5 proof of the selected premises | 80 invalid | 80 holey | 80 holey | 80 holey |
+| cvc5 proof of the original SMT-LIB file | 79 invalid, 1 timeout | 79 invalid, 1 timeout | 79 invalid, 1 timeout | 23 holey, 56 invalid, 1 timeout |
+
+Both revisions report version 1.1.0. The first two columns use the default `carcara check PROOF PROBLEM`. The third enables the parser option `--allow-int-real-subtyping`, which allows integer terms in Real arithmetic. The fourth also enables `--expand-let-bindings` to compare how the checker matches cvc5 assumptions against the original assertions. Only `valid` counts as fully checked. A `holey` verdict means at least one step lacks a checked justification. A timeout in the cvc5 rows is a proof-generation timeout. cvc5 1.3.4 generated Alethe on both the isolated premises and the original SMT-LIB files. Each program invocation had a 30-second limit. The generated proof hashes matched across checker configurations wherever cvc5 finished.
+
+The earlier checker stopped at the spelling of a fractional weight in 49 raw steps. Scaling cleared the denominators and made all 80 checkable on that revision. On the development revision, 45 steps hit a sort error with default parsing. Enabling subtyping let the checker reach the arithmetic rule on all 80. With that option, the first diagnostic on a whole sidecar was an undeclared auxiliary Real in 60 cases and a missing final empty clause in 20.
+
+For cvc5, enabling let expansion allowed 23 original proofs to reach a `holey` verdict. In 56 others, Carcara recognized the Alethe rule `rare_rewrite` but could not find the named rewrite `ite-eq` needed by that step. One original timed out during generation. These counts describe the tested toolchain and options. The remaining 315 frozen UNSAT ledger rows have no separately recorded sidecar and are outside this comparison. The existing original-statement evidence for all 395 is the standalone uM kernel verdict.
+
+The control changes just the arithmetic witness. In the archived pursuit example (input 193), the three exact weights are `1/3 1/3 1/3`. Multiplying all three by 3 preserves the contradiction. Doubling just the first weight after scaling prevents the variable terms from cancelling. The problem and all three proof files are small enough to replay directly from a Primo checkout.
+
+```sh
+cd docs/examples/alethe/frozen-pursuit
+carcara check --allow-int-real-subtyping raw.alethe premises.smt2
+carcara check --allow-int-real-subtyping scaled.alethe premises.smt2
+carcara check --allow-int-real-subtyping corrupt.alethe premises.smt2
+```
+
+SLURM arrays `494621`, `494644`, `494666` and `494667` correspond to the four columns in order. The ledger identifies each source, sidecar, selected step, weight vector, parser options, external verdict and producer proof hash. {download}`Per-input results <../evidence/data/qflra-carcara-comparison.csv>` · {download}`Example problem <../examples/alethe/frozen-pursuit/premises.smt2>` · {download}`Original step with wrapper <../examples/alethe/frozen-pursuit/raw.alethe>` · {download}`Scaled weights <../examples/alethe/frozen-pursuit/scaled.alethe>` · {download}`Changed weight <../examples/alethe/frozen-pursuit/corrupt.alethe>`
+
+For future proof-format changes, repeat the comparison on the same obligations with an independent producer, keep the exact emitted step and its changed-witness control, and publish the external checker's verdict for each. Test a new preprocessing or Boolean proof step on the original statement as soon as the producer can export a complete example. A valid isolated clause establishes arithmetic portability. Only a checked empty clause derived from the original assertions establishes end-to-end Alethe portability.
+
 ## From Primo to the uM kernel
 
 The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.

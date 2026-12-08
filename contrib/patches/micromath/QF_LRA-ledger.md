@@ -13,6 +13,8 @@
 
 All 395 original UNSAT inputs passed that final kernel check. A complete end-to-end Alethe refutation for another Alethe consumer is a separate export target. [Worked arithmetic example and proof formats](../../../docs/leads/alethe-certificate-coverage.md#joining-a-real-theory-clause-to-the-source-prefix)
 
+**Independent comparison, 2026-12-08.** Carcara checked one unmodified arithmetic step from each of the 80 archived QF_LRA sidecars and rejected all 80 changed-weight controls. This used revision `819f309` with integer-to-Real subtyping enabled. The ordinary Alethe `la_generic` rule sufficed for these steps. For the next proposed extension, we recommend first comparing a small complete derivation from original assertions in uM and Carcara. That would give Mirek a concrete case for deciding whether the extension belongs in uM or whether Primo can express it with existing rules. [Comparison with cvc5, scope and replay example](../../../docs/leads/alethe-certificate-coverage.md#independent-alethe-checking-on-frozen-inputs)
+
 | Impact | Decision | Recommendation for review |
 |---|---|---|
 | **High · open** | **Who should maintain the existing Primo source-prefix format?** Patch 0011 handles Real-arithmetic Alethe steps. Patches 0026–0027 handle separate preprocessing records for source references, substitutions and conjunction paths. | Decide whether uM should continue reading those records directly or Primo should take on their translation. The Alethe decision above assigns elaboration to uM for any such steps ultimately expressed in Alethe. |

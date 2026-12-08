@@ -3,6 +3,151 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-08-qflra-carcara-comparison",
+      "date": "2026-12-08",
+      "kind": "third-party Alethe interoperability and negative controls",
+      "baseline_harness_revision": "f87258f9ea2e51f2a03707f87e7b01a975fd60f8",
+      "parser_option_harness_revision": "edafd53ed315117c9f0701f3e91edd5487db7528",
+      "input_ledger": "docs/evidence/data/qflra-frozen-unsat-proofs.csv",
+      "selection": "All 80 rows with sidecar_file; first non-seed la_generic with at least two literals and a nonconstant inequality per row.",
+      "tools": {
+        "carcara_earlier": {
+          "revision": "5d817d86bd18ea2a850a580d602f17f36959ee99",
+          "binary_sha256": "fcd06852931d36b13e6d3f7965c81a068f5cfe2f3c5e7da2d91af500f8f1bfda"
+        },
+        "carcara_development": {
+          "revision": "819f30914665019898cbad7e09d3962053b6f97a",
+          "binary_sha256": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+          "build_job": 494643,
+          "build": "cargo build --offline --locked --release --bin carcara -j8; rustc 1.98.0; cluster GMP 6.3.0 archive 61f5c57acd989bcd4c845feca2bf5e08ea55d673e6af0e478a53e7c124f3ccf6. Initial build 494641 failed configuring bundled GMP on a node lacking standard C headers; its dependent comparison did not run."
+        },
+        "cvc5": {
+          "version": "1.3.4 (f3b21c4)",
+          "binary_sha256": "4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46"
+        }
+      },
+      "commands": {
+        "array": "sbatch scripts/qualification/source_prefix/compare_carcara.sbatch",
+        "checker": "carcara check PROOF PROBLEM",
+        "producer": "cvc5 --produce-proofs --dump-proofs --proof-format-mode=alethe --no-print-arith-lit-token PROBLEM"
+      },
+      "parser_options_by_job": {
+        "494621": [],
+        "494644": [],
+        "494666": [
+          "--allow-int-real-subtyping"
+        ],
+        "494667": [
+          "--allow-int-real-subtyping",
+          "--expand-let-bindings"
+        ]
+      },
+      "resources": "SLURM compute partition, 20 shards per checker, 1 CPU requested, 4 GiB per task, 3 GiB address-space cap, 30 s per producer or checker call. Times are diagnostic only.",
+      "verdicts_by_job": {
+        "494621": {
+          "whole_sidecar": {
+            "invalid": 80
+          },
+          "raw": {
+            "invalid": 49,
+            "valid": 31
+          },
+          "scaled": {
+            "valid": 80
+          },
+          "corrupt": {
+            "invalid": 80
+          },
+          "cvc5_lemma": {
+            "invalid": 80
+          },
+          "cvc5_original": {
+            "invalid": 79,
+            "timeout": 1
+          }
+        },
+        "494644": {
+          "whole_sidecar": {
+            "invalid": 80
+          },
+          "raw": {
+            "valid": 35,
+            "invalid": 45
+          },
+          "scaled": {
+            "valid": 35,
+            "invalid": 45
+          },
+          "corrupt": {
+            "invalid": 80
+          },
+          "cvc5_lemma": {
+            "holey": 80
+          },
+          "cvc5_original": {
+            "invalid": 79,
+            "timeout": 1
+          }
+        },
+        "494666": {
+          "whole_sidecar": {
+            "invalid": 80
+          },
+          "raw": {
+            "valid": 80
+          },
+          "scaled": {
+            "valid": 80
+          },
+          "corrupt": {
+            "invalid": 80
+          },
+          "cvc5_lemma": {
+            "holey": 80
+          },
+          "cvc5_original": {
+            "invalid": 79,
+            "timeout": 1
+          }
+        },
+        "494667": {
+          "whole_sidecar": {
+            "invalid": 80
+          },
+          "raw": {
+            "valid": 80
+          },
+          "scaled": {
+            "valid": 80
+          },
+          "corrupt": {
+            "invalid": 80
+          },
+          "cvc5_lemma": {
+            "holey": 80
+          },
+          "cvc5_original": {
+            "invalid": 56,
+            "holey": 23,
+            "timeout": 1
+          }
+        }
+      },
+      "artifacts": {
+        "workspace": "primo-qflra-refine-20261206",
+        "directories": [
+          "results/carcara-comparison-494621/",
+          "results/carcara-comparison-494644/",
+          "results/carcara-comparison-494666/",
+          "results/carcara-comparison-494667/"
+        ],
+        "per_input": "docs/evidence/data/qflra-carcara-comparison.csv",
+        "standalone_example": "docs/examples/alethe/frozen-pursuit",
+        "report": "docs/leads/alethe-certificate-coverage.md#independent-alethe-checking-on-frozen-inputs"
+      },
+      "scope": "Sampled global arithmetic lemmas. Earlier original-statement uM kernel verdicts and SAT model checks are in 2026-12-06-qflra-all-500-originals."
+    },
+    {
       "id": "2026-12-06-qflra-all-500-originals",
       "date": "2026-12-06",
       "kind": "independent original-source proof and model qualification; no speed comparison",
