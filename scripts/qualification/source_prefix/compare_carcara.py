@@ -28,7 +28,7 @@ def run(cmd, directory, label, timeout):
 
 
 def check(checker, proof, problem, directory, label):
-    result = run([checker, "check", proof, problem], directory, label, 30)
+    result = run([*checker, proof, problem], directory, label, 30)
     if "rc" in result:
         with (directory / (label + ".out")).open(errors="replace") as stream:
             verdicts = [
@@ -152,7 +152,9 @@ def compare(row, args):
         "changed_weight_index": changed,
         "premises_sha256": digest(problem),
     }
-    results["whole_sidecar"] = check(args.carcara, sidecar, source, d, "whole-sidecar")
+    checker = [args.carcara, "check", *args.checker_option]
+    results["checker_options"] = args.checker_option
+    results["whole_sidecar"] = check(checker, sidecar, source, d, "whole-sidecar")
     for mode in ("raw", "scaled", "corrupt"):
         line = raw
         if mode != "raw":
@@ -162,12 +164,10 @@ def compare(row, args):
             line = serialize([*step[:6], [f"{w}.0" for w in vector]]) + "\n"
         proof = d / (mode + ".alethe")
         proof.write_text(header + line + suffix)
-        results[mode] = check(args.carcara, proof, problem, d, mode)
-    results["cvc5_lemma"] = cvc5_proof(
-        args.cvc5, args.carcara, problem, d, "cvc5-lemma"
-    )
+        results[mode] = check(checker, proof, problem, d, mode)
+    results["cvc5_lemma"] = cvc5_proof(args.cvc5, checker, problem, d, "cvc5-lemma")
     results["cvc5_original"] = cvc5_proof(
-        args.cvc5, args.carcara, source, d, "cvc5-original"
+        args.cvc5, checker, source, d, "cvc5-original"
     )
     (d / "result.json").write_text(json.dumps(results, indent=2) + "\n")
 
@@ -176,6 +176,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("ledger", "corpus", "results", "carcara", "cvc5", "out"):
         parser.add_argument(key, type=Path)
+    parser.add_argument(
+        "--checker-option",
+        action="append",
+        choices=["--allow-int-real-subtyping", "--expand-let-bindings"],
+        default=[],
+        help="Carcara parser option (repeatable, pass with '=')",
+    )
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--shards", type=int, default=1)
     args = parser.parse_args()

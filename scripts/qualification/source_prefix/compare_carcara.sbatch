@@ -13,4 +13,4 @@ export PYTHONPATH=$PWD/scripts:$PWD/scripts/qualification/source_prefix
 out="results/carcara-comparison-$SLURM_ARRAY_JOB_ID"
 python3.11 "${PRIMO_COMPARISON_SCRIPT:-scripts/qualification/source_prefix/compare_carcara.py}" \
   "${PRIMO_PROOF_LEDGER:-docs/evidence/data/qflra-frozen-unsat-proofs.csv}" "${PRIMO_CORPUS:?}" \
-  "$PWD/results" "${CARCARA:?}" "${CVC5:?}" "$out" --shard "$SLURM_ARRAY_TASK_ID" --shards 20
+  "$PWD/results" "${CARCARA:?}" "${CVC5:?}" "$out" --shard "$SLURM_ARRAY_TASK_ID" --shards 20 "$@"
