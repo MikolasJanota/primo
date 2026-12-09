@@ -107,6 +107,27 @@ carcara check --allow-int-real-subtyping --expand-let-bindings \
 
 {download}`Driver source for inspection <../../scripts/qualification/source_prefix/complete_prepared_alethe.py>`
 
+### Recheck of all 113 previously open originals
+
+Carcara checked complete proofs for **37 of the 113** inputs whose source-based Boolean abstraction stayed open in the earlier sweep. These were all 37 inputs in the group that produced a v2 prefix. Each proof was checked with ordinary resolution against the frozen SMT-LIB original. Removing its assertions caused Carcara to reject every one of the 37 proofs at the premise check.
+
+| Benchmark group | Original files | Complete proofs | Stopped at v3 prefix |
+|---|---:|---:|---:|
+| `sal/gasburner` | 19 | 19 | 0 |
+| `sal/tgc` | 18 | 18 | 0 |
+| `sal/pursuit` | 20 | 0 | 20 |
+| `spider_benchmarks` | 26 | 0 | 26 |
+| `tta_startup` | 24 | 0 | 24 |
+| `uart` | 6 | 0 | 6 |
+
+The three earlier successes on indices 180, 184 and 185 reproduced byte for byte. The other **34** are additional checked originals. Together with the 282 disjoint successes of the original automatic sweep, this gives **319/395** frozen UNSAT originals with independently checked complete Alethe proofs across the two routes.
+
+The remaining **76** stopped at prefix import, before the driver attempted any prepared-clause proof. Each v3 prefix contained between 2 and 111 `:define-real` records. For example, pursuit input 183 names two Real conditionals before referring to them in comparison atoms. Supporting these named terms in the prepared-clause driver is the next concrete coverage question. No Carcara verdict was produced for these 76 inputs.
+
+SLURM array `497228` ran the unchanged prepared-clause driver from `2cf3e772` once per input. The manifest records the original path and hash, prefix version, outcome, proof hash and negative control. The archive uses four-digit frozen indices as filenames. To reproduce the array, set `PRIMO_CORPUS`, `PRIMO`, `CADICAL`, `CARCARA` and `PYTHON` (3.11 in the run) in the staged checkout and submit `scripts/qualification/source_prefix/recheck_open_prepared.sbatch`. {download}`Per-input results <../evidence/data/qflra-open-prepared.csv>` · {download}`All 37 checked proofs <../evidence/data/qflra-open-prepared.tar.xz>`
+
+Source for inspection: {download}`SLURM array wrapper <../../scripts/qualification/source_prefix/recheck_open_prepared.sbatch>` · {download}`Per-input worker and assertion-removal control <../../scripts/qualification/source_prefix/recheck_open_prepared.py>`
+
 ## Complete Alethe proofs on 15 frozen originals
 
 Carcara checked refutations of the **original SMT-LIB assertions** on frozen ledger indices 0–14. All 15 proofs derive the empty clause and received `valid`. These files are hand-completed regression fixtures. Nine include the exact arithmetic step emitted by a fresh Primo export. The other six are independently written examples of the rules needed to close the original statement. These 15 inputs fall outside the 80-sidecar experiment below.

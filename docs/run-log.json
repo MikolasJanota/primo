@@ -3,6 +3,83 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-prepared-all-open",
+      "date": "2026-12-09",
+      "kind": "Whole-cohort third-party proof recheck on the previously open QF_LRA originals",
+      "baseline": "2cf3e772728981ffaea7e2932d3d19c95badbe8a",
+      "selection": "Every row with outcome \"open abstraction\" in qflra-automatic-alethe.csv, including the three earlier prepared-route successes as replication controls. Input SHA-256 checked before each replay. All native sidecars for this route are fresh exports with preprocessing mode off.",
+      "tools": {
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "SHA-256 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "measured_script_sha256": {
+        "scripts/qualification/source_prefix/complete_prepared_alethe.py": "116816e09c45e37154ec7b9de153ddc27d99dfc9d4802b8985b3a69c22c0899c",
+        "scripts/qualification/source_prefix/complete_source_clauses.py": "6203a575d25a3aa2cd0ba85ab9690d76105f4f70043e1e0135583ea28c05ed50",
+        "scripts/qualification/source_prefix/recheck_open_prepared.py": "1bb9a98b052b2a9d798f10c121921a006802fe9afbe148a2b113f883bf7ac43e",
+        "scripts/qualification/source_prefix/recheck_open_prepared.sbatch": "12e109fc295991167fb875c681ee725d731056d954738325a78b7e52b777a6b4"
+      },
+      "slurm_job": "497228",
+      "commands": [
+        "sbatch scripts/qualification/source_prefix/recheck_open_prepared.sbatch",
+        "python3.11 scripts/qualification/source_prefix/recheck_open_prepared.py CORPUS PRIMO CADICAL CARCARA OUTPUT POSITION",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL; repeat against the same declarations with assertions and status metadata removed"
+      ],
+      "limits": "SLURM compute array 0-112%16; one original per task, one CPU requested, 4 GiB allocation, 3 GiB virtual memory, 10 min wall. Each replay worker has 480 s, each native export and SAT call 20 s, each Carcara check 30 s. Worker times below exclude separate assertion-removal controls.",
+      "results": {
+        "total": 113,
+        "outcomes": {
+          "valid": 37,
+          "unsupported prefix": 76
+        },
+        "by_family": {
+          "sal": {
+            "valid": 37,
+            "unsupported prefix": 20
+          },
+          "spider_benchmarks": {
+            "unsupported prefix": 26
+          },
+          "tta_startup": {
+            "unsupported prefix": 24
+          },
+          "uart": {
+            "unsupported prefix": 6
+          }
+        },
+        "valid_by_sal_family": {
+          "gasburner": 19,
+          "tgc": 18
+        },
+        "earlier_prepared_proofs_reproduced_byte_for_byte": [
+          180,
+          184,
+          185
+        ],
+        "additions_over_previous_focused_run": 34,
+        "combined_with_282_disjoint_earlier_automatic_proofs": 319,
+        "removed_assertion_controls_rejected": 37,
+        "unsupported_v3_with_real_definitions": 76,
+        "replay_worker_seconds": {
+          "min": 0.3675,
+          "median": 1.1696,
+          "p95": 143.0484,
+          "max": 253.9069
+        }
+      },
+      "interpretation": "The v2 reader stops at a v3 header before attempting any prepared clause. The CSV counts define-real records from those archived prefixes. The previous independent uM kernel verdicts on all 395 UNSAT originals come from job 493435.",
+      "artifacts": {
+        "raw": "results/alethe-open-prepared-497228/INDEX",
+        "logs": "logs/alethe-open-prepared-497228-TASK.log",
+        "previous": "docs/evidence/data/qflra-automatic-alethe.csv",
+        "manifest": "docs/evidence/data/qflra-open-prepared.csv",
+        "archive": "docs/evidence/data/qflra-open-prepared.tar.xz",
+        "archive_sha256": "13bfda6cf1a0e84f6849ab7969e75767d234f4534be3c6332700d5d79573baee",
+        "archive_bytes": 16204600,
+        "proof_bytes": 437016502
+      }
+    },
+    {
       "id": "2026-12-09-qflra-prepared-alethe",
       "date": "2026-12-09",
       "kind": "Prepared CNF input justification and native theory clause replay in end-to-end Alethe",
