@@ -3,6 +3,168 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-alethe-conditional-comparisons",
+      "date": "2026-12-09",
+      "kind": "Previously open prepared clauses and published original-input Alethe archive replay",
+      "baseline": "797ceb78cbfa58c40734e9de4547d6b9557892b8",
+      "implementation": "779d6277ef0b503d8b1549300aad72ef03363125",
+      "cached_writer_revision": "69fde0f8649fd22d383a0103f0efa74bec50d538",
+      "selection": "All 53 rows with nonempty open_obligation in qflra-prepared-v3.csv. Source and prefix digests compared with the frozen qualification. Prior 342 complete proofs replayed from the existing three archives.",
+      "tools": {
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "SHA-256 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "python": "3.11"
+      },
+      "measured_script_sha256": {
+        "scripts/qualification/source_prefix/conditional_comparisons.py": "8c7aefa5f6acaf1485993d5ce5decf4067c1dbbc648bc2202eaa7ae810d8a613",
+        "scripts/qualification/source_prefix/complete_prepared_alethe.py": "c5612bca2ef4fdc90d4440d91e78f77f32116da12431ed61905589ef57c15752",
+        "scripts/qualification/source_prefix/complete_source_clauses.py": "937226307f0aafd0c556f328b968264a24bef958179cd3432d92ab5b419216b5",
+        "scripts/qualification/source_prefix/recheck_open_prepared.py": "6ff799b5b979b207f67e17e638f10de5ad63eee9e6a44566e5176c725e827d0e",
+        "scripts/qualification/source_prefix/recheck_open_prepared.sbatch": "12e109fc295991167fb875c681ee725d731056d954738325a78b7e52b777a6b4",
+        "scripts/qualification/source_prefix/check_alethe_archive.py": "aed099437353df7cabff51c599467f8c9bc2677cdd4ced5079eba95724a82cd3"
+      },
+      "jobs": {
+        "497656": "Conditional-transport pilot on two pursuit inputs and one TTA input.",
+        "497659": "First formerly open SPIDER and UART pilots; SPIDER reached Carcara and failed on a doubly negated discharged guard.",
+        "497661": {
+          "description": "Initial 53-input sweep before discharged-guard correction.",
+          "outcomes": {
+            "valid": 15,
+            "checker invalid": 37,
+            "replay timeout": 1
+          }
+        },
+        "497714": "Guard-normalization pilot on SPIDER, TTA and UART.",
+        "497717": {
+          "description": "Full 53-input sweep after discharged-guard correction.",
+          "outcomes": {
+            "valid": 52,
+            "replay timeout": 1
+          }
+        },
+        "497770": "Comparison fixture and earlier prepared/definition tests.",
+        "497771": "First proof-damage control produced an empty premises list. Rejected during parsing; superseded by 497772.",
+        "497772": "Well-formed wrong branch equality rejected at cong on original input 203.",
+        "497773": "Final regression run: five prepared-driver and three Real-definition tests, all passed.",
+        "497774": {
+          "description": "All 53 previously open inputs with branch dependency counters.",
+          "outcomes": {
+            "valid": 52,
+            "replay timeout": 1
+          }
+        },
+        "497827": "Cached DIMACS writer: eight focused tests passed.",
+        "497828": {
+          "description": "Cached local DIMACS body: paired reruns on 203, 381, 385 with original limits.",
+          "outcomes": {
+            "valid": 3
+          }
+        },
+        "497834": "Fresh ordinary Carcara checks of the individual proofs extracted from the four release archives.",
+        "497831": "Replayed 342 previously published originals from the first three archives before the four-archive release check."
+      },
+      "commands": [
+        "python3 scripts/slurm_prepare_benchmark_workspace.py --check-only (Primo binary checkout at db0cc059)",
+        "PRIMO_SPLIT_COMPARISONS=1 sbatch --array=POSITIONS%24 scripts/qualification/source_prefix/recheck_open_prepared.sbatch; POSITIONS are the zero-based rows of qflra-prepared-v3.csv with nonempty open_obligation",
+        "python3.11 scripts/qualification/source_prefix/complete_prepared_alethe.py SOURCE PRIMO CADICAL CARCARA NEW_DIRECTORY --split-comparisons",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL; repeat on a source with declarations retained and assertions removed",
+        "python3.11 scripts/qualification/source_prefix/check_alethe_archive.py CORPUS CARCARA ARCHIVE docs/evidence/data/qflra-alethe-originals.csv NEW_DIRECTORY (once per archive)"
+      ],
+      "limits": "Generation runs: 1 CPU/task, 4 GiB allocated, 3 GiB virtual memory; 10 minutes SLURM wall, 480 s worker, 20 s each Primo export and CaDiCaL call, 30 s each Carcara check. Archive replay: one task per archive, 4 GiB, 20 minutes wall and 30 s per check.",
+      "results": {
+        "newly_checked": 53,
+        "by_family": {
+          "spider_benchmarks": 23,
+          "tta_startup": 24,
+          "uart": 6
+        },
+        "selected_conditional_bridges_per_proof_range": [
+          8,
+          434
+        ],
+        "assertion_removal_controls_rejected": 53,
+        "first_qualification_timeouts": 1,
+        "unresolved_after_retry": 0,
+        "unresolved": 0,
+        "previously_checked": 342,
+        "archive_valid": 395,
+        "archive_invalid": 0,
+        "archive_timeouts": 0,
+        "worker_seconds_excluding_control": {
+          "minimum": 1.3215,
+          "median": 16.9526,
+          "maximum": 417.2214
+        }
+      },
+      "control": {
+        "index": 203,
+        "previous_open_clause": "prepared.928",
+        "local_lrat_step_using_transport": "prepared.928.r11940",
+        "assumed_branch_equality_replaced_by": "(= x_25 x_25)",
+        "changed_step": "primo!e2e!branch868_61.a",
+        "correct_proof_sha256": "a0d7d3f255c20f5fc200f0748df3e4629d193a4226e0cc6371d233f3b4e4f7e1",
+        "mutant_sha256": "f549cb2e5d30ac2548220afebd357a8c8aa1a88f19179b74fa286098c34b565e",
+        "checker_verdict": "invalid",
+        "checker_diagnostic": "error: premise '(= x_25 x_25)' doesn't justify conclusion arguments '(ite x_13 x_25 (ite (< x_49 3.0) x_49 3.0))' and 'x_25'",
+        "checker_step": "note: checking failed on step primo!e2e!branch868_61.c868 with rule cong"
+      },
+      "artifacts": {
+        "generation": "results/alethe-open-prepared-JOB/INDEX/ (see producer_job in manifest)",
+        "wrong_premise": "results/conditional-premise-497772/",
+        "archive_replay": "results/alethe-archive-497834/TASK/",
+        "manifest": "docs/evidence/data/qflra-alethe-originals.csv",
+        "new_archive": "docs/evidence/data/qflra-conditional-comparisons.tar.xz",
+        "new_archive_sha256": "6a5240d1d7c7eac06831e41b13ec515b557f8c5d663893c6643ef37a25eef2da",
+        "new_archive_bytes": 17826640
+      },
+      "cache_comparison": {
+        "0203": {
+          "497774": {
+            "outcome": "valid",
+            "worker_seconds": 1.3231,
+            "proof_sha256": "a0d7d3f255c20f5fc200f0748df3e4629d193a4226e0cc6371d233f3b4e4f7e1"
+          },
+          "497828": {
+            "outcome": "valid",
+            "worker_seconds": 1.0694,
+            "proof_sha256": "a0d7d3f255c20f5fc200f0748df3e4629d193a4226e0cc6371d233f3b4e4f7e1"
+          }
+        },
+        "0381": {
+          "497774": {
+            "outcome": "valid",
+            "worker_seconds": 417.2214,
+            "proof_sha256": "c6194bf0f932dc384699669cb876ac46270dc2ccf50f408d407d6579860cc348"
+          },
+          "497828": {
+            "outcome": "valid",
+            "worker_seconds": 237.5543,
+            "proof_sha256": "c6194bf0f932dc384699669cb876ac46270dc2ccf50f408d407d6579860cc348"
+          }
+        },
+        "0385": {
+          "497774": {
+            "outcome": "replay timeout",
+            "worker_seconds": 480.0196,
+            "proof_sha256": null
+          },
+          "497828": {
+            "outcome": "valid",
+            "worker_seconds": 265.9728,
+            "proof_sha256": "5061f05f7d81beda9a2df3ae2b855ed5894f8bb9b032820d434a60133a5eabf0"
+          }
+        }
+      },
+      "measured_script_sha256_497774": {
+        "scripts/qualification/source_prefix/conditional_comparisons.py": "8c7aefa5f6acaf1485993d5ce5decf4067c1dbbc648bc2202eaa7ae810d8a613",
+        "scripts/qualification/source_prefix/complete_prepared_alethe.py": "b1eb182ae6aaa4d3aceb94142c6cb8cf31f122d744f43f32c9bf9cfccd458d2b",
+        "scripts/qualification/source_prefix/complete_source_clauses.py": "937226307f0aafd0c556f328b968264a24bef958179cd3432d92ab5b419216b5",
+        "scripts/qualification/source_prefix/recheck_open_prepared.py": "6ff799b5b979b207f67e17e638f10de5ad63eee9e6a44566e5176c725e827d0e",
+        "scripts/qualification/source_prefix/recheck_open_prepared.sbatch": "12e109fc295991167fb875c681ee725d731056d954738325a78b7e52b777a6b4"
+      }
+    },
+    {
       "id": "2026-12-09-qflra-v3-prepared-alethe",
       "date": "2026-12-09",
       "kind": "Complete Alethe proof comparison on the frozen v2 and v3 prepared clauses",

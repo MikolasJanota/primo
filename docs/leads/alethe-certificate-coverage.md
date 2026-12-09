@@ -6,6 +6,8 @@ The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inpu
 now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
 SMT-LIB files. Its per-input ledger identifies the proof route used.
 
+Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT originals**. Each proof is available by frozen index in one of four archives. The final 53 required reasoning about Real conditionals under arithmetic comparisons. [Final results and reproduction](#comparing-arithmetic-terms-that-contain-real-conditionals) · {download}`395-input proof index <../evidence/data/qflra-alethe-originals.csv>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.
@@ -150,6 +152,41 @@ Carcara checked **23 additional originals**, bringing complete Alethe coverage t
 On each of the **53 open originals**, CaDiCaL refuted the global prepared CNF with the native arithmetic lemmas. When the driver tried to justify a selected prepared clause from the original assertions and the current set of Boolean and arithmetic proof steps, the local propositional query returned SAT. For example, on SPIDER index 203 the first such clause was `prepared.928`, the disjunction of gate variables 403, 443 and 485. This identifies the missing source-to-prepared implication. A SAT result for that local query leaves the original SMT-LIB verdict UNSAT. The 53 stopped before Carcara received a full proof.
 
 SLURM array `497538` ran all 113 inputs. The per-input CSV gives the first open clause and the SHA-256 of its local DIMACS query, or the proof digest and negative-control verdict for a success. The archive contains the 23 additional proofs, named by frozen index. Run the same SLURM wrapper as for the original 113-input recheck. The numbered local queries and their solver output are retained as `failed.cnf` and `failed.out` in the corresponding job result. {download}`Per-input results <../evidence/data/qflra-prepared-v3.csv>` · {download}`23 complete v3 proofs <../evidence/data/qflra-prepared-v3.tar.xz>`
+
+### Comparing arithmetic terms that contain Real conditionals
+
+The prepared-clause adapter has an opt-in `--split-comparisons` mode for the 53 originals whose selected clauses still lacked proofs. Its input is an order comparison or one of the two order comparisons that express a Real equality. It generates an implication for each distinct branch. A local LRAT trace selects the implications needed by a prepared clause, and Carcara checks the selected steps in the complete proof. If `I = ite(g, t, e)` occurs in a comparison `P(I)`, the equality `I = t` implies `P(I) = P(t)`. The original assertion and the prepared clause can then reason about the same branch even if they write the conditionals differently.
+
+The driver takes four steps.
+
+1. Choose an outermost Real conditional in a comparison. Open an Alethe subproof and assume it equals one of its branches.
+2. Replace occurrences of that conditional in the arithmetic operands. At each changed operator, rule 24 (`cong`) lifts the child equalities to the parent. At the comparison it yields a Boolean equality. Rule 10 (`subproof`) discharges the assumption. The other conditionals stay intact during this substitution.
+3. Put the resulting comparison on the work list. The term table shares repeated expressions, and each comparison is expanded once. Splitting several independent conditionals can still produce exponentially many comparison variants. The qualification driver retains its 100,000-node limit.
+4. Use the guarded equalities `¬g ∨ (I = t)` and `g ∨ (I = e)` with the Boolean clauses to select the applicable implications. In the else branch, discharging the assumption `¬g` yields `¬¬g` in the clause. Explicit double-negation elimination gives the signed literal expected by a later reordering. The final Carcara check uses ordinary resolution on the original SMT-LIB file. {conditionalproofsource}`Conditional comparison implementation <scripts/qualification/source_prefix/conditional_comparisons.py>`
+
+**Worked example.** The first outstanding input in the size-ordered frozen ledger was SPIDER index 203. Its global refutation uses prepared clause 928. In its proof, put `I = ite(x_13, x_25, ite(x_49 < 3, x_49, 3))`. Assuming `I = x_25`, congruence proves `(I ≤ x_24) = (x_25 ≤ x_24)`. The driver discharges that assumption at `primo!e2e!branch868_61`. Resolution step `prepared.928.r11940` uses that clause in the subproof for the previously open obligation. Replacing the branch assumption with the true but irrelevant `x_25 = x_25` made Carcara reject the congruence step (`497772`).
+
+A small regression compares `ite(¬p, b, a) + 1 ≤ 1` with `ite(p, a, b) + 1 ≤ 1`. The source asserts the first and denies the second. The earlier adapter leaves a local clause open. Carcara checks the refutation with conditional comparison splitting enabled. Swapping the branches only in the first assertion makes the source satisfiable at `p = true, a = 2, b = 0`. Carcara rejects the unchanged proof on that source. {conditionalproofsource}`Reproducible regression and controls <tests/python/test_prepared_alethe.py>`
+
+To regenerate one of these proofs in a SLURM allocation, use a fresh output directory and pass the same original to the checker.
+
+```sh
+python3.11 scripts/qualification/source_prefix/complete_prepared_alethe.py \
+  "$ORIGINAL" "$PRIMO" "$CADICAL" "$CARCARA" "$OUTPUT" --split-comparisons
+carcara check --allow-int-real-subtyping --expand-let-bindings \
+  "$OUTPUT/complete.alethe" "$ORIGINAL"
+```
+
+**Qualification.** Carcara accepted all 53 previously open originals: 23 SPIDER, 24 TTA startup and six UART. Each accepted proof uses at least one of the new conditional implications. Removing the original assertions caused all 53 to fail the premise check. The 52 successes in array `497774` and the remaining TTA proof in `497828` bring cumulative Alethe coverage to **395/395**. Index 385 reached the original 480-second worker limit. Formatting the common DIMACS body once for all its local SAT calls reduced generation and checking to 266 seconds with the same limits. The per-obligation unit clauses still follow that common body. Paired checks on indices 203 and 381 produced byte-identical proof files with both writers.
+
+**Independent archive replay.** SLURM `497834` read the four published archives and checked each member against its original input. The manifest identifies the archive, member, source hash, proof hash and producer job for each of the 395 originals. The 53 new rows also identify the formerly open prepared clause and the number of branch implications used. {download}`All 395 proof locations and hashes <../evidence/data/qflra-alethe-originals.csv>` · {download}`53 conditional-comparison proofs <../evidence/data/qflra-conditional-comparisons.tar.xz>`
+
+For a standalone replay, run the following command for each archive listed in the manifest, with a different output directory each time. The checker verifies the file hashes and runs Carcara against the original SMT-LIB file. The per-proof JSON records the resulting verdict.
+
+```sh
+python3.11 scripts/qualification/source_prefix/check_alethe_archive.py \
+  "$QF_LRA" "$CARCARA" "$ARCHIVE" docs/evidence/data/qflra-alethe-originals.csv "$OUTPUT"
+```
 
 ## Complete Alethe proofs on 15 frozen originals
 

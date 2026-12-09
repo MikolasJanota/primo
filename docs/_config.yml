@@ -35,6 +35,9 @@ sphinx:
   config:
     bibtex_reference_style: label
     extlinks:
+      conditionalproofsource:
+        - "https://raw.githubusercontent.com/MikolasJanota/primo/779d6277ef0b503d8b1549300aad72ef03363125/%s"
+        - "%s"
       umfullsource:
         - "https://github.com/MikolasJanota/primo/blob/3255c1cc847915501827a57a457b8d0c9b66b3ee/%s"
         - "%s"
