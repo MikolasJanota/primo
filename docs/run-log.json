@@ -43,6 +43,42 @@
         "sidecar_sha256": "5e9ede163da61e7b033712ee302d472b3bbff83570d0a276134257574d2ea46d",
         "source_sha256": "3e13b88b92c15002dc8915b8a2e0acc1ca5055c7419f00809dd18ab91030867a"
       },
+      "propositional_replay": {
+        "job": "497211",
+        "revision": "9a7ede993b9f423aabac43ce8984fea55000e368",
+        "input": "Same frozen 180 and six sidecar rows as job 497210. Reuse its exported prepared statement and both adapter DIMACS files.",
+        "method": "Number each distinct syntactic atom in the prepared SMT-LIB clauses, preserving disjunction and negation. Append the six sidecar clauses using the same atom map; no new atom appeared. Run the same CaDiCaL with -q -n on each DIMACS file (20 s per call, 512 MiB SLURM allocation, 1 min wall).",
+        "columns": [
+          "variables",
+          "clauses",
+          "CaDiCaL verdict"
+        ],
+        "prepared": [
+          81,
+          142,
+          "sat"
+        ],
+        "prepared_plus_six": [
+          81,
+          148,
+          "unsat"
+        ],
+        "adapter_including_same_six": [
+          235,
+          404,
+          "sat"
+        ],
+        "adapter_plus_three": [
+          235,
+          407,
+          "unsat"
+        ],
+        "artifacts": [
+          "logs/gasburner-encodings-497211.log",
+          "results/gasburner-encoding-497211",
+          "tmp/gasburner-compare-encodings.py"
+        ]
+      },
       "scope": "Subset-minimal given the 404 original clauses and this discovered set. No global proof-size or minimum-cardinality claim. Prior frozen sweep unchanged. No uM run or checker modification in this probe.",
       "artifacts": {
         "discovery": "results/gap-probe-497208",
