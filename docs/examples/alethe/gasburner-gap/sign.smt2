@@ -1,0 +1,7 @@
+(set-logic QF_LRA)
+(declare-const x_3 Real)
+(declare-const x_4 Real)
+(assert (<= x_3 0.0))
+(assert (<= 0.0 x_4))
+(assert (not (<= (* x_3 20.0) x_4)))
+(check-sat)

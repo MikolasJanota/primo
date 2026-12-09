@@ -51,6 +51,36 @@ sbatch "$driver" --reference
 
 SLURM jobs `497108`, `497109` and `496990` produced the three table rows. Each producer or checker invocation had 20–30 seconds, with a 240-second limit per input and a 4 GiB allocation per shard. The comparison measures proof coverage for these checker and producer revisions. The {download}`run log <../run-log.json>` records the binary identities and earlier trials.
 
+### One missing arithmetic implication in the gasburner benchmark
+
+Frozen input 180, `sal/gasburner/gasburner-prop3-2.smt2`, had the fewest interned terms among the 113 open inputs (235). Its original abstraction had 404 clauses, including six from Primo’s arithmetic export. One missing implication can be stated using just two Real variables:
+
+$$
+x_3 \le 0 \quad\land\quad 0 \le x_4
+\quad\Longrightarrow\quad 20 x_3 \le x_4 .
+$$
+
+Multiplying the first premise by 20 gives $20x_3 \le 0$, and the second gives $0 \le x_4$. To check the Alethe step, assume its conclusion is false, so $x_4 - 20x_3 < 0$. Add that inequality to $20x_3 \le 0$ and $-x_4 \le 0$. The variable terms cancel, giving $0 < 0$. These are the three `la_generic` weights `1, 20, 1` in the literal order of step `gap.5`. The two-variable fixture asserts the premises and the negated conclusion. Removing any one assertion makes it satisfiable. {download}`Reduced problem <../examples/alethe/gasburner-gap/sign.smt2>` · {download}`Five-line proof <../examples/alethe/gasburner-gap/sign.alethe>`
+
+**Where this occurs in the original.** With the other two additions below present, a Boolean model of all 406 retained clauses sets both premise comparisons to true and the conclusion to false. The adapter’s existing order implications compare parallel affine bounds. This inference combines bounds on two different variables. The model exposes the missing connection without assigning any real values to $x_3$ or $x_4$.
+
+| Added clause | What it proves |
+|---|---|
+| `gap.2` | From $x_{12} \le x_4+x_6$, $x_4 \le x_2 \le x_1$, and $x_1+x_6 \le 1$, derive $x_{12}<60$. |
+| `gap.5` | From $x_3 \le 0 \le x_4$, derive $20x_3 \le x_4$. |
+| `gap.10` | Let $t$ be the source conditional `(ite (not x_9) (+ x_3 x_6) x_3)`. From $x_{11} \le t \le x_3$ and $20x_3 \le x_4 < 60 \le x_{12}$, derive $20x_{11} \le x_{12}$. |
+
+SLURM job `497208` used Primo’s exact arithmetic witness builder on Boolean assignments to this input. It found 11 conflicting sets of comparisons. Deletion trials retained the three clauses above. Replay jobs `497209` and `497210` reproduced the frozen source, sidecar and original CNF hashes, then appended just those three clauses over existing atoms. Carcara checked the resulting empty clause against the original SMT-LIB file with ordinary resolution. Omitting any one of the three left a checked satisfying assignment to the remaining Boolean clauses. This establishes that each is needed **within this set**. Changing the weight 20 to 19 caused Carcara to reject both the full and reduced proofs at `gap.5`.
+
+The earlier sweep still measures 282 automatic completions. This follow-up supplies a checked completion for one further original. To repeat the additions and controls, run the {download}`replay driver <../../scripts/qualification/source_prefix/check_gasburner_gap.py>` from the repository root in SLURM:
+
+```sh
+python3.11 scripts/qualification/source_prefix/check_gasburner_gap.py \
+  ORIGINAL PRIMO CADICAL CARCARA CVC5 NEW_OUTPUT_DIRECTORY
+```
+
+{download}`Three arithmetic clauses <../examples/alethe/gasburner-gap/additions.alethe>` · {download}`Complete proof for input 180 <../examples/alethe/gasburner-gap/0180.alethe>`
+
 ## Complete Alethe proofs on 15 frozen originals
 
 Carcara checked refutations of the **original SMT-LIB assertions** on frozen ledger indices 0–14. All 15 proofs derive the empty clause and received `valid`. These files are hand-completed regression fixtures. Nine include the exact arithmetic step emitted by a fresh Primo export. The other six are independently written examples of the rules needed to close the original statement. These 15 inputs fall outside the 80-sidecar experiment below.

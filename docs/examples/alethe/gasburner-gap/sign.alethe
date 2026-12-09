@@ -1,0 +1,5 @@
+(assume nonpositive (<= x_3 0.0))
+(assume nonnegative (<= 0.0 x_4))
+(assume violation (not (<= (* x_3 20.0) x_4)))
+(step gap.5 (cl (<= (* x_3 20.0) x_4) (not (<= x_3 0.0)) (not (<= 0.0 x_4))) :rule la_generic :args (1.0 20.0 1.0))
+(step end (cl) :rule resolution :premises (gap.5 violation nonpositive nonnegative))

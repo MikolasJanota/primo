@@ -3,6 +3,62 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-gasburner-missing-evidence",
+      "date": "2026-12-09",
+      "kind": "Single-input Alethe evidence localization and deletion controls",
+      "baseline": "34febe04c050ffe9ae9939296d5e89f380051f9c",
+      "selection": "Frozen index 180, sal/gasburner/gasburner-prop3-2.smt2: smallest by interned term count (235) among all 113 open inputs in job 497108. The original abstraction has 404 clauses and six sidecar steps.",
+      "tools": {
+        "primo_source_witness": "SHA-256 f2f6945c135eec335f737ab05266ba27818d58fb40ca05978189615fbb811784",
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cvc5": "1.3.4 f3b21c4; binary 4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+        "cadical": "SHA-256 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "jobs": {
+        "497208": "Discovery on one original: CaDiCaL models of the baseline and successively strengthened CNFs, with inconsistent signed affine rows selected by primo_source_witness; Real ITE terms treated as independent arithmetic coordinates. Generated 11 conflict clauses; a deletion pass retained gap.2, gap.5 and gap.10.",
+        "497209": "Fresh Primo export, matched baseline CNF digest, three-clause extension, all three leave-one-out SAT models verified against retained clauses, ordinary Carcara against original and reduced cases, arithmetic weight and reduced-premise controls.",
+        "497210": "Final driver pins the measured baseline CNF hash and explicitly checks that each omitted literal is false. All verdicts and proof bytes reproduced."
+      },
+      "limits": "SLURM compute, one input, 2 GiB and 4 minutes per job. Replay sets a 1.5 GiB virtual memory limit; 20 seconds each for export, SAT and cvc5, 30 seconds for Carcara.",
+      "commands": [
+        "python3.11 scripts/qualification/source_prefix/check_gasburner_gap.py ORIGINAL PRIMO CADICAL CARCARA CVC5 NEW_OUTPUT_DIRECTORY",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL"
+      ],
+      "results": {
+        "all": "unsat",
+        "base_cnf_sha256": "58070f0385375798aa8c3a993bf824cc58e2e104a73c8f136df146bbc0edfdee",
+        "baseline": "sat",
+        "omit-gap.10": "sat",
+        "omit-gap.2": "sat",
+        "omit-gap.5": "sat",
+        "original-weight-control": "invalid",
+        "original_proof": "valid",
+        "proof_sha256": "3b5dfe294a0a6b60fb545c02a23f4e9556adf30c714653bde06e2812840375df",
+        "reduced-weight-control": "invalid",
+        "reduced-without-0": "sat",
+        "reduced-without-1": "sat",
+        "reduced-without-2": "sat",
+        "reduced_proof": "valid",
+        "sidecar_sha256": "5e9ede163da61e7b033712ee302d472b3bbff83570d0a276134257574d2ea46d",
+        "source_sha256": "3e13b88b92c15002dc8915b8a2e0acc1ca5055c7419f00809dd18ab91030867a"
+      },
+      "scope": "Subset-minimal given the 404 original clauses and this discovered set. No global proof-size or minimum-cardinality claim. Prior frozen sweep unchanged. No uM run or checker modification in this probe.",
+      "artifacts": {
+        "discovery": "results/gap-probe-497208",
+        "discovery_script": "results/gap-probe-497208/discovery.py",
+        "discovery_script_sha256": "7170d68782f3952719991650c738e6e3a96fbe5c1b4ca8f850951f0cc3b70180",
+        "replay": "results/gasburner-gap-497210",
+        "fixtures": "docs/examples/alethe/gasburner-gap",
+        "sha256": {
+          "0180.alethe": "3b5dfe294a0a6b60fb545c02a23f4e9556adf30c714653bde06e2812840375df",
+          "additions.alethe": "7c0a91fd0afd12ae4d061b6ee4bb2e79b07edd5012a3691052041e744a0ceb0e",
+          "sign.alethe": "f0f24560547cf0659b42a3a470416d8db297f51df2cf1bdc043a728a9df935be",
+          "sign.smt2": "6d9037351293005e3068304efe6276a45da1a343d8568bfca68f1eee5196b3fc"
+        }
+      }
+    },
+    {
       "id": "2026-12-09-qflra-automatic-alethe-395",
       "date": "2026-12-09",
       "kind": "Complete Alethe proof generation, ablation and third-party checking on original statements",
