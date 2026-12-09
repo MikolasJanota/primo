@@ -72,6 +72,48 @@ class PreparedAletheTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "v3 prefix"):
             read_prefix(prefix.replace("prefix-v3", "prefix-v2"))
 
+    @unittest.skipUnless(
+        os.environ.get("CADICAL") and os.environ.get("CARCARA"),
+        "set CADICAL and CARCARA for the conditional transport fixture",
+    )
+    def test_comparison_through_swapped_conditional(self):
+        source = """(set-logic QF_LRA)
+(declare-const p Bool)(declare-const a Real)(declare-const b Real)
+(assert (<= (+ (ite (not p) b a) 1.0) 1.0))
+(assert (not (<= (+ (ite p a b) 1.0) 1.0)))
+(check-sat)
+"""
+        atom = "(<= (+ inner 1.0) 1.0)"
+        prepared = f"(declare-fun inner () Real)(assert {atom})(assert (not {atom}))"
+        prefix = (
+            f"(primo-source-prefix-v3 (bindings (:define-real inner (ite p a b)) {atom})"
+            " (cnf (clause 1) (clause -1)) (theory))"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            args = (source, prepared, prefix, "", Path(os.environ["CADICAL"]), out)
+            with self.assertRaisesRegex(Unsupported, "expected UNSAT"):
+                complete(*args)
+            proof, receipt = complete(*args, split_comparisons=True)
+            self.assertGreater(receipt["used_conditional_bridges"], 0)
+            self.assertIn("(anchor :step primo!e2e!branch", proof)
+            original = out / "original.smt2"
+            original.write_text(source)
+            file = out / "proof.alethe"
+            file.write_text(proof)
+            checker = [os.environ["CARCARA"], "check", "--allow-int-real-subtyping"]
+            self.assertEqual(
+                check(checker, file, original, out, "full")["status"], "valid"
+            )
+            # With p true, a=2 and b=0 this source is satisfiable.
+            original.write_text(source.replace("(not p) b a", "(not p) a b"))
+            self.assertEqual(
+                check(checker, file, original, out, "changed")["status"], "invalid"
+            )
+            self.assertIn(
+                "original problem premises", (out / "changed.err").read_text()
+            )
+
     @unittest.skipUnless(os.environ.get("CADICAL"), "set CADICAL to replay obligations")
     def test_unsat_prepared_cnf_does_not_authorize_false_source_clause(self):
         source = "(declare-const p Bool)(assert p)"

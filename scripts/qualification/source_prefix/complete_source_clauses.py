@@ -98,8 +98,16 @@ class NumberedClauses:
 
 
 class SourceClauses(NumberedClauses):
-    def __init__(self, source, definitions, *, normalize_negations=False):
+    def __init__(
+        self,
+        source,
+        definitions,
+        *,
+        normalize_negations=False,
+        normalize_ite_discharge=False,
+    ):
         self.normalize_negations = normalize_negations
+        self.normalize_ite_discharge = normalize_ite_discharge
         self.prefix = "primo!e2e!"
         while self.prefix in source or self.prefix in definitions:
             self.prefix += "_"
@@ -331,7 +339,17 @@ class SourceClauses(NumberedClauses):
                 f"(step {tag}.r (cl {self.lit(eq)}) :rule trans :premises ({tag}.h {tag}.v))",
                 f"(step {tag} (cl (not {cond}) {self.lit(eq)}) :rule subproof :discharge ({tag}.a))",
             ]
-            self.add([-sign * g, eq], "", label=tag, line="\n".join(lines) + "\n")
+            clause = [-sign * g, eq]
+            if self.normalize_ite_discharge:
+                # subproof negates the actual assumption, including its leading not.
+                condition = g if sign == 1 else self.intern("not", (g,), "Bool")
+                clause[0] = -condition
+            self.add(
+                clause,
+                "subproof" if self.normalize_ite_discharge else "",
+                label=tag,
+                line="\n".join(lines) + "\n",
+            )
 
     def real_equality(self, i, a, b):
         lo = self.intern("<=", (a, b), "Bool")

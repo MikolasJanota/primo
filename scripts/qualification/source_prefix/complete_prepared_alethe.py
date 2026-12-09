@@ -5,6 +5,7 @@ from pathlib import Path
 
 from compare_carcara import check, run
 from complete_source_clauses import NumberedClauses, SourceClauses, Unsupported
+from conditional_comparisons import connect_conditional_comparisons
 from easy_corpus import digest, save
 from source_order_clauses import name, parse, serialize
 
@@ -164,15 +165,27 @@ def justify(problem, target, label, cadical, directory):
     return {i for i in used if i < len(problem.clauses)}, lines
 
 
-def complete(source, prepared, prefix, sidecar, cadical, out):
+def complete(
+    source, prepared, prefix, sidecar, cadical, out, *, split_comparisons=False
+):
     definitions, bindings, cnf, theory = read_prefix(prefix)
-    problem = SourceClauses(source, definitions, normalize_negations=bool(definitions))
+    problem = SourceClauses(
+        source,
+        definitions,
+        normalize_negations=bool(definitions) or split_comparisons,
+        normalize_ite_discharge=split_comparisons,
+    )
     for form in problem.forms:
         if form[0] == "assert":
             problem.term(form[1], {})
     refs, clauses, count, groups = read_exports(
         problem, prepared, bindings, cnf, theory, sidecar
     )
+    first_bridge = len(problem.clauses)
+    if split_comparisons:
+        connect_conditional_comparisons(problem)
+    # These IDs precede all native clauses, so omit_native preserves them.
+    branch_ids = range(first_bridge, len(problem.clauses))
     connect_conditional_equalities(problem)
     problem.build("", native_groups=groups)
     native = [(problem.labels[i], problem.lines[i]) for i in sorted(problem.native)]
@@ -211,6 +224,8 @@ def complete(source, prepared, prefix, sidecar, cadical, out):
         "prepared_clauses": count,
         "native_lemmas": len(native),
         "justified_prepared": len(obligations),
+        "available_conditional_bridges": len(branch_ids),
+        "used_conditional_bridges": sum(i in branch_ids for i in dependencies),
         "sat_variables": len(refs) - 1,
         "selected_prepared_indices": [i - 1 for i in sorted(selected) if i <= count],
         "selected_native_indices": [
@@ -225,6 +240,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source", "primo", "cadical", "carcara", "out"):
         parser.add_argument(key, type=lambda s: Path(s).resolve())
+    parser.add_argument("--split-comparisons", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     for flag, filename in (
@@ -257,6 +273,7 @@ def main():
         side.read_text(),
         args.cadical,
         args.out,
+        split_comparisons=args.split_comparisons,
     )
     file = args.out / "candidate.alethe"
     file.write_text(proof)

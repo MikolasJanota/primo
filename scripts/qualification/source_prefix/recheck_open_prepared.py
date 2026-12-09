@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import os
 import re
 import shutil
 import sys
@@ -49,6 +50,11 @@ def main():
                 args.cadical,
                 args.carcara,
                 work,
+                *(
+                    ["--split-comparisons"]
+                    if os.environ.get("PRIMO_SPLIT_COMPARISONS") == "1"
+                    else []
+                ),
             ],
             480,
         )
