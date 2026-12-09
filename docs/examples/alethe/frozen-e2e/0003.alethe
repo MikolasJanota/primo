@@ -1,0 +1,6 @@
+(assume src (not (=> (and (= h 0.0) (= v 16.0)) (>= h 0))))
+(step ant (cl (and (= h 0.0) (= v 16.0))) :rule not_implies1 :premises (src))
+(step denied (cl (not (>= h 0))) :rule not_implies2 :premises (src))
+(step ant.0 (cl (= h 0.0)) :rule and :premises (ant) :args (0))
+(step bound (cl (not (= h 0.0)) (>= h 0)) :rule la_generic :args (1.0 1.0))
+(step end (cl) :rule resolution :premises (bound ant.0 denied))

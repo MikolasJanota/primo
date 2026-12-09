@@ -1,0 +1,3 @@
+(assume src (not (= x x)))
+(step eq (cl (= x x)) :rule refl)
+(step end (cl) :rule resolution :premises (src eq))

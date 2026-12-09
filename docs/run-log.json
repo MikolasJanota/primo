@@ -3,6 +3,55 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-complete-alethe-15",
+      "date": "2026-12-09",
+      "kind": "original-source Alethe regression and independent producer/checker comparison",
+      "baseline": "5a165c609fa7b3da9fa9d355e1eee9b9fb36485d",
+      "selection": "First 15 frozen UNSAT ledger rows, indices 0 to 14. Six test-authored proofs; nine hand completions using one fresh, byte-identical Primo arithmetic step each. Disjoint from the earlier 80 archived sidecars.",
+      "tools": {
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cvc5": "1.3.4 f3b21c4; binary 4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+        "um": "v24 a5bb7b041aa210def6958996ce2eecfe71c1f1ae; check-solution 666ee9ed1115092e6640c8f05f1ea03870da31b9e9475f28f9149f77c9561ed6"
+      },
+      "commands": [
+        "python3.11 scripts/qualification/source_prefix/check_complete_alethe.py CORPUS PRIMO CARCARA CVC5 OUTPUT",
+        "python3.11 scripts/qualification/source_prefix/check_complete_alethe_um.py CORPUS PRIMO UM CADICAL OUTPUT UM_OUTPUT",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL"
+      ],
+      "limits": "SLURM compute partition, 1 CPU requested, 4 GiB, 12 min allocation; 30 s per check, export or cvc5 generation, 60 s per uM proof generation.",
+      "jobs": {
+        "494953": "Initial native export inventory.",
+        "494954": "Fixture pilot exposed Real numeral spelling in equality and the disjunctive form of la_disequality.",
+        "494955": "Corrected fixtures passed.",
+        "494956": "Source and weight controls plus cvc5 comparison.",
+        "494957": "uM direct sidecar and source-prefix probes.",
+        "494958": "uM source-prefix and additional order implication comparison.",
+        "494959": "Final combined reproduction, both runners."
+      },
+      "results": {
+        "complete_alethe_valid": 15,
+        "sat_mutants": 15,
+        "old_proof_on_mutant_rejected": 15,
+        "changed_native_weight_rejected": 9,
+        "cvc5_proofs_holey": 15,
+        "um_prefix_kernel": 15,
+        "um_direct_native_kernel": 4,
+        "um_direct_native_abstraction_sat": 5,
+        "um_native_plus_order_implications_kernel": 9
+      },
+      "artifacts": {
+        "workspace": "primo-qflra-refine-20261206",
+        "directories": [
+          "results/alethe-e2e-494959",
+          "results/alethe-um-494959"
+        ],
+        "fixtures": "docs/examples/alethe/frozen-e2e",
+        "receipts": "docs/evidence/data/qflra-complete-alethe.csv",
+        "report": "docs/leads/alethe-certificate-coverage.md#complete-alethe-proofs-on-15-frozen-originals"
+      }
+    },
+    {
       "id": "2026-12-09-qflra-alethe-definitions",
       "date": "2026-12-09",
       "kind": "export interoperability on original SMT-LIB statements",

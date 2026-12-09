@@ -6,6 +6,33 @@ The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inpu
 now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
 SMT-LIB files. Its per-input ledger identifies the proof route used.
 
+## Complete Alethe proofs on 15 frozen originals
+
+Carcara checked refutations of the **original SMT-LIB assertions** on frozen ledger indices 0–14. All 15 proofs derive the empty clause and received `valid`. These files are hand-completed regression fixtures. Nine include the exact arithmetic step emitted by a fresh Primo export. The other six are independently written examples of the rules needed to close the original statement. These 15 inputs fall outside the 80-sidecar experiment below.
+
+| Frozen indices | What the complete proof checks |
+|---|---|
+| 0–2, KeYmaera | Reflexivity, then two affine identities proved from opposite weak bounds and `la_disequality`. Input 2 also exercises SMT-LIB let expansion. |
+| 3–4, KeYmaera | Eliminate a negated implication, project the needed equality from a conjunction, and derive the bound that contradicts the denied conclusion. |
+| 5, `check/bignum_lra2.smt2` | Each of six disjunctions gives two possible values for a variable. Exact rational arithmetic proves its sign on each branch. Resolution joins the branches and contradicts the final bound. |
+| 6–14, MetiTarski | Project facts from the original conjunction, apply Primo’s unchanged `la_generic` clause, and resolve to the empty clause. Additional arithmetic steps justify changes of expression and one-way implications. For example, inputs 12 and 13 derive an upper bound from a source equality. |
+
+For a six-line example, input 6 asserts both `¬(0 ≤ x)` and `¬(x ≤ 0)` inside a larger conjunction. The proof extracts both facts and uses Primo’s clause `0 ≤ x ∨ x ≤ 0` with weights ½ and ½. Carcara checks the arithmetic and the closing resolution. {download}`Input 6 proof <../examples/alethe/frozen-e2e/0006.alethe>` · {download}`Six-disjunction proof <../examples/alethe/frozen-e2e/0005.alethe>` · {download}`Per-input paths, hashes and verdicts <../evidence/data/qflra-complete-alethe.csv>`
+
+**Paired controls and checkers.** cvc5 answered `sat` after a necessary premise or equality was changed on each of the 15 inputs. Carcara rejected each original proof on its altered statement at the assumption check. On indices 6–14, doubling one emitted weight also caused nine arithmetic rejections. cvc5 1.3.4 generated Alethe proofs for all 15 unmodified originals. With the same parser options, Carcara reported `holey` on all 15.
+
+The standalone uM v24 kernel also verified all 15 original statements via Primo’s source prefix. In a separate comparison restricted to the nine emitted arithmetic clauses, uM closed four originals directly. For the other five, the propositional abstraction remained satisfiable. Passing the additional order implications from the Alethe fixtures allowed uM to close all nine. For example, input 10 writes a product as `(* skoB (- 1))` where Primo emits `(* (- 1) skoB)`. A two-premise weighted implication connects the comparisons. On this route uM consumes numbered arithmetic clauses and constructs its own Boolean proof.
+
+Replay one complete proof with Carcara revision `819f309` from the repository root, using the original relative path listed in the CSV.
+
+```sh
+carcara check --allow-int-real-subtyping --expand-let-bindings \
+  docs/examples/alethe/frozen-e2e/0006.alethe \
+  "$QF_LRA/meti-tarski/Chua/1/VC2/U/Chua-1-VC2-U-chunk-0156.smt2"
+```
+
+The two runners in `scripts/qualification/source_prefix/` reproduce the paired experiment in SLURM job `494959`. `check_complete_alethe.py` takes the corpus, Primo, Carcara, cvc5 and an output directory. `check_complete_alethe_um.py` takes the corpus, Primo, the uM build directory, CaDiCaL, the first runner’s output and a second output directory. The fixtures exercise the arithmetic, propositional, and resolution rules described in [the Alethe specification](https://alethe-proofs.github.io/specification.pdf).
+
 ## Independent Alethe checking on frozen inputs
 
 **Carcara independently accepted all 80 sampled Primo arithmetic clauses exactly as emitted** at revision `819f309` with integer-to-Real subtyping enabled. It rejected every changed-weight control because the sum of the inequalities no longer gave a contradiction.

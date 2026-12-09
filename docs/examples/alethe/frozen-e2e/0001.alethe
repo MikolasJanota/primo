@@ -1,0 +1,6 @@
+(assume src (not (= a (+ 1 (- a 1)))))
+(step disjunction (cl (or (= a (+ 1 (- a 1))) (not (<= a (+ 1 (- a 1)))) (not (<= (+ 1 (- a 1)) a)))) :rule la_disequality)
+(step split (cl (= a (+ 1 (- a 1))) (not (<= a (+ 1 (- a 1)))) (not (<= (+ 1 (- a 1)) a))) :rule or :premises (disjunction))
+(step lo (cl (<= a (+ 1 (- a 1)))) :rule la_generic :args (1.0))
+(step hi (cl (<= (+ 1 (- a 1)) a)) :rule la_generic :args (1.0))
+(step end (cl) :rule resolution :premises (split src lo hi))

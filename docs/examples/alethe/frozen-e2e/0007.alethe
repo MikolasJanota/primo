@@ -1,0 +1,6 @@
+(assume src (and (not (<= 0 skoX)) (and (not (<= skoX 0)) (not (<= (* skoC (/ 1770 689)) skoS)))))
+(step src.0 (cl (not (<= 0 skoX))) :rule and :premises (src) :args (0))
+(step src.1 (cl (and (not (<= skoX 0)) (not (<= (* skoC (/ 1770 689)) skoS)))) :rule and :premises (src) :args (1))
+(step src.1.0 (cl (not (<= skoX 0))) :rule and :premises (src.1) :args (0))
+(step lemma.0 (cl (<= 0 skoX) (<= skoX 0)) :rule la_generic :args (1/2 1/2))
+(step end (cl) :rule resolution :premises (lemma.0 src.0 src.1.0))

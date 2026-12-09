@@ -1,0 +1,6 @@
+(assume src (let ((?v_0 (* 4 a))) (not (= (+ (+ 1 ?v_0) 6) (+ 7 ?v_0)))))
+(step disjunction (cl (or (= (+ (+ 1 (* 4 a)) 6) (+ 7 (* 4 a))) (not (<= (+ (+ 1 (* 4 a)) 6) (+ 7 (* 4 a)))) (not (<= (+ 7 (* 4 a)) (+ (+ 1 (* 4 a)) 6))))) :rule la_disequality)
+(step split (cl (= (+ (+ 1 (* 4 a)) 6) (+ 7 (* 4 a))) (not (<= (+ (+ 1 (* 4 a)) 6) (+ 7 (* 4 a)))) (not (<= (+ 7 (* 4 a)) (+ (+ 1 (* 4 a)) 6)))) :rule or :premises (disjunction))
+(step lo (cl (<= (+ (+ 1 (* 4 a)) 6) (+ 7 (* 4 a)))) :rule la_generic :args (1.0))
+(step hi (cl (<= (+ 7 (* 4 a)) (+ (+ 1 (* 4 a)) 6))) :rule la_generic :args (1.0))
+(step end (cl) :rule resolution :premises (split src lo hi))
