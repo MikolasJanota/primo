@@ -1,0 +1,6 @@
+(step lemma.0 (cl (not (<= x_11 x_3)) (< x_12 60) (not (<= x_3 0)) (<= (* 20 x_11) x_12)) :rule la_generic :args (20/61 1/61 20/61 1/61))
+(step lemma.1 (cl (< x_4 60) (not (<= x_4 0))) :rule la_generic :args (1/60 1/60))
+(step lemma.2 (cl (not (<= x_7 0)) (not (<= 1 x_7))) :rule la_generic :args (1.0 1.0))
+(step lemma.3 (cl (not (<= (* 20 x_3) x_4)) (not (<= x_4 x_12)) (not (<= x_11 x_3)) (<= (* 20 x_11) x_12)) :rule la_generic :args (1.0 1.0 20.0 1.0))
+(step lemma.4 (cl (< x_12 60) (not (<= x_12 x_4)) (not (<= x_2 1)) (not (<= x_4 x_2))) :rule la_generic :args (1/59 1/59 1/59 1/59))
+(step lemma.5 (cl (< x_4 60) (not (<= x_2 1)) (not (<= x_4 x_2))) :rule la_generic :args (1/59 1/59 1/59))

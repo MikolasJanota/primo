@@ -81,6 +81,32 @@ python3.11 scripts/qualification/source_prefix/check_gasburner_gap.py \
 
 {download}`Three arithmetic clauses <../examples/alethe/gasburner-gap/additions.alethe>` · {download}`Complete proof for input 180 <../examples/alethe/gasburner-gap/0180.alethe>`
 
+### Replay of prepared clauses from original assertions
+
+On frozen gasburner input 180, Carcara checked a complete proof that justifies **all 142 of Primo’s prepared clauses from the original SMT-LIB assertion**. The global CaDiCaL query contains exactly those clauses and the six exported arithmetic clauses on 81 Boolean variables. Its empty clause depends on 29 prepared clauses and five sidecar steps (`lemma.0`, `lemma.1`, `lemma.2`, `lemma.4`, `lemma.5`). All six sidecar steps appear byte for byte in the proof. The three extra gasburner clauses from the previous experiment are unnecessary on this route. {download}`Complete proof <../examples/alethe/gasburner-prepared/complete.alethe>` · {download}`Prepared SMT-LIB <../examples/alethe/gasburner-prepared/prepared.smt2>` · {download}`Six exported lemmas <../examples/alethe/gasburner-prepared/prepared.smt2.alethe>` · {download}`Numbered source prefix <../examples/alethe/gasburner-prepared/prefix>`
+
+**How the clauses acquire proofs.** The driver runs Primo twice with preprocessing mode `off`, once for the prepared SMT-LIB and sidecar, once for the v2 source prefix. The prefix supplies candidate meanings for SAT variables. The driver matches signs and variable identities across exports, checks that the two theory streams agree, and represents each prepared gate by a proof-local abbreviation for its underlying formula.
+
+For example, the original asserts `x_7 = ite(x_5, 0, 1)` inside a conjunction. Under `x_5`, the conditional equals zero. Equality transitivity derives `x_7 = 0`, which supplies `x_7 ≤ 0` in the checked proof. The other bound, `0 ≤ x_7`, follows independently from the original conjunct `x_7 ≥ 0`. In the prepared file, `primo_cnf_13` represents the conjunction of these bounds, and `input.85` is the clause `¬x_5 ∨ primo_cnf_13`. The branch proof supplies the connection to the written assertion.
+
+For each prepared clause, the driver temporarily assumes the opposite of every literal. It asks CaDiCaL to refute these assumptions using the original assertion and checked Boolean, equality and affine-order steps. All six imported sidecar clauses are excluded from these local SAT queries. Alethe resolution replays the LRAT dependencies, and a subproof discharges the temporary assumptions. The driver obtains the global trace first and emits its resolution steps last, after all prepared clause proofs and the sidecar steps are in scope. Carcara checks the complete result in ordinary resolution mode. The driver uses rules 7, 10, 11, 13 and 26 and the connective rules from the [Alethe specification](https://alethe-proofs.github.io/specification.pdf).
+
+**Checks and scope.** The same driver also produced checked proofs for `bignum_lra2` and gasburner inputs 184 and 185. It declined frozen input 0 (v4 early contradiction) and pursuit input 183 (v3 Real definitions). These are six focused inputs in total. The driver supports v2 single-query QF_LRA exports and positive LRAT dependencies, and spends up to 20 seconds per SAT query. For *n* prepared clauses it makes *n* local SAT calls plus one global call. It publishes `complete.alethe` only after Carcara returns `valid`.
+
+Controls removed the original assertion, reversed the conclusion of prepared step 4, and zeroed the weights of `lemma.0`. Carcara rejected each damaged case. A separate satisfiable source containing only `p` also exercises the trust boundary: given prepared units `p` and `¬p`, the driver refuses to justify the latter even though the proposed prepared CNF itself refutes. Jobs `497221`–`497223` record the main replay, controls and focused comparison.
+
+To generate and check a proof, run the following command from the root of a Primo checkout in a SLURM allocation. Pass a new output directory. To check the published example independently, run Carcara against the original corpus file.
+
+```sh
+python3.11 scripts/qualification/source_prefix/complete_prepared_alethe.py \
+  "$ORIGINAL" "$PRIMO" "$CADICAL" "$CARCARA" "$OUTPUT"
+carcara check --allow-int-real-subtyping --expand-let-bindings \
+  docs/examples/alethe/gasburner-prepared/complete.alethe \
+  "$QF_LRA/sal/gasburner/gasburner-prop3-2.smt2"
+```
+
+{download}`Driver source for inspection <../../scripts/qualification/source_prefix/complete_prepared_alethe.py>`
+
 ## Complete Alethe proofs on 15 frozen originals
 
 Carcara checked refutations of the **original SMT-LIB assertions** on frozen ledger indices 0–14. All 15 proofs derive the empty clause and received `valid`. These files are hand-completed regression fixtures. Nine include the exact arithmetic step emitted by a fresh Primo export. The other six are independently written examples of the rules needed to close the original statement. These 15 inputs fall outside the 80-sidecar experiment below.

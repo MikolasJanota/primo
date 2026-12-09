@@ -1,0 +1,103 @@
+"""Regression controls for transporting prepared clauses to an original statement."""
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "scripts/qualification/source_prefix")
+)
+from compare_carcara import check
+from complete_prepared_alethe import complete, read_exports
+from complete_source_clauses import SourceClauses, Unsupported
+from source_order_clauses import parse, serialize
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class PreparedAletheTests(unittest.TestCase):
+    def test_gate_cannot_alias_an_existing_variable(self):
+        source = "(declare-const p Bool)(assert p)"
+        prepared = "(declare-fun g () Bool)(assert p)(assert g)"
+        prefix = (
+            "(primo-source-prefix-v2 (bindings p) (cnf (clause 1)(clause 1)) (theory))"
+        )
+        with self.assertRaisesRegex(ValueError, "numbering"):
+            read_exports(SourceClauses(source, ""), prepared, prefix, "")
+
+    @unittest.skipUnless(os.environ.get("CADICAL"), "set CADICAL to replay obligations")
+    def test_unsat_prepared_cnf_does_not_authorize_false_source_clause(self):
+        source = "(declare-const p Bool)(assert p)"
+        prepared = "(assert p)(assert (not p))"
+        prefix = (
+            "(primo-source-prefix-v2 (bindings p) (cnf (clause 1)(clause -1)) (theory))"
+        )
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            self.assertRaisesRegex(Unsupported, "prepared.1: expected UNSAT"),
+        ):
+            complete(
+                source, prepared, prefix, "", Path(os.environ["CADICAL"]), Path(tmp)
+            )
+
+    @unittest.skipUnless(
+        os.environ.get("CARCARA") and os.environ.get("GASBURNER_ORIGINAL"),
+        "set CARCARA and GASBURNER_ORIGINAL for independent checks",
+    )
+    def test_original_and_negative_controls(self):
+        checker = [
+            os.environ["CARCARA"],
+            "check",
+            "--allow-int-real-subtyping",
+            "--expand-let-bindings",
+        ]
+        original = Path(os.environ["GASBURNER_ORIGINAL"])
+        fixtures = ROOT / "docs/examples/alethe/gasburner-prepared"
+        proof = fixtures / "complete.alethe"
+        data = proof.read_text()
+        for row in (
+            (fixtures / "prepared.smt2.alethe").read_bytes().splitlines(keepends=True)
+        ):
+            self.assertEqual(proof.read_bytes().splitlines(keepends=True).count(row), 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.assertEqual(
+                check(checker, proof, original, out, "full")["status"], "valid"
+            )
+            empty = out / "empty.smt2"
+            empty.write_text(
+                "\n".join(
+                    serialize(form)
+                    for form in parse(original.read_text())
+                    if form[0] != "assert" and form[:2] != ["set-info", ":status"]
+                )
+            )
+            self.assertEqual(
+                check(checker, proof, empty, out, "source")["status"], "invalid"
+            )
+            self.assertIn("original problem premises", (out / "source.err").read_text())
+            for label, before, after in (
+                (
+                    "prepared.4",
+                    "(step prepared.4 (cl (not x_0))",
+                    "(step prepared.4 (cl x_0)",
+                ),
+                ("lemma.0", "20/61 1/61 20/61 1/61", "0.0 0.0 0.0 0.0"),
+            ):
+                with self.subTest(step=label):
+                    self.assertEqual(data.count(before), 1)
+                    damaged = out / "damaged.alethe"
+                    damaged.write_text(data.replace(before, after))
+                    self.assertEqual(
+                        check(checker, damaged, original, out, label)["status"],
+                        "invalid",
+                    )
+                    self.assertIn(
+                        f"step {label} with rule", (out / (label + ".err")).read_text()
+                    )
+
+
+if __name__ == "__main__":
+    unittest.main()

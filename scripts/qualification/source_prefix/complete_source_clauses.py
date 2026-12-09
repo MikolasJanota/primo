@@ -16,7 +16,88 @@ def number(value):
     return f"{value.numerator}.0" if value.denominator == 1 else str(value)
 
 
-class SourceClauses:
+class NumberedClauses:
+    """DIMACS input with one Alethe label per clause and one term per variable."""
+
+    def __init__(self, refs, clauses, labels):
+        self.refs = refs
+        self.clauses = clauses
+        self.labels = labels
+
+    def lit(self, i):
+        return self.refs[i] if i > 0 else f"(not {self.refs[-i]})"
+
+    def dimacs(self, excluded=frozenset()):
+        return (
+            f"p cnf {len(self.refs) - 1} {len(self.clauses) - 1 - len(excluded)}\n"
+            + "".join(
+                " ".join(map(str, clause)) + " 0\n"
+                for i, clause in enumerate(self.clauses[1:], 1)
+                if i not in excluded
+            )
+        )
+
+    def resolution_steps(self, trace, explicit_contraction=False, prefix="r"):
+        """Return selected input IDs and the LRAT-derived Alethe steps."""
+        steps = {}
+        empty = None
+        for line in trace.splitlines():
+            tokens = line.split()
+            if tokens[1] == "d":
+                continue
+            i, *body = map(int, tokens)
+            k = body.index(0)
+            clause, parents = body[:k], body[k + 1 : -1]
+            if not parents or any(h <= 0 or h >= i for h in parents):
+                raise Unsupported("non-RUP LRAT record")
+            steps[i] = (clause, parents)
+            if not clause:
+                empty = i
+                break
+        if empty is None:
+            raise Unsupported("missing LRAT empty clause")
+        used = set()
+        todo = [empty]
+        while todo:
+            i = todo.pop()
+            if i in used:
+                continue
+            used.add(i)
+            if i in steps:
+                todo.extend(steps[i][1])
+            elif not 0 < i < len(self.clauses):
+                raise Unsupported("unknown LRAT dependency")
+        lines = []
+        for i, (clause, parents) in steps.items():
+            if i in used:
+                hints = " ".join(
+                    self.labels[j] if j < len(self.labels) else f"{prefix}{j}"
+                    for j in reversed(parents)
+                )
+                rule = "resolution"
+                if explicit_contraction and len(parents) == 1:
+                    parent = parents[0]
+                    before = (
+                        self.clauses[parent]
+                        if parent < len(self.clauses)
+                        else steps[parent][0]
+                    )
+                    unique = list(dict.fromkeys(before))
+                    if set(unique) == set(clause) and len(unique) == len(clause):
+                        # Contraction preserves the order of the surviving literals.
+                        # Later LRAT hints address this clause by id and membership.
+                        if len(before) > len(unique):
+                            rule, clause = "contraction", unique
+                        else:
+                            rule = "reordering"
+                literals = " ".join(self.lit(x) for x in clause)
+                lines.append(
+                    f"(step {prefix}{i} (cl {literals}) :rule {rule} :premises ({hints}))\n"
+                )
+        return {i for i in used if i < len(self.clauses)}, lines
+
+
+class SourceClauses(NumberedClauses):
     def __init__(self, source, definitions):
         self.prefix = "primo!e2e!"
         while self.prefix in source or self.prefix in definitions:
@@ -24,7 +105,7 @@ class SourceClauses:
         self.header = proof_definitions(source, definitions)
         self.macros = []
         self.nodes = [("", (), "")]
-        self.refs = [""]
+        super().__init__([""], [()], [""])
         self.variables = [0]
         self.ids = {}
         self.forms = parse(source)
@@ -37,9 +118,7 @@ class SourceClauses:
         self.aux = {}
         for _, symbol, term in parse(definitions):
             self.aux[symbol] = self.term(term, {})
-        self.clauses = [()]
         self.lines = [""]
-        self.labels = [""]
         self.assumptions = set()
         self.native = set()
 
@@ -104,9 +183,6 @@ class SourceClauses:
         self.refs.append(ref)
         self.variables.append(-self.variables[args[0]] if op == "not" and args else i)
         return i
-
-    def lit(self, i):
-        return self.refs[i] if i > 0 else f"(not {self.refs[-i]})"
 
     def add(self, lits, rule, *, args="", line=None, label=None, prelude=""):
         n = len(self.clauses)
@@ -326,45 +402,8 @@ class SourceClauses:
         self.labels = [self.labels[i] for i in retained]
         self.native.clear()
 
-    def dimacs(self, excluded=frozenset()):
-        return (
-            f"p cnf {len(self.nodes) - 1} {len(self.clauses) - 1 - len(excluded)}\n"
-            + "".join(
-                " ".join(map(str, clause)) + " 0\n"
-                for i, clause in enumerate(self.clauses[1:], 1)
-                if i not in excluded
-            )
-        )
-
     def complete(self, trace, explicit_contraction=False):
-        steps = {}
-        empty = None
-        for line in trace.splitlines():
-            tokens = line.split()
-            if tokens[1] == "d":
-                continue
-            i, *body = map(int, tokens)
-            k = body.index(0)
-            clause, parents = body[:k], body[k + 1 : -1]
-            if not parents or any(h <= 0 or h >= i for h in parents):
-                raise Unsupported("non-RUP LRAT record")
-            steps[i] = (clause, parents)
-            if not clause:
-                empty = i
-                break
-        if empty is None:
-            raise Unsupported("missing LRAT empty clause")
-        used = set()
-        todo = [empty]
-        while todo:
-            i = todo.pop()
-            if i in used:
-                continue
-            used.add(i)
-            if i in steps:
-                todo.extend(steps[i][1])
-            elif not 0 < i < len(self.clauses):
-                raise Unsupported("unknown LRAT dependency")
+        used, derived = self.resolution_steps(trace, explicit_contraction)
         lines = (
             self.header
             + self.macros
@@ -375,30 +414,5 @@ class SourceClauses:
             for i in sorted(used)
             if i < len(self.lines) and i not in self.assumptions
         )
-        for i, (clause, parents) in steps.items():
-            if i in used:
-                hints = " ".join(
-                    self.labels[j] if j < len(self.labels) else f"r{j}"
-                    for j in reversed(parents)
-                )
-                rule = "resolution"
-                if explicit_contraction and len(parents) == 1:
-                    parent = parents[0]
-                    before = (
-                        self.clauses[parent]
-                        if parent < len(self.clauses)
-                        else steps[parent][0]
-                    )
-                    unique = list(dict.fromkeys(before))
-                    if set(unique) == set(clause) and len(unique) == len(clause):
-                        # Contraction preserves the order of the surviving literals.
-                        # Later LRAT hints address this clause by id and membership.
-                        if len(before) > len(unique):
-                            rule, clause = "contraction", unique
-                        else:
-                            rule = "reordering"
-                literals = " ".join(self.lit(x) for x in clause)
-                lines.append(
-                    f"(step r{i} (cl {literals}) :rule {rule} :premises ({hints}))\n"
-                )
+        lines.extend(derived)
         return "".join(lines), sorted(used & self.native), len(used & self.assumptions)
