@@ -42,6 +42,22 @@ SLURM arrays `494621`, `494644`, `494666` and `494667` correspond to the four co
 
 For future proof-format changes, repeat the comparison on the same obligations with an independent producer, keep the exact emitted step and its changed-witness control, and publish the external checker's verdict for each. Test a new preprocessing or Boolean proof step on the original statement as soon as the producer can export a complete example. A valid isolated clause establishes arithmetic portability. Only a checked empty clause derived from the original assertions establishes end-to-end Alethe portability.
 
+### Binding the generated Real ITE names
+
+The original-source refinement producer now writes `original-fragment.alethe` beside the sidecar used by uM. Primo supplies each generated name as a proof-local, nullary `define-fun` with its exact if-then-else body. Earlier definitions are in scope for later ones. For instance, the pursuit input gives `$primo_ite_0` the value `(ite (= x_6 0.0) 40.0 x_6)`. The adapter rejects name collisions with the input, duplicate definitions and references to a generated name before its definition. It spells integral Real constants with a decimal point so both branches of a Real ITE have the intended sort. It then copies the clause stream byte for byte. The original SMT-LIB file supplies the assertions to both checkers.
+
+To regenerate the fragment from an archived refinement directory, use the row's `sidecar_file` from the frozen ledger as `$sidecar`. Use a separate output file.
+
+```sh
+python3 scripts/qualification/source_prefix/alethe_definitions.py \
+  "$original" "$run/defs" "$run/$sidecar" > original-fragment.alethe
+carcara check --allow-int-real-subtyping original-fragment.alethe "$original"
+```
+
+On the same 80 inputs, Carcara `819f309` previously stopped at an undeclared name in 60 cases. With the definitions it reached the missing final empty clause in **all 80** (SLURM `494924`). Across the cohort, 63 inputs supplied a total of 2,703 definitions. The other 17 produced byte-identical fragments. This establishes that the names resolve on the original statements. The exported clauses still need a refutation deriving the empty clause. {download}`Per-input before/after diagnostics and hashes <../evidence/data/qflra-alethe-definitions.csv>`
+
+A small complete proof checks the binding itself. Its two original assertions give opposite polarities to a comparison containing a nested ITE. The proof names that ITE, refers to it in both assumptions and resolves them. Carcara returned `valid` for the supplied definitions, rejected a missing name, and rejected swapped branches when the assumption no longer matched the source (SLURM `494944`). A fresh refinement of pursuit input 193 also passed the uM kernel and produced the same fragment bytes as the archive conversion (SLURM `494946`).
+
 ## From Primo to the uM kernel
 
 The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.

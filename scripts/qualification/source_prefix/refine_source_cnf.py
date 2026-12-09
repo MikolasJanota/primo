@@ -10,6 +10,7 @@ from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
+from alethe_definitions import write_fragment
 from easy_corpus import answer, digest, run_stage, save
 from source_cnf_guidance import core_request, core_source, guided_lemmas, write_query
 from source_order_clauses import inequality, order_clauses, parse, source_comparisons
@@ -251,8 +252,12 @@ def refine(
             not in (directory / "kernel.log").read_text().splitlines()
         ):
             return result | {"result": "kernel_failed"}
+        fragment = directory / "original-fragment.alethe"
+        with fragment.open("wb") as stream:
+            write_fragment(source, defs, final, stream)
         return result | {
             "result": "verified",
+            "original_fragment_sha256": digest(fragment),
             "proof_sha256": digest(proof),
             "challenge_sha256": digest(challenge),
             "sidecar_sha256": digest(final),

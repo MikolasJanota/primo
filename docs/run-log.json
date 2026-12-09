@@ -3,6 +3,43 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-alethe-definitions",
+      "date": "2026-12-09",
+      "kind": "export interoperability on original SMT-LIB statements",
+      "baseline": "414fd89c1c01e8fdb9bce9fe5bc98ff1b65da31e, paired Carcara run 494666",
+      "cohort": "All 80 archived sidecars in docs/evidence/data/qflra-frozen-unsat-proofs.csv",
+      "checker": "Carcara 819f30914665019898cbad7e09d3962053b6f97a, executable SHA-256 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "commands": [
+        "sbatch scripts/qualification/source_prefix/compare_carcara.sbatch --checker-option=--allow-int-real-subtyping",
+        "carcara check --allow-int-real-subtyping original-fragment.alethe ORIGINAL",
+        "CARCARA=/path/to/carcara python3 -m unittest discover -s tests/python -p test_alethe_definitions.py -v"
+      ],
+      "jobs": {
+        "494923": "Two-input spelling probe: preserving bare integer tokens in a Real ITE gave a sort error on 193; 254 reached the missing empty clause.",
+        "494924": "20 SLURM shards, one CPU and 4 GiB requested per task, 30 s per check, identical source in each comparison.",
+        "494944": "Three focused tests, including a complete proof and the missing-name and swapped-branches rejection controls.",
+        "494945": "First producer rerun stopped at import: cluster staging lacked source_cnf_guidance.py.",
+        "494946": "Successful normal refinement after staging the tracked dependency. Input 193, default refinement, unchanged solver and uM v24; kernel passed, original-fragment.alethe matched the archived conversion byte for byte."
+      },
+      "results": {
+        "original_sidecars_undeclared_name": 60,
+        "original_sidecars_missing_empty_clause": 20,
+        "with_definitions_undeclared_name": 0,
+        "with_definitions_missing_empty_clause": 80,
+        "with_definitions_valid_full_proofs": 0,
+        "inputs_with_definitions": 63,
+        "definitions": 2703,
+        "byte_identical_without_definitions": 17
+      },
+      "artifacts": {
+        "per_input": "docs/evidence/data/qflra-alethe-definitions.csv",
+        "jobs_root": "primo-qflra-refine-20261206",
+        "whole_inputs": "results/carcara-comparison-494924/",
+        "producer": "results/aux-producer-494946/0193/",
+        "controls": "logs/aux-tests-494944.log"
+      }
+    },
+    {
       "id": "2026-12-08-qflra-carcara-comparison",
       "date": "2026-12-08",
       "kind": "third-party Alethe interoperability and negative controls",

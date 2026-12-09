@@ -9,6 +9,7 @@ import time
 from fractions import Fraction
 from pathlib import Path
 
+from alethe_definitions import write_fragment
 from easy_corpus import digest
 from source_order_clauses import inequality, name, parse, serialize
 
@@ -155,6 +156,13 @@ def compare(row, args):
     checker = [args.carcara, "check", *args.checker_option]
     results["checker_options"] = args.checker_option
     results["whole_sidecar"] = check(checker, sidecar, source, d, "whole-sidecar")
+    fragment = d / "original-fragment.alethe"
+    with fragment.open("wb") as stream:
+        write_fragment(source, archived / "defs", sidecar, stream)
+    results["original_fragment_sha256"] = digest(fragment)
+    results["whole_with_definitions"] = check(
+        checker, fragment, source, d, "whole-with-definitions"
+    )
     for mode in ("raw", "scaled", "corrupt"):
         line = raw
         if mode != "raw":
