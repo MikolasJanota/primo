@@ -1,10 +1,55 @@
 # Alethe coverage checklist for Primo certificates
 
-For one UNSAT query, Primo currently exports the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. Keep **CaDiCaL → LRAT → uM** for that refutation. Introduce Alethe on the SMT side for theory lemmas and, later, derivations from the original assertions.
+For one UNSAT query, Primo currently exports the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. That route uses **CaDiCaL → LRAT → uM** for the Boolean refutation. The separate Alethe experiment below connects SMT theory clauses to original assertions and emits a complete refutation when the resulting clause set closes.
 
 The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inputs)
 now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
 SMT-LIB files. Its per-input ledger identifies the proof route used.
+
+## Automatic completion on frozen originals
+
+Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.
+
+| Same 395 original files | Fully checked by Carcara | Remaining outcomes |
+|---|---:|---|
+| Primo-side adapter with supplied sidecar clauses | **282** | 113 satisfiable propositional abstractions |
+| Same adapter with every supplied sidecar clause removed | **140** | 255 satisfiable propositional abstractions |
+| cvc5 1.3.4 Alethe output | **0** | 264 proofs with unchecked steps (`holey`), 130 rejected at the named rewrite `ite-eq`, one 30-second proof-generation timeout |
+
+Both Carcara modes gave the same verdict for every proof in the table. Both used integer-to-Real subtyping and SMT-LIB let expansion. The second mode also allowed reverse unit propagation (RUP) for resolution. The 113 open abstractions came from four families: SAL (57), SPIDER (26), TTA startup (24) and UART (6). A satisfying assignment to the adapter’s propositional clauses leaves an arithmetic proof obligation open. The earlier, separate uM pipeline kernel-checked all 395 original UNSAT statements.
+
+**Contribution of the supplied arithmetic clauses.** Of the 282 checked proofs, 173 use arithmetic from fresh Primo exports and 33 use arithmetic from archived refinement sidecars. The latter can contain order, guidance and learned clauses added by the Primo qualification driver. A byte comparison found all 767 selected fresh rows and all 6,159 selected archived rows unchanged in the proofs. Removing all such rows while retaining the terms, definitions, Boolean clauses and order implications left 140 inputs with independently checked refutations. The other **142 depended on those rows in this experiment**, including all 33 archived-sidecar successes. On 64 inputs the selected proof used a supplied row and a second proof closed without one. On the other 76 the selected proof already used none.
+
+**Controls.** Carcara rejected all 282 primary proofs and all 140 alternate proofs after the harness removed the original assertions. These negative controls used RUP mode. Each rejection occurred when matching an assumption to the problem. For each of the 206 primary proofs using a supplied weighted step, the harness also set every coefficient in the first selected sidecar step to zero and kept the original problem intact. All 206 were rejected because the resulting inequality was noncontradictory.
+
+**Worked example.** Frozen input 201, `spider_benchmarks/pd_finish.induction.smt2`, has 396 archived arithmetic rows. The completed proof uses one original assertion and row `lemma.395`, the last of 89 learned clauses after 307 seed clauses. It expresses transitivity: from `x_27 ≤ x_0` and `x_0 < 2·x_2 + x_1`, infer `x_27 < 2·x_2 + x_1`. Removing the sidecar rows leaves the abstraction satisfiable. To replay from the repository root with Carcara revision `819f309` and the frozen input tree:
+
+```sh
+carcara check --allow-int-real-subtyping --expand-let-bindings \
+  docs/examples/alethe/frozen-automated/0201.alethe \
+  "$QF_LRA/spider_benchmarks/pd_finish.induction.smt2"
+```
+
+{download}`Browse input 201’s proof <../examples/alethe/frozen-automated/0201.alethe>` · {download}`All 282 primary proofs, indexed by frozen input number <../evidence/data/qflra-automatic-alethe.tar.xz>` · {download}`395 per-input verdicts, paths, proof hashes and controls <../evidence/data/qflra-automatic-alethe.csv>`
+
+### How the adapter constructs a proof
+
+`SourceClauses` in `scripts/qualification/source_prefix/complete_source_clauses.py` owns the term and clause tables for one input. Its proof rules follow Barbosa, Fleury, Fontaine and Schurr, *The Alethe Proof Format*, in particular rules 3–7, 9–13, 34, 48–68 and 79. Its backwards selection of positive LRAT dependencies follows the [text LRAT replay design](#from-primo-to-the-um-kernel). [Alethe specification](https://alethe-proofs.github.io/specification.pdf)
+
+1. Intern ground subterms by operator, children and sort. Expand simultaneous SMT-LIB let bindings in the defining scope. Give compound terms proof-local names. Only original assertions supply top-level assumptions. A guarded Real conditional has a checked subproof discharging its local branch assumption. Ten primary proofs use these subproofs.
+2. Emit Boolean connective clauses and link each binary Real equality to its two order bounds in both directions. Group parallel affine comparisons by normalized rational coefficient vector and link adjacent bounds with weighted implications. Sorting a group of *k* bounds takes O(*k* log *k*) comparisons. For a selected sidecar clause, retain its original text. Alethe arithmetic steps then connect its raw literals to their Real-sorted abbreviations, including comparisons that spell the same numeral as `0` and `0.0`.
+3. Give the numbered clauses to CaDiCaL. Trace positive LRAT hints backwards from the empty clause, then emit the selected premises and derived clauses in dependency order. A single LRAT premise can stand for deleting duplicate literals. Emitting explicit `contraction` or `reordering` where applicable brought ordinary resolution acceptance from 218 to 282 on the same inputs. Carcara checks the whole proof against the original. The adapter does not generate arbitrary new separating inequalities or translate RAT steps. Unsupported terms and non-RUP traces share the `unsupported` outcome and have distinct diagnostics. The harness records timeouts separately.
+
+**Reproduction.** From a staged Primo checkout on SLURM, set `PRIMO_CORPUS` to the original QF_LRA tree, `PRIMO_ARCHIVE` to the prior producer results root identified by the frozen ledger, and `PRIMO`, `CADICAL`, `CARCARA`, `CVC5` and `PYTHON` to the executables (Python 3.11 in the measured run). Create the `logs` directory before submission. The runner calls supplied sidecar clauses `native` in its flags and raw receipts. Each array writes per-input receipts under `results/alethe-sweep-JOBID/`.
+
+```sh
+driver=scripts/qualification/source_prefix/sweep_complete_alethe.sbatch
+sbatch "$driver" --explicit-contraction
+sbatch "$driver" --without-native --explicit-contraction
+sbatch "$driver" --reference
+```
+
+SLURM jobs `497108`, `497109` and `496990` produced the three table rows. Each producer or checker invocation had 20–30 seconds, with a 240-second limit per input and a 4 GiB allocation per shard. The comparison measures proof coverage for these checker and producer revisions. The {download}`run log <../run-log.json>` records the binary identities and earlier trials.
 
 ## Complete Alethe proofs on 15 frozen originals
 

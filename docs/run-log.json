@@ -3,6 +3,144 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-automatic-alethe-395",
+      "date": "2026-12-09",
+      "kind": "Complete Alethe proof generation, ablation and third-party checking on original statements",
+      "baseline": "255f1c92ed6ab880e7e30fb0853ee98d37ef6aab",
+      "selection": "All 395 rows of the frozen UNSAT ledger, 80 SHA-256-verified archived sidecars and 315 fresh native exports. The frozen 105 SAT inputs are outside this proof-only comparison.",
+      "tools": {
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cvc5": "1.3.4 f3b21c4; binary 4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46",
+        "cadical": "SHA-256 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "source_sha256": {
+        "complete_source_clauses.py": "ae896d3ce330306be4cfca90fde6de85420e14c8804705ba239b96d9bd576e38",
+        "sweep_complete_alethe.py": "4c3201a9787a75b31a6adbaf3b0931757500f8d5f36b9070c67e0133a692af0a",
+        "sweep_complete_alethe.sbatch": "c19dc55f924cadaa8b4bcaeae8b86874f18e956a0fa0681497fb2126c92444c9"
+      },
+      "commands": [
+        "sbatch scripts/qualification/source_prefix/sweep_complete_alethe.sbatch --explicit-contraction",
+        "sbatch scripts/qualification/source_prefix/sweep_complete_alethe.sbatch --without-native --explicit-contraction",
+        "sbatch scripts/qualification/source_prefix/sweep_complete_alethe.sbatch --reference",
+        "primo --quiet --preprocessing-mode=off --export-alethe PREPARED ORIGINAL; exported source-prefix Real definitions are read when needed",
+        "cadical -q -n --lrat --no-binary --no-factor CNF TRACE",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings [--rup-resolution] PROOF ORIGINAL",
+        "cvc5 --produce-proofs --dump-proofs --proof-format-mode=alethe --no-print-arith-lit-token ORIGINAL; remove SMT-LIB answer and get-proof envelope before checking"
+      ],
+      "limits": "Final SLURM arrays each used 40 compute shards, at most 12 concurrent per array, 1 CPU requested, 4 GiB requested per shard, 28 min wall, 3 GiB virtual memory, 64 MiB per file, 240 s per original; 20 s each Primo export, prefix and CaDiCaL, 30 s each cvc5 and Carcara. No performance conclusions.",
+      "jobs": {
+        "496788": "Initial cvc5 full-cohort comparison.",
+        "496828": "Initial automatic completion: 77 valid, 178 checker RUP rejections, 97 open abstractions, 43 unsupported. No archived-sidecar closure.",
+        "496868": "After explicit arithmetic bridges for numeral sorts, reading indented Real definitions and adding guarded Real ITE proofs: 282 valid under RUP, 113 open.",
+        "496908": "First paired ordinary/RUP checks, assertion and weight controls, and SAT-only no-native ablation.",
+        "496909": "Ordinary-mode cvc5 reference sweep.",
+        "496988": "All rows and controls before explicit contraction: ordinary resolution 218 valid, 64 rejected; RUP 282 valid.",
+        "496989": "No-native before explicit contraction: ordinary resolution 111 valid, 29 rejected; RUP 140 valid.",
+        "496990": "Reference cvc5 production, both Carcara modes on each available proof.",
+        "497108": "Final primary automatic expansion and controls, both Carcara modes.",
+        "497109": "Final no-native expansion and controls, both Carcara modes."
+      },
+      "results": {
+        "primary_valid": 282,
+        "primary_open": 113,
+        "archived_valid_of_80": 33,
+        "fresh_valid_of_315": 249,
+        "previous_15_automatic": 15,
+        "primary_proofs_using_sidecar_steps": 206,
+        "proofs_using_fresh_export_rows": 173,
+        "proofs_using_archived_refinement_rows": 33,
+        "byte_identical_fresh_rows_across_proofs": 767,
+        "byte_identical_archived_rows_across_proofs": 6159,
+        "no_native_valid": 140,
+        "no_native_open": 255,
+        "supplied_sidecar_required_for_adapter": 142,
+        "used_sidecar_but_alternative_valid": 64,
+        "sidecar_unused_in_primary": 76,
+        "used_guarded_real_ite": 10,
+        "primary_assertion_controls_rejected": 282,
+        "no_native_assertion_controls_rejected": 140,
+        "zero_weight_controls_arithmetic_rejections": 206,
+        "cvc5_proofs_holey": 264,
+        "cvc5_rejected_missing_ite_eq": 130,
+        "cvc5_generation_timeout": 1,
+        "final_candidate_errors_or_timeouts": 0
+      },
+      "family_counts_total_primary_valid_no_native_valid": {
+        "LassoRanker": [
+          3,
+          3,
+          0
+        ],
+        "TM": [
+          1,
+          1,
+          1
+        ],
+        "check": [
+          1,
+          1,
+          0
+        ],
+        "clock_synchro": [
+          23,
+          23,
+          0
+        ],
+        "keymaera": [
+          21,
+          21,
+          21
+        ],
+        "meti-tarski": [
+          150,
+          150,
+          76
+        ],
+        "miplib": [
+          4,
+          4,
+          1
+        ],
+        "sal": [
+          96,
+          39,
+          35
+        ],
+        "sc": [
+          8,
+          8,
+          0
+        ],
+        "spider_benchmarks": [
+          42,
+          16,
+          6
+        ],
+        "tta_startup": [
+          36,
+          12,
+          0
+        ],
+        "uart": [
+          10,
+          4,
+          0
+        ]
+      },
+      "interpretation": "An open abstraction is a SAT result on the bounded clause set. For the ablation, omit all supplied sidecar clauses and their spelling-bridge proofs, retaining the sidecar vocabulary and the same Boolean, equality, Real ITE and order clauses. All archived-sidecar successes depend on supplied sidecar clauses on this comparison. Historical job 493435 checked all 395 original UNSAT statements with the uM kernel through separate routes.",
+      "artifacts": {
+        "primary": "results/alethe-sweep-497108",
+        "no_native": "results/alethe-sweep-497109",
+        "reference": "results/alethe-sweep-496990",
+        "manifest": "docs/evidence/data/qflra-automatic-alethe.csv",
+        "archive": "docs/evidence/data/qflra-automatic-alethe.tar.xz",
+        "archive_sha256": "b35ddb5367221ab032cc9cbf376930e958282d8dc3ccc0bb4c15ff4ccbf847df",
+        "example": "docs/examples/alethe/frozen-automated/0201.alethe",
+        "report": "docs/leads/alethe-certificate-coverage.md#automatic-completion-on-frozen-originals"
+      }
+    },
+    {
       "id": "2026-12-09-qflra-complete-alethe-15",
       "date": "2026-12-09",
       "kind": "original-source Alethe regression and independent producer/checker comparison",

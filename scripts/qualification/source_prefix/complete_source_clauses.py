@@ -1,0 +1,404 @@
+"""Experimental QF_LRA original-source Alethe completion (see the coverage report)."""
+
+from collections import defaultdict
+from fractions import Fraction
+from itertools import pairwise
+
+from alethe_definitions import proof_definitions
+from source_order_clauses import name, parse, serialize
+
+
+class Unsupported(ValueError):
+    """The experiment does not encode this input."""
+
+
+def number(value):
+    return f"{value.numerator}.0" if value.denominator == 1 else str(value)
+
+
+class SourceClauses:
+    def __init__(self, source, definitions):
+        self.prefix = "primo!e2e!"
+        while self.prefix in source or self.prefix in definitions:
+            self.prefix += "_"
+        self.header = proof_definitions(source, definitions)
+        self.macros = []
+        self.nodes = [("", (), "")]
+        self.refs = [""]
+        self.variables = [0]
+        self.ids = {}
+        self.forms = parse(source)
+        self.symbols = {"true": "Bool", "false": "Bool"}
+        for form in self.forms:
+            if form[0] in ("declare-fun", "declare-const", "define-fun"):
+                self.symbols[name(form[1])] = (
+                    form[3] if form[0] == "define-fun" else form[-1]
+                )
+        self.aux = {}
+        for _, symbol, term in parse(definitions):
+            self.aux[symbol] = self.term(term, {})
+        self.clauses = [()]
+        self.lines = [""]
+        self.labels = [""]
+        self.assumptions = set()
+        self.native = set()
+
+    def term(self, node, env):
+        if isinstance(node, str):
+            if node in env:
+                return env[node]
+            if node in self.aux:
+                return self.aux[node]
+            sort = self.symbols.get(name(node))
+            if sort is None:
+                try:
+                    value = Fraction(node)
+                except (ValueError, ZeroDivisionError) as err:
+                    raise Unsupported(f"unknown symbol {node}") from err
+                node, sort = number(value), "Real"
+            return self.intern(node, (), sort)
+        op, *args = node
+        if op == "let":
+            bindings, body = args
+            local = {key: self.term(value, env) for key, value in bindings}
+            return self.term(body, env | local)
+        if op == "!":
+            return self.term(args[0], env)
+        children = tuple(self.term(child, env) for child in args)
+        if op in ("+", "-", "*", "/"):
+            sort = "Real"
+        elif op == "ite":
+            sort = self.nodes[children[1]][2]
+        elif op in (
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "=",
+            "distinct",
+            "and",
+            "or",
+            "not",
+            "=>",
+            "xor",
+        ):
+            sort = "Bool"
+        else:
+            raise Unsupported(f"operator {op}")
+        return self.intern(op, children, sort)
+
+    def intern(self, op, args, sort):
+        key = (op, args, sort)
+        if key in self.ids:
+            return self.ids[key]
+        i = len(self.nodes)
+        if i > 100000:
+            raise Unsupported("term limit")
+        self.ids[key] = i
+        self.nodes.append(key)
+        ref = op
+        if args:
+            ref = f"{self.prefix}t{i}"
+            expr = " ".join(self.refs[x] for x in args)
+            self.macros.append(f"(define-fun {ref} () {sort} ({op} {expr}))\n")
+        self.refs.append(ref)
+        self.variables.append(-self.variables[args[0]] if op == "not" and args else i)
+        return i
+
+    def lit(self, i):
+        return self.refs[i] if i > 0 else f"(not {self.refs[-i]})"
+
+    def add(self, lits, rule, *, args="", line=None, label=None, prelude=""):
+        n = len(self.clauses)
+        label = label or f"{self.prefix}s{n}"
+        if line is None:
+            clause = " ".join(self.lit(x) for x in lits)
+            line = f"(step {label} (cl {clause}) :rule {rule}{args})\n"
+        self.lines.append(prelude + line)
+        self.labels.append(label)
+        self.clauses.append(
+            tuple(self.variables[abs(x)] * (1 if x > 0 else -1) for x in lits)
+        )
+        return n
+
+    def build(self, sidecar):
+        for form in self.forms:
+            if form[0] == "assert":
+                i = self.term(form[1], {})
+                label = f"{self.prefix}a{len(self.assumptions)}"
+                self.assumptions.add(
+                    self.add(
+                        [i], "", label=label, line=f"(assume {label} {self.refs[i]})\n"
+                    )
+                )
+        for raw in sidecar.splitlines(keepends=True):
+            if ":rule la_generic " not in raw:
+                continue
+            (step,) = parse(raw)
+            lits = [self.term(t, {}) for t in step[2][1:]]
+            # Keep the exported step verbatim. RUP uses syntactic literals. Relate
+            # each raw comparison to its Real-sorted abbreviation by arithmetic.
+            prelude = [raw.rstrip("\r\n") + "\n"]
+            parents = [step[1]]
+            for k, (original, literal) in enumerate(
+                zip(step[2][1:], lits, strict=True)
+            ):
+                opposite = original[1] if original[0] == "not" else ["not", original]
+                label = f"{self.prefix}n{len(self.clauses)}.{k}"
+                prelude.append(
+                    f"(step {label} (cl {serialize(opposite)} {self.lit(literal)}) :rule la_generic :args (1.0 1.0))\n"
+                )
+                parents.append(label)
+            self.native.add(
+                self.add(
+                    lits,
+                    "resolution",
+                    args=" :premises (" + " ".join(parents) + ")",
+                    prelude="".join(prelude),
+                )
+            )
+        for i, (op, args, sort) in enumerate(self.nodes):
+            if op == "ite" and sort == "Real":
+                self.real_ite(i, args)
+            if sort != "Bool":
+                continue
+            if op in ("true", "false"):
+                self.add([i if op == "true" else -i], op)
+            elif op in ("or", "and"):
+                sign = 1 if op == "and" else -1
+                indexed, full = (
+                    ("and_pos", "and_neg") if sign == 1 else ("or_neg", "or_pos")
+                )
+                for k, child in enumerate(args):
+                    self.add([-sign * i, sign * child], indexed, args=f" :args ({k})")
+                self.add([sign * i, *(-sign * x for x in args)], full)
+            elif op == "ite":
+                a, b, c = args
+                for rule, cl in (
+                    ("ite_pos1", [-i, a, c]),
+                    ("ite_pos2", [-i, -a, b]),
+                    ("ite_neg1", [i, a, -c]),
+                    ("ite_neg2", [i, -a, -b]),
+                ):
+                    self.add(cl, rule)
+            elif op == "=>" and len(args) == 2:
+                a, b = args
+                for rule, cl in (
+                    ("implies_pos", [-i, -a, b]),
+                    ("implies_neg1", [i, a]),
+                    ("implies_neg2", [i, -b]),
+                ):
+                    self.add(cl, rule)
+            elif op in ("=", "xor") and len(args) == 2:
+                a, b = args
+                if self.nodes[a][2] == "Real":
+                    self.real_equality(i, a, b)
+                else:
+                    for k, (p, q, r) in enumerate(
+                        ((-i, a, -b), (-i, -a, b), (i, -a, -b), (i, a, b))
+                        if op == "="
+                        else ((-i, a, b), (-i, -a, -b), (i, a, -b), (i, -a, b))
+                    ):
+                        self.add(
+                            [p, q, r],
+                            ("equiv" if op == "=" else "xor")
+                            + ("_pos" if k < 2 else "_neg")
+                            + str(k % 2 + 1),
+                        )
+        self.order_bridges()
+
+    def real_ite(self, i, args):
+        g, t, e = args
+        for sign, branch in ((1, t), (-1, e)):
+            eq = self.intern("=", (i, branch), "Bool")
+            tag = f"{self.prefix}ite{len(self.clauses)}"
+            cond = self.lit(sign * g)
+            const = "true" if sign == 1 else "false"
+            constant_lit = "true" if sign == 1 else "(not false)"
+            equ = f"(= {self.lit(g)} {const})"
+            value = f"(ite {const} {self.lit(t)} {self.lit(e)})"
+            gate_rule = "equiv_neg1" if sign == 1 else "equiv_neg2"
+            other = "(not true)" if sign == 1 else "false"
+            lines = [
+                f"(anchor :step {tag})",
+                f"(assume {tag}.a {cond})",
+                f"(step {tag}.c (cl {constant_lit}) :rule {const})",
+                f"(step {tag}.g (cl {equ} {self.lit(-sign * g)} {other}) :rule {gate_rule})",
+                f"(step {tag}.b (cl {equ}) :rule resolution :premises ({tag}.g {tag}.a {tag}.c))",
+                f"(step {tag}.h (cl (= {self.lit(i)} {value})) :rule cong :premises ({tag}.b))",
+                f"(step {tag}.v (cl (= {value} {self.lit(branch)})) :rule ite_simplify)",
+                f"(step {tag}.r (cl {self.lit(eq)}) :rule trans :premises ({tag}.h {tag}.v))",
+                f"(step {tag} (cl (not {cond}) {self.lit(eq)}) :rule subproof :discharge ({tag}.a))",
+            ]
+            self.add([-sign * g, eq], "", label=tag, line="\n".join(lines) + "\n")
+
+    def real_equality(self, i, a, b):
+        lo = self.intern("<=", (a, b), "Bool")
+        hi = self.intern("<=", (b, a), "Bool")
+        self.add([-i, lo], "la_generic", args=" :args ((- 1.0) 1.0)")
+        self.add([-i, hi], "la_generic", args=" :args (1.0 1.0)")
+        lits = [i, -lo, -hi]
+        disj = f"{self.prefix}eq{i}"
+        terms = " ".join(self.lit(x) for x in lits)
+        prelude = f"(step {disj} (cl (or {terms})) :rule la_disequality)\n"
+        self.add(lits, "or", args=f" :premises ({disj})", prelude=prelude)
+
+    def order_bridges(self):
+        # Polynomial coordinates are interned Real term IDs; 0 is the constant.
+        poly = {}
+        groups = defaultdict(list)
+        for i, (op, args, sort) in enumerate(self.nodes):
+            if sort == "Real":
+                if not args:
+                    try:
+                        poly[i] = {0: Fraction(op)}
+                        continue
+                    except ValueError:
+                        pass
+                factors = None
+                if op in ("+", "-") and args:
+                    factors = [
+                        1 if op == "+" or k == 0 and len(args) > 1 else -1
+                        for k in range(len(args))
+                    ]
+                elif op == "*" and len(args) == 2:
+                    for k, a in enumerate(args):
+                        if not (poly[a].keys() - {0}):
+                            factors = [0, 0]
+                            factors[1 - k] = poly[a].get(0, 0)
+                            break
+                elif (
+                    op == "/"
+                    and len(args) == 2
+                    and not (poly[args[1]].keys() - {0})
+                    and poly[args[1]].get(0)
+                ):
+                    factors = [1 / poly[args[1]][0], 0]
+                if factors is None:
+                    poly[i] = {i: 1}
+                else:
+                    p = defaultdict(Fraction)
+                    for a, f in zip(args, factors, strict=True):
+                        for v, c in poly[a].items():
+                            p[v] += f * c
+                    poly[i] = {v: c for v, c in p.items() if c}
+            elif op in ("<", "<=", ">", ">="):
+                a, b = args if op in (">", ">=") else reversed(args)
+                p = poly[a].copy()
+                for v, c in poly[b].items():
+                    p[v] = p.get(v, 0) - c
+                bound = -p.pop(0, 0)
+                vector = sorted((v, c) for v, c in p.items() if c)
+                strict = op in ("<", ">")
+                if not vector:
+                    holds = 0 > bound if strict else 0 >= bound
+                    self.add([i if holds else -i], "la_generic", args=" :args (1.0)")
+                    continue
+                scale = Fraction(abs(vector[0][1]))
+                for sign in (1, -1):
+                    key = tuple((v, sign * c / scale) for v, c in vector)
+                    groups[key].append(
+                        (
+                            sign * bound / scale,
+                            strict if sign == 1 else not strict,
+                            sign * i,
+                            1 / scale,
+                        )
+                    )
+        for rows in groups.values():
+            rows.sort()
+            for weak, strong in pairwise(rows):
+                self.implies_order(strong, weak)
+                if strong[:2] == weak[:2]:
+                    self.implies_order(weak, strong)
+
+    def implies_order(self, a, b):
+        self.add(
+            [-a[2], b[2]], "la_generic", args=f" :args ({number(a[3])} {number(b[3])})"
+        )
+
+    def omit_native(self):
+        """Keep all term definitions and non-native clauses, renumbering DIMACS inputs."""
+        retained = [i for i in range(len(self.clauses)) if i not in self.native]
+        self.assumptions = {j for j, i in enumerate(retained) if i in self.assumptions}
+        self.clauses = [self.clauses[i] for i in retained]
+        self.lines = [self.lines[i] for i in retained]
+        self.labels = [self.labels[i] for i in retained]
+        self.native.clear()
+
+    def dimacs(self, excluded=frozenset()):
+        return (
+            f"p cnf {len(self.nodes) - 1} {len(self.clauses) - 1 - len(excluded)}\n"
+            + "".join(
+                " ".join(map(str, clause)) + " 0\n"
+                for i, clause in enumerate(self.clauses[1:], 1)
+                if i not in excluded
+            )
+        )
+
+    def complete(self, trace, explicit_contraction=False):
+        steps = {}
+        empty = None
+        for line in trace.splitlines():
+            tokens = line.split()
+            if tokens[1] == "d":
+                continue
+            i, *body = map(int, tokens)
+            k = body.index(0)
+            clause, parents = body[:k], body[k + 1 : -1]
+            if not parents or any(h <= 0 or h >= i for h in parents):
+                raise Unsupported("non-RUP LRAT record")
+            steps[i] = (clause, parents)
+            if not clause:
+                empty = i
+                break
+        if empty is None:
+            raise Unsupported("missing LRAT empty clause")
+        used = set()
+        todo = [empty]
+        while todo:
+            i = todo.pop()
+            if i in used:
+                continue
+            used.add(i)
+            if i in steps:
+                todo.extend(steps[i][1])
+            elif not 0 < i < len(self.clauses):
+                raise Unsupported("unknown LRAT dependency")
+        lines = (
+            self.header
+            + self.macros
+            + [self.lines[i] for i in sorted(used & self.assumptions)]
+        )
+        lines.extend(
+            self.lines[i]
+            for i in sorted(used)
+            if i < len(self.lines) and i not in self.assumptions
+        )
+        for i, (clause, parents) in steps.items():
+            if i in used:
+                hints = " ".join(
+                    self.labels[j] if j < len(self.labels) else f"r{j}"
+                    for j in reversed(parents)
+                )
+                rule = "resolution"
+                if explicit_contraction and len(parents) == 1:
+                    parent = parents[0]
+                    before = (
+                        self.clauses[parent]
+                        if parent < len(self.clauses)
+                        else steps[parent][0]
+                    )
+                    unique = list(dict.fromkeys(before))
+                    if set(unique) == set(clause) and len(unique) == len(clause):
+                        # Contraction preserves the order of the surviving literals.
+                        # Later LRAT hints address this clause by id and membership.
+                        if len(before) > len(unique):
+                            rule, clause = "contraction", unique
+                        else:
+                            rule = "reordering"
+                literals = " ".join(self.lit(x) for x in clause)
+                lines.append(
+                    f"(step r{i} (cl {literals}) :rule {rule} :premises ({hints}))\n"
+                )
+        return "".join(lines), sorted(used & self.native), len(used & self.assumptions)
