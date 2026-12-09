@@ -126,9 +126,19 @@ def connect_conditional_equalities(problem):
                 problem.add([-i, -arm, result], "eq_transitive")
 
 
-def solve(clauses, cadical, directory, label):
+def solve(clauses, cadical, directory, label, *, common_body=None, units=()):
     cnf, trace = (directory / (label + ext) for ext in (".cnf", ".lrat"))
-    cnf.write_text(clauses.dimacs())
+    if common_body is None:
+        cnf.write_text(clauses.dimacs())
+    else:
+        # All local calls share the original clauses. Only the header count
+        # and the trailing assumption units vary, so format the body once.
+        with cnf.open("wb") as stream:
+            stream.write(
+                f"p cnf {len(clauses.refs) - 1} {len(clauses.clauses) - 1}\n".encode()
+            )
+            stream.write(common_body)
+            stream.write("".join(f"{u} 0\n" for u in units).encode())
     res = run(
         [cadical, "-q", "-n", "--lrat", "--no-binary", "--no-factor", cnf, trace],
         directory,
@@ -140,7 +150,7 @@ def solve(clauses, cadical, directory, label):
     return trace.read_text()
 
 
-def justify(problem, target, label, cadical, directory):
+def justify(problem, target, label, cadical, directory, common_body):
     conclusion = " ".join(problem.lit(k) for k in target)
     # Prove the clause by contradiction. Local unit assumptions are discharged
     # before the result can participate in the final prepared-CNF replay.
@@ -148,7 +158,14 @@ def justify(problem, target, label, cadical, directory):
     local = NumberedClauses(
         problem.refs, problem.clauses + [(-k,) for k in target], problem.labels + tags
     )
-    trace = solve(local, cadical, directory, label)
+    trace = solve(
+        local,
+        cadical,
+        directory,
+        label,
+        common_body=common_body,
+        units=(-k for k in target),
+    )
     used, resolution = local.resolution_steps(trace, True, label + ".r")
     assumptions = [problem.lit(-k) for k in target]
     anchor = label + ".sub"
@@ -207,12 +224,13 @@ def complete(
     obligations = (
         sorted(i - 1 for i in selected if i <= count) if definitions else range(count)
     )
+    common_body = problem.dimacs().partition("\n")[2].encode() if obligations else b""
     for index in obligations:
         label, clause = targets[index], clauses[index]
         target = [
             problem.variables[refs[abs(k)]] * (1 if k > 0 else -1) for k in clause
         ]
-        used, steps = justify(problem, target, label, cadical, out)
+        used, steps = justify(problem, target, label, cadical, out, common_body)
         dependencies.update(used)
         justified.extend(steps)
     lines = problem.header + problem.macros
