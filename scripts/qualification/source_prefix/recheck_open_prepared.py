@@ -100,7 +100,7 @@ def main():
             receipt["diagnostic"] = detail
             if result["status"] == "timeout":
                 outcome = "replay timeout"
-            elif "expected v2 bindings, cnf and theory" in detail:
+            elif "expected v2 or v3 bindings, cnf and theory" in detail:
                 outcome = "unsupported prefix"
             elif match := re.search(
                 r"(prepared(?:\.\d+)?): expected UNSAT, got .*'rc': 10", detail

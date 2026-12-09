@@ -98,7 +98,8 @@ class NumberedClauses:
 
 
 class SourceClauses(NumberedClauses):
-    def __init__(self, source, definitions):
+    def __init__(self, source, definitions, *, normalize_negations=False):
+        self.normalize_negations = normalize_negations
         self.prefix = "primo!e2e!"
         while self.prefix in source or self.prefix in definitions:
             self.prefix += "_"
@@ -190,6 +191,27 @@ class SourceClauses(NumberedClauses):
         if line is None:
             clause = " ".join(self.lit(x) for x in lits)
             line = f"(step {label} (cl {clause}) :rule {rule}{args})\n"
+        if self.normalize_negations and rule:
+            # DIMACS folds leading negations. Alethe reordering and contraction
+            # compare literal syntax. Expose each double-negation removal first.
+            printed = [self.lit(x) for x in lits]
+            for k, literal in enumerate(lits):
+                node = abs(literal)
+                depth = int(literal < 0)
+                while self.nodes[node][0] == "not":
+                    node = self.nodes[node][1][0]
+                    depth += 1
+                while depth >= 2:
+                    depth -= 2
+                    term = "(not " * depth + self.lit(node) + ")" * depth
+                    tag = f"{label}.nn{k}.{depth}"
+                    line += (
+                        f"(step {tag} (cl (not {printed[k]}) {term}) :rule not_not)\n"
+                    )
+                    printed[k] = term
+                    next_label = tag + ".r"
+                    line += f"(step {next_label} (cl {' '.join(printed)}) :rule resolution :premises ({label} {tag}))\n"
+                    label = next_label
         self.lines.append(prelude + line)
         self.labels.append(label)
         self.clauses.append(
@@ -197,7 +219,7 @@ class SourceClauses(NumberedClauses):
         )
         return n
 
-    def build(self, sidecar):
+    def build(self, sidecar, *, native_groups=None):
         for form in self.forms:
             if form[0] == "assert":
                 i = self.term(form[1], {})
@@ -207,10 +229,13 @@ class SourceClauses(NumberedClauses):
                         [i], "", label=label, line=f"(assume {label} {self.refs[i]})\n"
                     )
                 )
-        for raw in sidecar.splitlines(keepends=True):
-            if ":rule la_generic " not in raw:
-                continue
-            (step,) = parse(raw)
+        if native_groups is None:
+            native_groups = (
+                (raw, parse(raw)[0])
+                for raw in sidecar.splitlines(keepends=True)
+                if ":rule la_generic " in raw
+            )
+        for raw, step in native_groups:
             lits = [self.term(t, {}) for t in step[2][1:]]
             # Keep the exported step verbatim. RUP uses syntactic literals. Relate
             # each raw comparison to its Real-sorted abbreviation by arithmetic.

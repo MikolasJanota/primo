@@ -3,6 +3,114 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-09-qflra-v3-prepared-alethe",
+      "date": "2026-12-09",
+      "kind": "Complete Alethe proof comparison on the frozen v2 and v3 prepared clauses",
+      "baseline": "cd1569785b335f92c6b2e92401f2759d92142749",
+      "tools": {
+        "primo": "db0cc059; binary f1f1162a7a4639411baf0fff680562b709cbc06cff158aeecad55ed72395bb48",
+        "carcara": "819f30914665019898cbad7e09d3962053b6f97a; binary 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "SHA-256 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "measured_script_sha256": {
+        "scripts/qualification/source_prefix/complete_prepared_alethe.py": "f54b1b39a1c37aede29ed52aa3bca84c5b199af048f6773d800e644d7b1177c4",
+        "scripts/qualification/source_prefix/complete_source_clauses.py": "577f421749b9e2255e60b17ccfe59027c2dc971a78e3ab3fb01b7f35f8819f4a",
+        "scripts/qualification/source_prefix/alethe_definitions.py": "501f8ed04c787251b6f342f24664a5cd3ebf32f2d685919da1f43c831abf7a56",
+        "scripts/qualification/source_prefix/recheck_open_prepared.py": "373afbd8d9bed8a9c67f5dbf6d6c7c72402de2ed916358fcbbe83eea12183324",
+        "scripts/qualification/source_prefix/recheck_open_prepared.sbatch": "12e109fc295991167fb875c681ee725d731056d954738325a78b7e52b777a6b4"
+      },
+      "selection": "All 113 previously open abstraction rows in qflra-automatic-alethe.csv, including all 76 previously blocked v3 originals and 37 accepted v2 controls. Fresh original-source hashes and prefix checks against qflra-open-prepared.csv.",
+      "slurm_job": "497538",
+      "commands": [
+        "python3 scripts/slurm_prepare_benchmark_workspace.py --check-only (Primo binary checkout at db0cc059)",
+        "sbatch --array=0-112%32 scripts/qualification/source_prefix/recheck_open_prepared.sbatch",
+        "python3.11 scripts/qualification/source_prefix/recheck_open_prepared.py CORPUS PRIMO CADICAL CARCARA OUTPUT POSITION",
+        "Primo --quiet --preprocessing-mode=off --export-alethe PREPARED ORIGINAL; separately --export-source-prefix PREFIX ORIGINAL",
+        "cadical -q -n --lrat --no-binary --no-factor INPUT TRACE",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL; repeat against source with assertions and status metadata removed"
+      ],
+      "limits": "1 CPU/task, 4 GiB allocated, 3 GiB virtual memory, 10 min wall; 480 s worker, 20 s each Primo export and CaDiCaL call, 30 s each Carcara check. Worker seconds exclude changed-source recheck.",
+      "results": {
+        "total": 113,
+        "valid": 60,
+        "v2_byte_identical_to_job_497228": 37,
+        "new_v3_valid": 23,
+        "all_v3": 76,
+        "v3_open_prepared_clause": 53,
+        "removed_assertion_controls_rejected_at_premise_check": 60,
+        "wrong_answers": 0,
+        "checker_rejections_on_unchanged_generated_proofs": 0,
+        "timeouts": 0,
+        "unclassified": 0,
+        "by_family": {
+          "sal/gasburner": [
+            19,
+            0
+          ],
+          "sal/tgc": [
+            18,
+            0
+          ],
+          "sal/pursuit": [
+            20,
+            0
+          ],
+          "spider_benchmarks": [
+            3,
+            23
+          ],
+          "tta_startup": [
+            0,
+            24
+          ],
+          "uart": [
+            0,
+            6
+          ]
+        },
+        "by_family_columns": [
+          "complete",
+          "first selected prepared clause open"
+        ],
+        "combined_end_to_end_complete": 342,
+        "frozen_unsat": 395,
+        "worker_seconds": {
+          "min": 0.5205,
+          "median": 14.2944,
+          "max": 253.3397
+        }
+      },
+      "diagnostic": "All 53 open originals passed v3 import and global prepared SAT refutation. The first unproved selected prepared clause gave a satisfiable local Boolean obligation. Each saved failed DIMACS is hashed in the manifest. Example 203: prepared.928, gate IDs 403, 443, 485.",
+      "pilots": {
+        "497341": "First v3 import, input 183 valid and changed-source control invalid.",
+        "497342": "Initial 76 v3: 21 valid; 30 open prepared clauses; 23 multi-step sidecar groups unsupported; 2 reordering errors with double negations.",
+        "497418": "Four-input post-repair pilot.",
+        "497422": "113 cases after resolving grouped native proofs and double negations. Same proof hashes and first open clause labels as final job.",
+        "497522": "Four prepared-driver and three Real-definition tests, all passed.",
+        "497537": "Seven tests on the final staged scripts, including wrong branch sort and mismatched native proof controls; all passed."
+      },
+      "changed_definition": {
+        "job": "497536",
+        "input": 200,
+        "source_relative_path": "sal/pursuit/pursuit-safety-3.smt2",
+        "proof_sha256": "4b5c494db94d0849dbb2e0708310d9b095b74e181e39b83988d6a32d945b4c55",
+        "edit": "Swap only the branches of the $primo_ite_1 proof-local definition, keeping the condition (= x_16 40.0) and all proof steps. The original trace uses lemma.29, whose clause mentions this name.",
+        "changed_proof_sha256": "4842e39567d418a68c9e15ce53f5d5eea7199b4ea1565d00d20b128574115363",
+        "checker_stdout": "invalid",
+        "checker_diagnostic": "error: final disequality is not contradictory: '(> (+ (ite (= x_16 40.0) (ite (= x_16 0.0) 40.0 x_16) 0.0) (* -1.0 (ite (= x_16 40.0) 0.0 (ite (= x_16 0.0) 40.0 x_16)))) 0.0)'",
+        "checker_step": "note: checking failed on step primo!e2e!n73.0 with rule la_generic",
+        "raw": "results/v3-mutant-497536/"
+      },
+      "artifacts": {
+        "per_input": "docs/evidence/data/qflra-prepared-v3.csv",
+        "proof_archive": "docs/evidence/data/qflra-prepared-v3.tar.xz",
+        "archive_sha256": "ba19432f68f5d6da77caa01b4e4f9caba0e5d5ad52a575df93e6c9e4a3becace",
+        "archive_bytes": 5184880,
+        "raw": "results/alethe-open-prepared-497538/INDEX",
+        "logs": "logs/alethe-open-prepared-497538-TASK.log"
+      }
+    },
+    {
       "id": "2026-12-09-qflra-prepared-all-open",
       "date": "2026-12-09",
       "kind": "Whole-cohort third-party proof recheck on the previously open QF_LRA originals",

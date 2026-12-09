@@ -1,4 +1,4 @@
-"""Justify a v2 prepared QF_LRA clause stream before replaying its native refutation."""
+"""Justify a prepared QF_LRA clause stream before replaying its native refutation."""
 
 import argparse
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 from compare_carcara import check, run
 from complete_source_clauses import NumberedClauses, SourceClauses, Unsupported
 from easy_corpus import digest, save
-from source_order_clauses import parse, serialize
+from source_order_clauses import name, parse, serialize
 
 
 def signed_atom(lit):
@@ -15,25 +15,50 @@ def signed_atom(lit):
     return 1, lit
 
 
-def read_exports(problem, prepared, prefix, sidecar):
+def read_prefix(prefix):
     (doc,) = parse(prefix)
-    if len(doc) != 4 or [doc[0], *(s[0] for s in doc[1:])] != [
-        "primo-source-prefix-v2",
-        "bindings",
-        "cnf",
-        "theory",
-    ]:
-        raise Unsupported("expected v2 bindings, cnf and theory")
+    if (
+        len(doc) != 4
+        or doc[0] not in ("primo-source-prefix-v2", "primo-source-prefix-v3")
+        or [section[0] for section in doc[1:]] != ["bindings", "cnf", "theory"]
+    ):
+        raise Unsupported("expected v2 or v3 bindings, cnf and theory")
     bindings, cnf, theory = (s[1:] for s in doc[1:])
+    definitions = []
+    for term in bindings:
+        if not isinstance(term, list) or term[:1] != [":define-real"]:
+            break
+        definitions.append(serialize(term))
+    if bool(definitions) != (doc[0] == "primo-source-prefix-v3"):
+        raise Unsupported("Real definitions require a v3 prefix")
+    return "\n".join(definitions), bindings[len(definitions) :], cnf, theory
+
+
+def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
+    for conditional in problem.aux.values():
+        _, children, _ = problem.nodes[conditional]
+        if [problem.nodes[c][2] for c in children] != ["Bool", "Real", "Real"]:
+            raise Unsupported("expected a Bool guard and two Real branches")
     refs = [0] + [problem.term(node, {}) for node in bindings]
+    if any(problem.nodes[i][2] != "Bool" for i in refs[1:]):
+        raise Unsupported("expected Boolean SAT variable bindings")
     forms = parse(prepared)
     fresh = {
         cmd[1]
         for cmd in forms
         if cmd[:1] == ["declare-fun"]
         and cmd[2:] == [[], "Bool"]
-        and cmd[1] not in problem.symbols
+        and name(cmd[1]) not in problem.symbols
     }
+    fresh_reals = {
+        cmd[1]
+        for cmd in forms
+        if cmd[:1] == ["declare-fun"]
+        and cmd[2:] == [[], "Real"]
+        and name(cmd[1]) not in problem.symbols
+    }
+    if fresh_reals != set(problem.aux):
+        raise ValueError("prepared Real declarations differ from prefix definitions")
     atom_ids = {}
     spellings = {}
     assertions = [cmd[1] for cmd in forms if cmd[0] == "assert"]
@@ -63,11 +88,26 @@ def read_exports(problem, prepared, prefix, sidecar):
         clauses.append(match(row, terms, True))
     if not fresh.issubset(atom_ids):
         raise ValueError("incomplete or aliased gate map")
-    for record, step in zip(theory, parse(sidecar), strict=True):
-        if record[0] != "lemma" or record[2:] != [step] or step[4] != "la_generic":
-            raise Unsupported("expected matching weighted sidecar step")
-        clauses.append(match(record[1], step[2][1:], False))
-    return refs, clauses, len(cnf)
+    # The exporter writes one step per line. A zero-weight premise gives a
+    # three-step proof of one numbered theory clause (write_alethe_real_lemma).
+    lines = iter(sidecar.splitlines(keepends=True))
+    groups = []
+    for record in theory:
+        steps = record[2:]
+        rules = [step[4] for step in steps]
+        if record[0] != "lemma" or rules not in (
+            ["la_generic"],
+            ["la_generic", "weakening", "reordering"],
+        ):
+            raise Unsupported("unexpected native theory proof")
+        raw = "".join(next(lines, "") for _ in steps)
+        if parse(raw) != steps:
+            raise ValueError("theory proof differs between prefix and sidecar")
+        groups.append((raw, steps[-1]))
+        clauses.append(match(record[1], steps[-1][2][1:], False))
+    if any(line.strip() for line in lines):
+        raise ValueError("unmatched trailing sidecar step")
+    return refs, clauses, len(cnf), groups
 
 
 def connect_conditional_equalities(problem):
@@ -125,13 +165,16 @@ def justify(problem, target, label, cadical, directory):
 
 
 def complete(source, prepared, prefix, sidecar, cadical, out):
-    problem = SourceClauses(source, "")
+    definitions, bindings, cnf, theory = read_prefix(prefix)
+    problem = SourceClauses(source, definitions, normalize_negations=bool(definitions))
     for form in problem.forms:
         if form[0] == "assert":
             problem.term(form[1], {})
-    refs, clauses, count = read_exports(problem, prepared, prefix, sidecar)
+    refs, clauses, count, groups = read_exports(
+        problem, prepared, bindings, cnf, theory, sidecar
+    )
     connect_conditional_equalities(problem)
-    problem.build(sidecar)
+    problem.build("", native_groups=groups)
     native = [(problem.labels[i], problem.lines[i]) for i in sorted(problem.native)]
     if len(native) != len(clauses) - count:
         raise ValueError("incomplete sidecar import")
@@ -146,7 +189,13 @@ def complete(source, prepared, prefix, sidecar, cadical, out):
     selected, closing = replay.resolution_steps(trace, True, "prepared.r")
     dependencies = set()
     justified = []
-    for label, clause in zip(targets, clauses[:count], strict=True):
+    # For named definitions replay the slice of the prepared CNF used by LRAT.
+    # References in the final proof keep their original prepared clause IDs.
+    obligations = (
+        sorted(i - 1 for i in selected if i <= count) if definitions else range(count)
+    )
+    for index in obligations:
+        label, clause = targets[index], clauses[index]
         target = [
             problem.variables[refs[abs(k)]] * (1 if k > 0 else -1) for k in clause
         ]
@@ -161,6 +210,7 @@ def complete(source, prepared, prefix, sidecar, cadical, out):
     return "".join(lines), {
         "prepared_clauses": count,
         "native_lemmas": len(native),
+        "justified_prepared": len(obligations),
         "sat_variables": len(refs) - 1,
         "selected_prepared_indices": [i - 1 for i in sorted(selected) if i <= count],
         "selected_native_indices": [
@@ -177,7 +227,7 @@ def main():
         parser.add_argument(key, type=lambda s: Path(s).resolve())
     args = parser.parse_args()
     args.out.mkdir(parents=True)
-    for flag, name in (
+    for flag, filename in (
         ("--export-alethe", "prepared.smt2"),
         ("--export-source-prefix", "prefix"),
     ):
@@ -187,18 +237,18 @@ def main():
                 "--quiet",
                 "--preprocessing-mode=off",
                 flag,
-                args.out / name,
+                args.out / filename,
                 args.source,
             ],
             args.out,
-            name + "-export",
+            filename + "-export",
             20,
         )
         if (
             result.get("rc") != 0
-            or (args.out / (name + "-export.out")).read_text().strip() != "unsat"
+            or (args.out / (filename + "-export.out")).read_text().strip() != "unsat"
         ):
-            raise Unsupported("export failed: " + name)
+            raise Unsupported("export failed: " + filename)
     side = args.out / "prepared.smt2.alethe"
     proof, receipt = complete(
         args.source.read_text(),

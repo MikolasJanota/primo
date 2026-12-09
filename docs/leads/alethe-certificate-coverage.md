@@ -91,7 +91,7 @@ For example, the original asserts `x_7 = ite(x_5, 0, 1)` inside a conjunction. U
 
 For each prepared clause, the driver temporarily assumes the opposite of every literal. It asks CaDiCaL to refute these assumptions using the original assertion and checked Boolean, equality and affine-order steps. All six imported sidecar clauses are excluded from these local SAT queries. Alethe resolution replays the LRAT dependencies, and a subproof discharges the temporary assumptions. The driver obtains the global trace first and emits its resolution steps last, after all prepared clause proofs and the sidecar steps are in scope. Carcara checks the complete result in ordinary resolution mode. The driver uses rules 7, 10, 11, 13 and 26 and the connective rules from the [Alethe specification](https://alethe-proofs.github.io/specification.pdf).
 
-**Checks and scope.** The same driver also produced checked proofs for `bignum_lra2` and gasburner inputs 184 and 185. It declined frozen input 0 (v4 early contradiction) and pursuit input 183 (v3 Real definitions). These are six focused inputs in total. The driver supports v2 single-query QF_LRA exports and positive LRAT dependencies, and spends up to 20 seconds per SAT query. For *n* prepared clauses it makes *n* local SAT calls plus one global call. It publishes `complete.alethe` only after Carcara returns `valid`.
+**Checks and scope.** The same driver also produced checked proofs for `bignum_lra2` and gasburner inputs 184 and 185. It declined frozen input 0 (v4 early contradiction) and pursuit input 183 (v3 Real definitions). These are six focused inputs in total. That revision supported v2 single-query QF_LRA exports and positive LRAT dependencies, and spent up to 20 seconds per SAT query. For *n* v2 prepared clauses it made *n* local SAT calls plus one global call. It published `complete.alethe` only after Carcara returns `valid`.
 
 Controls removed the original assertion, reversed the conclusion of prepared step 4, and zeroed the weights of `lemma.0`. Carcara rejected each damaged case. A separate satisfiable source containing only `p` also exercises the trust boundary: given prepared units `p` and `¬p`, the driver refuses to justify the latter even though the proposed prepared CNF itself refutes. Jobs `497221`–`497223` record the main replay, controls and focused comparison.
 
@@ -122,11 +122,34 @@ Carcara checked complete proofs for **37 of the 113** inputs whose source-based 
 
 The three earlier successes on indices 180, 184 and 185 reproduced byte for byte. The other **34** are additional checked originals. Together with the 282 disjoint successes of the original automatic sweep, this gives **319/395** frozen UNSAT originals with independently checked complete Alethe proofs across the two routes.
 
-The remaining **76** stopped at prefix import, before the driver attempted any prepared-clause proof. Each v3 prefix contained between 2 and 111 `:define-real` records. For example, pursuit input 183 names two Real conditionals before referring to them in comparison atoms. Supporting these named terms in the prepared-clause driver is the next concrete coverage question. No Carcara verdict was produced for these 76 inputs.
+The remaining **76** stopped at prefix import, before the driver attempted any prepared-clause proof. Each v3 prefix contained between 2 and 111 `:define-real` records. For example, pursuit input 183 names two Real conditionals before referring to them in comparison atoms. Job `497228` produced no Carcara verdict for these 76 inputs. The following experiment revisits them.
 
 SLURM array `497228` ran the unchanged prepared-clause driver from `2cf3e772` once per input. The manifest records the original path and hash, prefix version, outcome, proof hash and negative control. The archive uses four-digit frozen indices as filenames. To reproduce the array, set `PRIMO_CORPUS`, `PRIMO`, `CADICAL`, `CARCARA` and `PYTHON` (3.11 in the run) in the staged checkout and submit `scripts/qualification/source_prefix/recheck_open_prepared.sbatch`. {download}`Per-input results <../evidence/data/qflra-open-prepared.csv>` · {download}`All 37 checked proofs <../evidence/data/qflra-open-prepared.tar.xz>`
 
 Source for inspection: {download}`SLURM array wrapper <../../scripts/qualification/source_prefix/recheck_open_prepared.sbatch>` · {download}`Per-input worker and assertion-removal control <../../scripts/qualification/source_prefix/recheck_open_prepared.py>`
+
+### Prepared proofs with v3 Real definitions
+
+The v3 prefix puts ordered `:define-real` records before its numbered Boolean bindings. The adapter checks the fresh Real declarations in the prepared SMT-LIB against these records. It uses each definition twice. A proof-local `define-fun` gives the name a meaning in the emitted arithmetic steps, and the term table uses the conditional's existing term ID wherever the name occurs. A definition consumes no SAT variable number. Duplicate names, shadowing of source names, and forward references fail import.
+
+For example, pursuit input 200 defines `$primo_ite_1` as `ite(x_16 = 40, 0, $primo_ite_0)`. The final refutation uses `lemma.29`, which mentions this name. Swapping the two branches in its proof-local definition made Carcara reject the bridge between a native comparison and the source term at `primo!e2e!n73.0` (job `497536`).
+
+The global SAT query still contains all prepared clauses and one numbered clause per native lemma. If a multiplier is zero, Primo emits a weighted sum, then a weakening and a reordering. The adapter matches all three steps against the prefix and assigns a clause number only to the last conclusion. An ordinary positive-weight lemma still occupies one step. On v3 inputs the adapter justifies each prepared clause **selected by the closing LRAT trace** from the original assertions. Unselected prepared clauses require no local SAT call and do not appear as premises. The v2 route continues to check every prepared clause.
+
+When assigning DIMACS variables, `SourceClauses` represents a negation by reversing its child’s sign. Two negations therefore give the same signed variable as the underlying formula. Alethe reordering compares the literal syntax. When a generated Boolean rule yields, for example, `¬¬p ∨ q`, the adapter can use `not_not` to obtain `¬¬¬p ∨ p` and resolve the two to obtain `p ∨ q`. The later permutation then has exactly the literals its premise supplies. These are rules 5, 7 and 34 of the Alethe specification cited above. {download}`Import and clause selection <../../scripts/qualification/source_prefix/complete_prepared_alethe.py>` · {download}`Literal representation and proof rules <../../scripts/qualification/source_prefix/complete_source_clauses.py>`
+
+Carcara checked **23 additional originals**, bringing complete Alethe coverage to **342/395**. All 37 previously accepted v2 proofs reproduced byte for byte. Across the 60 accepted proofs in this recheck, removing the original assertions caused 60 premise-check rejections.
+
+| Previously blocked v3 family | Original files | Complete Alethe proofs | Open prepared clause |
+|---|---:|---:|---:|
+| SAL pursuit | 20 | 20 | 0 |
+| SPIDER | 26 | 3 | 23 |
+| TTA startup | 24 | 0 | 24 |
+| UART | 6 | 0 | 6 |
+
+On each of the **53 open originals**, CaDiCaL refuted the global prepared CNF with the native arithmetic lemmas. When the driver tried to justify a selected prepared clause from the original assertions and the current set of Boolean and arithmetic proof steps, the local propositional query returned SAT. For example, on SPIDER index 203 the first such clause was `prepared.928`, the disjunction of gate variables 403, 443 and 485. This identifies the missing source-to-prepared implication. A SAT result for that local query leaves the original SMT-LIB verdict UNSAT. The 53 stopped before Carcara received a full proof.
+
+SLURM array `497538` ran all 113 inputs. The per-input CSV gives the first open clause and the SHA-256 of its local DIMACS query, or the proof digest and negative-control verdict for a success. The archive contains the 23 additional proofs, named by frozen index. Run the same SLURM wrapper as for the original 113-input recheck. The numbered local queries and their solver output are retained as `failed.cnf` and `failed.out` in the corresponding job result. {download}`Per-input results <../evidence/data/qflra-prepared-v3.csv>` · {download}`23 complete v3 proofs <../evidence/data/qflra-prepared-v3.tar.xz>`
 
 ## Complete Alethe proofs on 15 frozen originals
 

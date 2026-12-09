@@ -10,7 +10,7 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parents[2] / "scripts/qualification/source_prefix")
 )
 from compare_carcara import check
-from complete_prepared_alethe import complete, read_exports
+from complete_prepared_alethe import complete, read_exports, read_prefix
 from complete_source_clauses import SourceClauses, Unsupported
 from source_order_clauses import parse, serialize
 
@@ -25,7 +25,52 @@ class PreparedAletheTests(unittest.TestCase):
             "(primo-source-prefix-v2 (bindings p) (cnf (clause 1)(clause 1)) (theory))"
         )
         with self.assertRaisesRegex(ValueError, "numbering"):
-            read_exports(SourceClauses(source, ""), prepared, prefix, "")
+            _, bindings, cnf, theory = read_prefix(prefix)
+            read_exports(SourceClauses(source, ""), prepared, bindings, cnf, theory, "")
+
+    def test_v3_definitions_and_native_proof_share_one_numbered_clause(self):
+        source = "(declare-const g Bool)(declare-const |x y| Real)"
+        prepared = (
+            "(declare-fun |x y| () Real)(declare-fun inner () Real)"
+            "(declare-fun outer () Real)(assert (<= outer 0))"
+        )
+        sidecar = (
+            "(step n.sum (cl (< 0 1)) :rule la_generic :args (1.0))\n"
+            "(step n.weak (cl (< 0 1) (<= outer 0)) :rule weakening :premises (n.sum))\n"
+            "(step n (cl (<= outer 0) (< 0 1)) :rule reordering :premises (n.weak))\n"
+        )
+        prefix = (
+            "(primo-source-prefix-v3 (bindings (:define-real inner (ite g |x y| 0))"
+            " (:define-real outer (ite g inner 1)) (<= outer 0) (< 0 1))"
+            " (cnf (clause 1)) (theory (lemma (clause 1 2) " + sidecar + ")))"
+        )
+        defs, bindings, cnf, theory = read_prefix(prefix)
+        problem = SourceClauses(source, defs)
+        refs, clauses, count, groups = read_exports(
+            problem, prepared, bindings, cnf, theory, sidecar
+        )
+        self.assertEqual(len(refs), 3)
+        self.assertEqual(clauses, [(1,), (1, 2)])
+        self.assertEqual(count, 1)
+        self.assertEqual(groups, [(sidecar, parse(sidecar)[-1])])
+        mistyped = SourceClauses(source, defs.replace("ite g inner 1", "ite g inner g"))
+        with self.assertRaisesRegex(Unsupported, "two Real branches"):
+            read_exports(mistyped, prepared, bindings, cnf, theory, sidecar)
+        with self.assertRaisesRegex(ValueError, "Real declarations"):
+            read_exports(
+                problem,
+                prepared.replace("inner () Real", "inner () Bool"),
+                bindings,
+                cnf,
+                theory,
+                sidecar,
+            )
+        with self.assertRaisesRegex(ValueError, "differs"):
+            read_exports(
+                problem, prepared, bindings, cnf, theory, sidecar.replace("1.0", "0.0")
+            )
+        with self.assertRaisesRegex(ValueError, "v3 prefix"):
+            read_prefix(prefix.replace("prefix-v3", "prefix-v2"))
 
     @unittest.skipUnless(os.environ.get("CADICAL"), "set CADICAL to replay obligations")
     def test_unsat_prepared_cnf_does_not_authorize_false_source_clause(self):
