@@ -3,17 +3,65 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
-      "id": "2026-12-10-checked-alethe-default-checkpoint",
+      "id": "2026-12-10-checked-alethe-default",
       "date": "2026-12-10",
-      "implementation": "9bab418d",
+      "kind": "Public QF_LRA checked proof export, original-input qualification and seeded correctness gate",
+      "native_build": {
+        "commit": "ea23530958a8438a3c7cfc7038e3793fd65427f5",
+        "slurm": 497849,
+        "build": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8 --extra-target all"
+      },
+      "driver_commit": "9bab418deee7f2d6788d4d3111840a010905ad7b",
+      "tool_sha256": {
+        "primo": "e7871b147f55e4e555b8b45cff7256a97004d39b2aac85b361277f136c7d52ef",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+      },
       "driver_sha256": "9852b74918b24f80f2d40255e914831499c21b68689b2c2f893e420da7f4b121",
-      "frozen_job": 498053,
-      "receipts": "docs/evidence/data/qflra-default-alethe.csv",
-      "checkpoint": "498 original-input receipts collected, 394 checked UNSAT and 104 SAT without a proof. Shard 1 remains active for indices 385 and 449.",
-      "recovery": "Workspace primo-alethe-default-dec10, results/default-498053/<index>/result.json and proof.alethe for UNSAT. The array runs independently of the SSH connection.",
-      "generated_job": 498054,
-      "generated_result": "500 checked UNSAT, 500 SAT without a proof. All agreed with Z3.",
-      "make_check": 498055
+      "workflow": "scripts/qualification/source_prefix/check_default_export.py OUTPUT --shards N --shard I (--corpus CORPUS | --generated 1000). Each input runs primo --export-alethe FILE ORIGINAL and each published proof separately runs carcara check --allow-int-real-subtyping --expand-let-bindings FILE ORIGINAL.",
+      "resources": {
+        "slurm": "one CPU and 4 GiB per shard, 28 minutes per allocation",
+        "public_command_per_case_s": 480,
+        "native_export_per_call_s": 90,
+        "cadical_per_call_s": 20,
+        "checker_per_call_s": 30,
+        "z3_per_call_s": 30
+      },
+      "frozen": {
+        "job": 498053,
+        "shards": 64,
+        "inputs": 500,
+        "checked_unsat": 395,
+        "sat_without_proof": 105,
+        "model_validation": "SAT proof-export behavior only. Separate original-model validation (Dolmen) in 493174.",
+        "receipt": "docs/evidence/data/qflra-default-alethe.csv",
+        "artifacts": "results/default-498053/<index>/"
+      },
+      "fuzz": {
+        "job": 498054,
+        "shards": 24,
+        "generator": "check_default_export.generated, independent random affine coefficients and positive scaling, alternating strict and non-strict bounds",
+        "seed": "20261210 + input index",
+        "count": 1000,
+        "reference": "z3 ORIGINAL",
+        "checked_unsat": 500,
+        "sat_without_proof": 500,
+        "wrong_answer": 0,
+        "unverified_proof": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "timeout": 0,
+        "reference_disagreement": 0,
+        "artifacts": "results/default-498054/<index>/"
+      },
+      "controls": "tests/python/test_checked_alethe_cli.py covers an existing output, stdin, multiple queries and checker holey/invalid/nonzero-valid exits. test_prepared_alethe.py exercises the actual branch dependency and rejects a changed original.",
+      "qualification_history": "The 20-second native-export limit expired on miplib/vpm2-5.smt2 in 497850 and 497962. The latter also timed out on a LassoRanker export. Jobs 497965/497966 separated native export from proof completion for the MIPLIB input. No proof was published on those timeouts. The final driver uses 90 seconds per native export and local temporary storage for SAT queries.",
+      "verification": {
+        "make_check": 498055,
+        "clang_tidy_and_include_cleaner": 497853
+      }
     },
     {
       "id": "2026-12-09-qflra-alethe-conditional-comparisons",

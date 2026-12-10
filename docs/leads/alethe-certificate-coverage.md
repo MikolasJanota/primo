@@ -10,6 +10,20 @@ Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT origi
 
 To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. Current drivers request `--export-alethe-fragment` and derive branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
+## Default CLI on the frozen originals
+
+SLURM array `498053` ran `primo --export-alethe FILE ORIGINAL` on all 500
+frozen inputs. Carcara independently accepted all 395 published proofs against
+their originals. All 105 SAT inputs printed `sat` and created no proof. Every
+case used fresh native exports and the same proof command, without archived
+lemmas or per-input route settings. The {download}`per-input ledger <../evidence/data/qflra-default-alethe.csv>` records the source and proof hashes.
+
+Array `498054` checked 1,000 newly generated affine bound pairs against Z3.
+Carcara accepted all 500 UNSAT proofs. The other 500 inputs returned SAT.
+These measurements establish coverage for the tested inputs. The CLI reports
+failure if it cannot complete and check a proof within its supported rules
+and resource limits. [Command and dependencies](../reference/options.md#checked-proof-export)
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.
