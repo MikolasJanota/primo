@@ -3,6 +3,19 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-10-checked-alethe-default-checkpoint",
+      "date": "2026-12-10",
+      "implementation": "9bab418d",
+      "driver_sha256": "9852b74918b24f80f2d40255e914831499c21b68689b2c2f893e420da7f4b121",
+      "frozen_job": 498053,
+      "receipts": "docs/evidence/data/qflra-default-alethe.csv",
+      "checkpoint": "498 original-input receipts collected, 394 checked UNSAT and 104 SAT without a proof. Shard 1 remains active for indices 385 and 449.",
+      "recovery": "Workspace primo-alethe-default-dec10, results/default-498053/<index>/result.json and proof.alethe for UNSAT. The array runs independently of the SSH connection.",
+      "generated_job": 498054,
+      "generated_result": "500 checked UNSAT, 500 SAT without a proof. All agreed with Z3.",
+      "make_check": 498055
+    },
+    {
       "id": "2026-12-09-qflra-alethe-conditional-comparisons",
       "date": "2026-12-09",
       "kind": "Previously open prepared clauses and published original-input Alethe archive replay",
