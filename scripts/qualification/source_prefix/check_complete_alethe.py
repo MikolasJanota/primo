@@ -78,7 +78,7 @@ def exercise(row, args):
                 args.primo,
                 "--quiet",
                 "--preprocessing-mode=off",
-                "--export-alethe",
+                "--export-alethe-fragment",
                 prepared,
                 source,
             ],

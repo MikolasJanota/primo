@@ -27,7 +27,7 @@ def confirm(row, directory, source, solver, um):
     if not native or route == "native_definitions":
         steps.append(("prefix", [*cli, "--export-source-prefix", prefix, source]))
     if native:
-        steps.append(("sidecar", [*cli, "--export-alethe", prepared, source]))
+        steps.append(("sidecar", [*cli, "--export-alethe-fragment", prepared, source]))
     steps.append(
         (
             "challenge",

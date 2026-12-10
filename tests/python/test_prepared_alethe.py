@@ -92,9 +92,7 @@ class PreparedAletheTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             args = (source, prepared, prefix, "", Path(os.environ["CADICAL"]), out)
-            with self.assertRaisesRegex(Unsupported, "expected UNSAT"):
-                complete(*args)
-            proof, receipt = complete(*args, split_comparisons=True)
+            proof, receipt = complete(*args)
             self.assertGreater(receipt["used_conditional_bridges"], 0)
             self.assertIn("(anchor :step primo!e2e!branch", proof)
             original = out / "original.smt2"

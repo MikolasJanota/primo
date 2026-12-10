@@ -172,7 +172,7 @@ def refine(
     proof = directory / "proof"
     cli = [primal, "--quiet", "--preprocessing-mode=off"]
     for name, flag, output in (
-        ("export", "--export-alethe", prepared),
+        ("export", "--export-alethe-fragment", prepared),
         ("prefix", "--export-source-prefix", prefix),
     ):
         if (
@@ -275,7 +275,7 @@ def refine(
         )
         if (
             stage(
-                "guide_export", [*cli, "--export-alethe", directory / "guide", q], 100
+                "guide_export", [*cli, "--export-alethe-fragment", directory / "guide", q], 100
             )
             and answer(directory / "guide_export.log") == "unsat"
         ):

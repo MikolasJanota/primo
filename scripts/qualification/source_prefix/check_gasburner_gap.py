@@ -67,7 +67,7 @@ def main():
             args.primo,
             "--quiet",
             "--preprocessing-mode=off",
-            "--export-alethe",
+            "--export-alethe-fragment",
             args.out / "prepared",
             args.source,
         ],

@@ -253,6 +253,7 @@ else()
   set(primo_sanitizers_joined "none")
 endif()
 target_compile_definitions(primo PRIVATE
+  "PRIMO_ALETHE_DRIVER=\"${CMAKE_CURRENT_SOURCE_DIR}/scripts/qualification/source_prefix/export_checked_alethe.py\""
   "PRIMO_BUILD_TYPE=\"$<IF:$<CONFIG:>,unspecified,$<CONFIG>>\""
   "PRIMO_SANITIZERS_BANNER=\"${primo_sanitizers_joined}\""
 )

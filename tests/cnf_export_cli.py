@@ -636,7 +636,7 @@ def alethe_regressions(solver: str, directory: Path) -> None:
     source = (fixtures / "parity.smt2").read_text()
     statement = directory / "prepared.smt2"
     sidecar = statement.with_suffix(".smt2.alethe")
-    command = [solver, "--quiet", "--export-alethe", str(statement)]
+    command = [solver, "--quiet", "--export-alethe-fragment", str(statement)]
     for mode in ("none", "core", "mus"):
         result = invoke([*command, "--export-cnf-reduction", mode], source)
         require(

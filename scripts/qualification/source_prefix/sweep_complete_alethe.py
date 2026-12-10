@@ -33,7 +33,7 @@ def attempt(row, args, d, src, checker, receipt):
     else:
         prepared = d / "prepared"
         cmd = [args.primo, "--quiet", "--preprocessing-mode=off"]
-        gen = run([*cmd, "--export-alethe", prepared, src], d, "export", 20)
+        gen = run([*cmd, "--export-alethe-fragment", prepared, src], d, "export", 20)
         if gen.get("rc") == 0 and (d / "export.out").read_text().strip() == "unsat":
             raw = (d / "prepared.alethe").read_text()
             receipt["sidecar"] = "fresh"

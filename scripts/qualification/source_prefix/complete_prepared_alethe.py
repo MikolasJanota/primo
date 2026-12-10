@@ -182,15 +182,13 @@ def justify(problem, target, label, cadical, directory, common_body):
     return {i for i in used if i < len(problem.clauses)}, lines
 
 
-def complete(
-    source, prepared, prefix, sidecar, cadical, out, *, split_comparisons=False
-):
+def complete(source, prepared, prefix, sidecar, cadical, out):
     definitions, bindings, cnf, theory = read_prefix(prefix)
     problem = SourceClauses(
         source,
         definitions,
-        normalize_negations=bool(definitions) or split_comparisons,
-        normalize_ite_discharge=split_comparisons,
+        normalize_negations=True,
+        normalize_ite_discharge=True,
     )
     for form in problem.forms:
         if form[0] == "assert":
@@ -199,8 +197,7 @@ def complete(
         problem, prepared, bindings, cnf, theory, sidecar
     )
     first_bridge = len(problem.clauses)
-    if split_comparisons:
-        connect_conditional_comparisons(problem)
+    connect_conditional_comparisons(problem)
     # These IDs precede all native clauses, so omit_native preserves them.
     branch_ids = range(first_bridge, len(problem.clauses))
     connect_conditional_equalities(problem)
@@ -258,11 +255,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source", "primo", "cadical", "carcara", "out"):
         parser.add_argument(key, type=lambda s: Path(s).resolve())
-    parser.add_argument("--split-comparisons", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     for flag, filename in (
-        ("--export-alethe", "prepared.smt2"),
+        ("--export-alethe-fragment", "prepared.smt2"),
         ("--export-source-prefix", "prefix"),
     ):
         result = run(
@@ -291,7 +287,6 @@ def main():
         side.read_text(),
         args.cadical,
         args.out,
-        split_comparisons=args.split_comparisons,
     )
     file = args.out / "candidate.alethe"
     file.write_text(proof)

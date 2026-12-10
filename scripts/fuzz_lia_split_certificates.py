@@ -111,7 +111,7 @@ def replay_alethe(args, directory, source, certificate, options, expected, axiom
     checks = [
         (
             "export-alethe",
-            [args.solver, *options, "--export-alethe", prepared, source],
+            [args.solver, *options, "--export-alethe-fragment", prepared, source],
             expected,
         ),
     ]

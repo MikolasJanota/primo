@@ -76,7 +76,7 @@ def main():
                     solver,
                     "--quiet",
                     "--preprocessing-mode=off",
-                    "--export-alethe",
+                    "--export-alethe-fragment",
                     d / "prepared",
                     src,
                 ],
