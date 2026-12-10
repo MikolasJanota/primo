@@ -142,7 +142,7 @@ def main():
             try:
                 answer = run([args.reference, source])
                 require(answer in ("sat", "unsat"), "inconclusive reference")
-                for fmt, target in (("cnf", native), ("alethe", prepared)):
+                for fmt, target in (("cnf", native), ("alethe-fragment", prepared)):
                     result = run(
                         [
                             args.solver,

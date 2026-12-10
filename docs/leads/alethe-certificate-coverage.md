@@ -1,12 +1,14 @@
 # Alethe coverage checklist for Primo certificates
 
-For one UNSAT query, Primo currently exports the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. That route uses **CaDiCaL → LRAT → uM** for the Boolean refutation. The separate Alethe experiment below connects SMT theory clauses to original assertions and emits a complete refutation when the resulting clause set closes.
+For a single QF_LRA query, [checked proof export](../reference/options.md#checked-proof-export) writes a complete Alethe refutation after Carcara validates it. The separate fragment export writes the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. That route uses **CaDiCaL → LRAT → uM** for the Boolean refutation. The separate Alethe experiment below connects SMT theory clauses to original assertions and emits a complete refutation when the resulting clause set closes.
 
 The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inputs)
 now accounts for all 395 UNSAT proofs and 105 SAT models, using the original
 SMT-LIB files. Its per-input ledger identifies the proof route used.
 
 Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT originals**. Each proof is available by frozen index in one of four archives. The final 53 required reasoning about Real conditionals under arithmetic comparisons. [Final results and reproduction](#comparing-arithmetic-terms-that-contain-real-conditionals) · {download}`395-input proof index <../evidence/data/qflra-alethe-originals.csv>`
+
+To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. Current drivers request `--export-alethe-fragment` and derive branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
 ## Automatic completion on frozen originals
 
@@ -155,7 +157,7 @@ SLURM array `497538` ran all 113 inputs. The per-input CSV gives the first open 
 
 ### Comparing arithmetic terms that contain Real conditionals
 
-The prepared-clause adapter has an opt-in `--split-comparisons` mode for the 53 originals whose selected clauses still lacked proofs. Its input is an order comparison or one of the two order comparisons that express a Real equality. It generates an implication for each distinct branch. A local LRAT trace selects the implications needed by a prepared clause, and Carcara checks the selected steps in the complete proof. If `I = ite(g, t, e)` occurs in a comparison `P(I)`, the equality `I = t` implies `P(I) = P(t)`. The original assertion and the prepared clause can then reason about the same branch even if they write the conditionals differently.
+The prepared-clause adapter now derives branch implications automatically. The qualification below first exercised this rule on the 53 originals whose selected clauses still lacked proofs. Its input is an order comparison or one of the two order comparisons that express a Real equality. It generates an implication for each distinct branch. A local LRAT trace selects the implications needed by a prepared clause, and Carcara checks the selected steps in the complete proof. If `I = ite(g, t, e)` occurs in a comparison `P(I)`, the equality `I = t` implies `P(I) = P(t)`. The original assertion and the prepared clause can then reason about the same branch even if they write the conditionals differently.
 
 The driver takes four steps.
 
@@ -172,7 +174,7 @@ To regenerate one of these proofs in a SLURM allocation, use a fresh output dire
 
 ```sh
 python3.11 scripts/qualification/source_prefix/complete_prepared_alethe.py \
-  "$ORIGINAL" "$PRIMO" "$CADICAL" "$CARCARA" "$OUTPUT" --split-comparisons
+  "$ORIGINAL" "$PRIMO" "$CADICAL" "$CARCARA" "$OUTPUT"
 carcara check --allow-int-real-subtyping --expand-let-bindings \
   "$OUTPUT/complete.alethe" "$ORIGINAL"
 ```
@@ -357,7 +359,7 @@ The proposed Alethe rules come from the specification (rules 6–13, 24–28 and
 
 ## Experimental integer theory export and replay
 
-On the certificate branch, `--export-alethe FILE` selects the single-query
+On the certificate branch, `--export-alethe-fragment FILE` selects the single-query
 QF_LIA route. The prepared SMT-LIB statement records each asserted clause in
 order, with a zero-based `input.N` comment. The `:primo-input-refs` metadata request makes the downstream challenge builder register the asserted expression under `prepared-clause.N` in the challenge namespace. The SAT replay assigns its own clause IDs. A preprocessing contradiction
 can therefore yield a challenge consisting of a false assertion. The sibling
@@ -389,7 +391,7 @@ From Primo's root, with the downstream checker built and `cadical` on PATH:
 
 ```sh
 um=contrib/src/micromath-primo-memory
-build/primo --quiet --export-alethe prepared.smt2 --export-cnf-reduction core \
+build/primo --quiet --export-alethe-fragment prepared.smt2 --export-cnf-reduction core \
   docs/examples/alethe/parity.smt2
 "$um/build-axioms" --fragment finitary axioms.umd
 "$um/smt/build-lia-challenge" axioms.umd prepared.smt2 challenge.umd
@@ -484,7 +486,7 @@ occurrences before reconstructing weights in the final order. This match
 can require quadratic time in the width of that clause.
 
 ```sh
-build/primo --quiet --preprocessing-mode=off --export-cnf-reduction core --export-alethe statement docs/examples/alethe/real-strict.smt2
+build/primo --quiet --preprocessing-mode=off --export-cnf-reduction core --export-alethe-fragment statement docs/examples/alethe/real-strict.smt2
 "$um/build-axioms" --fragment finitary axioms.umd
 "$um/smt/build-lra-challenge" axioms.umd statement challenge.umd
 "$um/smt/prove-lra" challenge.umd statement.alethe solution.ump --alethe
@@ -516,7 +518,7 @@ edges for that clause. Each search starts with a fresh forest.
 The prepared signature may contain nullary Booleans and object functions
 over a single object sort.
 In the following commands, `statement` is the output of
-`primo --export-alethe statement --export-cnf-reduction core source.smt2`
+`primo --export-alethe-fragment statement --export-cnf-reduction core source.smt2`
 and `um` names the recovered v12 checkout.
 
 ```sh

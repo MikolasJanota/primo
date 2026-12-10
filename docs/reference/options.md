@@ -2,7 +2,7 @@
 
 Run `./build/primo --help` for the complete option inventory of your binary.
 The {download}`captured help <../examples/primo-help.txt>` belongs to the
-previous captured implementation; it does not yet include `--export-source-prefix`, `--export-alethe`, `--export-cnf-reduction` or
+previous captured implementation; it does not yet include `--export-source-prefix`, `--export-alethe-fragment`, `--export-cnf-reduction` or
 `--experimental-export-erase-sorts`.
 Source metadata is centralized in the review ledger. This page explains the
 common controls; the frozen inventory below supplies accepted values and defaults
@@ -18,9 +18,10 @@ for that capture.
 | `--quiet`, `-q` | Off | Suppress the startup banner; SMT-LIB responses remain enabled. |
 | `--stats` | Off | Write query statistics to stderr. See [](../reference/statistics.md). |
 | `--export-cnf FILE` | Off | Write one UNSAT CNF/conflict artifact for QF_UF (version 1), experimental QF_LRA (version 2), or bounded experimental QF_LIA (version 3). See [](qf-uf-conflicts.md), [](qf-lra-certificates.md) and [](qf-lia-certificates.md). Incremental solving is unsupported. |
-| `--export-alethe FILE` | Off | Write the prepared SMT-LIB statement and its retained theory proofs to `FILE` and `FILE.alethe` for one UNSAT query. Supports bounded integer proofs, affine real inequalities and ground object equalities. See [](../leads/alethe-certificate-coverage.md). |
-| `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe`. An early contradiction uses v1. On the ordinary path the producer emits v3 for fresh Real conditional definitions, v2 for retained affine Real conflicts alone, and v1 when both are absent. Source export disables UF symmetry breaking. See [](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix). |
-| `--export-cnf-reduction=none\|core\|mus` | `none` | With `--export-cnf`, `--export-alethe` or `--export-source-prefix`, retain all theory lemmas, an UNSAT core, or a subset-minimal set relative to fixed input CNF. See [](qf-uf-conflicts.md#reducing-theory-lemmas). |
+| `--export-alethe FILE` | Off | For a single QF_LRA query, publish a complete Alethe proof at a new path after Carcara checks it against the original assertions. See [checked proof export](#checked-proof-export). |
+| `--export-alethe-fragment FILE` | Off | Write the prepared SMT-LIB statement and its retained theory proofs to `FILE` and `FILE.alethe` for one UNSAT query. Supports bounded integer proofs, affine real inequalities and ground object equalities. See [](../leads/alethe-certificate-coverage.md). |
+| `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe-fragment`. Projection records select v5, derived facts select v4, fresh Real conditional definitions select v3, and retained affine Real conflicts alone select v2. Otherwise the producer emits v1. Source export disables UF symmetry breaking. See [](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix). |
+| `--export-cnf-reduction=none\|core\|mus` | `none` | With `--export-cnf`, `--export-alethe-fragment` or `--export-source-prefix`, retain all theory lemmas, an UNSAT core, or a subset-minimal set relative to fixed input CNF. See [](qf-uf-conflicts.md#reducing-theory-lemmas). |
 | `--experimental-export-erase-sorts` | Off | Temporary QF_UF external-checker experiment; requires `--export-cnf`. Print one fresh object sort, preserving `Bool`; QF_LRA rejects it. See [](qf-uf-conflicts.md#temporary-object-sort-erasure). |
 | `--check-model` | Off | Check original assertions against a requested model. Set `:produce-models true` separately; see [](../guide/models.md). |
 | `--incremental-mode` | `rebuild` | Choose `rebuild` or the restricted `assumptions` session engine. See [](../guide/sessions.md). |
@@ -65,6 +66,33 @@ accept exactly `auto`, `unlimited`, or unsigned decimal digits fitting in
 characters and overflow are CLI errors detected before solving by
 {repairsource}`parse_auto_budget <src/main.cpp>`. The options'
 different zero meanings are described in [effective policies](policies.md).
+
+## Checked proof export
+
+```sh
+primo --export-alethe proof.alethe problem.smt2
+```
+
+Pass a file or standard input with an explicit QF_LRA logic and one `check-sat`.
+Choose a new output path. SAT prints `sat` and creates no proof. For UNSAT,
+Primo checks a candidate against a private snapshot of the input and publishes
+the proof atomically once Carcara reports `valid`. If neither route produces a
+checked refutation, the command returns an error and leaves the path uncreated.
+
+Only `--quiet` can accompany this request. Ordinary solving requires no proof
+tools. The {download}`proof driver <../../scripts/qualification/source_prefix/export_checked_alethe.py>`
+uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on
+PATH as `python3`, and the `cadical` and `carcara` executables. Set `CADICAL`
+or `CARCARA` to an executable path to choose a particular build.
+
+The driver first tries to close the original assertions with freshly exported
+theory clauses. If that route cannot produce a checked proof, it tries to justify
+Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically
+derives the branch implications for Real conditionals under comparisons. Both
+routes can exhaust their supported rules or resource limits. For experiments
+that consume the prepared statement and its theory lemmas separately, use
+`--export-alethe-fragment`. The earlier 395 archived proofs used several
+qualification routes. [Qualification results](../leads/alethe-certificate-coverage.md)
 
 ## Phase option names and compatibility
 

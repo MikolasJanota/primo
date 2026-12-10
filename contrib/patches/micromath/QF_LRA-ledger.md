@@ -13,6 +13,14 @@
 
 All 395 original UNSAT inputs passed that final kernel check. A complete end-to-end Alethe refutation for another Alethe consumer is a separate export target. [Worked arithmetic example and proof formats](../../../docs/leads/alethe-certificate-coverage.md#joining-a-real-theory-clause-to-the-source-prefix)
 
+**Checked Alethe export.** Primo owns proof generation for `--export-alethe`,
+including conditional comparison steps and the final Boolean refutation.
+Carcara checks the result against the original statements before publication.
+This path requires no new uM rule. Mirek can evaluate the generated Alethe as
+an interchange format independently of the existing uM proof route.
+[CLI contract](../../../docs/reference/options.md#checked-proof-export)
+
+
 **Independent comparison, 2026-12-08.** Carcara checked one unmodified arithmetic step from each of the 80 archived QF_LRA sidecars and rejected all 80 changed-weight controls. This used revision `819f309` with integer-to-Real subtyping enabled. The ordinary Alethe `la_generic` rule sufficed for these steps. For the next proposed extension, we recommend first comparing a small complete derivation from original assertions in uM and Carcara. That would give Mirek a concrete case for deciding whether the extension belongs in uM or whether Primo can express it with existing rules. [Comparison with cvc5, scope and replay example](../../../docs/leads/alethe-certificate-coverage.md#independent-alethe-checking-on-frozen-inputs)
 
 **Resolved in Primo, 2026-12-09.** Primo’s original-source refinement driver now writes a separate `original-fragment.alethe` containing the definitions of generated Real ITE names. Carcara resolved the names on every frozen sidecar, including the 60 that previously stopped at an undeclared name. Each fragment still needs a derivation of the empty clause. On this route the driver extracts the definitions from Primo’s source prefix and passes them to the uM prover in a file via `--real-definitions`. This fix required no change to uM. [Before/after comparison and complete binding test](../../../docs/leads/alethe-certificate-coverage.md#binding-the-generated-real-ite-names)

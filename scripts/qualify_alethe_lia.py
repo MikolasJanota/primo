@@ -150,7 +150,7 @@ def main():
                     "--quiet",
                     "--preprocessing-mode=off",
                     "--export-cnf-reduction=core",
-                    "--export-" + fmt,
+                    "--export-cnf" if fmt == "cnf" else "--export-alethe-fragment",
                     target,
                     source,
                 ],

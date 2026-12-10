@@ -34,7 +34,12 @@ def source_proof(source, prefix, sidecar, cadical, work):
 def export(primo, output, input_file):
     if os.path.lexists(output):
         raise ValueError(f"output already exists: {output}")
-    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+    # Local SAT obligations can generate thousands of intermediate CNFs. Only
+    # the checked candidate needs to share a filesystem with its destination.
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        tempfile.TemporaryDirectory(dir=output.parent) as publication,
+    ):
         work = Path(tmp)
         original = work / "original.smt2"
         if input_file is None:
@@ -86,7 +91,7 @@ def export(primo, output, input_file):
         )
         sidecar = (work / "prepared.alethe").read_text()
         prefix_text = prefix.read_text()
-        candidate = work / "candidate"
+        candidate = Path(publication) / "candidate"
         checker = [
             carcara,
             "check",
