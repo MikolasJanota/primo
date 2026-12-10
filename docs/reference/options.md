@@ -88,8 +88,7 @@ or `CARCARA` to an executable path to choose a particular build.
 The driver first tries to close the original assertions with freshly exported
 theory clauses. If that route cannot produce a checked proof, it tries to justify
 Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically
-derives the branch implications for Real conditionals under comparisons. Both
-routes can exhaust their supported rules or resource limits. For experiments
+derives the branch implications for Real conditionals under comparisons. Each native evidence export has a 90-second limit, each CaDiCaL call 20 seconds, and each Carcara check 30 seconds. A proof may require several calls. Both routes can exhaust their supported rules or resource limits. For experiments
 that consume the prepared statement and its theory lemmas separately, use
 `--export-alethe-fragment`. The earlier 395 archived proofs used several
 qualification routes. [Qualification results](../leads/alethe-certificate-coverage.md)

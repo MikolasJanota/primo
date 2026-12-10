@@ -77,7 +77,7 @@ def export(primo, output, input_file):
                 [primo, "--quiet", "--preprocessing-mode=off", flag, target, original],
                 work,
                 target.name + "-export",
-                20,
+                90,
             )
             answer = (work / (target.name + "-export.out")).read_text().strip()
             if result.get("rc") == 0 and answer == "sat" and target == prepared:
