@@ -74,6 +74,7 @@
         "primo_tests_job": 499945,
         "primo_tests": "54/54 CTest and 581 Python tests with two skips",
         "primo_whole_tree_tidy_job": 499946,
+        "primo_static_result": "All 20 shards completed. Across all 159 tracked C++ translation units, the 2750 diagnostic lines match the v29 warning multiset (job 499347).",
         "offline_exact_job": 499989,
         "controls_job": 500050,
         "offline_exact": "Clean offline build and both original Carcara/standalone kernel comparisons passed. The job then exited 1 because the changed-premise control required the old pivot diagnostic. Its substituted premise has a pivot and gives the wrong residual. Updated the control to require rejection at step r6 resolution; job 500050 reran all controls successfully on the same exact binary. GNU make reported clock skew.",
