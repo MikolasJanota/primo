@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import random
 import re
 from dataclasses import dataclass
@@ -283,6 +284,76 @@ def boundary_cases():
     )
 
 
+def integration_cases():
+    positive = scope_case(True)
+    header = "(define-fun neg_false () Bool (not false))\n"
+    yield Case(
+        "folded_not_true",
+        positive.assertions,
+        header + positive.proof,
+        [(step, header + bad) for step, bad in positive.mutations],
+    )
+    gate = "(ite p x y)"
+    eq = f"(= {gate} z)"
+    lo = f"(<= {gate} z)"
+    hi = f"(<= z {gate})"
+    assertions = [neg(eq), lo, hi]
+    proof = """(define-fun selected_real () Real (ite p x y))
+(assume denied (not (= selected_real z)))
+(assume lower (<= selected_real z))
+(assume upper (<= z selected_real))
+(step tested (cl (or (= selected_real z) (not (<= selected_real z)) (not (<= z selected_real)))) :rule la_disequality)
+(step opened (cl (= selected_real z) (not (<= selected_real z)) (not (<= z selected_real))) :rule or :premises (tested))
+(step end (cl) :rule resolution :premises (opened denied lower upper))
+"""
+    bad = proof.replace(
+        "(not (<= z selected_real)))) :rule la_disequality",
+        "(not (<= selected_real z)))) :rule la_disequality",
+    )
+    yield Case("ite_disequality", assertions, proof, [("tested", bad)])
+    yield close_row(
+        "refl",
+        ["(= x x)"],
+        bad="(step tested (cl (= x y)) :rule refl)",
+        label="refl_real",
+    )
+    yield close_row(
+        "refl",
+        ["(= a a)"],
+        bad="(step tested (cl (= a b)) :rule refl)",
+        label="refl_bool",
+    )
+    for rule, lit in [("true", "true"), ("false", "(not false)")]:
+        yield close_row(
+            rule, [lit], bad=f"(step tested (cl {opposite(lit)}) :rule {rule})"
+        )
+    pf = "(assume s (or a b (or c d) e f))\n(assume u (not a))\n(assume v (not b))\n(assume w (not (or c d)))\n(assume n (not e))\n(assume m (not f))\n(step tested (cl a b (or c d) e f) :rule or :premises (s))\n(step end (cl) :rule resolution :premises (tested u v w n m))\n"
+    yield Case(
+        "wide_or",
+        [
+            "(or a b (or c d) e f)",
+            "(not a)",
+            "(not b)",
+            "(not (or c d))",
+            "(not e)",
+            "(not f)",
+        ],
+        pf,
+        [("tested", pf.replace("(cl a b (or c d) e f)", "(cl a b c d e f)"))],
+    )
+    weighted = """(assume e (= x 0.0))
+(assume b (> x 0.0))
+(step tested (cl (not (= x 0.0)) (not (> x 0.0))) :rule la_generic :args ((- 1.0) 1.0))
+(step end (cl) :rule resolution :premises (tested e b))
+"""
+    yield Case(
+        "la_generic",
+        ["(= x 0.0)", "(> x 0.0)"],
+        weighted,
+        [("tested", weighted.replace("(- 1.0)", "(- 2.0)"))],
+    )
+
+
 def equality_cases():
     for op in ("+", "-", "*", "/", "<", "<=", ">", ">=", "="):
         fixed = "2.0" if op in ("*", "/") else "z"
@@ -321,6 +392,37 @@ def mixed_case(seed):
     )
 
 
+def focused_cases():
+    return [
+        *gate_cases(),
+        *structural_cases(),
+        *equality_cases(),
+        *boundary_cases(),
+        *integration_cases(),
+        scope_case(True),
+        scope_case(False),
+    ]
+
+
+def original(case):
+    decl = [f"(declare-const {v} Bool)" for v in "abcdefp"] + [
+        f"(declare-const {v} Real)" for v in "xyz"
+    ]
+    decl += [
+        f"(declare-const {v} Bool)"
+        for v in sorted(set(re.findall(r"\bwide[0-9]+\b", case.proof)))
+    ]
+    return "\n".join(
+        [
+            "(set-logic QF_LRA)",
+            *decl,
+            *(f"(assert {a})" for a in case.assertions),
+            "(check-sat)",
+            "",
+        ]
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("um", "axioms", "carcara", "output"):
@@ -337,21 +439,24 @@ def main():
     report_name = f"shard-{args.shard}.csv" if args.generated else "results.csv"
     with (args.output / report_name).open("x") as report:
         writer = csv.writer(report)
-        writer.writerow(("case", "carcara", "kernel", "mutations", "error"))
+        writer.writerow(
+            (
+                "case",
+                "carcara",
+                "kernel",
+                "mutations",
+                "error",
+                "proof_sha256",
+                "source_sha256",
+            )
+        )
         cases = (
             (
                 mixed_case(args.seed + i)
                 for i in range(args.shard, args.generated, args.shards)
             )
             if args.generated
-            else [
-                *gate_cases(),
-                *structural_cases(),
-                *equality_cases(),
-                *boundary_cases(),
-                scope_case(True),
-                scope_case(False),
-            ]
+            else focused_cases()
         )
         for case in cases:
             d = args.output / case.name
@@ -360,24 +465,7 @@ def main():
                 d / n
                 for n in ("original.smt2", "challenge", "proof.alethe", "solution")
             )
-            decl = [f"(declare-const {v} Bool)" for v in "abcdefp"] + [
-                f"(declare-const {v} Real)" for v in "xyz"
-            ]
-            decl += [
-                f"(declare-const {v} Bool)"
-                for v in sorted(set(re.findall(r"\bwide[0-9]+\b", case.proof)))
-            ]
-            source.write_text(
-                "\n".join(
-                    [
-                        "(set-logic QF_LRA)",
-                        *decl,
-                        *(f"(assert {a})" for a in case.assertions),
-                        "(check-sat)",
-                        "",
-                    ]
-                )
-            )
+            source.write_text(original(case))
             pf.write_text(case.proof)
             reference = kernel = ""
             mutations = 0
@@ -411,7 +499,17 @@ def main():
             except (RuntimeError, ValueError) as exc:
                 error = str(exc)
                 failures.append(case.name)
-            writer.writerow((case.name, reference, kernel, mutations, error))
+            writer.writerow(
+                (
+                    case.name,
+                    reference,
+                    kernel,
+                    mutations,
+                    error,
+                    hashlib.sha256(pf.read_bytes()).hexdigest(),
+                    hashlib.sha256(source.read_bytes()).hexdigest(),
+                )
+            )
             report.flush()
     if failures:
         raise SystemExit("Failed: " + ", ".join(failures))

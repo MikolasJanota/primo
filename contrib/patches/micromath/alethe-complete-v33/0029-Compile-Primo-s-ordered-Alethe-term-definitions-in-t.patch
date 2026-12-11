@@ -1,0 +1,369 @@
+From 3f8dfc09cdbd7cdb0483280d890df28dd9a95f67 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 05:21:01 +0100
+Subject: [PATCH] Compile Primo's ordered Alethe term definitions in the
+ challenge signature
+
+---
+ smt/LRA.md                | 21 +++++++++++
+ smt/lia-certificate.c     |  2 ++
+ smt/linear-normalize.c    |  2 +-
+ smt/linear-polynomial.inc |  4 +--
+ smt/lra-alethe.inc        | 76 +++++++++++++++++++++++++++++++++++++--
+ smt/lra-certificate.c     |  7 ++++
+ smt/lra-encoding.c        | 32 +++++++++++++++--
+ smt/lra-encoding.h        |  4 +++
+ tests/smt/test-lra.py     | 41 +++++++++++++++++++++
+ 9 files changed, 180 insertions(+), 9 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index b45e2d8..459a632 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -334,6 +334,27 @@ kernel prover keeps those literals in the guard and derives the weighted
+ contradiction from its positive-weight assumptions. The ordinary
+ CaDiCaL and LRAT stages complete the proof of the prepared statement.
+ 
++The same reader accepts a leading sequence of Primo's proof-local
++`(define-fun name () Real body)` and `(define-fun name () Bool body)` forms.
++The ground body is compiled in the original challenge's signature extended
++by preceding definitions. Names must be fresh. Arithmetic and Boolean
++operations use the source term compiler, including its checks for linear
++products and nonzero constant divisors. The native prefix can spell a
++fraction using division. The shared-term writer can also print a signed
++compact rational such as `-1/2`. Each binding denotes its compiled term and
++adds no assertion. These commands occur in the proof file. The supported
++original-statement commands are described separately above.
++
++During parsing, the proof owns the definition syntax. The encoding holds
++the compiled symbols and exact values of constant arithmetic abbreviations
++until the session ends. When a weighted clause uses a Boolean or affine
++abbreviation the reader follows its body. For this syntax walk a clause has
++a budget of one million term visits and depth 512. A named Real conditional
++can serve as an opaque linear coordinate. Two names for the same compiled
++conditional share that coordinate. The proof body still requires the
++canonical weighted steps described above. In particular, an original-source
++`assume` or an `anchor` is outside this reader's proof-body fragment.
++
+ ### Original-source prefix replay
+ 
+ Build a QF_LRA challenge from the original SMT-LIB file. Run
+diff --git a/smt/lia-certificate.c b/smt/lia-certificate.c
+index 0c44d0b..f2f5a0f 100644
+--- a/smt/lia-certificate.c
++++ b/smt/lia-certificate.c
+@@ -14,6 +14,8 @@ static void *alloc(size_t n,size_t size) {
+   if (size && n>SIZE_MAX/size) error(0,"allocation overflow");
+   void *p=calloc(n?n:1,size);if (!p) error(0,"out of memory");return p;
+ }
++/* Integer witness reconstruction indexes the original declarations. */
++static size_t polynomial_coordinate(size_t index) { return index; }
+ #include "linear-polynomial.inc"
+ static DefinitionState *state;
+ static Symbol integer(const mpz_t z) {
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index 7151769..d3b1fcb 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -551,7 +551,7 @@ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *a) {
+   n->neg=a->neg;n->inv=a->inv;n->to=a->to;n->numeral_neg=a->numeral_neg;
+   n->count=lra_variable_count();n->variables=calloc(n->count?n->count:1,sizeof(*n->variables));n->identities=calloc(n->count?n->count:1,sizeof(*n->identities));
+   theory_require(n->variables && n->identities,"linear variable identities");
+-  for (size_t i=0;i<n->count;++i) n->variables[i]=lra_variable(i).sort==LRA_REAL?lra_variable(i).s:UINT64_MAX;
++  for (size_t i=0;i<n->count;++i) n->variables[i]=lra_linear_coordinate(i)?lra_variable(i).s:UINT64_MAX;
+   n->index_capacity=16;
+   while (n->index_capacity/2<n->count) { theory_require(n->index_capacity<=SIZE_MAX/2,"linear variable map capacity");n->index_capacity*=2; }
+   n->variable_index=calloc(n->index_capacity,sizeof(*n->variable_index));theory_require(n->variable_index!=NULL,"linear variable map");
+diff --git a/smt/linear-polynomial.inc b/smt/linear-polynomial.inc
+index 75c70f2..26ea851 100644
+--- a/smt/linear-polynomial.inc
++++ b/smt/linear-polynomial.inc
+@@ -1,4 +1,4 @@
+-/* Sparse polynomials stay ordered by source variable index, with the constant
++/* Sparse polynomials stay ordered by variable coordinate, with the constant
+  * last. Merging is linear, and cancelled terms are dropped immediately. */
+ typedef struct { size_t variable;mpq_t coefficient; } Monomial;
+ typedef struct { Monomial *terms;size_t count; } Polynomial;
+@@ -54,7 +54,7 @@ static Polynomial polynomial(const LraExpr *e) {
+   else if (e->text) {
+     size_t index=lra_find_variable(e->text);
+     if (!index || lra_variable(index-1).sort!=LRA_REAL) error(e->line,"expected source numeric variable '%s'",e->text);
+-    mpq_set_ui(q,1,1);result=single(index-1,q);
++    mpq_set_ui(q,1,1);result=single(polynomial_coordinate(index-1),q);
+   } else if (lra_form(e,"+") || lra_form(e,"-")) {
+     bool minus=lra_form(e,"-");if (e->n<(minus?2u:3u)) error(e->line,"too few sum operands");
+     for (size_t i=1;i<e->n;++i) {
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+index 6c4a757..e35fdf6 100644
+--- a/smt/lra-alethe.inc
++++ b/smt/lra-alethe.inc
+@@ -20,7 +20,64 @@ static void check_reference(const LraExpr *step,const char *id,const char *refer
+   if (!lra_atom(step->items[1],id) || step->items[6]->n!=1 ||
+       !lra_atom(step->items[6]->items[0],reference)) error(step->line,"invalid id or premise");
+ }
+-static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index) {
++/* The parsed file owns each definition body. References to earlier macros are
++ * compiled through the encoding's indexed names. Only weighted literals need
++ * a syntax view, because the affine checker also reads the written polynomial. */
++typedef struct { LraExpr *root;size_t first,count; } ProofNames;
++typedef struct TermView { struct TermView *next;LraExpr term; } TermView;
++static LraExpr *weighted_term(LraExpr *e,const ProofNames *names,size_t depth,
++                              size_t *remaining,TermView **views) {
++  if (depth>512 || !*remaining) error(e->line,"expanded weighted term exceeds proof-reader limit");
++  --*remaining;
++  if (e->text) {
++    if (e->string || lra_atom(e,"true") || lra_atom(e,"false") ||
++        (!e->quoted && isdigit((unsigned char)*e->text))) return e;
++    size_t id=lra_find_variable(e->text);
++    if (id>names->first && id-names->first<=names->count && !lra_linear_coordinate(id-1))
++      return weighted_term(names->root->items[id-names->first-1]->items[4],
++                           names,depth+1,remaining,views);
++    return e;
++  }
++  if (!e->n || e->n-1>*remaining) error(e->line,"invalid or oversized weighted term");
++  TermView *v=alloc(1,sizeof(*v));v->next=*views;*views=v;v->term=*e;
++  v->term.items=alloc(e->n,sizeof(*e->items));v->term.items[0]=e->items[0];
++  for (size_t i=1;i<e->n;++i)
++    v->term.items[i]=weighted_term(e->items[i],names,depth+1,remaining,views);
++  return &v->term;
++}
++static LraExpr *proof_atom(const char *s,size_t n,size_t line) {
++  LraExpr *e=alloc(1,sizeof(*e));e->text=alloc(n+1,1);memcpy(e->text,s,n);e->line=line;
++  return e;
++}
++/* SourceClauses.number writes a rational leaf as p/q, while the uM term
++ * compiler takes (/ p q). Rewrite only term positions, never names or weights. */
++static void proof_numbers(LraExpr *e) {
++  if (!e->text) {
++    if (lra_form(e,"let")) error(e->line,"expected a ground emitted term with let already expanded");
++    for (size_t i=1;i<e->n;++i) proof_numbers(e->items[i]);
++    return;
++  }
++  if (e->quoted || e->string) return;
++  char *s=e->text;bool neg=*s=='-';const char *digits=s+neg;
++  if (!isdigit((unsigned char)*digits) || (neg && lra_find_variable(s))) return;
++  const char *end=digits+strspn(digits,"0123456789");
++  if (neg) {
++    bool fraction=*end=='/' && end[1] && !end[1+strspn(end+1,"0123456789")];
++    bool decimal=*end=='.' && end[1] && !end[1+strspn(end+1,"0123456789")];
++    if (*end && !fraction && !decimal) return;
++    e->n=e->cap=2;e->items=alloc(2,sizeof(*e->items));
++    e->items[0]=proof_atom("-",1,e->line);e->items[1]=proof_atom(digits,strlen(digits),e->line);
++    proof_numbers(e->items[1]);
++  } else {
++    if (*end!='/') return;
++    if (!end[1] || end[1+strspn(end+1,"0123456789")]) error(e->line,"invalid Alethe rational");
++    e->n=e->cap=3;e->items=alloc(3,sizeof(*e->items));e->items[0]=proof_atom("/",1,e->line);
++    e->items[1]=proof_atom(digits,(size_t)(end-digits),e->line);
++    e->items[2]=proof_atom(end+1,strlen(end+1),e->line);
++  }
++  free(s);e->text=NULL;
++}
++static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index,const ProofNames *names) {
+   char name[64],sum[72],weak[72];
+   snprintf(name,sizeof(name),"lemma.%zu",index);
+   snprintf(sum,sizeof(sum),"%s.sum",name);
+@@ -50,6 +107,7 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+   LraExpr zero={.text="0.0"},neg={.text="not"},record={.line=final->line,.n=n+1};
+   record.items=alloc(record.n,sizeof(*record.items));
+   LraExpr *pairs=alloc(n,sizeof(*pairs)),*negations=alloc(n,sizeof(*negations));
++  TermView *views=NULL;size_t remaining=1000000;
+   for (size_t i=0;i<n;++i) {
+     LraExpr *literal=final->items[i+1];
+     size_t j=i;
+@@ -58,6 +116,10 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+       if (j==n) error(final->line,"reordering changed signed literals");
+       seen[j]=true;
+     }
++    if (names) {
++      proof_numbers(literal);
++      if (names->count) literal=weighted_term(literal,names,0,&remaining,&views);
++    }
+     LraExpr *fact;
+     if (lra_form(literal,"not") && literal->n==2) fact=literal->items[1];
+     else {
+@@ -72,11 +134,12 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+   read_weighted_conflict(out,&record,true);
+   for (size_t i=0;i<n;++i) { free(pairs[i].items);free(negations[i].items); }
+   free(record.items);free(pairs);free(negations);free(seen);
++  while (views) { TermView *next=views->next;free(views->term.items);free(views);views=next; }
+ }
+ void lra_prefix_lemma_read(LraConflict *out,LraExpr *lemma,size_t index,const char *file) {
+   path=file;step_id=NULL;
+   size_t cursor=2;
+-  read_real_lemma(out,lemma,&cursor,index);
++  read_real_lemma(out,lemma,&cursor,index,NULL);
+   if (cursor!=lemma->n) error(lemma->line,"trailing Alethe steps in source-prefix lemma");
+   step_id=NULL;
+ }
+@@ -85,8 +148,15 @@ LraCertificate lra_alethe_read(FILE *in,const char *file) {
+   LraExpr *root=lra_read(in,file);
+   LraCertificate result={.conflicts=alloc(root->n,sizeof(*result.conflicts))};
+   size_t cursor=0;
++  ProofNames names={.root=root,.first=lra_variable_count()};
++  while (cursor<root->n && lra_form(root->items[cursor],"define-fun")) {
++    LraExpr *def=root->items[cursor++];
++    if (def->n!=5) error(def->line,"expected (define-fun name () sort body)");
++    proof_numbers(def->items[4]);
++    lra_define_proof_term(def);++names.count;
++  }
+   while (cursor<root->n) {
+-    read_real_lemma(result.conflicts+result.count,root,&cursor,result.count);
++    read_real_lemma(result.conflicts+result.count,root,&cursor,result.count,&names);
+     ++result.count;
+   }
+   step_id=NULL;lra_expr_free(root);return result;
+diff --git a/smt/lra-certificate.c b/smt/lra-certificate.c
+index 6864bd1..913b2b9 100644
+--- a/smt/lra-certificate.c
++++ b/smt/lra-certificate.c
+@@ -11,6 +11,13 @@ static void *alloc(size_t n,size_t size) {
+   if (size && n>SIZE_MAX/size) error(0,"allocation overflow");
+   void *p=calloc(n?n:1,size);if (!p) error(0,"out of memory");return p;
+ }
++/* Distinct names from the two header writers can denote one Real conditional.
++ * Use its compiled symbol for cancellation; the kernel sees that same term. */
++static size_t polynomial_coordinate(size_t index) {
++  Symbol s=lra_variable(index).s;
++  if (s>=SIZE_MAX) error(0,"linear variable symbol out of range");
++  return (size_t)s;
++}
+ #include "linear-polynomial.inc"
+ #include "lra-factor-plan.inc"
+ typedef struct { size_t index;bool used;mpz_t denominator; } SumOrder;
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index b456a48..2a3762d 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -97,7 +97,7 @@ typedef LraSort Sort;
+ #define REAL LRA_REAL
+ #define BOOL LRA_BOOL
+ typedef LraValue Value;
+-typedef struct { const char *name;Sort sort;Value value;bool visible; } Decl;
++typedef struct { const char *name;Sort sort;Value value;bool visible,transparent;mpq_ptr exact; } Decl;
+ static Decl *decls;static size_t decl_count,decl_cap;
+ typedef struct Binding {
+   const char *name;Value value;
+@@ -304,6 +304,7 @@ static Value compile(const Expr *e,Binding *scope,mpq_ptr exact) {
+     size_t index=source_index(e->text);
+     if (index) {
+       if (!decls[index-1].visible) fail(e->line,"symbol used before its declaration");
++      if (exact && decls[index-1].exact) mpq_set(exact,decls[index-1].exact);
+       return decls[index-1].value;
+     }
+     fail(e->line,"undeclared symbol '%s'",e->text);
+@@ -679,9 +680,31 @@ void lra_define_real_ite(const LraExpr *e) {
+       source_index(e->items[1]->text) || !lra_form(e->items[2],"ite"))
+     fail(e->line,"expected fresh name and a Real ite definition");
+   Value v=compile(e->items[2],NULL,NULL);expect(v,REAL,e->line);
+-  APPEND(decls,decl_count,decl_cap,((Decl){copy(e->items[1]->text),REAL,v,true}));
++  APPEND(decls,decl_count,decl_cap,((Decl){.name=copy(e->items[1]->text),.sort=REAL,.value=v,.visible=true}));
+   index_declaration(decl_count-1);
+ }
++/* The proof reader passes ordered, nullary definitions. Compile before inserting
++ * the name, so the existing declaration index enforces lexical dependency order. */
++void lra_define_proof_term(const LraExpr *e) {
++  count(e,5);
++  const Expr *name=e->items[1],*params=e->items[2];
++  if (params->text || params->n) fail(e->line,"expected a nullary proof definition");
++  if (!name->text || name->string || !*name->text || source_index(name->text) ||
++      (!name->quoted && (isdigit((unsigned char)*name->text) || *name->text==':' ||
++       *name->text=='#' || atom(name,"true") || atom(name,"false"))))
++    fail(e->line,"expected a fresh proof definition name");
++  Sort tag=sort(e->items[3]);
++  mpq_t q;mpq_init(q);
++  Value v=compile(e->items[4],NULL,q);expect(v,tag,e->line);
++  Decl d={.name=copy(name->text),.sort=tag,.value=v,.visible=true,
++          .transparent=tag!=REAL || !form(e->items[4],"ite")};
++  if (v.constant) { d.exact=resize(NULL,1,sizeof(*d.exact));mpq_init(d.exact);mpq_set(d.exact,q); }
++  mpq_clear(q);
++  APPEND(decls,decl_count,decl_cap,d);index_declaration(decl_count-1);
++}
++bool lra_linear_coordinate(size_t i) {
++  return lra_variable(i).sort==REAL && !decls[i].transparent;
++}
+ size_t lra_variable_count(void) { return decl_count; }
+ LraValue lra_variable(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].value; }
+ const char *lra_variable_name(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].name; }
+@@ -895,7 +918,10 @@ void lra_encoding_visit_symbols(SmtSymbolVisitor visit,void *context) {
+   }
+ }
+ void lra_encoding_end(void) {
+-  for (size_t i=0;i<decl_count;++i) free((char *)decls[i].name);
++  for (size_t i=0;i<decl_count;++i) {
++    free((char *)decls[i].name);
++    if (decls[i].exact) { mpq_clear(decls[i].exact);free(decls[i].exact); }
++  }
+   free(decl_index);decl_index=NULL;decl_index_size=0;
+   for (size_t i=0;i<bool_count;++i) free(booleans[i].inputs);
+   for (size_t i=0;i<clause_count;++i) free(clauses[i].literals);
+diff --git a/smt/lra-encoding.h b/smt/lra-encoding.h
+index bcce195..9971633 100644
+--- a/smt/lra-encoding.h
++++ b/smt/lra-encoding.h
+@@ -38,6 +38,10 @@ void lra_encoding_prepare(void);
+ void lra_encoding_end(void);
+ /* Define a fresh replay-local name by a typed Real ite over earlier names. */
+ void lra_define_real_ite(const LraExpr *);
++/* A proof-local constant denotes its compiled body. Real conditionals may serve
++ * as opaque coordinates in the existing affine witness reader. */
++void lra_define_proof_term(const LraExpr *);
++bool lra_linear_coordinate(size_t);
+ LraValue lra_compile(const LraExpr *);
+ size_t lra_variable_count(void);
+ /* Original source spelling; returns zero if absent, otherwise index+1. */
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index d77c08b..f923a3d 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -56,6 +56,47 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+     defs.write_text(binding)
+     original, proof, report = prove(source, sidecar, options=('--alethe', '--real-definitions', defs))
+     assert '1/1 theory conflicts' in report, report
++    # Inline definitions follow both Primo writers: first the native Real ite,
++    # then child-before-parent abbreviations of sorted ground terms.
++    inline = d/'inline.alethe'
++    step = '(step lemma.0 (cl (not upper) (not lower)) :rule la_generic :args (1.0 1.0))'
++    header = ('(define-fun pick () Real (ite g x y))\n'
++              '(define-fun other () Real (ite g x y))\n'
++              '(define-fun upper () Bool (<= other 0))\n'
++              '(define-fun lower () Bool (<= 1 pick))\n')
++    inline.write_text(header + step)
++    _, _, report = prove(source, inline, options=('--alethe',))
++    assert '1/1 theory conflicts' in report, report
++    reject_inline = ['./smt/prove-lra', original, inline, d/'bad-inline.ump',
++                     '--alethe', '--cadical', solver]
++    for bad_header in (header + header, header.replace('ite g x y', 'ite g y x'),
++                       header.replace('() Real', '() Bool'), header.replace('() Real', '((z Real)) Real'),
++                       header.replace('ite g x y', 'ite g pick y'), header.replace('ite g x y', 'ite g later y'),
++                       header.replace('pick ()', 'x ()'), header.replace('<= 1 pick', '<= 0 pick')):
++        inline.write_text(bad_header + step)
++        run(*reject_inline, ok=False)
++
++    affine = d/'affine.smt2'
++    affine.write_text(preamble + '(assert (<= (+ x 1) 0)) (assert (<= 0 x)) (check-sat)')
++    operators = [
++        ('|quoted constant|', 'Real', '1/2'), ('two', 'Real', '(+ 1 1)'),
++        ('quot', 'Real', '(/ x two)'), ('diff', 'Real', '(- quot -1/2)'),
++        ('prod', 'Real', '(* |quoted constant| diff)'), ('lt', 'Bool', '(< x y)'),
++        ('gt', 'Bool', '(> prod x)'), ('ge', 'Bool', '(>= x y)'),
++        ('eq', 'Bool', '(= g lt)'), ('ne', 'Bool', '(distinct gt ge)'),
++        ('conj', 'Bool', '(and eq ne g)'), ('disj', 'Bool', '(or eq ne)'),
++        ('imp', 'Bool', '(=> g conj disj)'), ('parity', 'Bool', '(xor imp g)'),
++        ('choice', 'Bool', '(ite g parity true)'), ('neg', 'Bool', '(not choice)'),
++        ('sum', 'Real', '(+ x 1)'), ('upper', 'Bool', '(<= sum 0)'),
++        ('lower', 'Bool', '(<= 0 x)'),
++    ]
++    inline.write_text(''.join(f'(define-fun {n} () {t} {v})\n' for n,t,v in operators) + step)
++    prove(affine, inline, options=('--alethe',))
++    affine.write_text(preamble + '(assert (<= x 0)) (check-sat)')
++    sat_challenge = d/'sat-affine.umd'
++    run('./smt/build-lra-challenge', base, affine, sat_challenge)
++    inline.write_text('(define-fun unused () Bool false)\n')
++    run('./smt/prove-lra', sat_challenge, inline, d/'sat.ump', '--alethe', '--cadical', solver, ok=False)
+     reject = ['./smt/prove-lra', original, sidecar, d/'alias-rejected.ump', '--alethe',
+               '--cadical', solver, '--real-definitions', defs]
+     for malformed in (binding + binding, '(:define-real x (ite g x y))',
+-- 
+2.53.0
+

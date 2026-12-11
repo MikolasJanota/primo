@@ -1,0 +1,254 @@
+From 49283f58fdc29b963b3fb5e38b6d233d6be32d90 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sat, 5 Dec 2026 13:34:08 +0100
+Subject: [PATCH 22/26] Prove closed comparisons and transport source bounds
+ through literal bindings
+
+---
+ smt/lra-encoding.c          |   4 ++
+ smt/lra-encoding.h          |   1 +
+ smt/prove-lra.c             |  13 ++++-
+ smt/source-cases.inc        |  10 +---
+ smt/source-formula.inc      | 100 +++++++++++++++++++++++++++++++++++-
+ smt/source-prefix.inc       |   1 +
+ smt/source-substitution.inc |   7 +++
+ 7 files changed, 125 insertions(+), 11 deletions(-)
+
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 1a05909..c3b22c3 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -857,6 +857,10 @@ void lra_encoding_end(void) {
+   namespace=0;importing=source_only=false;state=NULL;metadata=NULL;input_path=NULL;
+ }
+ 
++bool lra_boolean_is_equivalence(Symbol s) {
++  int lit=s<index_size?bool_index[s]:0;
++  return lit>0 && booleans[(size_t)lit-1].kind==EQUIV;
++}
+ int lra_literal_for_symbol(Symbol s) {
+   if (s<index_size && bool_index[s]) return bool_index[s];
+   return boolean(s,LEAF,0,0,0).lit;
+diff --git a/smt/lra-encoding.h b/smt/lra-encoding.h
+index c07dd28..3439375 100644
+--- a/smt/lra-encoding.h
++++ b/smt/lra-encoding.h
+@@ -49,6 +49,7 @@ LraBoolean lra_boolean(size_t); /* Returned by value: compilation can grow array
+ LraValue lra_boolean_add(Symbol,int kind,int a,int b,int c);
+ Symbol lra_literal(int);
+ int lra_literal_for_symbol(Symbol);
++bool lra_boolean_is_equivalence(Symbol); /* Read-only source gate lookup. */
+ /* Prover-side Boolean shape, justified separately by an exact theorem. */
+ void lra_boolean_define(size_t index,int kind,int a,int b,int c);
+ void lra_clausify(void); /* Append obligations for newly created Boolean gates. */
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 46c6672..4551549 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -192,9 +192,18 @@ int main(int argc,char **argv) {
+   uint64_t witness_definitions=record_proof_input_steps()-encoding_definitions;
+   axioms_prove_equality_metadata();proof_cache_begin(4096);proof_recipes_begin_standard(512,true);lra_boolean_proofs_begin(state);
+   bool arithmetic=certificate.count!=0;
+-  for (size_t i=0;i<lra_boolean_count();++i) {
++#ifndef MICROMATH_LIA
++  Symbol le=source_prefix?require_rational_le(state):0;
++  Symbol less=source_prefix?require_rational_less(state):0;
++#endif
++  for (size_t i=0;i<lra_boolean_count() && !arithmetic;++i) {
+     LraBoolean b=lra_boolean(i);Theorem d=theory_node(b.s).definition;
+-    if (b.kind==LRA_LEAF && d && get_thm(d)->f==equality_axioms.Eq) arithmetic=true;
++    if (b.kind!=LRA_LEAF || !d) continue;
++    Symbol op=get_thm(d)->f;
++    arithmetic=op==equality_axioms.Eq;
++#ifndef MICROMATH_LIA
++    if (source_prefix && (op==le || op==less)) arithmetic=true;
++#endif
+   }
+ #ifndef MICROMATH_LIA
+   if (source_prefix) for (size_t i=0;i<lra_variable_count();++i)
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+index a644db6..ba9259d 100644
+--- a/smt/source-cases.inc
++++ b/smt/source-cases.inc
+@@ -43,14 +43,8 @@ static Theorem case_form(CaseProblem* p, Symbol s, bool negative, unsigned depth
+     ThmBody pair = case_head(h.y);
+     rewrite = lra_boolean_selection(h.x, pair.x, pair.y);
+   }
+-  if (!rewrite && h.f == equality_axioms.Eq) {
+-    for (size_t i = 0; i < lra_boolean_count(); ++i) {
+-      LraBoolean gate = lra_boolean(i);
+-      if (gate.s != s || gate.kind != LRA_EQUIV) continue;
+-      rewrite = lra_boolean_equivalence(h.x, h.y);
+-      break;
+-    }
+-  }
++  if (!rewrite && h.f == equality_axioms.Eq && lra_boolean_is_equivalence(s))
++    rewrite = lra_boolean_equivalence(h.x, h.y);
+   if (!rewrite && (h.f == boolean.Impl || h.f == prover_iff())) {
+     Symbol atoms[] = {h.x, h.y};
+     Symbol yes = term(boolean.Or, unary(boolean.Not, h.x), h.y);
+diff --git a/smt/source-formula.inc b/smt/source-formula.inc
+index 61a9f85..f4972a3 100644
+--- a/smt/source-formula.inc
++++ b/smt/source-formula.inc
+@@ -1,3 +1,4 @@
++#include "prover/core/library.h"
+ /* Each visit returns an exact equation from a source formula to a Boolean
+  * skeleton. Leaves introduced by affine normalization remain opaque to SAT. */
+ typedef struct {
+@@ -98,13 +99,18 @@ static Theorem prefix_formula_body(PrefixFormula* f, Symbol s, unsigned depth) {
+   }
+   ThmBody h = *get_thm(d);
+   Theorem alias = lra_boolean_alias_proof(s);
++  /* The source encoding shares 0/1 with false/true. Equality of these
++   * values is also Boolean equivalence, including in an arithmetic formula. */
++  if (!alias && h.f == equality_axioms.Eq && lra_boolean_is_equivalence(s))
++    alias = lra_boolean_equivalence(h.x, h.y);
+   if (!alias && h.f == conditional.Ite) {
+     ThmBody pair = *get_thm(theory_node(h.y).definition);
+     theory_require(pair.f == boolean.Pair, "Boolean ite branches");
+     alias = lra_boolean_selection(h.x, pair.x, pair.y);
+   }
+   if (alias) return proof_trans(alias, prefix_formula(f, get_thm(alias)->f, depth + 1));
+-  if (h.f == boolean.And || h.f == boolean.Or || h.f == boolean.Impl || h.f == boolean.Not) {
++  if (h.f == boolean.And || h.f == boolean.Or || h.f == boolean.Impl || h.f == boolean.Not ||
++      prover_library_matches(h.f, LIB_IFF)) {
+     Theorem left = prefix_formula(f, h.x, depth + 1),
+             right = h.x == h.y ? left : prefix_formula(f, h.y, depth + 1);
+     return proof_congruence(h.f, left, right);
+@@ -184,3 +190,95 @@ static Theorem prefix_entailment(DefinitionState* state, LraNormalizer* normal,
+   free(f.atoms);
+   return proof;
+ }
++
++/* Plan a ground arithmetic operand under one literal binding. The bounded
++ * walk treats unrelated variables and unsupported operators as opaque. */
++static Symbol prefix_ground_operand(Symbol s, const PrefixRewrite* r, RationalCalculator* calc,
++                                    bool* changed, unsigned* budget, unsigned depth) {
++  if (!*budget || depth > 256) return 0;
++  --*budget;
++  if (s == r->from) {
++    *changed = true;
++    return r->to;
++  }
++  RationalNumber q;
++  if (rational_number_read(calc, s, &q)) return s;
++  Theorem d = theory_node(s).definition;
++  if (!d) return 0;
++  ThmBody h = *get_thm(d);
++  if (h.f != r->ops[REWRITE_ADD] && h.f != r->ops[REWRITE_MUL] && h.f != r->ops[REWRITE_DIV])
++    return 0;
++  Symbol x = prefix_ground_operand(h.x, r, calc, changed, budget, depth + 1);
++  if (!x) return 0;
++  Symbol y = h.y == h.x ? x : prefix_ground_operand(h.y, r, calc, changed, budget, depth + 1);
++  return y ? term(h.f, x, y) : 0;
++}
++
++/* From two original conjuncts, C entails x=k and C entails B(x). A checked
++ * congruence transports B(x) to B(k); a checked ground fold closes C. */
++static Theorem prefix_ground_contradiction(DefinitionState* state, LraNormalizer* normal) {
++  if (!normal) return 0;
++  PrefixRewrite r = prefix_rewrite_heads(state);
++  RationalCalculator* calc = lra_normalizer_calculator(normal);
++  unsigned budget = 65536;
++  for (size_t i = 0; i < lra_clause_count() && budget; ++i) {
++    LraClause binding = lra_clause(i);
++    if (binding.global) continue;
++    Theorem def = theory_node(binding.source).definition;
++    if (!def) continue;
++    ThmBody eq = *get_thm(def);
++    if (eq.f != equality_axioms.Eq) continue;
++    bool reverse = !prefix_real_variable(eq.x);
++    r.from = reverse ? eq.y : eq.x;
++    r.to = reverse ? eq.x : eq.y;
++    RationalNumber value;
++    if (!prefix_real_variable(r.from) || !rational_number_read(calc, r.to, &value)) continue;
++    for (size_t j = 0; j < lra_clause_count() && budget; ++j) {
++      --budget;
++      LraClause bound = lra_clause(j);
++      if (bound.global) continue;
++      def = theory_node(bound.source).definition;
++      if (!def) continue;
++      ThmBody h = *get_thm(def);
++      bool negated = h.f == boolean.Not;
++      if (negated) {
++        def = theory_node(h.x).definition;
++        if (!def) continue;
++        h = *get_thm(def);
++      }
++      if (h.f != r.ops[REWRITE_LE] && h.f != r.ops[REWRITE_LESS]) continue;
++      ScratchMark mark = theory_scratch_mark();
++      bool changed = false;
++      Symbol x = prefix_ground_operand(h.x, &r, calc, &changed, &budget, 0);
++      Symbol y = x ? prefix_ground_operand(h.y, &r, calc, &changed, &budget, 0) : 0;
++      if (y && changed) {
++        Symbol closed = term(h.f, x, y);
++        if (negated) closed = unary(boolean.Not, closed);
++        PrefixFormula f = {.state = state,
++                           .normal = normal,
++                           .le = r.ops[REWRITE_LE],
++                           .less = r.ops[REWRITE_LESS],
++                           .remaining = 4096};
++        Theorem fold = prefix_formula(&f, closed, 0), denied = 0;
++        BooleanStatus status = boolean_equal(get_thm(fold)->f, boolean.False, f.count, f.atoms,
++                                             BOOLEAN_DEFAULT_BUDGET, &denied);
++        free(f.atoms);
++        if (status == BOOLEAN_PROVED) {
++          r.equality = lra_prove_boolean_clause(i);
++          if (reverse)
++            r.equality = meet_chain(r.equality, meet_from_implication(eq_symmetry(eq.x, eq.y)));
++          Theorem lifted = 0;
++          unsigned visits = 4096;
++          if (prefix_align(&r, bound.source, closed, 0, &visits, &lifted)) {
++            Theorem grounded = meet_eq_rewrite(lra_prove_boolean_clause(j), lifted);
++            Theorem result = meet_rewrite(grounded, prefix_chain(fold, denied));
++            fprintf(stderr, "Source ground substitution: equality %zu, bound %zu\n", i, j);
++            return theory_scratch_return(mark, result);
++          }
++        }
++      }
++      theory_scratch_reset(mark);
++    }
++  }
++  return 0;
++}
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index be3332a..4f13c8f 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -140,6 +140,7 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+     } else {
+       bool global=false;
+       Theorem contradiction=prefix_entailment(state,normal,boolean.False,&global);
++      if (!contradiction) contradiction=prefix_ground_contradiction(state,normal);
+       theory_require(contradiction && !global,"original source does not establish a contradiction (tautology)");
+       conclusion=proof_as_application(meet_refute_false(contradiction),boolean.Not,guard,guard);
+       fputs("Source prefix: checked early source entailment\n",stderr);
+diff --git a/smt/source-substitution.inc b/smt/source-substitution.inc
+index 6bf94a5..6ef97fe 100644
+--- a/smt/source-substitution.inc
++++ b/smt/source-substitution.inc
+@@ -1,6 +1,7 @@
+ /* CPC section 3.4: plan a fixed-head congruence before allocating proofs.
+  * The leaf equation is an actual source conjunct, under the same guard as
+  * the assertion being transported. Do not unfold source names or the library. */
++enum { REWRITE_LE, REWRITE_LESS, REWRITE_ADD, REWRITE_MUL, REWRITE_DIV };
+ typedef struct {
+   Symbol from, to, ops[12];
+   Theorem equality;
+@@ -36,6 +37,12 @@ static bool prefix_align(const PrefixRewrite* r, Symbol a, Symbol b, unsigned de
+   else if (!prefix_align(r, x.y, y.y, depth + 1, budget, out ? &right : NULL))
+     return false;
+   if (out) {
++    /* Primitive connectives have no definition to fold. Use their
++     * pointwise congruence theorem under the same source guard. */
++    if (!theory_node(x.f).definition) {
++      *out = meet_eq_congruence(x.f, left, right);
++      return true;
++    }
+     if (x.x != y.x)
+       left =
+           meet_chain(left, meet_from_implication(rational_argument_law(x.f, x.x, y.x, x.y, false)));
+-- 
+2.53.0
+

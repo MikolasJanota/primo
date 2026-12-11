@@ -3,6 +3,107 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v33-complete-alethe",
+      "date": "2026-12-11",
+      "kind": "Standalone kernel replay of all frozen default QF_LRA Alethe proofs",
+      "revisions": {
+        "um": "6b6728f8cc49618b06bd2e7ecbced0e79bf2ff3b",
+        "primo_baseline": "936c17dc",
+        "queue": "contrib/patches/micromath/alethe-complete-v33",
+        "carcara": "819f309"
+      },
+      "focused": {
+        "job": 500242,
+        "command": "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT",
+        "resources": "1 CPU, 4 GiB, 8 min; 60 s per subprocess",
+        "kernel_proven": 47,
+        "expected_rejections": 63,
+        "artifact": "docs/evidence/data/qflra-um-alethe-focused-v33.csv",
+        "carcara_valid": 47
+      },
+      "mixed": {
+        "job": 500244,
+        "command": "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT --generated 1000 --seed 32000 --shards 40 --shard I",
+        "reference": "carcara check PROOF ORIGINAL",
+        "resources": "40 shards, maximum 15 concurrent, 1 CPU, 4 GiB, 8 min; 60 s per process",
+        "seeds": "32000..32999",
+        "kernel_proven": 1000,
+        "carcara_valid": 1000,
+        "expected_rejections": 1000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "unexpected_parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-mixed-v33.csv; primo-replay-coverage-pDTDNG5Y/mixed-500244"
+      },
+      "corpus": {
+        "job": 500243,
+        "baseline_job": 499988,
+        "command": "check_um_whole_corpus.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES UM OUTPUT --timeout 600 --shards 40 --shard I",
+        "resources": "40 shards, maximum 20 concurrent, 1 CPU, 8 GiB, 60 min per shard; 600 s per subprocess",
+        "kernel_proven": 395,
+        "reader_rejection": {},
+        "kernel_rejection": 0,
+        "timeout": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-replay-v33.csv"
+      },
+      "intermediate": {
+        "job": 500200,
+        "kernel_proven": 394,
+        "producer_timeout": 1,
+        "limit_seconds": 120,
+        "index": 321,
+        "last_step": "prepared.r18051",
+        "artifact": "docs/evidence/data/qflra-um-alethe-integration-500200.csv"
+      },
+      "inventory": {
+        "job": 500322,
+        "command": "inventory_um_alethe.py LEDGER PROOFS ORIGINALS OUTPUT --details",
+        "verification": "python3 scripts/qualification/source_prefix/check_um_rule_coverage.py",
+        "frozen_shapes": 77273,
+        "focused_only_shapes": 49,
+        "commands": 8230160,
+        "artifacts": [
+          "docs/evidence/data/qflra-um-alethe-coverage-v33.csv.gz",
+          "docs/evidence/data/qflra-um-alethe-focused-shapes-v33.csv"
+        ]
+      },
+      "offline": {
+        "job": 500303,
+        "resources": "4 CPUs, 8 GiB, 28 min",
+        "commands": [
+          "make -j4 check-lra-encoding check-lra-clauses check-lra check-lia check-sat",
+          "MICROMATH_SAT_FILTERS=0 python3.11 tests/sat/test-lrat.py",
+          "compare_um_original.sh",
+          "check_um_whole_controls.py",
+          "check_um_resolution_chains.py --count 8"
+        ],
+        "result": "passed; both 113-byte and 604-byte comparisons, independent changed-original controls",
+        "artifact": "primo-replay-coverage-pDTDNG5Y/exact-500303"
+      },
+      "sanitizers": {
+        "job": 500304,
+        "toolchain": "gcc 11, -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie; detect_leaks=0; halt_on_error=1",
+        "commands": [
+          "tests/smt/test-lra.py",
+          "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT"
+        ],
+        "result": "LRA regressions and 47 positive / 63 negative focused controls passed",
+        "artifact": "primo-replay-coverage-pDTDNG5Y/asan-500304/shapes/results.csv"
+      },
+      "primo_verification": {
+        "make_check": 500326,
+        "source_identity": 500347,
+        "clang_tidy_and_include_cleaner": 500327,
+        "tracked_cpp_units": 159,
+        "advisory_diagnostics": 2750,
+        "baseline_job": 499946,
+        "diagnostic_multiset_changes": 0
+      }
+    },
+    {
       "id": "2026-12-11-um-v32-scoped-alethe",
       "date": "2026-12-11",
       "kind": "Guarded replay of complete Alethe rule families",

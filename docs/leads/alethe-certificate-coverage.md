@@ -348,8 +348,8 @@ clause. The constant fixtures resolve `true` with an asserted `(not true)`
 and `(not false)` with an asserted `false`. uM defines its true symbol as
 the negation of false, so signed resolution needs the spelling of that
 literal to distinguish its two roles. The third proof opens a five-operand
-`or` with a compound disjunct. The reader compares the compiled Boolean symbols at each operand position
-with those of the premise and reuses its disjunction theorem. A polarity change
+`or` with a compound disjunct. The v31 reader compared the compiled Boolean symbols at each operand position
+with those of the premise and reused its disjunction theorem. A polarity change
 in each constant fixture and flattening the compound disjunct in the
 third fixture all failed at the tested step.
 
@@ -411,6 +411,66 @@ disequalities and 36 resolution steps.
 {download}`Seeded checks <../evidence/data/qflra-um-alethe-mixed-v32.csv>` ·
 {download}`Frozen-file outcomes <../evidence/data/qflra-um-alethe-replay-v32.csv>` ·
 {source}`Fixture generator <scripts/qualification/source_prefix/check_um_emitted_shapes.py>`
+
+### Complete default QF_LRA kernel replay
+
+The standalone uM kernel proved **395 of 395** frozen default QF_LRA
+refutations against their original challenges in SLURM array 500243. The
+source, Alethe proof and challenge hashes match the v30 ledger on every row.
+The v30 reader proved three files. The v32 ledger retains the first failing
+step for each of its 75 open files so that the same proof can be replayed.
+
+Two interactions between previously checked rules accounted for the v32
+failures. A Real equality containing an ITE can already have a Boolean
+encoding based on its branches when `la_disequality` requests the two order
+comparisons. The reader now derives the equivalence with the conjunction of
+those comparisons from rational equality and caches the unconditional proof.
+The source compiler can fold the written literal `(not true)` to false.
+For signed LRAT replay the reader restores the explicit negative literal in
+the premises and conclusion, then transports the result back along a proved
+Boolean equality. The v33 `or` and `refl` handlers check operand syntax
+after expanding definitions. The focused cases `ite_disequality` and
+`folded_not_true` combine the rules that expose these two failures.
+
+| Frozen replay | Per-process limit | Standalone kernel verdicts |
+|---|---:|---:|
+| v32, 500112 | 120 s | 320/395 |
+| Integration fixes, 500200 | 120 s | 394/395 |
+| v33, 500243 | 600 s | 395/395 |
+
+Index 321, `tta_startup/simple_startup_4nodes.abstract.induct.smt2`, timed
+out in the intermediate run. The final array used one CPU and 8 GiB per
+shard. These measurements establish proof coverage at the stated limits.
+
+The matrix groups 8,230,160 commands into 77,273 frozen shapes. Each row
+names the emitter, the uM derivation, a focused fixture for that mechanism,
+and the first frozen file and command ID exhibiting the exact shape.
+The inventory records scope, arities, signs, duplicate multiplicities and
+the arguments selecting the proof recipe. The executable check binds all
+47 focused fixtures to their source and proof hashes, Carcara verdicts and
+standalone kernel receipts. It checks dependencies back from the final empty
+clause, including the last step of a subproof. The supplemental matrix identifies 49 further live shapes by exact fixture and step.
+The focused set also covers
+short reflexivity proofs and disjunction widths outside the frozen examples.
+
+Run `python3 scripts/qualification/source_prefix/check_um_rule_coverage.py`
+to verify the published matrix. Supply `--proof FILE --source ORIGINAL` to
+check a new proof against the reviewed shapes. Job 500242 checked the 47
+focused proofs and 63 targeted rejections. Array 500244 checked 1,000 mixed
+proofs (seeds 32000–32999) with Carcara and the standalone kernel, and
+rejected each seed's mutation at the designated step. The clean offline
+rebuild in 500303 exercised SAT, LRA, LIA, arithmetic sidecars, original
+assumptions and resolution, including the 113-byte and 604-byte comparisons
+and changed-original challenges. Job 500304 reran LRA and the focused suite
+with address and undefined-behavior sanitizers, with leak detection disabled.
+
+{download}`Shape matrix <../evidence/data/qflra-um-alethe-coverage-v33.csv.gz>` ·
+{download}`Focused-only shapes <../evidence/data/qflra-um-alethe-focused-shapes-v33.csv>` ·
+{download}`Final per-file ledger <../evidence/data/qflra-um-alethe-replay-v33.csv>` ·
+{download}`Intermediate replay <../evidence/data/qflra-um-alethe-integration-500200.csv>` ·
+{download}`Focused receipts <../evidence/data/qflra-um-alethe-focused-v33.csv>` ·
+{download}`Seeded receipts <../evidence/data/qflra-um-alethe-mixed-v33.csv>` ·
+{source}`Recoverable v33 queue <contrib/patches/micromath/alethe-complete-v33/README.md>`
 
 ## Automatic completion on frozen originals
 

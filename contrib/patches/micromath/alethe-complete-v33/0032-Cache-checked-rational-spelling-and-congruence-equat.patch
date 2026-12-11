@@ -1,0 +1,176 @@
+From 95407793ae198d4227bb526ee8089d62d314130e Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 13:12:58 +0100
+Subject: [PATCH] Cache checked rational spelling and congruence equations for
+ Alethe assumptions
+
+---
+ prover/core/cache.c |   7 ++-
+ prover/core/cache.h |   2 +-
+ smt/alethe-body.inc | 102 +++++++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 102 insertions(+), 9 deletions(-)
+
+diff --git a/prover/core/cache.c b/prover/core/cache.c
+index 7f5ec89..afa7760 100644
+--- a/prover/core/cache.c
++++ b/prover/core/cache.c
+@@ -128,8 +128,11 @@ void proof_cache_put(ProofCacheKey key, Theorem result, uint64_t started) {
+   /* Nested requests estimate work avoided on the next hit. Skip cheap leaf
+    * results, where storing and copying a theorem would cost more than reuse.
+    * Nontrivial meet extraction paths already perform several algebraic
+-   * steps even without nested cache requests, so store them directly. */
+-  if (!entries || (stats.requests-started<4 && key.operation!=PROOF_CACHE_EXTRACT_MEET && key.operation!=PROOF_CACHE_BOOLEAN_SCHEMA)) return;
++   * steps even without nested cache requests. Alethe spelling and transport
++   * also reuse completed kernel equations across unrelated proof IDs. */
++  bool always_store=key.operation==PROOF_CACHE_EXTRACT_MEET || key.operation==PROOF_CACHE_BOOLEAN_SCHEMA ||
++                    key.operation==PROOF_CACHE_LRA_SPELLING || key.operation==PROOF_CACHE_LRA_TRANSPORT;
++  if (!entries || (!always_store && stats.requests-started<4)) return;
+   size_t slot=bucket(key);
+   Entry *e=&entries[slot];
+   if (!e->valid) {
+diff --git a/prover/core/cache.h b/prover/core/cache.h
+index 13ed6f2..220907b 100644
+--- a/prover/core/cache.h
++++ b/prover/core/cache.h
+@@ -8,7 +8,7 @@
+  * Disabled until begin. Hits copy the stored theorem into caller scratch,
+  * or reuse an immutable copy owned by an active sharing scope, so later
+  * eviction cannot invalidate a returned result. */
+-enum { PROOF_CACHE_SUBSTITUTE, PROOF_CACHE_CONTEXT, PROOF_CACHE_EVALUATE, PROOF_CACHE_EQUAL, PROOF_CACHE_EXTRACT_MEET, PROOF_CACHE_ITE_GUARD, PROOF_CACHE_PROPOSITION, PROOF_CACHE_BOOLEAN_SCHEMA };
++enum { PROOF_CACHE_SUBSTITUTE, PROOF_CACHE_CONTEXT, PROOF_CACHE_EVALUATE, PROOF_CACHE_EQUAL, PROOF_CACHE_EXTRACT_MEET, PROOF_CACHE_ITE_GUARD, PROOF_CACHE_PROPOSITION, PROOF_CACHE_BOOLEAN_SCHEMA, PROOF_CACHE_LRA_SPELLING, PROOF_CACHE_LRA_TRANSPORT };
+ typedef struct { unsigned operation; Symbol a,b,c; } ProofCacheKey;
+ typedef struct { uint64_t requests,hits,stores; size_t occupied,capacity; } ProofCacheStats;
+ void proof_cache_begin(size_t capacity);
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index e7086ce..34826f8 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -68,12 +68,84 @@ static Theorem resolve_duplicate(Symbol guard,CheckedClause *wide,CheckedClause
+   Theorem right=logic_rewrite(bool_and_projection(guard,d.y,true),bool_or_idempotent(residual));
+   return meet_from_implication(logic_or_cases(implication(wide->proof),left,right));
+ }
++/* See Primo's Alethe coverage note, "Caching rational spelling justifications".
++ * Only descend through the expression constructors emitted by the LRA compiler.
++ * In particular, an original variable's private definition is opaque here. */
++typedef struct {
++  RationalCalculator *calc;
++  Symbol div,heads[12];
++  size_t builds,hits,transport_hits;
++} Spelling;
++static bool spelling_head(const Spelling *s,Symbol op) {
++  for (size_t i=0;i<sizeof(s->heads)/sizeof(*s->heads);++i)
++    if (s->heads[i]==op) return true;
++  return false;
++}
++static Theorem spelling_normalize(Spelling *s,Symbol from,unsigned depth) {
++  theory_require(depth<=4096,"Alethe rational spelling depth");
++  ProofCacheKey key={PROOF_CACHE_LRA_SPELLING,from,X,Y};
++  Theorem proof=proof_cache_get(key);
++  Theorem d=theory_node(from).definition;
++  if (proof) {
++    if (d && get_thm(d)->f==s->div && get_thm(proof)->f!=from) ++s->hits;
++    return proof;
++  }
++  ScratchMark mark=theory_scratch_mark();uint64_t started=proof_cache_stats().requests;
++  ThmBody h=d?*get_thm(d):(ThmBody){0};
++  RationalNumber value;
++  if (d && h.f==s->div && rational_number_read(s->calc,from,&value)) {
++    /* The calculator abbreviates zero and denominator one. In those cases
++     * prove the actual division before using the abbreviated numeral. */
++    if (value.numerator==boolean.False || value.denominator==boolean.True)
++      proof=rational_calculate_div(s->calc,(RationalNumber){h.x,boolean.True},
++                                   (RationalNumber){h.y,boolean.True},&value);
++    else proof=rational_reduce_number(s->calc,&value);
++    if (get_thm(proof)->f!=from) ++s->builds;
++  } else if (d && spelling_head(s,h.f)) {
++    Theorem a=spelling_normalize(s,h.x,depth+1);
++    Theorem b=h.x==h.y?a:spelling_normalize(s,h.y,depth+1);
++    proof=proof_congruence(h.f,a,b);
++  } else return proof_refl(from);
++  ThmBody result=*get_thm(proof);
++  theory_require(result.out==from && result.x==X && result.y==Y,"Alethe spelling equation endpoints");
++  proof_cache_put(key,proof,started);
++  return theory_scratch_return(mark,proof);
++}
++/* This equation is unconditional. Projection and guard rewriting stay
++ * outside the cache, so a hit never supplies a premise on its own. */
++static Theorem spelling_transport(Spelling *s,Symbol source,Theorem target) {
++  Symbol wanted=get_thm(target)->out;
++  ProofCacheKey key={PROOF_CACHE_LRA_TRANSPORT,source,wanted,X};
++  Theorem result=proof_cache_get(key);
++  if (result) { ++s->transport_hits;return result; }
++  uint64_t started=proof_cache_stats().requests;
++  ScratchMark mark=theory_scratch_mark();
++  Theorem lhs=spelling_normalize(s,source,0);
++  result=proof_trans(lhs,proof_symm(target));
++  ThmBody h=*get_thm(result);
++  theory_require(h.out==source && h.f==wanted && h.x==X && h.y==Y,"Alethe transport endpoints");
++  proof_cache_put(key,result,started);
++  return theory_scratch_return(mark,result);
++}
++static const AssertionEntry *find_assertion(const AssertionEntry *entries,size_t n,Symbol target) {
++  size_t lo=0,hi=n;
++  while (lo<hi) {
++    size_t mid=lo+(hi-lo)/2;
++    if (entries[mid].symbol<target) lo=mid+1;else hi=mid;
++  }
++  return lo<n && entries[lo].symbol==target?entries+lo:NULL;
++}
+ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionState *state,LraNormalizer *normal) {
+   LraExpr *root=cert->body;
+   size_t count=0,assertions=0;
+   CheckedClause *table=calloc(root->n,sizeof(*table));
+   theory_require(table!=NULL,"Alethe proof table");
+-  AssertionEntry *entries=NULL;
++  AssertionEntry *entries=NULL,*reduced=NULL;
++  Spelling spell={.calc=lra_normalizer_calculator(normal),.div=require_rational_div(state),
++                  .heads={boolean.Not,boolean.And,boolean.Or,boolean.Impl,equality_axioms.Eq,
++                          conditional.Ite,boolean.Pair,require_rational_add(state),
++                          require_rational_mul(state),require_rational_div(state),
++                          require_rational_le(state),require_rational_less(state)}};
+   Symbol guard=lra_assertions();
+   Theorem end=0;
+   for (size_t i=cert->first_step;i<root->n;++i) {
+@@ -92,10 +164,26 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+         qsort(entries,assertions,sizeof(*entries),assertion_order);
+       }
+       c.n=1;c.body=body_formula(e->items[2],path,id);
+-      size_t lo=0,hi=assertions;
+-      while (lo<hi) { size_t mid=lo+(hi-lo)/2;if (entries[mid].symbol<c.body) lo=mid+1;else hi=mid; }
+-      if (lo==assertions || entries[lo].symbol!=c.body) body_error(path,e,id,"formula is not an original assertion");
+-      c.proof=assertion_projection(entries[lo].position);
++      const AssertionEntry *match=find_assertion(entries,assertions,c.body);
++      if (match) c.proof=assertion_projection(match->position);
++      else {
++        if (!reduced) {
++          reduced=calloc(assertions?assertions:1,sizeof(*reduced));
++          theory_require(reduced!=NULL,"normalized assertion index");
++          for (size_t j=0;j<assertions;++j) {
++            ScratchMark mark=theory_scratch_mark();
++            Theorem t=spelling_normalize(&spell,entries[j].symbol,0);
++            reduced[j]=(AssertionEntry){get_thm(t)->f,entries[j].position};
++            theory_scratch_reset(mark);
++          }
++          qsort(reduced,assertions,sizeof(*reduced),assertion_order);
++        }
++        Theorem rhs=spelling_normalize(&spell,c.body,0);
++        match=find_assertion(reduced,assertions,get_thm(rhs)->f);
++        if (!match) body_error(path,e,id,"formula is not an original assertion");
++        Theorem src=assertion_projection(match->position);
++        c.proof=meet_rewrite(src,spelling_transport(&spell,get_thm(src)->y,rhs));
++      }
+     } else {
+       if (!lra_form(e,"step") || e->n<5 || !lra_form(e->items[2],"cl") ||
+           !lra_atom(e->items[3],":rule") || !e->items[4]->text) body_error(path,e,id,"invalid proof step");
+@@ -154,5 +242,7 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+     table[count++]=c;
+   }
+   if (!end) body_error(path,root->items[root->n-1],table[count-1].id,"missing derived empty clause");
+-  free(entries);free(table);return end;
++  if (reduced) fprintf(stderr,"Alethe rational spelling: %zu reductions, %zu cached division hits, %zu cached transports\n",
++                       spell.builds,spell.hits,spell.transport_hits);
++  free(reduced);free(entries);free(table);return end;
+ }
+-- 
+2.53.0
+

@@ -45,7 +45,49 @@ def term_shape(term, definitions, sorts):
     return f"{negations}:{name}"
 
 
-def inventory(proof, source):
+def mechanism(rule, literals, definitions, sorts, previous, args):
+    """Record the arguments that select a distinct proof recipe inside equality and scope rules."""
+
+    def expand(t):
+        while isinstance(t, str) and t in definitions:
+            t = definitions[t]
+        return t
+
+    if rule in ("cong", "ite_simplify", "trans", "refl"):
+        eq = expand(literals[0])
+        if not isinstance(eq, list) or len(eq) != 3 or eq[0] != "=":
+            raise ValueError(f"unexpected {rule} conclusion {eq}")
+        left, right = map(expand, eq[1:])
+        if rule == "cong":
+            changed = ",".join(
+                str(k)
+                for k, (a, b) in enumerate(zip(left[1:], right[1:], strict=True))
+                if a != b
+            )
+            return f"{left[0]}/{len(left) - 1} positions={changed}"
+        if rule == "ite_simplify":
+            return "condition=" + str(expand(left[1]))
+        return (
+            "operand="
+            + term_shape(eq[1], definitions, sorts).split(":")[1].split("/")[0]
+        )
+    if rule == "subproof":
+        return "last=" + previous
+    if rule == "la_generic":
+        signs = []
+        for a in args:
+            value = serialize(a)
+            unsigned = value.removeprefix("(- ").removesuffix(")").lstrip("-")
+            numerator = unsigned.split("/")[0]
+            is_zero = not numerator.replace(".", "").strip("0")
+            signs.append(
+                "0" if is_zero else "-" if value.startswith(("-", "(-")) else "+"
+            )
+        return "weights=" + "".join(signs)
+    return ""
+
+
+def inventory(proof, source, *, details=False):
     definitions = {}
     sorts = {"true": "Bool", "false": "Bool"}
     for form in parse(source):
@@ -54,6 +96,7 @@ def inventory(proof, source):
         elif form[0] == "define-fun":
             sorts[form[1]] = form[3]
     frames = []
+    previous = ""
     for cmd in parse(proof):
         op, label = cmd[:2]
         rule = op
@@ -79,24 +122,28 @@ def inventory(proof, source):
             raise ValueError(f"unexpected command {op}")
         names = [serialize(t) for t in literals]
         args = attrs.get(":args", [])
-        yield (
-            (
-                rule,
-                len(frames),
-                len(attrs.get(":premises", [])),
-                len(attrs.get(":discharge", [])),
-                len(literals),
-                len(names) - len(set(names)),
-                " ".join(term_shape(t, definitions, sorts) for t in literals),
-                " ".join(serialize(a) for a in args)
-                if rule != "la_generic"
-                else " ".join(
-                    "-" if serialize(a).lstrip("(").startswith("-") else "+"
-                    for a in args
-                ),
+        shape = (
+            rule,
+            len(frames),
+            len(attrs.get(":premises", [])),
+            len(attrs.get(":discharge", [])),
+            len(literals),
+            len(names) - len(set(names)),
+            " ".join(term_shape(t, definitions, sorts) for t in literals),
+            " ".join(serialize(a) for a in args)
+            if rule != "la_generic"
+            else " ".join(
+                "-" if serialize(a).lstrip("(").startswith("-") else "+" for a in args
             ),
-            label,
         )
+        if details:
+            multiplicity = sorted(c for c in Counter(names).values() if c > 1)
+            shape += (
+                " ".join(map(str, multiplicity)),
+                mechanism(rule, literals, definitions, sorts, previous, args),
+            )
+        yield shape, label
+        previous = rule
         if op == "anchor":
             frames.append(label)
         elif rule == "subproof" and (not frames or frames.pop() != label):
@@ -109,6 +156,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("ledger", "proofs", "sources", "output"):
         parser.add_argument(arg, type=Path)
+    parser.add_argument("--details", action="store_true")
     args = parser.parse_args()
     with args.ledger.open() as stream:
         rows = list(csv.DictReader(stream))
@@ -120,7 +168,7 @@ def main():
         index = int(row["index"])
         proof = pinned(args.proofs / str(index) / "proof.alethe", row["alethe_sha256"])
         source = pinned(args.sources / row["path"], row["source_sha256"])
-        for shape, label in inventory(proof, source):
+        for shape, label in inventory(proof, source, details=args.details):
             counts[shape] += 1
             first.setdefault(shape, (index, label))
     with args.output.open("x") as out:
@@ -135,6 +183,7 @@ def main():
                 "written_duplicates",
                 "literal_shapes",
                 "arguments_or_signs",
+                *(("duplicate_multiplicities", "mechanism") if args.details else ()),
                 "occurrences",
                 "first_index",
                 "first_id",
