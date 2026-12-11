@@ -549,6 +549,23 @@ must retain the guard, signed constant spelling and exact residual checks.
 {download}`Per-file sizes, hashes and checks <../evidence/data/qflra-um-alethe-efficiency-v33.csv>` ·
 {download}`Qualification and commands <../run-log.json>`
 
+### Implementation work following the efficiency review
+
+Work is underway to reduce the size and construction cost of the default QF_LRA
+certificates. The comparison point is the 395 frozen exports studied above.
+The publication path will use the closing LRAT trace to select prepared
+obligations and native groups, then retain their transitive proof definitions.
+The qualification driver will still support checking all prepared obligations.
+For identical equality operands the emitter will test a reflexivity unit.
+
+On the uM side, the first experiment is demand-driven library preparation
+for proofs using assumptions, reflexivity and resolution. The original
+challenge and the standalone kernel remain the acceptance boundary. After
+trimming, profile binary resolution on surviving clauses before changing
+its algorithm. Evaluate emitted bytes, proof-construction work and runtime
+separately, retaining per-input Carcara and kernel results. The counts in
+the preceding review describe the frozen baseline.
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.
