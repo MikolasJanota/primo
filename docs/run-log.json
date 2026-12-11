@@ -3,6 +3,60 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v32-scoped-alethe",
+      "date": "2026-12-11",
+      "kind": "Guarded replay of complete Alethe rule families",
+      "revisions": {
+        "um": "b8110c58ceb5d452a3e6e5d0c421f8862f6a28cf",
+        "primo_baseline": "eebd7de9",
+        "queue": "contrib/patches/micromath/alethe-guarded-v32",
+        "carcara": "819f309"
+      },
+      "focused": {
+        "job": 500111,
+        "command": "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT",
+        "resources": "1 CPU, 4 GiB, 8 min; 60 s per subprocess",
+        "kernel_proven": 39,
+        "expected_rejections": 50,
+        "artifact": "docs/evidence/data/qflra-um-alethe-focused-v32.csv"
+      },
+      "mixed": {
+        "job": 500144,
+        "command": "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT --generated 1000 --seed 32000 --shards 40 --shard I",
+        "reference": "carcara check PROOF ORIGINAL",
+        "resources": "40 shards, maximum 15 concurrent, 1 CPU, 4 GiB, 8 min; 60 s per process",
+        "seeds": "32000..32999",
+        "kernel_proven": 1000,
+        "carcara_valid": 1000,
+        "expected_rejections": 1000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "unexpected_parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-mixed-v32.csv; primo-replay-coverage-pDTDNG5Y/mixed-500144"
+      },
+      "corpus": {
+        "job": 500112,
+        "baseline_job": 499988,
+        "command": "check_um_whole_corpus.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES UM OUTPUT --timeout 120 --shards 40 --shard I",
+        "resources": "40 shards, maximum 20 concurrent, 1 CPU, 8 GiB, 50 min per shard",
+        "kernel_proven": 320,
+        "reader_rejection": {
+          "la_disequality": 39,
+          "resolution": 36
+        },
+        "kernel_rejection": 0,
+        "timeout": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-replay-v32.csv"
+      },
+      "legacy_fixtures": {
+        "job": 500107,
+        "checks": "original-assumption and changed-challenge controls, 18 weighted proofs, 4 resolution chains and 4 rational-spelling fixtures"
+      }
+    },
+    {
       "id": "2026-12-11-um-v31-constant-disjunction-fixtures",
       "date": "2026-12-11",
       "kind": "Frozen proof inventory and focused Alethe fixtures",

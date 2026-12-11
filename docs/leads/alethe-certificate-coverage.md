@@ -356,6 +356,62 @@ third fixture all failed at the tested step.
 {source}`Focused fixtures <scripts/qualification/source_prefix/check_um_boolean_clauses.py>` ·
 {source}`Job 500075 verdicts and checker revision <docs/run-log.json>`
 
+### Scoped Boolean and equality inferences
+
+The v32 reader represents a nonempty clause by a theorem
+$G=G\land C$, where $G$ is the active guard and $C$ is the disjunction of
+the clause's literals. At top level $G$ is the original assertion guard.
+A local assumption $A$ extends it to $G\land A$. The projection onto $A$
+justifies the new assumption. When a step cites an outer theorem, the
+reader projects back through the intervening guards and composes the
+containments. For an empty clause the signed LRAT checker derives
+$\neg G$. This theorem can close the original challenge or justify a
+local contradiction for discharge.
+
+A `ProofFrame` owns a table boundary, its closing ID, its parent guard
+and its assumption count. At closure the reader matches each discharge ID
+and literal with its assumption, then checks the final local conclusion.
+It curries the assumptions in reverse introduction order and reassociates
+the resulting clause in written order. Popping the frame restores the
+hash bucket heads and releases its literal arrays and theorem references.
+Only the discharged clause enters the parent's table. For example, a
+local assumption $\neg p$ supplies the written discharge literal
+$\neg\neg p$. Its compiled Boolean symbol can be $p$. The proof uses
+a checked Boolean equality to connect the two spellings.
+
+The Alethe specification's gate clauses (rules 48–62 and 65–68) determine
+which operands and polarities are legal. A fixed-size gate first checks
+these positions and sorts, then instantiates the Boolean library's
+tautology proof. For `and_pos` and `or_neg`, the index refers to the
+original operand list. The proof follows one path through the compiler's
+balanced binary tree. The full clauses use complement, De Morgan and
+reassociation. Clause weakening checks a preserved prefix, reordering
+checks the multiset, and contraction checks a duplicate-free subsequence
+containing every distinct premise literal.
+
+For a congruence step the reader checks each changed argument against its
+cited equality. It composes proved argument conversions through the
+kernel representation, including the pair that holds ITE branches.
+Transitivity checks consecutive endpoints. Constant-condition simplification
+uses the corresponding true or false ITE theorem. Each rule must establish
+the written conclusion before the reader publishes its ID.
+
+SLURM job 500111 checked the fixed gates, both Real-ITE branches, local
+contradiction, clause operations, arithmetic congruence, and the largest
+observed full conjunction clause (159 operands). Array 500144 checked
+1,000 mixed scoped proofs with seeds 32000–32999. Each seed instantiates
+one of the two Real-ITE branches and varies its guard, affine branch terms
+and mutation. Carcara and the standalone
+kernel accepted all positives. Each mutation failed at the designated
+step. On the frozen corpus, array 500112 advanced from 3 to **320 of 395**
+standalone replays. The other 75 files stopped at 39 arithmetic
+disequalities and 36 resolution steps.
+
+{download}`Focused checks <../evidence/data/qflra-um-alethe-focused-v32.csv>` ·
+{download}`Seeded checks <../evidence/data/qflra-um-alethe-mixed-v32.csv>` ·
+{download}`Frozen-file outcomes <../evidence/data/qflra-um-alethe-replay-v32.csv>` ·
+{source}`Fixture generator <scripts/qualification/source_prefix/check_um_emitted_shapes.py>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

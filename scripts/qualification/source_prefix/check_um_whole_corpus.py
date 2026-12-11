@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import os
 import re
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ def check(um, challenge, proof, directory, timeout):
     solution.unlink(missing_ok=True)
     diagnostic = ""
     producer = kernel = None
+    trace = ""
     try:
         run = subprocess.run(
             [
@@ -26,11 +28,13 @@ def check(um, challenge, proof, directory, timeout):
                 "--cadical",
                 "/nonexistent",
             ],
+            env=os.environ | {"MICROMATH_ALETHE_TRACE": "1"},
             capture_output=True,
             text=True,
             timeout=timeout,
             check=False,
         )
+        trace = run.stderr
         producer = run.returncode
         diagnostic = (run.stderr.strip().splitlines() or [""])[-1].replace(
             str(proof), "proof.alethe"
@@ -62,9 +66,19 @@ def check(um, challenge, proof, directory, timeout):
                 if kernel == 0 and diagnostic == "challenge proven"
                 else "kernel-error"
             )
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
+        if producer is None:
+            trace = (exc.stderr or b"").decode(errors="replace")
         result = "resource"
         diagnostic = ("producer" if producer is None else "kernel") + " timeout"
+    failing_id = ""
+    if result != "kernel-proven" and kernel is None:
+        for line in reversed(trace.splitlines()):
+            if line.startswith("Alethe command "):
+                _, _, number, failing_id = line.split(maxsplit=3)
+                if not re.search(r"proof\.alethe:\d+:", diagnostic):
+                    diagnostic = f"proof.alethe:{number}: step {failing_id}: {diagnostic}"
+                break
     construct = ""
     match = re.search(r"proof\.alethe:(\d+):", diagnostic)
     if match:
@@ -72,7 +86,7 @@ def check(um, challenge, proof, directory, timeout):
             line = next(s for n, s in enumerate(stream, 1) if n == int(match[1]))
         rule = re.search(r":rule\s+([^()\s]+)", line)
         construct = rule[1] if rule else line.strip().split()[0].lstrip("(")
-    return result, construct, producer, kernel, diagnostic
+    return result, construct, producer, kernel, failing_id, diagnostic
 
 
 def first_inference(proof):
@@ -116,6 +130,7 @@ def main():
                 "construct",
                 "producer_exit",
                 "kernel_exit",
+                "failing_or_last_step",
                 "diagnostic",
             )
         )

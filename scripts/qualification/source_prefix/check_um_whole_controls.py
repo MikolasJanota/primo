@@ -105,7 +105,7 @@ def main():
         short.replace("(src eq)", "(src later)"),
         "forward resolution",
     )
-    replay("anchor", single, "(anchor :step sub)\n" + short, "unsupported anchor")
+    replay("anchor", single, "(anchor :step sub)\n" + short, "unclosed anchor")
     changed = challenge("changed", ["(= x x)"])
     replay("changed", changed, short, "step src: formula is not")
     run("changed kernel", [args.um / "check-solution", changed, solution], 1)
