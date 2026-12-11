@@ -206,9 +206,30 @@ In the `1`/`1.0` regression, the reader built one numeric reduction, hit
 the division cache once under a different parent, and hit the complete
 transport cache once under a repeated assumption. The standalone kernel
 accepted the solution. The same checks cover `0.0`, division by one, and
-a reduced half-integer fraction.
+a reduced half-integer fraction. In array 499029 all 1,000 generated
+proofs reached kernel acceptance and all 1,000 changed-rational controls
+failed at the intended assumption. Job 499040 also rejected a changed
+rational after the correct equality had entered the cache.
 {source}`Checker patch <contrib/patches/micromath/alethe-cached-rationals-v28/0032-Cache-checked-rational-spelling-and-congruence-equat.patch>` ·
 {source}`Cache and mutation controls <scripts/qualification/source_prefix/check_um_rational_spelling.py>`
+
+On the same 395 frozen files, array 499034 reduced first rejections at an
+original assumption from **394 to zero**. One file again produced a solution
+accepted by the standalone kernel. The following counts give the first rule
+that stopped replay in each remaining file. There were no crashes or resource
+failures. The {download}`v28 per-file ledger <../evidence/data/qflra-um-alethe-replay-v28.csv>`
+preserves input hashes, checker exits and diagnostics.
+
+| First remaining rule or construct | Files |
+|---|---:|
+| Multi-literal `la_generic` | 224 |
+| Scoped `anchor` | 111 |
+| `and_pos` | 24 |
+| `equiv_pos2` | 23 |
+| `false` | 7 |
+| `eq_transitive` | 2 |
+| Resolution shape | 2 |
+| `implies_neg1` | 1 |
 
 ## Automatic completion on frozen originals
 

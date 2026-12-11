@@ -9,7 +9,9 @@ contains uM commit `95407793`. It caches numeral reductions, enclosing
 congruence proofs and source-to-emitted formula equalities. In SLURM job
 499028 the original, byte-identical frozen input 1 proof progressed past its
 assumption to resolution with two residual literals. Changing the rational
-value still blocked the assumption. Mirek can review the bounded prover
+value still blocked the assumption. Array 499034 advanced all 394 previously
+unmatched files to later rules. One of the 395 frozen proofs closed completely.
+Mirek can review the bounded prover
 cache and the source-projection requirement; upstream adoption remains
 unconfirmed. [Implementation and controls](../../../docs/leads/alethe-certificate-coverage.md#caching-rational-spelling-justifications)
 
