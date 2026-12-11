@@ -34,6 +34,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--corpus", type=Path)
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="CSV with path, sha256 and expected columns for --corpus",
+    )
     parser.add_argument("--generated", type=int)
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--shards", type=int, default=1)
@@ -41,7 +46,16 @@ def main():
     if not 0 <= args.shard < args.shards or bool(args.corpus) == bool(args.generated):
         parser.error("select either a corpus or generated cases and a valid shard")
     rows = []
-    if args.corpus:
+    if args.manifest:
+        if not args.corpus:
+            parser.error("--manifest requires --corpus")
+        with args.manifest.open() as stream:
+            rows = [
+                (r["path"], r["sha256"], r["expected"]) for r in csv.DictReader(stream)
+            ]
+        if not rows or any(expected not in {"sat", "unsat"} for _, _, expected in rows):
+            parser.error("manifest must contain cases with SAT or UNSAT expectations")
+    elif args.corpus:
         for filename, expected in (
             ("qflra-alethe-originals.csv", "unsat"),
             ("qflra-frozen-sat-models.csv", "sat"),
@@ -89,7 +103,11 @@ def main():
                 timeout=480,
             )
             passed = proc.returncode == 0 and proc.stdout.strip() == expected
-            result.update(rc=proc.returncode, stderr=proc.stderr[-1500:])
+            result.update(
+                rc=proc.returncode,
+                stdout=proc.stdout.strip(),
+                stderr=proc.stderr[-1500:],
+            )
             if proof.exists():
                 verdict = check(
                     [
