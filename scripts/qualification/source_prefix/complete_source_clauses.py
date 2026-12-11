@@ -4,7 +4,7 @@ from collections import defaultdict
 from fractions import Fraction
 from itertools import pairwise
 
-from alethe_definitions import proof_definitions
+from alethe_definitions import proof_definitions, tokenize
 from source_order_clauses import name, parse, serialize
 
 
@@ -37,8 +37,8 @@ class NumberedClauses:
             )
         )
 
-    def resolution_steps(self, trace, explicit_contraction=False, prefix="r"):
-        """Return selected input IDs and the LRAT-derived Alethe steps."""
+    def resolution_slice(self, trace):
+        """Trace named premises back from the first empty LRAT clause."""
         steps = {}
         empty = None
         for line in trace.splitlines():
@@ -67,6 +67,14 @@ class NumberedClauses:
                 todo.extend(steps[i][1])
             elif not 0 < i < len(self.clauses):
                 raise Unsupported("unknown LRAT dependency")
+        return steps, used
+
+    def resolution_steps(self, trace, explicit_contraction=False, prefix="r"):
+        steps, used = self.resolution_slice(trace)
+        lines = self.write_resolution(steps, used, explicit_contraction, prefix)
+        return {i for i in used if i < len(self.clauses)}, lines
+
+    def write_resolution(self, steps, used, explicit_contraction, prefix):
         lines = []
         for i, (clause, parents) in steps.items():
             if i in used:
@@ -94,7 +102,7 @@ class NumberedClauses:
                 lines.append(
                     f"(step {prefix}{i} (cl {literals}) :rule {rule} :premises ({hints}))\n"
                 )
-        return {i for i in used if i < len(self.clauses)}, lines
+        return lines
 
 
 class SourceClauses(NumberedClauses):
@@ -103,9 +111,11 @@ class SourceClauses(NumberedClauses):
         source,
         definitions,
         *,
+        publication=False,
         normalize_negations=False,
         normalize_ite_discharge=False,
     ):
+        self.publication = publication
         self.normalize_negations = normalize_negations
         self.normalize_ite_discharge = normalize_ite_discharge
         self.prefix = "primo!e2e!"
@@ -300,7 +310,9 @@ class SourceClauses(NumberedClauses):
                     self.add(cl, rule)
             elif op in ("=", "xor") and len(args) == 2:
                 a, b = args
-                if self.nodes[a][2] == "Real":
+                if self.publication and op == "=" and a == b:
+                    self.add([i], "refl")
+                elif self.nodes[a][2] == "Real":
                     self.real_equality(i, a, b)
                 else:
                     for k, (p, q, r) in enumerate(
@@ -445,17 +457,40 @@ class SourceClauses(NumberedClauses):
         self.labels = [self.labels[i] for i in retained]
         self.native.clear()
 
+    def write_proof(self, lines):
+        header = self.header + self.macros
+        if self.publication:
+            # Headers are topologically ordered. A selected macro may refer
+            # to an earlier definition, including a quoted source-prefix name.
+            declarations = []
+            names = set()
+            for line in header:
+                tokens = tokenize(line)
+                name = tokens[2].strip("|")
+                names.add(name)
+                declarations.append((name, tokens[6:], line))
+            used = set()
+            for line in lines:
+                used.update(names.intersection(t.strip("|") for t in tokenize(line)))
+            header = []
+            for name, body, line in reversed(declarations):
+                if name in used:
+                    header.append(line)
+                    used.update(names.intersection(t.strip("|") for t in body))
+            header.reverse()
+        return "".join([*header, *lines])
+
     def complete(self, trace, explicit_contraction=False):
         used, derived = self.resolution_steps(trace, explicit_contraction)
-        lines = (
-            self.header
-            + self.macros
-            + [self.lines[i] for i in sorted(used & self.assumptions)]
-        )
+        lines = [self.lines[i] for i in sorted(used & self.assumptions)]
         lines.extend(
             self.lines[i]
             for i in sorted(used)
             if i < len(self.lines) and i not in self.assumptions
         )
         lines.extend(derived)
-        return "".join(lines), sorted(used & self.native), len(used & self.assumptions)
+        return (
+            self.write_proof(lines),
+            sorted(used & self.native),
+            len(used & self.assumptions),
+        )

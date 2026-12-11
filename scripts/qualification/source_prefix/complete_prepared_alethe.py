@@ -182,11 +182,12 @@ def justify(problem, target, label, cadical, directory, common_body):
     return {i for i in used if i < len(problem.clauses)}, lines
 
 
-def complete(source, prepared, prefix, sidecar, cadical, out):
+def complete(source, prepared, prefix, sidecar, cadical, out, *, publication=False):
     definitions, bindings, cnf, theory = read_prefix(prefix)
     problem = SourceClauses(
         source,
         definitions,
+        publication=publication,
         normalize_negations=True,
         normalize_ite_discharge=True,
     )
@@ -201,25 +202,35 @@ def complete(source, prepared, prefix, sidecar, cadical, out):
     # These IDs precede all native clauses, so omit_native preserves them.
     branch_ids = range(first_bridge, len(problem.clauses))
     connect_conditional_equalities(problem)
-    problem.build("", native_groups=groups)
-    native = [(problem.labels[i], problem.lines[i]) for i in sorted(problem.native)]
-    if len(native) != len(clauses) - count:
-        raise ValueError("incomplete sidecar import")
-    problem.omit_native()
     targets = [f"prepared.{i}" for i in range(count)]
     replay = NumberedClauses(
         [""] + [problem.lit(i) for i in refs[1:]],
         [()] + clauses,
-        [""] + targets + [label for label, _ in native],
+        [""] + targets + [""] * len(groups),
     )
     trace = solve(replay, cadical, out, "prepared")
-    selected, closing = replay.resolution_steps(trace, True, "prepared.r")
+    steps, used = replay.resolution_slice(trace)
+    selected = {i for i in used if i < len(replay.clauses)}
+    native_inputs = [
+        (i, group)
+        for i, group in enumerate(groups, count + 1)
+        if not publication or i in selected
+    ]
+    problem.build("", native_groups=(group for _, group in native_inputs))
+    native = []
+    for (number, _), local in zip(native_inputs, sorted(problem.native), strict=True):
+        replay.labels[number] = problem.labels[local]
+        native.append(problem.lines[local])
+    problem.omit_native()
+    closing = replay.write_resolution(steps, used, True, "prepared.r")
     dependencies = set()
     justified = []
     # For named definitions replay the slice of the prepared CNF used by LRAT.
     # References in the final proof keep their original prepared clause IDs.
     obligations = (
-        sorted(i - 1 for i in selected if i <= count) if definitions else range(count)
+        sorted(i - 1 for i in selected if i <= count)
+        if definitions or publication
+        else range(count)
     )
     common_body = problem.dimacs().partition("\n")[2].encode() if obligations else b""
     for index in obligations:
@@ -230,14 +241,15 @@ def complete(source, prepared, prefix, sidecar, cadical, out):
         used, steps = justify(problem, target, label, cadical, out, common_body)
         dependencies.update(used)
         justified.extend(steps)
-    lines = problem.header + problem.macros
-    lines += [problem.lines[i] for i in sorted(dependencies & problem.assumptions)]
+    lines = [problem.lines[i] for i in sorted(dependencies & problem.assumptions)]
     lines += [problem.lines[i] for i in sorted(dependencies - problem.assumptions)]
-    lines += ["(step prepared.false (cl (not false)) :rule false)\n"] + justified
-    lines += [text for _, text in native] + closing
-    return "".join(lines), {
+    if justified or not publication:
+        lines += ["(step prepared.false (cl (not false)) :rule false)\n"] + justified
+    lines.extend(native)
+    lines.extend(closing)
+    return problem.write_proof(lines), {
         "prepared_clauses": count,
-        "native_lemmas": len(native),
+        "native_lemmas": len(groups),
         "justified_prepared": len(obligations),
         "available_conditional_bridges": len(branch_ids),
         "used_conditional_bridges": sum(i in branch_ids for i in dependencies),

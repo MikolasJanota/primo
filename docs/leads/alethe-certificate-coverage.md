@@ -553,10 +553,18 @@ must retain the guard, signed constant spelling and exact residual checks.
 
 Work is underway to reduce the size and construction cost of the default QF_LRA
 certificates. The comparison point is the 395 frozen exports studied above.
-The publication path will use the closing LRAT trace to select prepared
-obligations and native groups, then retain their transitive proof definitions.
-The qualification driver will still support checking all prepared obligations.
-For identical equality operands the emitter will test a reflexivity unit.
+The publication path now uses the closing LRAT trace to select prepared
+obligations before calling CaDiCaL for their justifications. Primo still
+produces the native sidecar and the reader checks every supplied group.
+The Python writer constructs bridge steps only for selected groups. The
+`NumberedClauses` owner keeps the original input numbers and assigns proof
+labels after it knows which native groups to import. The source and prepared
+writers share `SourceClauses.write_proof`, which follows proof-local names
+back through the ordered definitions and emits them before their uses.
+Both writers select a reflexivity unit for identical Boolean or Real equality
+operands. The qualification driver's existing v2 mode still checks every
+prepared obligation. Job 500739 exercised these boundaries, including
+transitive quoted names and an unselected prepared clause.
 
 On the uM side, the first experiment is demand-driven library preparation
 for proofs using assumptions, reflexivity and resolution. The original

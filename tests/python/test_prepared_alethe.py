@@ -18,6 +18,53 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class PreparedAletheTests(unittest.TestCase):
+    def test_publication_keeps_transitive_quoted_definitions(self):
+        problem = SourceClauses("(declare-const p Bool)", "", publication=True)
+        problem.header = [
+            "(define-fun |inner name| () Bool p)\n",
+            "(define-fun unused () Bool p)\n",
+            "(define-fun outer () Bool (not |inner name|))\n",
+        ]
+        proof = problem.write_proof(["(assume a outer)\n"])
+        self.assertEqual(
+            proof.splitlines(),
+            [problem.header[0].strip(), problem.header[2].strip(), "(assume a outer)"],
+        )
+
+    @unittest.skipUnless(os.environ.get("CADICAL"), "set CADICAL for prepared replay")
+    def test_publication_only_justifies_selected_v2_clauses(self):
+        source = (
+            "(declare-const p Bool)(declare-const q Bool)(assert p)(assert (not p))"
+        )
+        prepared = "(assert p)(assert (not p))(assert q)"
+        prefix = "(primo-source-prefix-v2 (bindings p q) (cnf (clause 1)(clause -1)(clause 2)) (theory))"
+        for publication, expected in [(True, 2), (False, 3)]:
+            with (
+                self.subTest(publication=publication),
+                tempfile.TemporaryDirectory() as tmp,
+            ):
+                proof, receipt = complete(
+                    source,
+                    prepared,
+                    prefix,
+                    "",
+                    os.environ["CADICAL"],
+                    Path(tmp),
+                    publication=publication,
+                )
+                self.assertEqual(receipt["justified_prepared"], expected)
+                self.assertEqual("prepared.2.sub" in proof, not publication)
+
+    def test_publication_uses_refl_for_identical_real_and_bool_operands(self):
+        for sort in ("Real", "Bool"):
+            source = f"(declare-const x {sort})(assert (not (= x x)))"
+            problem = SourceClauses(source, "", publication=True)
+            problem.build("")
+            self.assertEqual(sum(":rule refl)" in line for line in problem.lines), 1)
+            self.assertFalse(
+                any(":rule la_disequality" in line for line in problem.lines)
+            )
+
     def test_gate_cannot_alias_an_existing_variable(self):
         source = "(declare-const p Bool)(assert p)"
         prepared = "(declare-fun g () Bool)(assert p)(assert g)"

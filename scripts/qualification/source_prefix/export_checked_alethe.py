@@ -23,7 +23,11 @@ def source_proof(source, prefix, sidecar, cadical, work):
         if isinstance(term, list) and term[:1] == [":define-real"]
     )
     problem = SourceClauses(
-        source, definitions, normalize_negations=True, normalize_ite_discharge=True
+        source,
+        definitions,
+        publication=True,
+        normalize_negations=True,
+        normalize_ite_discharge=True,
     )
     problem.build(sidecar)
     trace = solve(problem, cadical, work, "source")
@@ -113,7 +117,13 @@ def export(primo, output, input_file):
                 return "unsat"
 
         proof, _ = complete(
-            source, prepared.read_text(), prefix_text, sidecar, cadical, work
+            source,
+            prepared.read_text(),
+            prefix_text,
+            sidecar,
+            cadical,
+            work,
+            publication=True,
         )
         candidate.write_text(proof)
         verdict = check(checker, candidate, original, work, "prepared-check")

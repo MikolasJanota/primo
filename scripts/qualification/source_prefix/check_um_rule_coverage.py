@@ -311,7 +311,7 @@ def main():
     if bool(args.proof) != bool(args.source) or (args.write and not args.observations):
         p.error("pair --proof with --source and --write with --observations")
     for path, digest in json.loads(
-        (DATA / "qflra-um-alethe-emitters-v33.json").read_text()
+        (DATA / "qflra-um-alethe-emitters-v34.json").read_text()
     ).items():
         if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != digest:
             raise ValueError(
