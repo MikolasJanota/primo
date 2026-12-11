@@ -231,6 +231,51 @@ preserves input hashes, checker exits and diagnostics.
 | Resolution shape | 2 |
 | `implies_neg1` | 1 |
 
+### Named weighted arithmetic clauses
+
+Barbosa, Fleury, Fontaine and Schurr, *The Alethe Proof Format*, rule 11,
+steps 1–5, specifies one coefficient per written literal. The reader pairs
+them by position and negates the clause to obtain a conjunction. In uM's
+left-minus-right upper-bound convention, a negative equality coefficient
+selects the bound $a \le b$ and a positive one selects $b \le a$ for the
+written literal `(not (= a b))`.
+Inequalities use the coefficient magnitude. Clear denominators by a common
+positive multiplier. A zero coefficient contributes neither a term nor
+strictness. For equality-only contradictions uM may reverse every equality
+to prove that a nonzero constant is positive. Variable cancellation and the contradictory constant are
+planning checks. The kernel must derive each bound from its guarded premise,
+prove the sum, and return precisely the disjunction in the file before the
+reader can register its proof ID. This covers Real arithmetic. Each temporary `LraConflict` owns its GMP
+weights until the named theorem has been constructed. Binary resolution with
+a complementary unit can consume either disjunct. Integer rounding and
+general propositional resolution remain outside this implementation.
+Pairing and projection selection require
+one visit per literal in addition to polynomial normalization and proof work.
+
+The v29 reader accepts decimal and rational coefficients, including bare
+negative tokens and the unary minus emitted by Primo. For example, the clause
+`(cl (not (= x y)) (<= x y))` with `:args ((- 1.0) 1.0)` uses the equality
+to derive $x \le y$. The other negated clause literal supplies $y < x$.
+Their sum gives $0 < 0$. Reversing only the equality coefficient leaves
+uncancelled variables and the reader rejects the witness.
+
+Array 499295 generated 1,000 two-literal proofs whose empty clause depends
+on the named arithmetic theorem. Carcara accepted all 1,000 proofs and
+`check-solution` accepted all 1,000 independently elaborated solutions.
+Setting a necessary coefficient to zero caused 1,000 rejections at variable
+cancellation. Job 499348 separately exercised bare negative coefficients,
+both orientations of conflicting equalities, and zero-weight strictness.
+
+On the 395 hash-pinned default files, SLURM array 499296 moved **all 224**
+previous first rejections at `la_generic` to later rules. Of these, 206 next
+needed resolution, 17 needed `and_pos` and one needed `or_neg`. One of the
+395 files produced a solution accepted by the standalone kernel, the same
+complete-proof count as v28. All other files stopped at a named rule. There
+were no kernel rejections, crashes or timeouts.
+{download}`Per-file results with hashes <../evidence/data/qflra-um-alethe-replay-v29.csv>` ·
+{source}`Generated Carcara and kernel checks <scripts/qualification/source_prefix/check_um_named_farkas.py>` ·
+{source}`Coefficient boundary controls <scripts/qualification/source_prefix/check_um_farkas_edges.py>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

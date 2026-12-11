@@ -3,6 +3,81 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v29-named-weighted-clauses",
+      "date": "2026-12-11",
+      "kind": "Replay of supplied Alethe Farkas coefficients in named Real clauses",
+      "revisions": {
+        "um": "5b433e55b57585a11f2bfe75927a75807ef6e355",
+        "previous": "95407793ae198d4227bb526ee8089d62d314130e",
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "primo_baseline": "53ffe8c5"
+      },
+      "pilot": {
+        "jobs": [
+          499251,
+          499252,
+          499289,
+          499290
+        ],
+        "result": "First signed reverse-equality test exposed an unreduced monomial magnitude. Fixed scalar normalization; all six binary proofs, mutated weights and native LRA/LIA checks passed."
+      },
+      "qualification": {
+        "prover_sha256": "20ad74cf5107ac5ea5c4b887306c7b27d3a82524f9c094d1373ecf10bf29795c",
+        "kernel_sha256": "15109b396f32c45ca598ef580e9d39fbdb03acbe294bb27f6458f522c5366a5d",
+        "asan_ubsan_job": 499345,
+        "asan_ubsan": "offline recovery clone; tests/smt/test-lra.py and 12 generated differential/kernel and mutation cases passed",
+        "primo_check_job": 499346,
+        "primo_check": "54 CTest, Python suite 581 run with 2 skips",
+        "offline_rebuild_job": 499399,
+        "offline_rebuild": "Cloned recovered uM 5b433e55 and ran print-dump check-lra-encoding check-lra-clauses check-lra check-lia. compare_um_original.sh rechecked the pinned 113-byte and 604-byte proofs with Carcara and the standalone kernel. Missing final step, changed original and saved-proof replay on changed challenge were all rejected. check_um_whole_controls.py passed; see primo-replay-v29/exact-499399/{comparison,controls}. GNU make reported clock skew during the clean build.",
+        "tidy_job": 499347,
+        "edges_job": 499348,
+        "edges": "check_um_farkas_edges.py UM AXIOMS OUTPUT: 5 kernel successes and 6 expected rejections; bare signed decimals and rationals, wrong sign or arity, non-Real, zero denominator, both orientations of equality-only contradiction, zero-weight strictness"
+      },
+      "fuzz": {
+        "job": 499295,
+        "generator": "check_um_named_farkas.py UM AXIOMS CARCARA OUTPUT --count 1000 --shards 40 --shard I",
+        "seed": "deterministic case indices 0..999",
+        "reference": "carcara check --allow-int-real-subtyping PROOF SOURCE (819f309)",
+        "kernel": "smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent; check-solution CHALLENGE SOLUTION",
+        "resources": "SLURM compute/gpu CPU jobs; 40 shards, up to 20 concurrent, 4 GiB, 20 minutes each; 60 seconds per command",
+        "artifacts": "primo-replay-v29/gate-499295/{cases-I.csv,CASE/}",
+        "carcara_accept": 1000,
+        "kernel_accept": 1000,
+        "rejected_expected_coefficient_mutations": 1000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "unexpected_parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "corpus": {
+        "job": 499296,
+        "baseline_job": 499034,
+        "command": "check_um_whole_corpus.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES UM OUTPUT --shards 40 --shard I",
+        "artifacts": "docs/evidence/data/qflra-um-alethe-replay-v29.csv; primo-replay-v29/corpus-499296-I.csv",
+        "resources": "40 shards, up to 12 concurrent, 5 GiB, 25 minutes each; 60 seconds per producer/kernel",
+        "inputs_unchanged": 395,
+        "kernel_proven": 1,
+        "first_rejection": {
+          "resolution": 208,
+          "anchor": 111,
+          "and_pos": 41,
+          "equiv_pos2": 23,
+          "false": 7,
+          "eq_transitive": 2,
+          "or_neg": 1,
+          "implies_neg1": 1
+        },
+        "kernel_rejected": 0,
+        "resource_failure": 0,
+        "crash": 0,
+        "previous_arithmetic_blocks_advanced": 224
+      },
+      "evidence_status": "current"
+    },
+    {
       "id": "2026-12-11-um-v28-cached-rational-spelling",
       "date": "2026-12-11",
       "kind": "Cached kernel equations for rational spellings in original Alethe assumptions",

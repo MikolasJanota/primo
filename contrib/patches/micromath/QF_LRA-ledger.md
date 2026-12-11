@@ -4,6 +4,12 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v29 downstream review.** The [weighted-clause queue](alethe-weighted-clauses-v29/README.md)
+records uM commit `5b433e55`. Primo emits the positional coefficients in
+`la_generic :args`. The adapter checks them under the negation of the written
+clause and uses the resulting theorem for later resolution. Upstream adoption
+is unconfirmed. [Implementation and controls](../../../docs/leads/alethe-certificate-coverage.md#named-weighted-arithmetic-clauses)
+
 **v28 downstream review.** The [cached-rational queue](alethe-cached-rationals-v28/README.md)
 contains uM commit `95407793`. It caches numeral reductions, enclosing
 congruence proofs and source-to-emitted formula equalities. In SLURM job
