@@ -10,6 +10,22 @@ Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT origi
 
 To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. Current drivers request `--export-alethe-fragment` and derive branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
+## Second batch of 500 original inputs
+
+The {download}`second batch manifest <../../benchmarks/checker-regressions/qf-lra-batch-2/manifest.csv>`
+lists 500 inputs prepared for certificate and model checking. From the 1,753
+QF_LRA files in the [full inventory](../evidence/uniform120.md), we excluded
+the 500 frozen originals and took the next 500 by ascending SMT-LIB file
+size, breaking ties by relative path. SLURM job 501320 verified each selected
+file against its inventory SHA-256. Sizes range from 836 to 70,406 bytes.
+The cutoff splits a tie at 70,406 bytes. The remaining 753 files are deferred.
+
+The batch has 437 expected SAT and 63 expected UNSAT answers. For 458 files
+the inventory supplies the expected verdict. For the other 42, the recorded
+Z3 and cvc5 runs agreed on each file (21 SAT and 21 UNSAT). The manifest
+records the source of each expectation. Proof and model checks for this batch
+are pending.
+
 ## Default CLI on the frozen originals
 
 SLURM array `498053` ran `primo --export-alethe FILE ORIGINAL` on all 500
