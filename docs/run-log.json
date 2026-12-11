@@ -3,6 +3,79 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v25-alethe-proof-definitions",
+      "date": "2026-12-11",
+      "kind": "Downstream uM reader, exact default-proof header coverage and kernel-checked seeded definitions",
+      "revisions": {
+        "um_v25": "3f8dfc09cdbd7cdb0483280d890df28dd9a95f67",
+        "um_v24": "a5bb7b041aa210def6958996ce2eecfe71c1f1ae",
+        "primo_emitter": "9bab418deee7f2d6788d4d3111840a010905ad7b"
+      },
+      "reference": {
+        "carcara": "819f309, 395 original default proofs independently valid in 498053",
+        "z3_sha256": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "cadical_sha256": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "qualification": {
+        "job": 498534,
+        "resources": "4 CPUs, 8 GiB, 20 minutes on node-01",
+        "command": "make -j4 print-dump check-lra-encoding check-lra-clauses check-lra check-lia, qualified GMP include/library, Python 3.11 and CaDiCaL on PATH",
+        "passed": true,
+        "prove_lra_sha256": "4b4e94a1efa83dabe9b509e075a67a7a2fead6a5b0f0548186b723ec14276e41",
+        "kernel_sha256": "35c83581020bac10419938df1f038fa41bf79bf4a92580df416d74eabef7ae64",
+        "challenge_builder_sha256": "36b03392cccf47213b9a5648cf79c7c1c16e57f7cc5d3f6d642cd587f1a50f9b",
+        "fixtures": "Original Real ITE under two names, affine and Boolean definitions, every emitted term operator, sort/scope/collision/arity failures, changed branch/inequality, and a false abbreviation on a SAT original."
+      },
+      "frozen": {
+        "job": 498535,
+        "repeat_job": 498566,
+        "commands": [
+          "check_um_alethe_headers.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES PROVER OUTPUT --shards 20 --shard I",
+          "smt/prove-lra CHALLENGE FILE OUTPUT --alethe"
+        ],
+        "resources": "20 shards, 1 CPU, 4 GiB, 35 minutes per shard, 90 seconds per file",
+        "selection": "All valid default proofs from 498053 and original challenges from 493435; proof and challenge bytes verified against SHA-256 ledgers.",
+        "proofs": 395,
+        "definitions": 1286348,
+        "min_per_file": 3,
+        "max_per_file": 70142,
+        "first_assume_reached": 395,
+        "complete_bodies_elaborated": 0,
+        "repeat": "identical 395 receipts",
+        "receipt": "docs/evidence/data/qflra-um-alethe-headers-v25.csv"
+      },
+      "generated": {
+        "job": 498536,
+        "repeat_job": 498567,
+        "command": "check_um_definition_witnesses.py OUT UM AXIOMS CADICAL Z3 --count 100 --shards 10 --shard I",
+        "reference": "z3 ORIGINAL",
+        "generator": "Original assertions share a let-bound affine expression. Primo's SourceClauses interns both bounds. A numbered two-premise weighted clause uses the generated names. A mutation doubles its first coefficient.",
+        "seed": "20261211 + case index",
+        "resources": "10 shards, 1 CPU, 3 GiB, 20 minutes per shard, 60 seconds per subprocess",
+        "inputs": 100,
+        "reference_unsat": 100,
+        "witness_consumed": 100,
+        "kernel_pass": 100,
+        "mutant_rejected": 100,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-um-defs-v25-dec11/generated-498567/<index>/ including original.smt2, proof.alethe, bad.alethe, challenge, result.json; failure.log on failed checks."
+      },
+      "verification": {
+        "make_check_job": 498596,
+        "clang_tidy_and_include_cleaner_job": 498597,
+        "make_check": "Qualified Primo build: 54/54 CTest tests, 581 Python tests with two skips; focused exporter and prepared-clause tests passed.",
+        "sanitizer_job": 498617,
+        "sanitizers": "uM exact checkout, GCCcore 11.3.0, -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie, ASAN_OPTIONS=detect_leaks=0:halt_on_error=1, UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Python 3.11 tests/smt/test-lra.py passed. First build attempt 498565 could not link the system compiler's missing sanitizer runtimes.",
+        "offline": "All 29 patches replayed from the upstream base, producing exact tree 356821d8a4b0640723393b8501e8a8d6b1faa282. The recovery clone passed git fsck --full and git bundle verify."
+      },
+      "other_artifacts": "primo-um-defs-v25-dec11/exact-498534.log and headers-498566-<shard>.csv; contrib/patches/micromath/alethe-proof-definitions-v25. Early pilot jobs 498513 and 498514 preceded the exact-tip qualification."
+    },
+    {
       "id": "2026-12-11-smallest-default-alethe-through-um",
       "date": "2026-12-11",
       "kind": "Same-file Carcara and uM comparison",

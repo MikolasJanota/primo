@@ -1,6 +1,6 @@
 # uM changes for Mirek
 
-The [QF_LRA responsibility ledger](QF_LRA-ledger.md) records the source-proof changes for Mirek, their qualification, and the alternatives that place work in Primo. The [v24 queue](native-real-definitions-v24/README.md) contains the original-CNF Real ITE experiment and its independently recoverable history.
+The [QF_LRA responsibility ledger](QF_LRA-ledger.md) records the source-proof changes for Mirek, their qualification, and the alternatives that place work in Primo. The [v25 queue](alethe-proof-definitions-v25/README.md) adds inline proof-local definitions to the Alethe reader. The [v24 queue](native-real-definitions-v24/README.md) contains the original-CNF Real ITE experiment and its independently recoverable history.
 
 The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream

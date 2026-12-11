@@ -24,6 +24,55 @@ These measurements establish coverage for the tested inputs. The CLI reports
 failure if it cannot complete and check a proof within its supported rules
 and resource limits. [Command and dependencies](../reference/options.md#checked-proof-export)
 
+### Producer contract for the uM definition reader
+
+The public QF_LRA driver tries the source route and then the prepared-clause
+route. Both assemble the same two groups of top-level definitions, in order,
+before emitting assumptions or steps. The following contract comes from the
+writers at Primo `9bab418d`.
+
+| Writer | Forms that reach the proof |
+|---|---|
+| `CnfConflictCollector` in `src/smt/cnf_export.cpp`, `print_ground_term`, then `proof_definitions` | Each ordered `:define-real` record becomes `(define-fun name () Real (ite guard then else))`. The native term printer uses `(/ p q)` for fractions and unary minus for negative values. The header translator promotes bare digits to integral Real decimals. Bodies can contain nested ground terms and earlier names. |
+| `SourceClauses.term` and `intern` in `complete_source_clauses.py` | Each distinct compound term has one fresh, zero-argument name. The body refers to already interned children. Arithmetic `+`, `-`, `*`, `/` produces Real. The comparisons `<`, `<=`, `>`, `>=`, equality, `distinct`, and the connectives `and`, `or`, `not`, `=>`, `xor` produce Bool. `ite` takes its branches' sort. Ground leaves include original constants, Boolean literals and exact numbers. `number` can spell a fractional Real as a single signed or unsigned `p/q` token. Source `let` bindings are resolved in their lexical scope and source annotations are stripped before interning. |
+| `SourceClauses.complete` and `complete_prepared_alethe.complete` | Both concatenate the ordered header and term definitions before the proof body. The body can contain top-level assumptions, clauses, premise references, separate anchor blocks with local assumptions, and subproofs that discharge those assumptions. |
+
+The native writer and the interner can give different names to the same Real
+conditional. A proof can therefore use either name for the same arithmetic
+coordinate. The top-level definitions are proof abbreviations. Input-side
+SMT-LIB function definitions are a separate original-challenge feature.
+{source}`Native definition collector <src/smt/cnf_export.cpp>` ·
+{source}`Ground term printer <src/smtlib/term_printer.cpp>` ·
+{source}`Header translation <scripts/qualification/source_prefix/alethe_definitions.py>` ·
+{source}`Term interning and original-source proof <scripts/qualification/source_prefix/complete_source_clauses.py>` ·
+{source}`Prepared-clause proof <scripts/qualification/source_prefix/complete_prepared_alethe.py>`
+
+A definition binds a term of the declared sort. Its body may refer to source
+names and earlier definitions. The reader must reject a name collision, a
+forward or recursive reference, a parameter list with members, or a mismatched
+result sort. Compiling an abbreviation must contribute no assertion. Reuse
+uM's ground-term compiler and indexed names for type checking and sharing.
+Test definitions by consuming their meanings in a kernel-checked arithmetic
+proof and by changing a required meaning or sort. The next commands have separate proof obligations. A top-level `assume`
+must identify an original assertion. An assumption inside an `anchor` has
+local scope until discharge. The gate rules justify primitive Boolean clauses directly. Resolution
+must identify its earlier premises. Equality and conditional comparisons can require
+congruence, transitivity and arithmetic obligations. For example,
+`SourceClauses.real_equality` emits a signed equality coefficient in
+`la_generic`. The older sidecar reader accepts numbered lemmas of signed
+inequalities with positive weights. Recognizing the rule name alone cannot
+establish that the reader can elaborate those equality steps.
+
+**uM reader result.** On downstream commit `3f8dfc09`, job 498535 consumed
+3 to 70,142 definition commands per proof across all 395 original UNSAT
+challenges. Every file reached its first top-level `assume`. The smallest
+file moved from a rejection on line 1 to the assumption on line 4.
+Separately, job 498536 used the actual `SourceClauses` interner on 100 seeded
+linear-arithmetic contradictions. uM used the named terms in each weighted
+clause and the standalone kernel accepted all 100 resulting proofs. Doubling
+one coefficient caused all 100 witnesses to be rejected during arithmetic
+cancellation. [Frozen header results](../evidence/data/qflra-um-alethe-headers-v25.csv)
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

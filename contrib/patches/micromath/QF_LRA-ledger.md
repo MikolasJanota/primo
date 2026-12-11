@@ -4,6 +4,28 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v25 review decision · proof-local definitions (2026-12-11).** The proposed change is
+ready for Mirek’s review in the downstream uM prover. Patch 0029 compiles the
+ordered nullary Real and Bool definitions written by both Primo emitters.
+They name terms over the original challenge’s signature and can be used in a weighted
+proof. Compiling a definition adds no premise. The patch changes the
+prover's reader and arithmetic coordinate handling. The standalone kernel
+and Primo's proof output are unchanged. The [v25 queue](alethe-proof-definitions-v25/README.md)
+contains commit `3f8dfc09`. Publication of v25 on Mirek's repository and
+upstream adoption have not been observed.
+
+| Impact | What Mirek can decide from this milestone |
+|---|---|
+| **High · next proof obligation** | A top-level `assume` must match an assertion of the original challenge. For the three-line example, also elaborate `refl` and the final `resolution` by their premise IDs and check the result with the standalone kernel. Later, assumptions inside anchors require a scoped premise and discharge. |
+| **Medium · ready for review** | Keep proof-local name resolution in the uM prover. This is a reader change for the proof, independent of support for `define-fun` in the original SMT-LIB statement. Each fresh name is type-checked in order. Two names for the same compiled Real conditional share an arithmetic coordinate. |
+| **Evidence** | Job 498534 passed the LRA and LIA suites, including kernel replay of the new definition fixtures. Job 498535 read all 1,286,348 definitions in the 395 byte-identical default proofs and reached the original `assume` in each. None of these proof bodies has a uM replay through this reader yet. In 498536, 100 seeded Primo-generated headers were used in arithmetic witnesses. All 100 independent kernel replays passed and all 100 changed weights were rejected. |
+
+For the 604-byte proof, the v24 reader stopped at line 1. The v25 reader
+consumed all three definitions and stopped at the line 4 assumption. The
+complete default proofs already have independent Carcara validation.
+[Producer contract](../../../docs/leads/alethe-certificate-coverage.md#producer-contract-for-the-um-definition-reader) ·
+[Per-original reader results](../../../docs/evidence/data/qflra-um-alethe-headers-v25.csv)
+
 **First whole-file replay, 2026-12-11.** The smallest of the 395 default proof files is 604 bytes, for `keymaera/division_dijkstra-node701.smt2`. In SLURM job `498511`, Carcara validated the exact file against the original input. The uM v24 prover (`smt/prove-lra --alethe`) stopped at line 1. The command there defines a Boolean name for `(= x x)`; the reader reported `step primo!e2e!t2: expected la_generic step`. [Exact default proof](../../../docs/examples/alethe/frozen-automated/0000.alethe)
 
 A three-line proof of the same contradiction uses no definitions. It assumes the original assertion `(not (= x x))`, proves `(= x x)` by reflexivity, and resolves the two clauses. Carcara accepted this file too. The uM reader stopped at its first `assume` with `step src: expected la_generic step`. As a control, the standalone uM kernel accepted the previously saved native proof against a freshly rebuilt, byte-identical challenge. [Three-line proof](../../../docs/examples/alethe/frozen-e2e/0000.alethe) · [Commands, hashes and verdicts](../../../docs/run-log.json)
