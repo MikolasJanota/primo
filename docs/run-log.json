@@ -26,6 +26,68 @@
         "primo --quiet --preprocessing-mode=off ORIGINAL (90 s); primo --quiet --export-alethe-fragment FRAGMENT ORIGINAL (90 s); primo --quiet --preprocessing-mode=off --export-alethe-fragment FRAGMENT ORIGINAL (240 s)."
       ],
       "resources": "One CPU, 8 GiB per shard; seven minutes for trace and controls, five minutes for extended fragment, three minutes for stack sampling.",
+      "fragment_phase_counts": {
+        "job": 501757,
+        "command": "primo --quiet --stats [--preprocessing-mode=off] --export-alethe-fragment FRAGMENT ORIGINAL",
+        "limits": "one CPU and 8 GiB, five minutes per shard; native reconstruction limit 60 seconds",
+        "artifacts": "same trace directory as above, stats-0.log through stats-3.log",
+        "rows": [
+          {
+            "index": 498,
+            "preprocessing": "off",
+            "answer": "unknown",
+            "counters": {
+              "reconstruction.attempted": 718,
+              "reconstruction.lemmas": 717,
+              "reconstruction.pivots": 97854,
+              "reconstruction.selected": 2782,
+              "reconstruction.us": 60005145,
+              "solve-and-collect.us": 37158371
+            }
+          },
+          {
+            "index": 498,
+            "preprocessing": "default",
+            "answer": "unsat",
+            "counters": {
+              "final-write.us": 37702,
+              "reconstruction.attempted": 996,
+              "reconstruction.lemmas": 996,
+              "reconstruction.pivots": 93350,
+              "reconstruction.selected": 996,
+              "reconstruction.us": 16397539,
+              "solve-and-collect.us": 6219862
+            }
+          },
+          {
+            "index": 499,
+            "preprocessing": "off",
+            "answer": "unknown",
+            "counters": {
+              "reconstruction.attempted": 731,
+              "reconstruction.lemmas": 730,
+              "reconstruction.pivots": 100017,
+              "reconstruction.selected": 2968,
+              "reconstruction.us": 60002053,
+              "solve-and-collect.us": 41818300
+            }
+          },
+          {
+            "index": 499,
+            "preprocessing": "default",
+            "answer": "unsat",
+            "counters": {
+              "final-write.us": 35330,
+              "reconstruction.attempted": 997,
+              "reconstruction.lemmas": 997,
+              "reconstruction.pivots": 94788,
+              "reconstruction.selected": 997,
+              "reconstruction.us": 16811040,
+              "solve-and-collect.us": 6399389
+            }
+          }
+        ]
+      },
       "outcomes": {
         "407": "Before Carcara: bare numeral 286 resolved through the declaration for Boolean |286|. Multiplication node 821 referenced Boolean node 820; no Real polynomial entry existed.",
         "482": "Before Carcara: RecursionError in SourceClauses.term while converting the assertion, including 49 let-body frames and 473 pairs of child term/generator frames.",

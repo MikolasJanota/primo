@@ -59,6 +59,23 @@ each failure before Carcara. Carcara independently accepted all 59 published pro
   Native reconstruction has its own 60-second budget for the collected
   theory conflicts.
 
+The native collector saves conflict clauses during solving. After UNSAT it
+builds a fresh arithmetic tableau for each retained conflict to find exact
+multipliers, then writes that lemma to a temporary spool. Job 501757 ran
+the same two inputs with native phase counters enabled.
+
+| MIPLIB input | Preprocessing | Solve and collect | Witnesses completed / selected | Reconstruction, including spooling | Final write |
+|---|---|---:|---:|---:|---:|
+| pp08a-1000 | Off | 37.16 s | 717 / 2,782 | 60.01 s | Never reached |
+| pp08a-2000 | Off | 41.82 s | 730 / 2,968 | 60.00 s | Never reached |
+| pp08a-1000 | Default | 6.22 s | 996 / 996 | 16.40 s | 0.038 s |
+| pp08a-2000 | Default | 6.40 s | 997 / 997 | 16.81 s | 0.035 s |
+
+The two runs with preprocessing off recorded 97,854 and 100,017 certificate
+tableau pivots on completed witnesses alone. The counters combine coefficient
+search and per-lemma serialization within reconstruction. The final fragment
+write is timed separately.
+
 Dolmen independently accepted **436 of 437** expected SAT models with Primo
 preprocessing off. Job 501322 validated 434 within the initial 60-second
 solver budget. Two of three retries produced valid models with the solver
