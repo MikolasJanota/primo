@@ -33,6 +33,32 @@ Two further UNSAT inputs exposed exporter errors. The source-order bridge
 lookup raised `KeyError: 820` on `blending/10.smt2`, and the exporter
 reached Python's recursion limit on the eight-clock main invariant.
 
+Tracing the four UNSAT publication failures in SLURM job 501748 located
+each failure before Carcara. Carcara independently accepted all 59 published proofs.
+
+- `2019-ezsmt/blending/10.smt2` declares a Boolean symbol `|286|` and
+  also multiplies a Real by the numeral `286`. The source-clause builder
+  removes declaration quotes for symbol lookup, then looks up the bare
+  numeral before trying to parse it as a number. It consequently interns
+  the factor as Boolean node 820. When `order_bridges` looks up that factor
+  in its table of Real polynomials, the lookup raises `KeyError`.
+- `clocksynchro_8clocks.main_invar.induct.smt2` reaches Python's recursion
+  limit while `SourceClauses.term` converts the original assertion into
+  proof terms. The traceback includes 49 recursive transitions into `let`
+  bodies and 473 pairs of term-conversion and generator frames for children.
+- On `miplib/pp08a-1000.smt2` and `pp08a-2000.smt2`, the public driver
+  allows 90 seconds for the native fragment export with preprocessing off.
+  Ordinary solving with preprocessing off returned UNSAT in 37 and 45
+  seconds, respectively. Fragment export with default preprocessing
+  returned UNSAT in 23 and 26 seconds. These controls measured native solving
+  and fragment generation separately. Complete publication also binds the
+  proof to the original assertions and checks it with Carcara. Job 501752
+  kept preprocessing off and raised the outer fragment budget to 240 seconds.
+  The two runs returned `unknown` after 99 and 105 seconds. Both reported
+  interrupted arithmetic witness reconstruction and produced no fragment.
+  Native reconstruction has its own 60-second budget for the collected
+  theory conflicts.
+
 Dolmen independently accepted **436 of 437** expected SAT models with Primo
 preprocessing off. Job 501322 validated 434 within the initial 60-second
 solver budget. Two of three retries produced valid models with the solver

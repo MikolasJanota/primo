@@ -3,6 +3,52 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-batch2-four-missing-unsat-publications",
+      "date": "2026-12-11",
+      "kind": "QF_LRA failure diagnosis",
+      "parent": "2026-12-11-qflra-batch2-checked-export",
+      "producer": "1c5bf47f, same binaries and source hashes as parent",
+      "indices": [
+        407,
+        482,
+        498,
+        499
+      ],
+      "jobs": {
+        "trace_and_controls": 501748,
+        "extended_fragment": 501752,
+        "fragment_stack_sample": 501754,
+        "sample_outcome": "Supplementary gdb sampling job timed out without a stack. Native interruption diagnostics identify the reconstruction phase; no per-function cost was measured."
+      },
+      "artifacts": "qflra-batch2.WUxzdf/tests/trace.LP9wx6fz on SLURM: trace.py, fragment, sample, per-task stdout and per-input native logs",
+      "commands": [
+        "Call export_checked_alethe.export on the unchanged original with the parent toolchain; observe check invocations and Python traceback frames at exceptions.",
+        "primo --quiet --preprocessing-mode=off ORIGINAL (90 s); primo --quiet --export-alethe-fragment FRAGMENT ORIGINAL (90 s); primo --quiet --preprocessing-mode=off --export-alethe-fragment FRAGMENT ORIGINAL (240 s)."
+      ],
+      "resources": "One CPU, 8 GiB per shard; seven minutes for trace and controls, five minutes for extended fragment, three minutes for stack sampling.",
+      "outcomes": {
+        "407": "Before Carcara: bare numeral 286 resolved through the declaration for Boolean |286|. Multiplication node 821 referenced Boolean node 820; no Real polynomial entry existed.",
+        "482": "Before Carcara: RecursionError in SourceClauses.term while converting the assertion, including 49 let-body frames and 473 pairs of child term/generator frames.",
+        "498_and_499": {
+          "plain_off_unsat_seconds": [
+            37.1146,
+            45.1865
+          ],
+          "fragment_default_unsat_seconds": [
+            22.9719,
+            26.2385
+          ],
+          "fragment_off_unknown_seconds": [
+            99.2533,
+            104.5696
+          ],
+          "diagnostic": "arithmetic witness reconstruction interrupted; no artifact written",
+          "original_outer_limit_seconds": 90,
+          "native_reconstruction_limit_seconds": 60
+        }
+      }
+    },
+    {
       "id": "2026-12-11-qflra-batch2-checked-export",
       "date": "2026-12-11",
       "kind": "Standalone correctness qualification",
