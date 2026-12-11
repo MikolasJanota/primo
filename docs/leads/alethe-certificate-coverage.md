@@ -73,6 +73,42 @@ clause and the standalone kernel accepted all 100 resulting proofs. Doubling
 one coefficient caused all 100 witnesses to be rejected during arithmetic
 cancellation. [Frozen header results](../evidence/data/qflra-um-alethe-headers-v25.csv)
 
+### Replaying a complete Alethe body against the original challenge
+
+The 113-byte proof for `keymaera/division_dijkstra-node701.smt2` asserts
+`(not (= x x))`, proves `(= x x)` by reflexivity and resolves the two units.
+Carcara accepted those bytes against the original SMT-LIB file in job 498618.
+The downstream v26 prover elaborated them against the frozen challenge, and
+`check-solution` returned `challenge proven` on the elaborated uM solution.
+The {download}`113-byte Alethe file <../examples/alethe/frozen-e2e/0000.alethe>`
+has SHA-256 `bd888f7bb6f9a38110a68a0e6754bdd2dba0b672a245d3daeb4fe3fdaf439954`.
+Removing the final resolution produced a missing-empty-clause error. In job
+498619 a synthetic challenge replaced the asserted negation with `(= x x)`.
+The reader rejected the Alethe assumption at line 1. Independently, the kernel
+rejected the saved solution for the previous synthetic challenge with
+`invalid solution`. {source}`Control driver <scripts/qualification/source_prefix/check_um_whole_controls.py>`
+
+The original assertion count determines where to stop descending the balanced
+conjunction. The prover indexes each leaf by compiled symbol and position.
+Sorting takes O(n log n) for n assertions. A lower-bound lookup selects the
+first matching position, including when the assertion itself is a conjunction.
+`assertion_projection` proves containment under the original guard. The
+reader checks the guard and conclusion before making that proof ID visible.
+A named Boolean definition can denote an assertion. A local assumption in
+an anchor requires its own scope and discharge and is rejected by v26.
+
+The implementation checklist for the default proof uses the same guard
+throughout. The arithmetic equality step must justify the disjunction from
+the Real equality/order law. The `or` step must recover the written literal
+sequence from its named premise. The arithmetic unit must pass the existing
+weighted conflict checker and produce exactly the requested literal.
+Resolution must consume both named premises, discharge complementary pivots
+and justify contraction of the repeated residual literal. Only a derived
+empty clause can finish the challenge. After definitions, an empty stream or a first
+`la_generic` step named `lemma.0` or `lemma.0.sum` selects the sidecar reader.
+{source}`v26 implementation <contrib/patches/micromath/alethe-original-units-v26/0030-Project-Alethe-assumptions-from-original-assertions-.patch>`
+The archived arithmetic sidecar interface continues to obtain its propositional refutation through LRAT.
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

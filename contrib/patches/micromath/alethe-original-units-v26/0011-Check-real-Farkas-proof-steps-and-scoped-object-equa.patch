@@ -1,0 +1,564 @@
+From 8db6255b20edd2a6740e78bdb53f2defadeed58b Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 3 Dec 2026 12:26:28 +0100
+Subject: [PATCH 11/26] Check real Farkas proof steps and scoped object
+ equality explanations before LRAT
+
+---
+ smt/LRA.md              |  13 +++
+ smt/README.md           |  15 ++++
+ smt/lra-alethe.inc      |  86 ++++++++++++++++++
+ smt/lra-certificate.c   |  89 +++++++++++--------
+ smt/lra-certificate.h   |   1 +
+ smt/lra-encoding.c      |   2 +-
+ smt/prove-lra.c         |  13 +--
+ smt/translate-alethe-uf | 192 ++++++++++++++++++++++++++++++++++++++++
+ 8 files changed, 366 insertions(+), 45 deletions(-)
+ create mode 100644 smt/lra-alethe.inc
+ create mode 100755 smt/translate-alethe-uf
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 28c9453..deaa7cc 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -313,3 +313,16 @@ structural positivity, coarse and finely refined dyadic bounds, exact zero
+ boundaries, grouped factors with zero weights and strictness, saved interval
+ and grouping lemmas, and invalid witnesses. If the local `smt/lra-starter` bundle is present, its
+ 12 supplied problems are tested as well.
++
++### Primo Alethe input
++
++With a prepared statement from Primo, use the usual finitary axioms and
++`smt/build-lra-challenge`, then pass the sidecar to
++`smt/prove-lra CHALLENGE.umd FILE.alethe SOLUTION.ump --alethe`.
++For each canonical `lemma.N`, the reader checks rule 11 using the same
++exact polynomial cancellation and strictness tests as a native conflict.
++It accepts positive integral Real decimals and positive rational tokens.
++A weakening followed by reordering may add unused inequalities. The
++kernel prover keeps those literals in the guard and derives the weighted
++contradiction from its positive-weight assumptions. The ordinary
++CaDiCaL and LRAT stages complete the proof of the prepared statement.
+diff --git a/smt/README.md b/smt/README.md
+index 0a70af1..82bb625 100644
+--- a/smt/README.md
++++ b/smt/README.md
+@@ -138,3 +138,18 @@ Run `make check-smt` for encoding, conflict checking, solver, and full-certifica
+ tests. Tests that generate new LRAT proofs require CaDiCaL. See
+ [Proof-notes.md](Proof-notes.md) for the separate conflict-proof tool, backend
+ comparisons, measurements, and optimization history.
++
++### Prepared SMT-LIB and Alethe equality clauses
++
++Run `smt/translate-alethe-uf FILE FILE.alethe checked.primo` and use
++`checked.primo` as the input for the equality challenge, `prove-cnf`
++and `prove-lrat` commands above. Each prepared assertion becomes an
++ordered input clause. The challenge builder names these roots `cl1`,
++`cl2`, and so on. The reader checks scoped equality units (reflexivity,
++symmetry, transitivity and congruence), closing resolution, discharge, and
++the final signed clause. Only then does it encode the proved facts for the
++existing congruence prover, which derives the clause independently in uM.
++The format supports one uninterpreted object sort, object functions and
++nullary Boolean atoms in the prepared CNF. A Boolean-only statement with
++no object declarations is extended with one unused sort for the native
++reader. The original source preprocessing is outside this challenge.
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+new file mode 100644
+index 0000000..c7a7592
+--- /dev/null
++++ b/smt/lra-alethe.inc
+@@ -0,0 +1,86 @@
++/* Primo's QF_LRA fragment has no local assumptions. Rule 11 proves a clause
++ * directly. Rules 33 and 34 may extend and permute that same closed clause. */
++static bool same_literal(const LraExpr *a,const LraExpr *b) {
++  if (a->quoted!=b->quoted || a->string!=b->string || a->n!=b->n) return false;
++  if (a->text || b->text) return a->text && b->text && !strcmp(a->text,b->text);
++  for (size_t i=0;i<a->n;++i) if (!same_literal(a->items[i],b->items[i])) return false;
++  return true;
++}
++static LraExpr *take_step(LraExpr *root,size_t *cursor,const char *rule,const char *attribute) {
++  if (*cursor==root->n) error(root->line,"missing %s step",rule);
++  LraExpr *e=root->items[(*cursor)++];
++  step_id=e->n>=2 && e->items[1]->text?e->items[1]->text:"?";
++  if (!lra_form(e,"step") || e->n!=7 || !lra_form(e->items[2],"cl") ||
++      !lra_atom(e->items[3],":rule") || !lra_atom(e->items[4],rule) ||
++      !lra_atom(e->items[5],attribute) || e->items[6]->text)
++    error(e->line,"expected %s step",rule);
++  return e;
++}
++static void check_reference(const LraExpr *step,const char *id,const char *reference) {
++  if (!lra_atom(step->items[1],id) || step->items[6]->n!=1 ||
++      !lra_atom(step->items[6]->items[0],reference)) error(step->line,"invalid id or premise");
++}
++static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index) {
++  char name[64],sum[72],weak[72];
++  snprintf(name,sizeof(name),"lemma.%zu",index);
++  snprintf(sum,sizeof(sum),"%s.sum",name);
++  snprintf(weak,sizeof(weak),"%s.weak",name);
++  LraExpr *arithmetic=take_step(root,cursor,"la_generic",":args");
++  LraExpr *used=arithmetic->items[2],*args=arithmetic->items[6],*extended=used,*final=used;
++  if (!args->n || args->n!=used->n-1) error(used->line,"weight count differs from clause arity");
++  mpq_t q;mpq_init(q);
++  for (size_t i=0;i<args->n;++i)
++    if (!alethe_weight(args->items[i],q) || mpq_sgn(q)<=0) error(args->line,"expected positive Real weight");
++  mpq_clear(q);
++  if (lra_atom(arithmetic->items[1],sum)) {
++    LraExpr *w=take_step(root,cursor,"weakening",":premises");
++    check_reference(w,weak,sum);extended=w->items[2];
++    if (extended->n<=used->n) error(w->line,"missing weakened literals");
++    for (size_t i=1;i<used->n;++i)
++      if (!same_literal(used->items[i],extended->items[i])) error(w->line,"weakening changed premise");
++    LraExpr *r=take_step(root,cursor,"reordering",":premises");
++    check_reference(r,name,weak);final=r->items[2];
++    if (final->n!=extended->n) error(r->line,"reordering changed clause length");
++  } else if (!lra_atom(arithmetic->items[1],name)) error(arithmetic->line,"unexpected lemma name");
++
++  /* Shallow scratch views feed the shared Farkas checker. The parsed proof
++   * owns the literal trees. Only the added 'not' wrappers and pairs are ours. */
++  size_t n=final->n-1;
++  bool *seen=alloc(n,sizeof(*seen));
++  LraExpr zero={.text="0.0"},neg={.text="not"},record={.line=final->line,.n=n+1};
++  record.items=alloc(record.n,sizeof(*record.items));
++  LraExpr *pairs=alloc(n,sizeof(*pairs)),*negations=alloc(n,sizeof(*negations));
++  for (size_t i=0;i<n;++i) {
++    LraExpr *literal=final->items[i+1];
++    size_t j=i;
++    if (extended!=final) {
++      for (j=0;j<n;++j) if (!seen[j] && same_literal(literal,extended->items[j+1])) break;
++      if (j==n) error(final->line,"reordering changed signed literals");
++      seen[j]=true;
++    }
++    LraExpr *fact;
++    if (lra_form(literal,"not") && literal->n==2) fact=literal->items[1];
++    else {
++      LraExpr *e=negations+i;e->n=2;e->line=literal->line;e->items=alloc(2,sizeof(*e->items));
++      e->items[0]=&neg;e->items[1]=literal;fact=e;
++    }
++    LraExpr *p=pairs+i;p->line=literal->line;p->n=2;p->items=alloc(2,sizeof(*p->items));
++    p->items[0]=fact;p->items[1]=j<args->n?args->items[j]:&zero;
++    record.items[i+1]=p;
++  }
++  step_id=arithmetic->items[1]->text;
++  read_weighted_conflict(out,&record,true);
++  for (size_t i=0;i<n;++i) { free(pairs[i].items);free(negations[i].items); }
++  free(record.items);free(pairs);free(negations);free(seen);
++}
++LraCertificate lra_alethe_read(FILE *in,const char *file) {
++  path=file;step_id=NULL;
++  LraExpr *root=lra_read(in,file);
++  LraCertificate result={.conflicts=alloc(root->n,sizeof(*result.conflicts))};
++  size_t cursor=0;
++  while (cursor<root->n) {
++    read_real_lemma(result.conflicts+result.count,root,&cursor,result.count);
++    ++result.count;
++  }
++  step_id=NULL;lra_expr_free(root);return result;
++}
+diff --git a/smt/lra-certificate.c b/smt/lra-certificate.c
+index 8751453..6864bd1 100644
+--- a/smt/lra-certificate.c
++++ b/smt/lra-certificate.c
+@@ -3,9 +3,9 @@
+ #include <stdarg.h>
+ #include <stdlib.h>
+ #include <string.h>
+-static const char *path;
++static const char *path,*step_id;
+ static _Noreturn void error(size_t line,const char *fmt,...) {
+-  fprintf(stderr,"%s:%zu: ",path,line);va_list args;va_start(args,fmt);vfprintf(stderr,fmt,args);va_end(args);fputc('\n',stderr);exit(EXIT_FAILURE);
++  fprintf(stderr,"%s:%zu: ",path,line);if(step_id) fprintf(stderr,"step %s: ",step_id);va_list args;va_start(args,fmt);vfprintf(stderr,fmt,args);va_end(args);fputc('\n',stderr);exit(EXIT_FAILURE);
+ }
+ static void *alloc(size_t n,size_t size) {
+   if (size && n>SIZE_MAX/size) error(0,"allocation overflow");
+@@ -39,33 +39,25 @@ static Polynomial premise(const LraExpr *e,LraPremise *out) {
+   Polynomial left=polynomial(a),right=polynomial(b);mpq_t minus;mpq_init(minus);mpq_set_si(minus,-1,1);
+   right=scale(right,minus);mpq_clear(minus);return sum(left,right);
+ }
+-LraCertificate lra_certificate_read(FILE *in,const char *file) {
+-  path=file;LraExpr *root=lra_read_certificate(in,file);
+-  if (root->n!=1 || !lra_form(root->items[0],"primo-conflicts")) error(1,"expected primo-conflicts");
+-  const LraExpr *whole=root->items[0],*version=NULL,*logic=NULL,*signature=NULL,*cnf=NULL,*conflicts=NULL;
+-  for (size_t i=1;i<whole->n;++i) {
+-    const LraExpr *e=whole->items[i];const LraExpr **slot=
+-      lra_form(e,"version")?&version:lra_form(e,"logic")?&logic:lra_form(e,"signature")?&signature:lra_form(e,"cnf")?&cnf:lra_form(e,"conflicts")?&conflicts:NULL;
+-    if (!slot || *slot) error(e->line,"unexpected or duplicate certificate section");
+-    *slot=e;
+-  }
+-  if (!version || version->n!=2 || !lra_atom(version->items[1],"2") || !logic || logic->n!=2 || !lra_atom(logic->items[1],"QF_LRA") || !signature || !cnf || !conflicts) error(whole->line,"expected version 2 QF_LRA certificate with signature, cnf and conflicts");
+-  for (size_t i=1;i<signature->n;++i) {
+-    const LraExpr *e=signature->items[i];
+-    if (!lra_form(e,"declare-fun") || e->n!=4 || !e->items[1]->text || e->items[1]->string || e->items[2]->text || e->items[2]->n || (!lra_atom(e->items[3],"Bool") && !lra_atom(e->items[3],"Real"))) error(e->line,"unsupported certificate declaration");
+-    size_t index=lra_find_variable(e->items[1]->text);
+-    if (index && ((lra_variable(index-1).sort==LRA_REAL)!=lra_atom(e->items[3],"Real"))) error(e->line,"source/certificate variable sort mismatch");
+-    /* Producer Boolean auxiliaries belong only to its ignored CNF. */
+-    if (!index && lra_atom(e->items[3],"Real")) error(e->line,"unknown source Real variable '%s'",e->items[1]->text);
+-  }
+-  LraCertificate result={.count=conflicts->n-1,.conflicts=alloc(conflicts->n-1,sizeof(*result.conflicts))};
+-  for (size_t i=0;i<result.count;++i) {
+-    const LraExpr *e=conflicts->items[i+1];if (!lra_form(e,"conflict-lra") || e->n<2) error(e->line,"expected nonempty conflict-lra");
+-    LraConflict *c=result.conflicts+i;c->count=e->n-1;c->line=e->line;c->premises=alloc(c->count,sizeof(*c->premises));mpq_init(c->constant);
++/* Canonical positive Real arguments from Alethe rule 11. The synthetic zero
++ * occurs only for literals added by weakening. Exclude signed and quoted tokens. */
++static bool alethe_weight(const LraExpr *e, mpq_t q) {
++  if (!e->text || e->quoted || e->string) return false;
++  const char *s=e->text;
++  size_t digits=strspn(s,"0123456789");
++  if (!digits || (digits>1 && s[0]=='0')) return false;
++  if (!strcmp(s+digits,".0")) return numeric(e,q);
++  if (s[digits]!='/' || s[digits+1]<'1' || s[digits+1]>'9' ||
++      s[digits+1+strspn(s+digits+1,"0123456789")]) return false;
++  if (mpq_set_str(q,s,10)) return false;
++  mpq_canonicalize(q);return true;
++}
++static void read_weighted_conflict(LraConflict *c,const LraExpr *e,bool exact) {
++    c->count=e->n-1;c->line=e->line;c->premises=alloc(c->count,sizeof(*c->premises));mpq_init(c->constant);
+     mpq_t *weights=alloc(c->count,sizeof(*weights));mpz_t common;mpz_init_set_ui(common,1);
+     for (size_t j=0;j<c->count;++j) {
+       const LraExpr *item=e->items[j+1];if (item->text || item->n!=2) error(item->line,"expected (inequality weight)");
+-      mpq_init(weights[j]);if (!weight(item->items[1],weights[j])) error(item->line,"expected nonnegative rational weight with positive denominator");
++      mpq_init(weights[j]);if (!(exact ? alethe_weight(item->items[1],weights[j]) : weight(item->items[1],weights[j]))) error(item->line,"expected nonnegative rational weight with positive denominator");
+       mpz_lcm(common,common,mpq_denref(weights[j]));
+     }
+     /* Positive common scaling of a Farkas witness does not change its
+@@ -87,17 +79,19 @@ LraCertificate lra_certificate_read(FILE *in,const char *file) {
+       c->strict|=p->strict && mpz_sgn(p->weight)>0;mpq_clear(weights[j]);
+     }
+     free(weights);mpz_clear(common);mpz_clears(divisor,integer_weight,NULL);
+-    /* A zero-weight premise is unnecessary. Prove the stronger clause without
+-     * it, so an irrelevant atom cannot obstruct the later SAT refutation. */
+-    size_t used=0;
+-    for (size_t j=0;j<c->count;++j) {
+-      if (!mpz_sgn(c->premises[j].weight)) mpz_clear(c->premises[j].weight);
+-      else { if (used!=j) c->premises[used]=c->premises[j];++used; }
++    /* Preserve weakened literals in the Alethe theorem guard. Native v2
++     * proves the stronger clause consisting solely of weighted premises. */
++    if (!exact) {
++      size_t used=0;
++      for (size_t j=0;j<c->count;++j) {
++        if (!mpz_sgn(c->premises[j].weight)) mpz_clear(c->premises[j].weight);
++        else { if (used!=j) c->premises[used]=c->premises[j];++used; }
++      }
++      c->count=used;
+     }
+-    c->count=used;
+-    factor_plan(c,e);
++    if (nonzero==c->count) factor_plan(c,e);
+     const char *reorder=getenv("MICROMATH_LRA_SUM_ORDER");
+-    if (c->count>=4 && (!reorder || strcmp(reorder,"0"))) {
++    if (nonzero==c->count && c->count>=4 && (!reorder || strcmp(reorder,"0"))) {
+       qsort(order,order_count,sizeof(*order),compare_sum_order);
+       bool changed=false;for (size_t j=0;j<c->count;++j) changed|=order[j].index!=j;
+       if (changed) {
+@@ -111,6 +105,31 @@ LraCertificate lra_certificate_read(FILE *in,const char *file) {
+     if (combined.count) mpq_set(c->constant,combined.terms[0].coefficient);
+     poly_free(combined);
+     if (mpq_sgn(c->constant)<0 || (!mpq_sgn(c->constant) && !c->strict)) error(e->line,"weighted sum is not a contradiction (strictness requires positive weight)");
++}
++#include "lra-alethe.inc"
++LraCertificate lra_certificate_read(FILE *in,const char *file) {
++  path=file;LraExpr *root=lra_read_certificate(in,file);
++  if (root->n!=1 || !lra_form(root->items[0],"primo-conflicts")) error(1,"expected primo-conflicts");
++  const LraExpr *whole=root->items[0],*version=NULL,*logic=NULL,*signature=NULL,*cnf=NULL,*conflicts=NULL;
++  for (size_t i=1;i<whole->n;++i) {
++    const LraExpr *e=whole->items[i];const LraExpr **slot=
++      lra_form(e,"version")?&version:lra_form(e,"logic")?&logic:lra_form(e,"signature")?&signature:lra_form(e,"cnf")?&cnf:lra_form(e,"conflicts")?&conflicts:NULL;
++    if (!slot || *slot) error(e->line,"unexpected or duplicate certificate section");
++    *slot=e;
++  }
++  if (!version || version->n!=2 || !lra_atom(version->items[1],"2") || !logic || logic->n!=2 || !lra_atom(logic->items[1],"QF_LRA") || !signature || !cnf || !conflicts) error(whole->line,"expected version 2 QF_LRA certificate with signature, cnf and conflicts");
++  for (size_t i=1;i<signature->n;++i) {
++    const LraExpr *e=signature->items[i];
++    if (!lra_form(e,"declare-fun") || e->n!=4 || !e->items[1]->text || e->items[1]->string || e->items[2]->text || e->items[2]->n || (!lra_atom(e->items[3],"Bool") && !lra_atom(e->items[3],"Real"))) error(e->line,"unsupported certificate declaration");
++    size_t index=lra_find_variable(e->items[1]->text);
++    if (index && ((lra_variable(index-1).sort==LRA_REAL)!=lra_atom(e->items[3],"Real"))) error(e->line,"source/certificate variable sort mismatch");
++    /* Producer Boolean auxiliaries belong only to its ignored CNF. */
++    if (!index && lra_atom(e->items[3],"Real")) error(e->line,"unknown source Real variable '%s'",e->items[1]->text);
++  }
++  LraCertificate result={.count=conflicts->n-1,.conflicts=alloc(conflicts->n-1,sizeof(*result.conflicts))};
++  for (size_t i=0;i<result.count;++i) {
++    const LraExpr *e=conflicts->items[i+1];if (!lra_form(e,"conflict-lra") || e->n<2) error(e->line,"expected nonempty conflict-lra");
++    read_weighted_conflict(result.conflicts+i,e,false);
+   }
+   lra_expr_free(root);return result;
+ }
+diff --git a/smt/lra-certificate.h b/smt/lra-certificate.h
+index 467b6a1..003ad77 100644
+--- a/smt/lra-certificate.h
++++ b/smt/lra-certificate.h
+@@ -19,6 +19,7 @@ typedef struct {
+   size_t *sum_order; /* Optional denominator grouping; clause literals stay ordered. */
+ } LraConflict;
+ typedef struct { LraConflict *conflicts;size_t count; } LraCertificate;
++LraCertificate lra_alethe_read(FILE *,const char *path);
+ LraCertificate lra_certificate_read(FILE *,const char *path);
+ void lra_certificate_free(LraCertificate *);
+ /* All symbols retained by this conflict; numeric weights own GMP values. */
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index d316b29..4a6c61c 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -583,7 +583,7 @@ void lra_encoding_build(FILE *in,const char *path) {
+     if (form(e,"set-logic")) { count(e,2);if (logic || visible || assertion_count || !atom(e->items[1],integers?"QF_LIA":"QF_LRA")) fail(e->line,"expected one initial set-logic %s",integers?"QF_LIA":"QF_LRA");logic=true; }
+     else if (form(e,"set-info")) {
+       count(e,3);
+-      if (integers && atom(e->items[1],":primo-input-refs")) {
++      if (atom(e->items[1],":primo-input-refs")) {
+         if (assertion_count || !atom(e->items[2],"true")) fail(e->line,"expected input reference marker before assertions");
+         prepared_refs=true;
+       }
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index def8f19..196c557 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -7,7 +7,7 @@
+ #define LraConflict LiaConflict
+ #define LraNormalizer LiaNormalizer
+ #define lra_encoding_begin lia_encoding_begin
+-#define lra_certificate_read(in,path) (alethe ? lia_alethe_read(state,in,path) : lia_certificate_read(state,in,path))
++#define read_witness(in,path) (alethe ? lia_alethe_read(state,in,path) : lia_certificate_read(state,in,path))
+ #define lra_certificate_free lia_certificate_free
+ #define lra_conflict_visit_symbols lia_conflict_visit_symbols
+ #define lra_normalizer_begin lia_normalizer_begin
+@@ -18,6 +18,7 @@
+ #else
+ #include "lra-bridges.h"
+ #include "lra-conflicts.h"
++#define read_witness(in,path) (alethe ? lra_alethe_read(in,path) : lra_certificate_read(in,path))
+ #define LABEL "LRA"
+ #define PROGRAM "smt/prove-lra"
+ #endif
+@@ -52,9 +53,7 @@ static void cleanup(void) { if (*workspace) { unlink(cnf_path);unlink(lrat_path)
+ static void usage(FILE *out) {
+   fputs("Usage: " PROGRAM " CHALLENGE.umd CERTIFICATE.sexp SOLUTION.ump[.zst] [OPTIONS]\n"
+         "Prove a QF_" LABEL " source challenge using version-2 Primo conflict witnesses.\n"
+-#ifdef MICROMATH_LIA
+-        "  --alethe       Read Primo Alethe integer theory clauses.\n"
+-#endif
++        "  --alethe       Read Primo Alethe " LABEL " theory clauses.\n"
+         "The producer CNF is ignored; the original source is clausified with proofs.\n"
+         "  --cadical PATH   SAT solver (default: local sat/cadical/build/cadical)\n"
+         "  --save FILE.umd  Save the developed theory and reusable calculation cache\n"
+@@ -138,14 +137,10 @@ static void prepare_rationals(DefinitionState *s) {
+ int main(int argc,char **argv) {
+   if (argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout);return 0; }
+   if (argc<4) { usage(stderr);return 1; }
+-#ifdef MICROMATH_LIA
+   bool alethe=false;
+-#endif
+   bool raw=false;int level=19;const char *solver=NULL,*save=NULL;
+   for (int i=4;i<argc;++i) {
+-#ifdef MICROMATH_LIA
+     if (!strcmp(argv[i],"--alethe")) { alethe=true;continue; }
+-#endif
+     if (!strcmp(argv[i],"--raw")) raw=true;
+     else if (!strcmp(argv[i],"--cadical") && i+1<argc) solver=argv[++i];
+     else if (!strcmp(argv[i],"--save") && i+1<argc) save=argv[++i];
+@@ -167,7 +162,7 @@ int main(int argc,char **argv) {
+   ScratchMark proof_scope=theory_scratch_mark();
+   lra_encoding_import();
+   uint64_t encoding_definitions=record_proof_input_steps();
+-  input=cli_fopen(argv[2],"r");if (!input) return 1;LraCertificate certificate=lra_certificate_read(input,argv[2]);theory_require(!fclose(input),"close certificate");
++  input=cli_fopen(argv[2],"r");if (!input) return 1;LraCertificate certificate=read_witness(input,argv[2]);theory_require(!fclose(input),"close certificate");
+   uint64_t witness_definitions=record_proof_input_steps()-encoding_definitions;
+   axioms_prove_equality_metadata();proof_cache_begin(4096);proof_recipes_begin_standard(512,true);lra_boolean_proofs_begin(state);
+   bool arithmetic=certificate.count!=0;
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+new file mode 100755
+index 0000000..38dde28
+--- /dev/null
++++ b/smt/translate-alethe-uf
+@@ -0,0 +1,192 @@
++#!/usr/bin/env python3
++"""Check Primo's scoped equality steps and emit the native UF replay input."""
++import argparse
++import os
++import re
++import tempfile
++from pathlib import Path
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def commands(path):
++    # The producer prints the quantifier-free subset without strings or binders.
++    token = re.compile(r'\s+|;[^\n]*|\(|\)|\|[^|\\]*\||[^\s();"|\\]+')
++    stack = []
++    pos = 0
++    source = path.read_text()
++    for match in token.finditer(source):
++        require(pos == match.start(), f"unexpected token at offset {pos}")
++        pos = match.end()
++        word = match[0]
++        if word.isspace() or word.startswith(";"):
++            continue
++        if word == "(":
++            stack.append([])
++        elif word == ")":
++            require(stack, "unexpected closing parenthesis")
++            expr = tuple(stack.pop())
++            if stack:
++                stack[-1].append(expr)
++            else:
++                yield expr
++        else:
++            require(stack, "unexpected top-level atom")
++            stack[-1].append(word)
++    require(pos == len(source) and not stack, "incomplete input")
++
++
++def sexpr(term):
++    if isinstance(term, str):
++        return term
++    return "(" + " ".join(map(sexpr, term)) + ")"
++
++
++def form(term, op, size=None):
++    return isinstance(term, tuple) and len(term) > 0 and term[0] == op and (
++        size is None or len(term) == size
++    )
++
++
++def neg(term):
++    return ("not", term)
++
++
++def complement(term):
++    return term[1] if form(term, "not", 2) else neg(term)
++
++
++def statement(path):
++    signature, clauses = [], []
++    items = iter(commands(path))
++    require(next(items, None) == ("set-logic", "QF_UF"), "expected QF_UF statement")
++    require(next(items, None) == ("set-info", ":primo-input-refs", "true"), "missing input references")
++    for item in items:
++        if form(item, "declare-sort", 3) or form(item, "declare-fun", 4):
++            require(not clauses, "late declaration")
++            signature.append(item)
++        elif form(item, "assert", 2):
++            atom = item[1]
++            literals = atom[1:] if form(atom, "or") else () if atom == "false" else (atom,)
++            clauses.append(("clause", *literals))
++        elif item == ("check-sat",):
++            require(next(items, None) is None, "command after check-sat")
++            if not any(form(decl, "declare-sort") for decl in signature):
++                names = {decl[1] for decl in signature}
++                unused = "primo_uf_sort"
++                while unused in names:
++                    unused += "_"
++                signature.insert(0, ("declare-sort", unused, "0"))
++            return ("signature", *signature), ("cnf", *clauses)
++        else:
++            raise ValueError("unsupported prepared statement command")
++    raise ValueError("missing check-sat")
++
++
++def equality_step(step, known):
++    _, _, clause, _, rule, *tail = step
++    require(form(clause, "cl", 2) and form(clause[1], "=", 3), "expected equality unit")
++    eq = clause[1]
++    lhs, rhs = eq[1:]
++    if rule == "refl":
++        require(not tail and lhs == rhs, "invalid reflexivity")
++    else:
++        require(len(tail) == 2 and tail[0] == ":premises" and isinstance(tail[1], tuple),
++                "expected equality premises")
++        args = [known.get(ref) for ref in tail[1]]
++        require(all(form(arg, "=", 3) for arg in args), "unknown or non-equality reference")
++        if rule == "symm":
++            require(args == [("=", rhs, lhs)], "symmetry endpoints")
++        elif rule == "trans":
++            require(len(args) >= 2 and args[0][1] == lhs and args[-1][2] == rhs
++                    and all(a[2] == b[1] for a, b in zip(args, args[1:])), "broken equality chain")
++        elif rule == "cong":
++            require(isinstance(lhs, tuple) and isinstance(rhs, tuple) and len(lhs) == len(rhs)
++                    and len(lhs) > 1 and lhs[0] == rhs[0] and
++                    args == [("=", a, b) for a, b in zip(lhs[1:], rhs[1:])], "invalid congruence")
++        else:
++            raise ValueError(f"unsupported rule {rule}")
++    return eq
++
++
++def lemma(first, items, index):
++    name = f"lemma.{index}"
++    prefix = name + "."
++    step_id = name
++    try:
++        require(first == ("anchor", ":step", prefix + "discharge"), "missing anchor")
++        facts, ids, known = [], [], {}
++        item = next(items)
++        while form(item, "assume", 3):
++            step_id, fact = item[1:]
++            require(step_id == prefix + "p" + str(len(facts)), "unexpected assumption id")
++            require(form(fact, "=", 3) or (form(fact, "not", 2) and form(fact[1], "=", 3)),
++                    "expected signed object equality")
++            facts.append(fact)
++            ids.append(step_id)
++            known[step_id] = fact
++            item = next(items)
++        count = 0
++        while form(item, "step") and len(item) >= 2 and item[1] != prefix + "empty":
++            step_id = item[1]
++            require(step_id == prefix + "e" + str(count) and len(item) in (5, 7)
++                    and item[3] == ":rule", "unexpected equality step")
++            known[step_id] = equality_step(item, known)
++            count += 1
++            item = next(items)
++        step_id = prefix + "empty"
++        require(len(item) == 7 and item[:6] == ("step", step_id, ("cl",), ":rule", "resolution", ":premises")
++                and isinstance(item[6], tuple) and len(item[6]) == 2, "expected closing resolution")
++        a, b = (known.get(ref) for ref in item[6])
++        require(form(a, "=", 3) and b == neg(a), "resolution does not contradict a local assertion")
++        step_id = prefix + "discharge"
++        require(next(items) == ("step", step_id, ("cl", *map(neg, facts), "false"), ":rule", "subproof",
++                                ":discharge", tuple(ids)), "local assumptions or signs do not match")
++        step_id = prefix + "false"
++        require(next(items) == ("step", step_id, ("cl", neg("false")), ":rule", "false"), "expected false")
++        refs = [prefix + "discharge", step_id]
++        for ref, fact in zip(ids, facts):
++            if form(fact, "not", 2):
++                step_id = ref + ".dn"
++                require(next(items) == ("step", step_id, ("cl", neg(neg(fact)), fact[1]), ":rule",
++                                        "not_not"), "invalid double negation")
++                refs.append(step_id)
++        step_id = name
++        require(next(items) == ("step", name, ("cl", *map(complement, facts)), ":rule", "resolution",
++                                ":premises", tuple(refs)), "invalid final signed clause")
++        return ("conflict", *facts)
++    except (ValueError, StopIteration, TypeError) as error:
++        raise ValueError(f"step {step_id}: {error or 'premature end of proof'}") from error
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("statement", "proof", "output"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    require(all(args.output.resolve() != x.resolve() and not (args.output.exists() and
++                os.path.samefile(args.output, x)) for x in (args.statement, args.proof)), "output aliases input")
++    signature, cnf = statement(args.statement)
++    items = iter(commands(args.proof))
++    with tempfile.NamedTemporaryFile(mode="w", dir=args.output.parent, delete=False) as out:
++        path = Path(out.name)
++        try:
++            out.write("(primo-conflicts (version 1) (logic QF_UF)\n" + sexpr(signature) + "\n" + sexpr(cnf))
++            out.write("\n(conflicts")
++            for i, first in enumerate(items):
++                out.write("\n" + sexpr(lemma(first, items, i)))
++            out.write("))\n")
++            out.close()
++            os.replace(path, args.output)
++        finally:
++            path.unlink(missing_ok=True)
++
++
++if __name__ == "__main__":
++    try:
++        main()
++    except (ValueError, OSError) as exc:
++        raise SystemExit(str(exc)) from exc
+-- 
+2.53.0
+

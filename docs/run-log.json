@@ -3,6 +3,58 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v26-original-units",
+      "date": "2026-12-11",
+      "um_revision": "3d0cf1a12d1439dc01cb48b50980c530b108059f",
+      "primo_emitter": "9bab418deee7f2d6788d4d3111840a010905ad7b",
+      "carcara": "819f309",
+      "jobs": [
+        498618,
+        498619
+      ],
+      "node": "node-01",
+      "resources": [
+        "4 CPUs, 6 GiB, 20 min",
+        "1 CPU, 3 GiB, 15 min; 60 s per command"
+      ],
+      "input": "keymaera/division_dijkstra-node701.smt2",
+      "source_sha256": "17430e37dea77fb88617cfed18525daca8d0e771e796cf7ccb1b19757befdb96",
+      "challenge_sha256": "191f86b4f9ea4c0d9d746ab757011c06d2e5d36d51369db5cbd7c2482fe74e63",
+      "alethe_sha256": "bd888f7bb6f9a38110a68a0e6754bdd2dba0b672a245d3daeb4fe3fdaf439954",
+      "solution_sha256": "86bf83150247227f9c33a098a898c599571f23307d4b17d89757b074a4ec4835",
+      "kernel_sha256": "35c83581020bac10419938df1f038fa41bf79bf4a92580df416d74eabef7ae64",
+      "prover_sha256": "2d57ca3b93840dfa2bb4f557cac6fb1839ed40a06bae8889afb536d21684c57c",
+      "checks": [
+        [
+          "carcara check --allow-int-real-subtyping --expand-let-bindings FILE ORIGINAL",
+          0,
+          "valid"
+        ],
+        [
+          "smt/prove-lra CHALLENGE FILE SOLUTION --alethe --cadical /nonexistent",
+          0
+        ],
+        [
+          "check-solution CHALLENGE SOLUTION",
+          0,
+          "challenge proven"
+        ],
+        [
+          "smt/prove-lra CHALLENGE OMITTED_LAST_STEP OUT --alethe --cadical /nonexistent",
+          1,
+          "missing derived empty clause"
+        ],
+        [
+          "check_um_whole_controls.py UM AXIOMS SHORT OUTPUT",
+          0
+        ]
+      ],
+      "artifacts": [
+        "primo-replay-v26/run-498618",
+        "primo-replay-v26/controls-498619/commands.json"
+      ]
+    },
+    {
       "id": "2026-12-11-um-v25-alethe-proof-definitions",
       "date": "2026-12-11",
       "kind": "Downstream uM reader, exact default-proof header coverage and kernel-checked seeded definitions",

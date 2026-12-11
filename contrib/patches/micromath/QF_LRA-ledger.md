@@ -4,6 +4,8 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v26 downstream review.** The [original-unit queue](alethe-original-units-v26/README.md) projects top-level assumptions from the original statement. Jobs 498618 and 498619 cover the three-line proof, assertion lookup and changed-challenge rejection. Mirek can review the prover-side projection and the explicit empty-clause requirement. Upstream integration remains unconfirmed.
+
 **v25 review decision · proof-local definitions (2026-12-11).** The proposed change is
 ready for Mirek’s review in the downstream uM prover. Patch 0029 compiles the
 ordered nullary Real and Bool definitions written by both Primo emitters.
@@ -16,7 +18,7 @@ upstream adoption have not been observed.
 
 | Impact | What Mirek can decide from this milestone |
 |---|---|
-| **High · next proof obligation** | A top-level `assume` must match an assertion of the original challenge. For the three-line example, also elaborate `refl` and the final `resolution` by their premise IDs and check the result with the standalone kernel. Later, assumptions inside anchors require a scoped premise and discharge. |
+| **High · obligation at v25** | A top-level `assume` must match an assertion of the original challenge. For the three-line example, also elaborate `refl` and the final `resolution` by their premise IDs and check the result with the standalone kernel. Later, assumptions inside anchors require a scoped premise and discharge. |
 | **Medium · ready for review** | Keep proof-local name resolution in the uM prover. This is a reader change for the proof, independent of support for `define-fun` in the original SMT-LIB statement. Each fresh name is type-checked in order. Two names for the same compiled Real conditional share an arithmetic coordinate. |
 | **Evidence** | Job 498534 passed the LRA and LIA suites, including kernel replay of the new definition fixtures. Job 498535 read all 1,286,348 definitions in the 395 byte-identical default proofs and reached the original `assume` in each. None of these proof bodies has a uM replay through this reader yet. In 498536, 100 seeded Primo-generated headers were used in arithmetic witnesses. All 100 independent kernel replays passed and all 100 changed weights were rejected. |
 
