@@ -472,6 +472,83 @@ with address and undefined-behavior sanitizers, with leak detection disabled.
 {download}`Seeded receipts <../evidence/data/qflra-um-alethe-mixed-v33.csv>` ·
 {source}`Recoverable v33 queue <contrib/patches/micromath/alethe-complete-v33/README.md>`
 
+### Redundant work in the default Alethe proofs
+
+A backward trace from the final empty clause found **3,606,092 unused commands
+out of 8,230,160** in the 395 frozen files. Removing just those lines saves
+386,546,077 of 937,743,808 Alethe bytes (41.2%). The resulting files total
+551,197,731 bytes. The trace follows named
+premises, discharged assumptions, implicit final steps inside subproofs, their
+opening anchors, and transitive proof definitions. It preserves the original
+line order and bytes of the retained commands. In job 500372 Carcara
+accepted all 275 changed slices against their original inputs, and the
+standalone uM kernel proved all 275 original challenges. The other 120
+slices matched their kernel-checked frozen files byte for byte. These figures measure the
+reachable proof as written. A different derivation can be shorter still.
+
+| Commands outside the final dependency chain | Count |
+|---|---:|
+| Resolution steps | 2,451,472 |
+| Proof-local definitions | 611,256 |
+| Weighted arithmetic steps | 261,748 |
+| Entire subproofs (opening and closing commands counted separately in the total) | 50,783 |
+
+The 96 SAL files alone account for 314,918,775 removable bytes. In input 360,
+24,029,800 of 35,284,459 bytes can be removed, including 190,048 resolution
+steps. The prepared-clause builder already knows which inputs the final LRAT
+trace selected. When its source-prefix definition list is empty, it still
+justifies every prepared clause, invoking CaDiCaL afresh with the common
+clause database for each obligation. It also emits the full native group
+list. The v2 qualification route uses these extra obligations to audit every
+prepared clause. Both source and prepared writers publish their full macro lists.
+The first optimization to test is generating the selected obligations and
+native groups only, then emitting their reachable definitions. Compare
+CaDiCaL invocations, Alethe bytes, elaboration time and peak memory on SAL
+and the whole frozen suite. The dependency audit measures output savings;
+it does not time an optimized producer.
+
+**Two hand traces.** In input 0 the original assumption is `¬(x = x)`.
+The 604-byte default proof derives `x = x ∨ ¬(x ≤ x) ∨ ¬(x ≤ x)`, opens
+the disjunction, proves `x ≤ x`, and resolves to contradiction. Every
+command is reachable. Reflexivity supplies `x = x` directly, so the
+113-byte comparison requires just the assumption, reflexivity and one
+resolution. For input 1 the source asserts `¬(a = 1 + (a − 1))`. The two
+comparison directions used in its proof refer to the original right side.
+Four additional definitions (t7–t10) build a second spelling and its two
+comparisons. Nothing in the final derivation references those four names.
+
+| Same original challenge | Alethe bytes | Elaborated uM bytes | Executed / retained theorem facts |
+|---|---:|---:|---:|
+| Input 0, default arithmetic derivation | 604 | 2,865,508 | 636,193 / 289,136 |
+| Input 0, reflexivity derivation | 113 | 1,557 | 636,724 / 176 |
+| Input 1, default | 1,172 | 3,048,516 | — |
+| Input 1, four unused definitions removed | 964 | 3,048,516 (same SHA-256) | — |
+
+The uM exporter already eliminates duplicate and unreachable theorem facts.
+Job 500433 measured the counters above with `MICROMATH_EXPORT_PROFILE=1`.
+Even the short proof executed over 636,000 facts. In `smt/prove-lra.c`,
+a whole Alethe body enables rational preparation and bridge construction
+before the reader dispatches the first inference. Job 500434 printed the
+existing recorder counters at these phase boundaries. The short proof used
+636,137 recorded operations for library setup, 385 for bridges, and 198 for
+the body and finish. The default used 635,147, 384 and 657, respectively.
+Both instrumented solutions were byte-identical to the uninstrumented files.
+Test demand-driven preparation on reflexivity, pure Boolean
+and mixed arithmetic cases. Simply selecting the shorter input-0 proof
+greatly reduces exported bytes but did not reduce executed facts in this pair.
+
+A separate replay cost is visible in `resolution_chain` and `sat_rup_pair`.
+The frozen files specify 7,400,398 binary resolution links. Each link starts
+and ends a signed LRAT session for two parents. Pivot search compares parent
+literals pairwise, and forming the local SAT vocabulary scans the current
+atom list for each literal. Measure these costs on wide clauses with compound
+literals and duplicate residuals after trimming unreachable steps. Any reuse
+must retain the guard, signed constant spelling and exact residual checks.
+
+{source}`Reproduce the per-proof dependency trace <scripts/qualification/source_prefix/audit_frozen_alethe_slice.py>` ·
+{download}`Per-file sizes, hashes and checks <../evidence/data/qflra-um-alethe-efficiency-v33.csv>` ·
+{download}`Qualification and commands <../run-log.json>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

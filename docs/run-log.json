@@ -3,6 +3,136 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v33-efficiency-review",
+      "date": "2026-12-11",
+      "kind": "Dependency and serialized-proof size review on the frozen default QF_LRA UNSAT cohort",
+      "primo": "9470f6482e674a17166c7c96de77bb1f5049351d",
+      "um": "6b6728f8cc49618b06bd2e7ecbced0e79bf2ff3b",
+      "carcara": "819f309",
+      "size_measurement": {
+        "jobs": [
+          500348,
+          500412
+        ],
+        "resources": "20 shards, 1 CPU and 4 GiB per shard; limits 15 and 12 min respectively",
+        "command": "audit_frozen_alethe_slice.py PROOF EXPECTED_SHA256 --write-slice NEW_PROOF",
+        "files": 395,
+        "changed": 275,
+        "commands": 8230160,
+        "unused_commands": 3606092,
+        "bytes": 937743808,
+        "unused_bytes": 386546077
+      },
+      "verification": {
+        "job": 500372,
+        "resources": "40 shards, maximum 24 concurrent, 1 CPU, 8 GiB and 50 min per shard; 600 s per subprocess",
+        "commands": [
+          "carcara check --allow-int-real-subtyping --expand-let-bindings SLICE ORIGINAL",
+          "smt/prove-lra CHALLENGE SLICE OUTPUT --alethe --cadical /nonexistent",
+          "check-solution CHALLENGE OUTPUT"
+        ],
+        "changed_files": 275,
+        "carcara_valid": 275,
+        "kernel_proven": 275,
+        "timeouts": 0,
+        "errors": 0,
+        "unchanged_from_kernel_job_500243": 120
+      },
+      "comparisons": {
+        "job": 500368,
+        "resources": "four array tasks, 8 GiB and 25 min each; 600 s per subprocess",
+        "indices": [
+          1,
+          2,
+          3,
+          200
+        ],
+        "command": "Run the three verification commands on both frozen and sliced files and compare Alethe/UMP byte lengths and SHA-256",
+        "alethe_bytes": [
+          [
+            1172,
+            964
+          ],
+          [
+            1367,
+            1115
+          ],
+          [
+            1348,
+            1208
+          ],
+          [
+            1064110,
+            1017416
+          ]
+        ],
+        "kernel_bytes": [
+          [
+            3048516,
+            3048516
+          ],
+          [
+            3154440,
+            3154444
+          ],
+          [
+            3107865,
+            3107859
+          ],
+          [
+            9048981,
+            9029660
+          ]
+        ]
+      },
+      "profile": {
+        "job": 500433,
+        "resources": "1 CPU, 4 GiB, 10 min",
+        "command": "MICROMATH_EXPORT_PROFILE=1 smt/prove-lra CHALLENGE PROOF OUTPUT --alethe --cadical /nonexistent; check-solution CHALLENGE OUTPUT",
+        "sizes_from": 500303,
+        "phase_counter_job": 500434,
+        "phase_counter_command": "Print existing encoding_definitions, witness_definitions, library, bridges and the record_proof_input_steps() delta around finish_challenge(whole_alethe(...)); compare both output files with cmp and check-solution",
+        "phase_counts_order": [
+          "encoding",
+          "witness",
+          "library",
+          "bridges",
+          "body_and_finish"
+        ],
+        "short_phase_operations": [
+          4,
+          0,
+          636137,
+          385,
+          198
+        ],
+        "default_phase_operations": [
+          4,
+          1,
+          635147,
+          384,
+          657
+        ],
+        "short": {
+          "alethe_bytes": 113,
+          "ump_bytes": 1557,
+          "executed": 636724,
+          "unique": 358296,
+          "kept": 176
+        },
+        "default": {
+          "alethe_bytes": 604,
+          "ump_bytes": 2865508,
+          "executed": 636193,
+          "unique": 358601,
+          "kept": 289136
+        },
+        "failed_setup": "500432 could not start the producer because /usr/bin/time was unavailable; 500433 collected exporter counters without the optional timing binary"
+      },
+      "artifact": "docs/evidence/data/qflra-um-alethe-efficiency-v33.csv",
+      "remote_artifacts": "primo-replay-coverage-pDTDNG5Y/review-eff-500348-*.jsonl, review-example-500368-*.log, review-validate-500372-*.jsonl, review-reproduce-500412-*.jsonl, review-profile-500433.log"
+    },
+    {
       "id": "2026-12-11-um-v33-complete-alethe",
       "date": "2026-12-11",
       "kind": "Standalone kernel replay of all frozen default QF_LRA Alethe proofs",
