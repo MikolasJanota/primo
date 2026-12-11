@@ -31,7 +31,7 @@ formatted text or a vector of all numeric lemmas in RAM. Empty selection needs
 no reconstruction. SAT or inconclusive results write no artifact and leave
 an existing output untouched. Reconstruction failure is not a SAT result.
 
-For complete Alethe proofs over original assertions, an experimental driver justifies each clause of a v2 prepared export before replaying its Boolean refutation. It writes a checked `complete.alethe` alongside the two native exports. [Invocation, example and supported scope](../leads/alethe-certificate-coverage.md#replay-of-prepared-clauses-from-original-assertions)
+The public checked Alethe exporter justifies the prepared clauses selected by the closing LRAT trace. The separate qualification driver justifies every clause of a v2 prepared export before replaying its Boolean refutation. It writes a checked `complete.alethe` alongside the two native exports. [Invocation, example and supported scope](../leads/alethe-certificate-coverage.md#replay-of-prepared-clauses-from-original-assertions)
 
 ## Optional coefficient simplification
 

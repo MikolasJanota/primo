@@ -193,8 +193,11 @@ def live_commands(text):
 
 
 def receipts():
-    with (DATA / "qflra-um-alethe-focused-v33.csv").open() as f:
+    with (DATA / "qflra-um-alethe-focused-v34.csv").open() as f:
         rows = {r["case"]: r for r in csv.DictReader(f)}
+    with (DATA / "qflra-um-alethe-focused-v33.csv").open() as f:
+        if rows != {r["case"]: r for r in csv.DictReader(f)}:
+            raise ValueError("frozen and current fixture receipts differ")
     cases = {c.name: c for c in focused_cases()}
     if cases.keys() != rows.keys():
         raise ValueError("focused fixtures and kernel receipts differ")
@@ -263,6 +266,58 @@ def classify(row):
     elif rule == "and_neg" and row["width"] == "160":
         fixture = "and_neg_159"
     return branch, theorem, fixture
+
+
+def publication_recipe(row):
+    """Current emitter owners for shapes introduced by the selected proof."""
+    owner, theorem, fixture = classify(row)
+    if row["rule"] == "resolution":
+        owner = owner.replace(
+            "NumberedClauses.resolution_steps", "NumberedClauses.write_resolution"
+        )
+    return owner, theorem, fixture
+
+
+def publication_shapes(frozen, existing, rules):
+    with (DATA / "qflra-um-alethe-publication-v34.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != len(frozen) or {r["index"] for r in rows} != frozen.keys():
+        raise ValueError("incomplete publication cohort")
+    for row in rows:
+        path, source, old_proof, challenge = frozen[row["index"]]
+        if (
+            (path, source, old_proof, challenge)
+            != tuple(
+                row[k]
+                for k in (
+                    "path",
+                    "source_sha256",
+                    "baseline_sha256",
+                    "challenge_sha256",
+                )
+            )
+            or row["kernel"] != "challenge proven"
+            or row["carcara"] != "valid"
+        ):
+            raise ValueError(f"unverified publication at {row['index']}")
+    extra = set()
+    with gzip.open(DATA / "qflra-um-alethe-new-shapes-v34.csv.gz", "rt") as stream:
+        for row in csv.DictReader(stream):
+            key = tuple(row[k] for k in SHAPE)
+            expected = publication_recipe(row)
+            if (
+                key in existing
+                or key in extra
+                or row["first_index"] not in frozen
+                or tuple(row[k] for k in ("emitter", "derivation", "focused_fixture"))
+                != expected
+                or row["rule"] not in rules[expected[-1]]
+            ):
+                raise ValueError(f"unverified publication shape at {row['first_id']}")
+            extra.add(key)
+    if len(extra) != 6493:
+        raise ValueError("incomplete v34 publication shape supplement")
+    return extra
 
 
 def verify_frozen():
@@ -383,12 +438,14 @@ def main():
                 raise ValueError("focused-only shapes and fixture receipts differ")
     if observed_rules != SOURCES.keys() - {"refl"} or total != 8230160:
         raise ValueError("incomplete frozen inventory")
+    current = publication_shapes(frozen, seen | fixture_shapes.keys(), rules)
     if args.proof:
         for shape, label in inventory(
             args.proof.read_text(), args.source.read_text(), details=True
         ):
             if (
                 tuple(map(str, shape)) not in seen
+                and tuple(map(str, shape)) not in current
                 and tuple(map(str, shape)) not in fixture_shapes
             ):
                 p.exit(
@@ -396,7 +453,7 @@ def main():
                     f"{label}: unreviewed shape {shape}; register the emitter branch and a kernel-checked fixture\n",
                 )
     print(
-        f"{len(seen)} frozen shapes, {len(extra)} focused-only shapes, {total} commands, {len(rules)} focused fixtures, {len(frozen)} kernel verdicts"
+        f"{len(seen)} frozen shapes, {len(extra)} focused-only shapes, {total} commands, {len(rules)} focused fixtures, {len(frozen)} kernel verdicts, {len(current)} additional publication shapes"
     )
 
 

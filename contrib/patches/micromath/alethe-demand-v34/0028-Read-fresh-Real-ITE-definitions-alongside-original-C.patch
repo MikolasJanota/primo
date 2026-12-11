@@ -1,0 +1,129 @@
+From a5bb7b041aa210def6958996ce2eecfe71c1f1ae Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 6 Dec 2026 10:44:44 +0100
+Subject: [PATCH] Read fresh Real ITE definitions alongside original-CNF Alethe
+ witnesses
+
+---
+ smt/LRA.md            | 10 ++++++++++
+ smt/prove-lra.c       | 22 ++++++++++++++++++++++
+ tests/smt/test-lra.py | 28 ++++++++++++++++++++++++++++
+ 3 files changed, 60 insertions(+)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 8412a24..b45e2d8 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -453,3 +453,13 @@ assertion guard. The producer checks each operator, constructs a meet
+ elimination and proves the selected leaf agrees with the Boolean conclusion.
+ The path must contain 1 to 4096 letters. Primo supplies the route and the use
+ site. Selected paths are logged. Version 4 retains its original rule grammar.
++
++With `--alethe --real-definitions FILE`, each top-level form in FILE has the
++shape `(:define-real name (ite guard then else))`. The prover reads the
++forms in dependency order after importing the original challenge and before
++reading the arithmetic clauses. It reuses the source-prefix Real ITE
++definition reader, including freshness, scope and Real branch typing. The
++name denotes the compiled conditional throughout this replay. The definition
++supplies no asserted equality or branch choice. Boolean clauses still come
++from the original challenge. The proof file can be checked with the same
++standalone kernel as an ordinary Alethe replay.
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 02839c1..343f573 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -55,6 +55,7 @@ static void usage(FILE *out) {
+         "Prove a QF_" LABEL " source challenge using version-2 Primo conflict witnesses.\n"
+         "  --alethe       Read Primo Alethe " LABEL " theory clauses.\n"
+ #ifndef MICROMATH_LIA
++        "  --real-definitions FILE   Bind fresh Real ite names for --alethe before reading clauses.\n"
+         "  --source-prefix  Read signed QF_LRA source-prefix obligations in place of conflicts.\n"
+ #endif
+         "In conflict-witness mode the prover reconstructs the CNF from the challenge.\n"
+@@ -160,9 +161,13 @@ int main(int argc,char **argv) {
+   if (argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout);return 0; }
+   if (argc<4) { usage(stderr);return 1; }
+   bool alethe=false,source_prefix=false;
++#ifndef MICROMATH_LIA
++  const char *definitions=NULL;
++#endif
+   bool raw=false;int level=19;const char *solver=NULL,*save=NULL;
+   for (int i=4;i<argc;++i) {
+ #ifndef MICROMATH_LIA
++    if (!strcmp(argv[i],"--real-definitions") && i+1<argc && !definitions) { definitions=argv[++i];continue; }
+     if (!strcmp(argv[i],"--source-prefix")) { source_prefix=true;continue; }
+ #endif
+     if (!strcmp(argv[i],"--alethe")) { alethe=true;continue; }
+@@ -173,6 +178,11 @@ int main(int argc,char **argv) {
+       char *end;long n=strtol(argv[++i],&end,10);if (*end || n<1 || n>19) { usage(stderr);return 1; }level=(int)n;
+     } else { usage(stderr);return 1; }
+   }
++#ifndef MICROMATH_LIA
++  if (definitions && (!alethe || same_file(definitions,argv[3]) || (save && same_file(definitions,save)))) {
++    usage(stderr);return 1;
++  }
++#endif
+   if (source_prefix && (alethe || save)) { usage(stderr);return 1; }
+   for (int i=1;i<3;++i) if ((!strcmp(argv[3],"-")?false:same_file(argv[i],argv[3])) || (save && same_file(argv[i],save))) {
+     fputs("Proof and theory outputs must differ from the inputs\n",stderr);return 1;
+@@ -188,6 +198,18 @@ int main(int argc,char **argv) {
+   ScratchMark proof_scope=theory_scratch_mark();
+   lra_encoding_import();
+   uint64_t encoding_definitions=record_proof_input_steps();
++#ifndef MICROMATH_LIA
++  if (definitions) {
++    FILE *bindings=cli_fopen(definitions,"r");if (!bindings) return 1;
++    LraExpr *rows=lra_read(bindings,definitions);
++    theory_require(!fclose(bindings),"close Real definitions");
++    for (size_t i=0;i<rows->n;++i) {
++      theory_require(lra_form(rows->items[i],":define-real"),"expected :define-real");
++      lra_define_real_ite(rows->items[i]);
++    }
++    lra_expr_free(rows);
++  }
++#endif
+   input=cli_fopen(argv[2],"r");if (!input) return 1;LraCertificate certificate={0};
+ #ifndef MICROMATH_LIA
+   SourcePrefix prefix={0};
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index e7ac097..d77c08b 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -43,6 +43,34 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+         assert sum(pieces) == generated, report
+         return challenge, proof, report
+ 
++    # Name the actual original Real conditional in a weighted conflict.
++    source = d/'ite-alias.smt2'
++    preamble = '(set-logic QF_LRA) (declare-const g Bool) (declare-const x Real) (declare-const y Real)\n'
++    upper = '(<= (ite g x y) 0)'
++    lower = '(<= 1 (ite g x y))'
++    source.write_text(f'{preamble}(assert {upper}) (assert {lower}) (check-sat)\n')
++    sidecar = d/'ite-alias.alethe'
++    sidecar.write_text('(step lemma.0 (cl (not (<= pick 0)) (not (<= 1 pick))) :rule la_generic :args (1.0 1.0))\n')
++    defs = d/'ite-alias.defs'
++    binding = '(:define-real pick (ite g x y))\n'
++    defs.write_text(binding)
++    original, proof, report = prove(source, sidecar, options=('--alethe', '--real-definitions', defs))
++    assert '1/1 theory conflicts' in report, report
++    reject = ['./smt/prove-lra', original, sidecar, d/'alias-rejected.ump', '--alethe',
++              '--cadical', solver, '--real-definitions', defs]
++    for malformed in (binding + binding, '(:define-real x (ite g x y))',
++                      '(:define-real pick (ite g later x))', '(:define-real pick (ite g g g))',
++                      '(:assert false)', '(:define-real pick (ite g y x))'):
++        defs.write_text(malformed)
++        run(*reject, ok=False)
++    defs.write_text(binding)
++    source.write_text(f'{preamble}(assert (or g {upper})) (assert {lower}) (check-sat)\n')
++    changed = d/'changed-ite.umd'
++    run('./smt/build-lra-challenge', base, source, changed)
++    run('./check-solution', changed, proof, ok=False)
++    reject[1] = changed
++    run(*reject, ok=False)
++
+     saved = d/'developed.umd'
+     _, _, fresh = prove('smt/examples/lra.smt2', 'smt/examples/lra.sexp', save=saved)
+     challenge, _, reused = prove('smt/examples/lra.smt2', 'smt/examples/lra.sexp', theory=saved)
+-- 
+2.53.0
+

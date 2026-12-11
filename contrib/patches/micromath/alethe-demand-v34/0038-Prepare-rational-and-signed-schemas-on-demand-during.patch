@@ -1,0 +1,94 @@
+From 2277cf22184d1e996c0f6e55f608704924303b06 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 14:02:25 -0500
+Subject: [PATCH] Prepare rational and signed schemas on demand during whole
+ Alethe replay
+
+---
+ smt/prove-lra.c       | 29 +++++++++++++++++++++++++----
+ tests/smt/test-lra.py | 19 +++++++++++++++++++
+ 2 files changed, 44 insertions(+), 4 deletions(-)
+
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index ec8ce8b..3844da0 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -220,9 +220,27 @@ int main(int argc,char **argv) {
+   theory_require(!fclose(input),"close certificate");
+   uint64_t witness_definitions=record_proof_input_steps()-encoding_definitions;
+   axioms_prove_equality_metadata();proof_cache_begin(4096);proof_recipes_begin_standard(512,true);lra_boolean_proofs_begin(state);
++  /* Whole Alethe proofs request rational and signed schemas at their use
++   * sites. A saved theory still prepares the full reusable library. */
++  bool demand_library=false;
++  bool needs_bridges=true;
+   bool arithmetic=certificate.count!=0;
+ #ifndef MICROMATH_LIA
+-  if (certificate.body) arithmetic=true;
++  if (certificate.body) {
++    arithmetic=true;
++    demand_library=!save;
++    if (demand_library) {
++      needs_bridges=false;
++      for (size_t i=certificate.first_step;i<certificate.body->n;++i) {
++        LraExpr *cmd=certificate.body->items[i];
++        if (lra_form(cmd,"step") && cmd->n>=5 &&
++            !lra_atom(cmd->items[4],"refl") && !lra_atom(cmd->items[4],"resolution")) {
++          needs_bridges=true;
++          break;
++        }
++      }
++    }
++  }
+   Symbol le=source_prefix?require_rational_le(state):0;
+   Symbol less=source_prefix?require_rational_less(state):0;
+ #endif
+@@ -239,10 +257,13 @@ int main(int argc,char **argv) {
+   if (source_prefix) for (size_t i=0;i<lra_variable_count();++i)
+     if (lra_variable(i).sort==LRA_REAL) { arithmetic=true;break; }
+ #endif
+-  if (arithmetic) prepare_rationals(state);
+-  signed_begin();signed_prepare();uint64_t library=record_proof_input_steps()-encoding_definitions-witness_definitions,after_library=record_proof_input_steps();
++  if (arithmetic && !demand_library) prepare_rationals(state);
++  signed_begin();
++  if (!demand_library) signed_prepare();
++  uint64_t library=record_proof_input_steps()-encoding_definitions-witness_definitions,after_library=record_proof_input_steps();
+   LraNormalizer *normal=arithmetic?lra_normalizer_begin(state):NULL;
+-  if (arithmetic) lra_prepare_bridges(state,normal);else lra_clausify();
++  if (arithmetic && needs_bridges) lra_prepare_bridges(state,normal);
++  else if (!arithmetic) lra_clausify();
+   uint64_t bridges=record_proof_input_steps()-after_library;
+ #ifndef MICROMATH_LIA
+   if (certificate.body) {
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index f923a3d..8e4c500 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -43,6 +43,25 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+         assert sum(pieces) == generated, report
+         return challenge, proof, report
+ 
++    # Whole-proof replay can use just the schemas reached by the proof.
++    # Saving a reusable theory still prepares the complete library.
++    reflexive_source = d/'reflexive.smt2'
++    reflexive_source.write_text('(set-logic QF_LRA)(declare-const x Real)(assert (not (= x x)))(check-sat)')
++    reflexive_witness = d/'reflexive.alethe'
++    reflexive_witness.write_text('(assume a (not (= x x)))\n(step r (cl (= x x)) :rule refl)\n'
++                                 '(step end (cl) :rule resolution :premises (a r))\n')
++    reflexive_challenge = d/'reflexive.umd'
++    run('./smt/build-lra-challenge', base, reflexive_source, reflexive_challenge)
++    executed = []
++    for name, options in [('demand', []), ('save', ['--save', d/'reflexive-library.umd'])]:
++        solution = d/f'reflexive-{name}.ump'
++        report = run('./smt/prove-lra', reflexive_challenge, reflexive_witness, solution,
++                     '--alethe', '--cadical', '/nonexistent', *options,
++                     environment={'MICROMATH_EXPORT_PROFILE': '1'})
++        assert 'challenge proven' in run('./check-solution', reflexive_challenge, solution)
++        executed.append(sum(map(int, re.findall(r'Export facts tag=\d+ executed=(\d+)', report))))
++    assert 0 < executed[0] < executed[1], executed
++
+     # Name the actual original Real conditional in a weighted conflict.
+     source = d/'ite-alias.smt2'
+     preamble = '(set-logic QF_LRA) (declare-const g Bool) (declare-const x Real) (declare-const y Real)\n'
+-- 
+2.53.0
+

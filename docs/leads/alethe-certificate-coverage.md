@@ -551,8 +551,8 @@ must retain the guard, signed constant spelling and exact residual checks.
 
 ### Implementation work following the efficiency review
 
-Work is underway to reduce the size and construction cost of the default QF_LRA
-certificates. The comparison point is the 395 frozen exports studied above.
+We changed how Primo builds default QF_LRA certificates and measured the
+result against the 395 frozen exports studied above.
 The publication path now uses the closing LRAT trace to select prepared
 obligations before calling CaDiCaL for their justifications. Primo still
 produces the native sidecar and the reader checks every supplied group.
@@ -566,13 +566,86 @@ operands. The qualification driver's existing v2 mode still checks every
 prepared obligation. Job 500739 exercised these boundaries, including
 transitive quoted names and an unselected prepared clause.
 
-On the uM side, the first experiment is demand-driven library preparation
-for proofs using assumptions, reflexivity and resolution. The original
-challenge and the standalone kernel remain the acceptance boundary. After
-trimming, profile binary resolution on surviving clauses before changing
-its algorithm. Evaluate emitted bytes, proof-construction work and runtime
-separately, retaining per-input Carcara and kernel results. The counts in
-the preceding review describe the frozen baseline.
+
+#### Qualification of the smaller proofs
+
+The v34 uM reader prepares rational theorems and signed SAT schemas when
+first requested during whole-proof replay. For bodies containing only
+assumptions, anchors, reflexivity and resolution it also skips the arithmetic
+bridge pass. Saving a reusable theory keeps eager preparation. This change
+is in the downstream checker. The standalone kernel accepts the same
+challenge format. On the 113-byte reflexivity proof, job 500525 measured
+948 executed and 176 retained facts, compared with 636,724 executed and
+176 retained in v33. The new default emitter produced a 250-byte proof of
+the same input, including two local definitions. Its checked uM solution
+is 1,557 bytes.
+
+SLURM job 500656 regenerated all 395 UNSAT proofs. Their combined size fell
+from 937,743,808 to **551,692,461 bytes**. The earlier 551,197,731-byte
+estimate counted reachable lines in the old proofs. Regeneration can choose
+different derivations. Job 501036 traced every one of their 4,631,121 commands backward
+from its final empty clause and found zero unused commands. Job 500738
+found 6,493 additional written shapes in the regenerated cohort: 6,483
+resolution signatures and 10 full conjunction signatures. The supplement
+gives the checked representative file and step, fixture and derivation.
+The new default reflexivity branch in `SourceClauses.build` is exercised
+by the existing Real and Boolean reflexivity fixtures. Jobs 500595 and
+500596 checked 47 focused proofs with 63 targeted mutations and 3,000
+seeded mixed proofs with one targeted mutation each.
+
+On the shortened proofs for inputs 200 and 360, gprof attributed 42.31%
+and 55.07% of self samples to the theorem exporter's fact-table lookup in
+`prover/core/export.c`. On input 360, 102,350 calls to `sat_rup_pair` took
+0.03% of self samples, `sat_view` took 0.10%, and `resolution_chain` took
+0.14%. Callees also do work on behalf of resolution. Job 501056 separately
+profiled a 159-operand clause, a compound disjunction, a constant residual
+and contraction, with kernel replay for each. These profiles support
+investigating theorem-fact lookup before modifying the checked pivot or
+multiplicity algorithms.
+
+The paired publication measurement used a fresh process per export,
+alternating the order of the two drivers by frozen index. It used the same
+native Primo, CaDiCaL, Carcara and original input in each pair. The time
+includes the exporter's Carcara check. Summed over the 395 files, publication
+fell from 3,770.43 to 2,967.43 seconds and CaDiCaL invocations from 116,325
+to 65,692. All 50,633 saved calls came from the 96 SAL files, whose summed
+time fell from 1,697 to 850 seconds. The overall median rose from 0.146 to
+0.162 seconds. These are single-run observations. Median driver peak RSS
+was 25,088 KiB in both runs.
+
+The public CLI reproduced every measured proof digest on the 395 UNSAT
+originals and returned SAT on the 105 SAT originals (job 501058). On
+3,000 generated queries it agreed with Z3 on all 1,500 SAT and 1,500 UNSAT
+answers. Carcara accepted every published proof (job 501059). In the separate
+model stage, Dolmen accepted all 105 frozen SAT models under the exporter's
+preprocessing-off setting. A real-seed OpFuzz campaign produced 160 retained
+mutations. The native solver and Z3 agreed on the mutated inputs tested by YinYang.
+Both proof exporters returned SAT on 142 cases and published a checked
+refutation on five UNSAT cases. The remaining 13 UNSAT mutations, involving
+negated Real `distinct` terms, failed on both exporters because the local
+justification of `prepared.1` returned SAT. Neither exporter published a
+proof for these inputs. All five published refutations also passed uM against
+new challenges built from the mutated originals.
+
+Standalone paired replay in job 500736 proved all 395 regenerated files
+and all 395 matched baselines. Job 500740 separately replayed all 395
+original frozen proof files with the new reader. Summed uM elaboration
+time fell from 2,456.71 to 1,835.59 seconds, and median peak elaborator
+RSS fell from 95,020 to 70,660 KiB. The resulting kernel files totaled
+12,685,160,578 bytes, 0.15% larger than the 12,665,637,732-byte baseline.
+Standalone kernel checking took 97.51 seconds in total, versus 96.72.
+Index 321 still required about 25 GiB peak RSS and 300 seconds of
+elaboration. The Linux per-child RSS measurement exceeded SLURM's 9 GiB
+request on that node.
+
+{download}`Paired export and kernel measurements <../evidence/data/qflra-um-alethe-publication-v34.csv>` ·
+{download}`Frozen replay <../evidence/data/qflra-um-alethe-replay-v34.csv>` ·
+{download}`Additional shapes <../evidence/data/qflra-um-alethe-new-shapes-v34.csv.gz>` ·
+{download}`Real-seed mutation outcomes <../evidence/data/qflra-um-alethe-mutants-v34.csv>` ·
+{download}`Public CLI on frozen inputs <../evidence/data/qflra-um-alethe-public-cli-v34.csv>` ·
+{download}`Public CLI on generated inputs <../evidence/data/qflra-um-alethe-generated-cli-v34.csv>` ·
+{download}`Independent SAT model checks <../evidence/data/qflra-um-alethe-models-v34.csv>` ·
+{source}`Offline v34 recovery <contrib/patches/micromath/alethe-demand-v34/README.md>`
 
 ## Automatic completion on frozen originals
 

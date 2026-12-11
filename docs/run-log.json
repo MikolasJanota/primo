@@ -3,6 +3,355 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-v34-selected-alethe-and-demand-library",
+      "date": "2026-12-11",
+      "kind": "Checked QF_LRA publication and standalone replay efficiency qualification",
+      "revisions": {
+        "producer": "1c5bf47f",
+        "review_baseline": "ae20cd04",
+        "um": "2277cf22184d1e996c0f6e55f608704924303b06",
+        "baseline_um": "6b6728f8cc49618b06bd2e7ecbced0e79bf2ff3b",
+        "carcara": "819f309",
+        "queue": "contrib/patches/micromath/alethe-demand-v34",
+        "native_public_sha256": "6a94531c9a673e7e455293dfb9e172933e29c58cb1aa056b885fadfcdf0ba802",
+        "native_measurement_sha256": "e7871b147f55e4e555b8b45cff7256a97004d39b2aac85b361277f136c7d52ef",
+        "um_measured_sha256": "2d99bf51f68dac0100c5daf3216f96b85d9fb5a9488734c66418bfcdf3ee61fd",
+        "kernel_measured_sha256": "1c1269adea0a958086c242a33b3058e9a54ca666e6a17cb5eeda1648127a7b44"
+      },
+      "publication": {
+        "jobs": {
+          "initial_candidate": 500435,
+          "baseline": 500436,
+          "final": 500656,
+          "paired_publication_stats": 500821,
+          "discarded_initial_pair_timing": 500594
+        },
+        "command": "measure_alethe_publication.py DRIVER PRIMO ORIGINAL OUTPUT SOURCE_SHA256",
+        "resources": "79 shards, one CPU and 8 GiB per paired shard, 60 min per shard, 600 s per export; alternating processing order by index",
+        "cohort": "395 original UNSAT inputs from qflra-alethe-originals.csv; each measured baseline reproduces its frozen proof digest and each candidate its regenerated digest",
+        "baseline": {
+          "bytes": {
+            "median": 79763,
+            "max": 35284459,
+            "sum": 937743808
+          },
+          "seconds": {
+            "median": 0.14647,
+            "max": 273.82912,
+            "sum": 3770.4349
+          },
+          "cadical_calls": {
+            "median": 1,
+            "max": 5913,
+            "sum": 116325
+          },
+          "driver_peak_kib": {
+            "median": 25088,
+            "max": 513828
+          },
+          "max_child_peak_kib": {
+            "median": 25088,
+            "max": 513828
+          },
+          "kernel_bytes": {
+            "median": 3456133,
+            "max": 2604408015,
+            "sum": 12665637732
+          },
+          "elaboration_s": {
+            "median": 0.8018,
+            "max": 300.3455,
+            "sum": 2456.7148
+          },
+          "kernel_s": {
+            "median": 0.0302,
+            "max": 18.2181,
+            "sum": 96.7205
+          },
+          "elaboration_peak_kib": {
+            "median": 95020,
+            "max": 26824776
+          },
+          "kernel_peak_kib": {
+            "median": 19264,
+            "max": 19712
+          }
+        },
+        "candidate": {
+          "bytes": {
+            "median": 57089,
+            "max": 20664110,
+            "sum": 551692461
+          },
+          "seconds": {
+            "median": 0.16203,
+            "max": 270.223778,
+            "sum": 2967.4347
+          },
+          "cadical_calls": {
+            "median": 1,
+            "max": 3331,
+            "sum": 65692
+          },
+          "driver_peak_kib": {
+            "median": 25088,
+            "max": 513676
+          },
+          "max_child_peak_kib": {
+            "median": 25088,
+            "max": 513676
+          },
+          "kernel_bytes": {
+            "median": 3454346,
+            "max": 2621183463,
+            "sum": 12685160578
+          },
+          "elaboration_s": {
+            "median": 0.6599,
+            "max": 300.2074,
+            "sum": 1835.593
+          },
+          "kernel_s": {
+            "median": 0.0299,
+            "max": 18.641,
+            "sum": 97.5144
+          },
+          "elaboration_peak_kib": {
+            "median": 70660,
+            "max": 26259076
+          },
+          "kernel_peak_kib": {
+            "median": 19264,
+            "max": 19712
+          }
+        },
+        "families": {
+          "LassoRanker": {
+            "count": 3,
+            "baseline_calls": 3,
+            "candidate_calls": 3,
+            "baseline_export_s": 121.4771,
+            "candidate_export_s": 124.9743
+          },
+          "TM": {
+            "count": 1,
+            "baseline_calls": 1,
+            "candidate_calls": 1,
+            "baseline_export_s": 2.718,
+            "candidate_export_s": 3.1711
+          },
+          "check": {
+            "count": 1,
+            "baseline_calls": 1,
+            "candidate_calls": 1,
+            "baseline_export_s": 0.0532,
+            "candidate_export_s": 0.0411
+          },
+          "clock_synchro": {
+            "count": 23,
+            "baseline_calls": 23,
+            "candidate_calls": 23,
+            "baseline_export_s": 11.9808,
+            "candidate_export_s": 13.6563
+          },
+          "keymaera": {
+            "count": 21,
+            "baseline_calls": 21,
+            "candidate_calls": 21,
+            "baseline_export_s": 0.6638,
+            "candidate_export_s": 0.647
+          },
+          "meti-tarski": {
+            "count": 150,
+            "baseline_calls": 150,
+            "candidate_calls": 150,
+            "baseline_export_s": 4.9193,
+            "candidate_export_s": 4.6773
+          },
+          "miplib": {
+            "count": 4,
+            "baseline_calls": 4,
+            "candidate_calls": 4,
+            "baseline_export_s": 58.5295,
+            "candidate_export_s": 59.4193
+          },
+          "sal": {
+            "count": 96,
+            "baseline_calls": 81478,
+            "candidate_calls": 30845,
+            "baseline_export_s": 1697.0848,
+            "candidate_export_s": 850.2166
+          },
+          "sc": {
+            "count": 8,
+            "baseline_calls": 8,
+            "candidate_calls": 8,
+            "baseline_export_s": 11.2377,
+            "candidate_export_s": 12.9486
+          },
+          "spider_benchmarks": {
+            "count": 42,
+            "baseline_calls": 3979,
+            "candidate_calls": 3979,
+            "baseline_export_s": 156.5253,
+            "candidate_export_s": 164.1818
+          },
+          "tta_startup": {
+            "count": 36,
+            "baseline_calls": 23319,
+            "candidate_calls": 23319,
+            "baseline_export_s": 1415.5139,
+            "candidate_export_s": 1431.6372
+          },
+          "uart": {
+            "count": 10,
+            "baseline_calls": 7338,
+            "candidate_calls": 7338,
+            "baseline_export_s": 289.7315,
+            "candidate_export_s": 301.8642
+          }
+        },
+        "errors": 0,
+        "timeouts": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-publication-v34.csv"
+      },
+      "kernel": {
+        "job": 500736,
+        "resources": "79 shards, alternating paired order, one CPU and 9 GiB requested per shard, 60 min; 600 s per process. Per-child OS ru_maxrss is reported separately and could exceed the requested allocation.",
+        "commands": [
+          "smt/prove-lra ORIGINAL_CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent",
+          "check-solution ORIGINAL_CHALLENGE SOLUTION"
+        ],
+        "baseline_proven": 395,
+        "candidate_proven": 395,
+        "failures": 0,
+        "frozen_input_replay_job": 500740,
+        "frozen_proven": 395,
+        "frozen_resources": "40 shards, 1 CPU and 8 GiB requested, 60 min, 600 s per checker",
+        "frozen_artifact": "docs/evidence/data/qflra-um-alethe-replay-v34.csv"
+      },
+      "coverage": {
+        "job": 500738,
+        "commands": 4631121,
+        "new_shapes": 6493,
+        "new_shape_occurrences": 7380,
+        "new_shape_rules": {
+          "resolution": 6483,
+          "and_neg": 10
+        },
+        "backward_slice_job": 501036,
+        "unused_commands": 0,
+        "unused_bytes": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-new-shapes-v34.csv.gz"
+      },
+      "profile": {
+        "replay_job": 500525,
+        "profiling_job": 500734,
+        "shape_job": 501056,
+        "commands": [
+          "MICROMATH_EXPORT_PROFILE=1 smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent",
+          "build with gcc 11 -O2 -g -pg, replay and run gprof smt/prove-lra gmon.out; check-solution CHALLENGE SOLUTION"
+        ],
+        "short_executed": [
+          636724,
+          948
+        ],
+        "short_kept": [
+          176,
+          176
+        ],
+        "export_find_self_percent": {
+          "200": 42.31,
+          "360": 55.07
+        },
+        "resolution_360": {
+          "binary_links": 102350,
+          "resolution_chain_self_percent": 0.14,
+          "sat_view_self_percent": 0.1,
+          "sat_rup_pair_self_percent": 0.03
+        },
+        "decision": "Keep the checked signed LRAT algorithm; export fact lookup dominates the two measured profiles.",
+        "artifacts": "primo-proof-eff-dec11/prof-500734/profile-{200,360}.txt, shape-prof-501056/*.txt"
+      },
+      "checks": {
+        "native_build_via_slurm": 501057,
+        "native_generated_cli": 501059,
+        "public_frozen_cli": 501058,
+        "public_receipts": 501237,
+        "public_frozen_artifact": "docs/evidence/data/qflra-um-alethe-public-cli-v34.csv",
+        "public_generated_artifact": "docs/evidence/data/qflra-um-alethe-generated-cli-v34.csv",
+        "public_command": "check_default_export.py OUT --corpus CORPUS or --generated 3000, shard index/count; primo --export-alethe OUT ORIGINAL; Carcara independently checks published proofs",
+        "public_inputs": {
+          "unsat": 395,
+          "sat": 105
+        },
+        "native_generated": {
+          "seeds": "20261210..20264209",
+          "count": 3000,
+          "sat": 1500,
+          "unsat": 1500,
+          "reference": "z3 ORIGINAL",
+          "timeout_seconds": {
+            "z3": 30,
+            "export": 480,
+            "carcara": 30
+          },
+          "errors": 0
+        },
+        "model_job": 501060,
+        "model_command": "validate_qfuf_models_with_dolmen.py --manifest SAT --solver-arg=--quiet --solver-arg=--preprocessing-mode=off --expect-sat --require-dolmen-pass --dolmen-arg=--strict=false --timeout 60 --dolmen-timeout 60",
+        "direct_dolmen_pass": 105,
+        "model_artifact": "docs/evidence/data/qflra-um-alethe-models-v34.csv",
+        "focused_job": 500595,
+        "focused_positives": 47,
+        "focused_expected_rejections": 63,
+        "mixed_job": 500596,
+        "mixed_seeds": "34000..36999",
+        "mixed_command": "check_um_emitted_shapes.py UM AXIOMS CARCARA OUTPUT --generated 3000 --seed 34000 --shards 60 --shard I",
+        "mixed_limits": "1 CPU, 4 GiB, 20 min per shard; 60 s per process",
+        "mixed_kernel_and_carcara_pass": 3000,
+        "mixed_targeted_rejections": 3000,
+        "mixed_unexpected_outcomes": {
+          "wrong_answer": 0,
+          "crash": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "parser_type_rejection": 0,
+          "reference_disagreement": 0
+        },
+        "focused_artifact": "docs/evidence/data/qflra-um-alethe-focused-v34.csv",
+        "mixed_artifact": "docs/evidence/data/qflra-um-alethe-mixed-v34.csv",
+        "focused_python": 500739,
+        "library_regression": 500937,
+        "asan_ubsan": 500732,
+        "asan_scope": "uM LRA regression plus all 47/63 focused controls; ASAN detect_leaks=0, UBSAN halt_on_error=1",
+        "offline_recovery_and_regressions": 501005,
+        "offline_command": "verify queue SHA256SUMS, git fsck, bundle verify and sequential git am tree equality; rebuild from recovery archive and run make check-lra-encoding check-lra-clauses check-lra check-lia check-sat, SAT filters-off, original comparisons and resolution/changed-challenge controls",
+        "make_check": 501061,
+        "tracked_cpp_tidy_and_include_cleaner": 501062,
+        "static_analysis": "All 20 shards completed. The 2750 advisory diagnostics match baseline job 500327 after checkout-path normalization."
+      },
+      "mutation": {
+        "generation_job": 501063,
+        "diagnostic_job": 501222,
+        "full_comparison_job": 501226,
+        "seeds": "frozen UNSAT indices 1..8; seed 2026121134",
+        "command": "seeded_opfuzz.py via yinyang_fuzz.sh, qf_lra_operator_mutations.txt, 20 iterations per seed, 180 s campaign, 10 s solver timeout, retain mutants, --keep-logic --hoist-declarations",
+        "reference": "z3 model_validate=true; fresh z3 and matched baseline/current CLI per retained file",
+        "count": 160,
+        "native_bug_triggers": 0,
+        "public_sat": 142,
+        "public_unsat_kernel_proven": 5,
+        "both_exporters_unsupported": 13,
+        "crashes": 0,
+        "wrong_answers": 0,
+        "timeouts": 0,
+        "diagnosis": "The first strict export sweep stopped on a negated Real distinct formula. Both exporters fail closed at prepared.1 with CaDiCaL exit 10 on all 13 affected mutations. All other verdicts match Z3.",
+        "artifact": "docs/evidence/data/qflra-um-alethe-mutants-v34.csv",
+        "raw": "primo-proof-eff-dec11/yy-501063, mut-501226-*"
+      }
+    },
+    {
       "id": "2026-12-11-um-v33-efficiency-review",
       "date": "2026-12-11",
       "kind": "Dependency and serialized-proof size review on the frozen default QF_LRA UNSAT cohort",

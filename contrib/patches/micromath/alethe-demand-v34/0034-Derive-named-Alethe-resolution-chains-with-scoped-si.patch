@@ -1,0 +1,435 @@
+From eb8d28bd58c39c52da8d0eb64df42346c5278ff7 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 12:30:23 -0500
+Subject: [PATCH] Derive named Alethe resolution chains with scoped signed LRAT
+ replay
+
+---
+ sat/lrat-internal.h       |   1 +
+ sat/lrat-signed.c         |  31 +++++-----
+ sat/lrat.c                |  50 ++++++++++++++---
+ sat/lrat.h                |  11 ++++
+ smt/alethe-body.inc       |  58 ++++++-------------
+ smt/alethe-resolution.inc | 115 ++++++++++++++++++++++++++++++++++++++
+ 6 files changed, 202 insertions(+), 64 deletions(-)
+ create mode 100644 smt/alethe-resolution.inc
+
+diff --git a/sat/lrat-internal.h b/sat/lrat-internal.h
+index 3166004..7c867a3 100644
+--- a/sat/lrat-internal.h
++++ b/sat/lrat-internal.h
+@@ -148,6 +148,7 @@ Clause *lrat_signed_new(uint64_t id, Numbers list, Symbol loaded);
+ Theorem lrat_signed_contradiction(Theorem truth, Theorem falsity, bool negative);
+ Theorem lrat_signed_propagate(Clause *c, int64_t unit);
+ void lrat_signed_learn(Clause *c);
++Theorem lrat_signed_derive(Reader *,Clause *,Numbers,bool);
+ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints);
+ 
+ #endif
+diff --git a/sat/lrat-signed.c b/sat/lrat-signed.c
+index 0691ca2..fee6ef3 100644
+--- a/sat/lrat-signed.c
++++ b/sat/lrat-signed.c
+@@ -308,7 +308,7 @@ static bool direct_binary_unit(Clause *c, Numbers hints) {
+   return false;
+ }
+ 
+-void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
++Theorem lrat_signed_derive(Reader *r, Clause *c, Numbers hints,bool collect) {
+   ScratchMark mark = theory_scratch_mark();
+   theory_require(++lrat_state.round_id != 0, "RUP generation overflow");
+   bool singleton = c->literals.n == 1, empty = c->literals.n == 0;
+@@ -379,24 +379,25 @@ void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
+       if (known(unit))
+         contradiction = opposites(unit);
+     }
+-    theory_collect_definitions(false);
++    if (collect) theory_collect_definitions(false);
+   }
+   if (!contradiction && !direct_result)
+     fail(r, "RUP hints do not establish a contradiction");
+-  if (empty) {
+-    lrat_state.cnf_false = theory_keep(contradiction);
+-    theory_scratch_reset(mark);
+-    return;
+-  }
+-  Theorem learned;
+-  if (direct_result)
+-    learned = direct_result;
+-  else {
+-    Theorem zero = sat_false_unfold(contradiction, env_app);
+-    learned = signed_finish(lrat_state.cnf, c->proof->symbol,
+-                            c->proof->nodes[c->proof->root].negative, zero);
++  if (empty) return theory_scratch_return(mark,contradiction);
++  if (direct_result) return theory_scratch_return(mark,direct_result);
++  Theorem zero=sat_false_unfold(contradiction,env_app);
++  return theory_scratch_return(mark,signed_finish(lrat_state.cnf,c->proof->symbol,
++                              c->proof->nodes[c->proof->root].negative,zero));
++}
++
++void lrat_signed_rup(Reader *r, Clause *c, Numbers hints) {
++  ScratchMark mark=theory_scratch_mark();
++  Theorem learned=lrat_signed_derive(r,c,hints,true);
++  if (!c->literals.n) {
++    lrat_state.cnf_false=theory_keep(learned);
++    theory_scratch_reset(mark);return;
+   }
+-  if (singleton) {
++  if (c->literals.n==1) {
+     size_t k = lrat_literal_key(-c->literals.v[0]);
+     if (!lrat_state.global[k])
+       lrat_state.global[k] = theory_retain(learned);
+diff --git a/sat/lrat.c b/sat/lrat.c
+index 8825525..85811ae 100644
+--- a/sat/lrat.c
++++ b/sat/lrat.c
+@@ -55,13 +55,13 @@ static void rup(Reader *r, Clause *c, Numbers hints) {
+   proof_share_end();
+ }
+ 
+-void sat_lrat_begin(Symbol formula, size_t count, const Symbol *atoms) {
++static void begin(Symbol formula, size_t count, const Symbol *atoms,bool scoped) {
+   theory_require(!table && !lrat_state.global, "LRAT session already active");
+   theory_require(count <= SIZE_MAX / 2 && count <= INT64_MAX, "SAT variable capacity");
+   lrat_state.cnf = formula;
+   lrat_state.nvars = count;
+   lrat_state.variables = atoms;
+-  lrat_state.options = lrat_read_options();
++  if (!scoped) lrat_state.options = lrat_read_options();
+   if (lrat_state.options.filters)
+     filter_begin();
+   variable_roots = theory_roots(lrat_state.variables, lrat_state.nvars);
+@@ -72,6 +72,10 @@ void sat_lrat_begin(Symbol formula, size_t count, const Symbol *atoms) {
+   lrat_signed_begin();
+ }
+ 
++void sat_lrat_begin(Symbol formula,size_t count,const Symbol *atoms) {
++  begin(formula,count,atoms,false);
++}
++
+ void sat_lrat_declare(uint64_t id, const int64_t *lits, size_t count) {
+   theory_require(!lrat_state.plan_attempted &&
+                      (lrat_state.declared_inputs || !lrat_state.table_used) &&
+@@ -90,8 +94,8 @@ void sat_lrat_declare(uint64_t id, const int64_t *lits, size_t count) {
+   lrat_clause_insert(c);
+ }
+ 
+-void sat_lrat_add(uint64_t id, const int64_t *lits, size_t count, Symbol symbol, Theorem premise,
+-                  bool truth) {
++static void add(uint64_t id, const int64_t *lits, size_t count, Symbol symbol, Theorem premise,
++                  bool truth,bool learn) {
+   theory_require(lrat_state.declared_inputs
+                      ? lrat_state.plan_attempted && id <= lrat_state.initial_count &&
+                            sat_lrat_needed(id)
+@@ -135,12 +139,16 @@ void sat_lrat_add(uint64_t id, const int64_t *lits, size_t count, Symbol symbol,
+     c->proof->absorption = theory_retain(converted);
+   }
+   c->proof->conversion = 0;
+-  lrat_signed_learn(c);
++  if (learn) lrat_signed_learn(c);
+   if (lrat_state.options.filters)
+     filter_note_input(c);
+   theory_scratch_reset(mark);
+ }
+ 
++void sat_lrat_add(uint64_t id,const int64_t *lits,size_t count,Symbol symbol,Theorem premise,bool truth) {
++  add(id,lits,count,symbol,premise,truth,true);
++}
++
+ bool sat_lrat_input_usage(uint64_t id,uint64_t *uses,bool *conflict) {
+   Clause *c=lrat_clause_find(id);
+   theory_require(lrat_state.plan_attempted && c && id<=lrat_state.initial_count && uses && conflict,
+@@ -366,7 +374,7 @@ SatLratStats sat_lrat_stats(void) {
+                         .or_steps = lrat_state.join_steps};
+ }
+ 
+-void sat_lrat_end(void) {
++static void end_session(void) {
+   if (lrat_state.options.profile)
+     fprintf(stderr, "LRAT storage: %zu headers of %zu bytes; peak %zu payloads of %zu bytes\n",
+             lrat_state.table_used, sizeof(Clause), lrat_state.peak_proof_payloads,
+@@ -404,6 +412,34 @@ void sat_lrat_end(void) {
+   lrat_signed_end();
+   if (lrat_state.options.filters)
+     filter_end();
+-  signed_end();
+   lrat_state = (LratSession){0};
+ }
++
++void sat_lrat_end(void) {
++  end_session();signed_end();
++}
++
++Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
++                     const SatRupClause parents[2],SatRupClause goal) {
++  ScratchMark mark=theory_scratch_mark();
++  begin(guard,count,atoms,true);
++  for (size_t j=0;j<2;++j) {
++    const SatRupClause *p=parents+j;
++    add(j+1,p->literals,p->count,p->body,p->proof,false,false);
++  }
++  Numbers list={.n=goal.count,.v=alloc(goal.count,sizeof(int64_t))};
++  if (list.n) memcpy(list.v,goal.literals,list.n*sizeof(int64_t));
++  Clause *c=lrat_signed_new(3,list,goal.body);
++  int64_t ids[]={1,2};
++  Reader r={.path="named resolution"};
++  /* Whole-file LRAT owns its symbol roots. This two-hint call borrows
++   * the outer proof reader's vocabulary; collection belongs to that owner. */
++  Theorem t=lrat_signed_derive(&r,c,(Numbers){.v=ids,.n=2},false);
++  if (!list.n) t=proof_rewrite_arguments(sat_not(boolean.False),t,t);
++  else if (c->proof->nodes[c->proof->root].negative) {
++    t=proof_trans(proof_equation(t),proof_expand(signed_filter(true),guard,c->proof->symbol));
++    t=proof_as_application(t,boolean.And,guard,goal.body);
++  }
++  end_session();
++  return theory_scratch_return(mark,t);
++}
+diff --git a/sat/lrat.h b/sat/lrat.h
+index a5e0fb7..bd7caee 100644
+--- a/sat/lrat.h
++++ b/sat/lrat.h
+@@ -31,6 +31,17 @@
+  * MICROMATH_FILTER_KEEP_PREPARATION=1 disables this lifetime optimization
+  * for comparisons; nonseekable proofs use the existing conservative path. */
+ bool sat_lrat_filters_enabled(void);
++typedef struct {
++  const int64_t *literals;
++  size_t count;
++  Symbol body;
++  Theorem proof;
++} SatRupClause;
++/* Derive a single clause from exactly two guarded premises in a temporary
++ * signed replay session. Caller owns the signed library and the input trees.
++ * Returns a scratch containment, or True=Not(guard,guard) for an empty goal. */
++Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
++                     const SatRupClause parents[2],SatRupClause goal);
+ void sat_lrat_begin(Symbol cnf,size_t count,const Symbol *variables);
+ /* Optional two-phase input: declare all clauses without constructing proofs,
+  * plan on the LRAT file, then add proofs only for needed initial clauses.
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 610ce6c..069dc04 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -3,7 +3,7 @@
+ typedef struct {
+   const char *id;
+   size_t n;
+-  Symbol body;
++  Symbol body,*literals;
+   Theorem proof;
+ } CheckedClause;
+ typedef struct { Symbol symbol; size_t position; } AssertionEntry;
+@@ -38,10 +38,6 @@ static Symbol written_clause(LraExpr *cl,size_t lo,size_t hi,const char *path,co
+   Symbol a=written_clause(cl,lo,mid,path,id),b=written_clause(cl,mid,hi,path,id);
+   return term(boolean.Or,a,b);
+ }
+-static Theorem implication(Theorem containment) {
+-  ThmBody h=*get_thm(containment);
+-  return bool_implies_intro(h.x,h.y,proof_symm(proof_equation(containment)));
+-}
+ static Symbol clause_three(Symbol a,Symbol b,Symbol c) {
+   return term(boolean.Or,a,term(boolean.Or,b,c));
+ }
+@@ -62,18 +58,7 @@ static Theorem equality_disjunction(Symbol guard,Symbol formula,const char *path
+   if (get_thm(truth)->f!=formula) body_error(path,e,id,"incorrect arithmetic equality clause");
+   return meet_from_truth(guard,truth);
+ }
+-/* Resolve P or (R or R) with not P. Each disjunct yields R under its
+- * branch guard, by contradiction on P and idempotence on R or R. */
+-static Theorem resolve_duplicate(Symbol guard,CheckedClause *wide,CheckedClause *unit,Symbol residual,
+-                                 const char *path,LraExpr *e,const char *id) {
+-  ThmBody d=fact_head(wide->body,boolean.Or);
+-  if (unit->body!=term(boolean.Not,d.x,d.x) || d.y!=term(boolean.Or,residual,residual))
+-    body_error(path,e,id,"resolution pivot or repeated residual differs");
+-  Theorem left=logic_contradiction(bool_and_projection(guard,d.x,true),
+-                                   logic_under(d.x,implication(unit->proof)),residual);
+-  Theorem right=logic_rewrite(bool_and_projection(guard,d.y,true),bool_or_idempotent(residual));
+-  return meet_from_implication(logic_or_cases(implication(wide->proof),left,right));
+-}
++#include "alethe-resolution.inc"
+ /* See Primo's Alethe coverage note, "Caching rational spelling justifications".
+  * Only descend through the expression constructors emitted by the LRA compiler.
+  * In particular, an original variable's private definition is opaque here. */
+@@ -221,38 +206,26 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+         Symbol proved;Theorem t=lra_prove_conflict(state,normal,row.conflicts,&proved);
+         if (proved!=c.body) body_error(path,e,id,"weighted clause differs from written conclusion");
+         c.proof=meet_from_truth(guard,t);lra_certificate_free(&row);
+-      } else if (lra_atom(rule,"resolution") && e->n==7 && lra_atom(e->items[5],":premises") && e->items[6]->n==2) {
+-        CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
+-        CheckedClause *b=prior_clause(table,count,e->items[6]->items[1]);
+-        if (!a || !b) body_error(path,e,id,"unknown or forward resolution premise");
+-        if (a->n==1 && b->n>1) { CheckedClause *swap=a;a=b;b=swap; }
+-        if (a->n==2 && b->n==1 && c.n==1) {
+-          c.body=body_formula(cl->items[1],path,id);
+-          ThmBody d=fact_head(a->body,boolean.Or);
+-          bool first=d.y==c.body;
+-          Symbol pivot=first?d.x:d.y;
+-          bool positive=b->body==term(boolean.Not,pivot,pivot);
+-          if ((first?d.y:d.x)!=c.body || (!positive && pivot!=term(boolean.Not,b->body,b->body)))
+-            body_error(path,e,id,"resolution pivot or residual differs");
+-          Theorem x=bool_and_projection(guard,pivot,true),y=logic_under(pivot,implication(b->proof));
+-          Theorem absurd=logic_contradiction(positive?x:y,positive?y:x,c.body);
+-          Theorem keep=bool_and_projection(guard,c.body,true);
+-          c.proof=meet_from_implication(logic_or_cases(implication(a->proof),first?absurd:keep,first?keep:absurd));
+-        } else if (a->n==3 && b->n==1 && c.n==1) {
+-          c.body=body_formula(cl->items[1],path,id);
+-          c.proof=resolve_duplicate(guard,a,b,c.body,path,e,id);
+-        } else {
+-          if (a->n!=1 || b->n!=1 || c.n) body_error(path,e,id,"unsupported resolution shape");
+-          if (a->body==term(boolean.Not,b->body,b->body)) { CheckedClause *swap=a;a=b;b=swap; }
+-          if (b->body!=term(boolean.Not,a->body,a->body)) body_error(path,e,id,"units are not complementary");
+-          end=proof_as_application(meet_refute(a->proof,b->proof),boolean.Not,guard,guard);
++      } else if ((lra_atom(rule,"resolution") || lra_atom(rule,"th_resolution")) &&
++                 e->n==7 && lra_atom(e->items[5],":premises") && e->items[6]->n>=2) {
++        if (c.n) {
++          c.literals=calloc(c.n,sizeof(*c.literals));theory_require(c.literals!=NULL,"resolution conclusion");
++          for (size_t j=0;j<c.n;++j) c.literals[j]=body_formula(cl->items[j+1],path,id);
++          c.body=literal_disjunction(c.literals,c.n);
+         }
++        c.proof=resolution_chain(guard,table,count,c,e,path);
++        if (!c.n) end=c.proof;
+       } else {
+         fprintf(stderr,"%s:%zu: step %s: unsupported rule or shape: %s\n",path,e->line,id,rule->text);
+         exit(EXIT_FAILURE);
+       }
+     }
+     if (c.n) {
++      if (!c.literals) {
++        c.literals=calloc(c.n,sizeof(*c.literals));theory_require(c.literals!=NULL,"named clause literals");
++        if (c.n==1) c.literals[0]=c.body;
++        else for (size_t j=0;j<c.n;++j) c.literals[j]=body_formula(e->items[2]->items[j+1],path,id);
++      }
+       ThmBody h=*get_thm(c.proof);
+       if (h.out!=guard || h.f!=boolean.And || h.x!=guard || h.y!=c.body)
+         body_error(path,e,id,"derived clause differs from written conclusion");
+@@ -262,5 +235,6 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+   if (!end) body_error(path,root->items[root->n-1],table[count-1].id,"missing derived empty clause");
+   if (reduced) fprintf(stderr,"Alethe rational spelling: %zu reductions, %zu cached division hits, %zu cached transports\n",
+                        spell.builds,spell.hits,spell.transport_hits);
++  for (size_t j=0;j<count;++j) free(table[j].literals);
+   free(reduced);free(entries);free(table);return end;
+ }
+diff --git a/smt/alethe-resolution.inc b/smt/alethe-resolution.inc
+new file mode 100644
+index 0000000..2d4ec0d
+--- /dev/null
++++ b/smt/alethe-resolution.inc
+@@ -0,0 +1,115 @@
++/* Alethe rules 6 and 7: left-associated binary resolutions. This syntax
++ * check restricts the RUP derivation to the pivots and exact residuals of
++ * the named chain. The SAT layer independently proves each binary link. */
++static bool contains_literal(const Symbol* v, size_t n, Symbol s) {
++  for (size_t i = 0; i < n; ++i)
++    if (v[i] == s) return true;
++  return false;
++}
++static Symbol literal_atom(Symbol s, bool* negative) {
++  Theorem d = theory_node(s).definition;
++  ThmBody h = d ? *get_thm(d) : (ThmBody){0};
++  *negative = d && h.f == boolean.Not && h.x == h.y;
++  return *negative ? h.x : s;
++}
++static Symbol literal_disjunction(const Symbol* v, size_t n) {
++  if (n == 1) return *v;
++  size_t left = n / 2 + n % 2;
++  Symbol a = literal_disjunction(v, left), b = literal_disjunction(v + left, n - left);
++  return term(boolean.Or, a, b);
++}
++static SatRupClause sat_view(const CheckedClause* c, Symbol* atoms, size_t* count,
++                             int64_t* numbers) {
++  for (size_t i = 0; i < c->n; ++i) {
++    bool negative;
++    Symbol a = literal_atom(c->literals[i], &negative);
++    size_t j = 0;
++    while (j < *count && atoms[j] != a) ++j;
++    if (j == *count) atoms[(*count)++] = a;
++    numbers[i] = negative ? -(int64_t)(j + 1) : (int64_t)(j + 1);
++  }
++  return (SatRupClause){numbers, c->n, c->body, c->proof};
++}
++static Theorem resolve_pair(Symbol guard, CheckedClause left, CheckedClause right,
++                            CheckedClause goal) {
++  theory_require(left.n <= SIZE_MAX - right.n && left.n + right.n <= SIZE_MAX - goal.n,
++                 "resolution size overflow");
++  size_t cap = left.n + right.n + goal.n;
++  Symbol* atoms = calloc(cap, sizeof(*atoms));
++  int64_t* nums = calloc(cap, sizeof(*nums));
++  theory_require(atoms && nums && cap <= INT64_MAX, "resolution SAT variables");
++  size_t count = 0;
++  SatRupClause parents[2];
++  parents[0] = sat_view(&left, atoms, &count, nums);
++  parents[1] = sat_view(&right, atoms, &count, nums + left.n);
++  SatRupClause output = sat_view(&goal, atoms, &count, nums + left.n + right.n);
++  Theorem result = sat_rup_pair(guard, count, atoms, parents, output);
++  free(nums);
++  free(atoms);
++  return result;
++}
++static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count,
++                                CheckedClause goal, LraExpr* e, const char* path) {
++  LraExpr* refs = e->items[6];
++  CheckedClause* first = prior_clause(table, count, refs->items[0]);
++  if (!first) body_error(path, e, goal.id, "unknown or forward resolution premise");
++  CheckedClause left = *first;
++  ScratchMark mark = theory_scratch_mark();
++  Symbol* owned = NULL;
++  for (size_t j = 1; j < refs->n; ++j) {
++    CheckedClause* right = prior_clause(table, count, refs->items[j]);
++    if (!right) body_error(path, e, goal.id, "unknown or forward resolution premise");
++    bool found = false;
++    Symbol pivot = 0, opposite = 0;
++    for (size_t i = 0; i < left.n; ++i) {
++      bool neg;
++      Symbol a = literal_atom(left.literals[i], &neg);
++      Symbol complement = neg ? a : term(boolean.Not, a, a);
++      if (!contains_literal(right->literals, right->n, complement)) continue;
++      if (found && pivot != left.literals[i])
++        body_error(path, e, goal.id, "ambiguous resolution pivot");
++      found = true;
++      pivot = left.literals[i];
++      opposite = complement;
++    }
++    if (!found)
++      body_error(path, e, goal.id, "resolution pivot missing: premises are not complementary");
++    theory_require(left.n <= SIZE_MAX - right->n, "resolution residual size overflow");
++    Symbol* v = calloc(left.n + right->n, sizeof(*v));
++    size_t n = 0;
++    theory_require(v != NULL, "resolution residual");
++    for (size_t side = 0; side < 2; ++side) {
++      CheckedClause* parent = side ? right : &left;
++      for (size_t k = 0; k < parent->n; ++k) {
++        Symbol lit = parent->literals[k];
++        if (lit != (side ? opposite : pivot)) v[n++] = lit;
++      }
++    }
++    CheckedClause next = {.n = n, .literals = v};
++    if (j + 1 == refs->n) {
++      for (size_t k = 0; k < n; ++k)
++        if (!contains_literal(goal.literals, goal.n, v[k]))
++          body_error(path, e, goal.id, "resolution residual or repeated residual differs");
++      bool* used = calloc(n ? n : 1, sizeof(*used));
++      theory_require(used != NULL, "resolution multiplicities");
++      for (size_t k = 0; k < goal.n; ++k) {
++        size_t m = 0;
++        while (m < n && (used[m] || v[m] != goal.literals[k])) ++m;
++        if (m == n)
++          body_error(path, e, goal.id, "resolution residual or repeated residual differs");
++        used[m] = true;
++      }
++      free(used);
++      next = goal;
++    } else if (n)
++      next.body = literal_disjunction(v, n);
++    else
++      body_error(path, e, goal.id, "resolution chain continues after empty clause");
++    next.proof = resolve_pair(guard, left, *right, next);
++    free(owned);
++    owned = v;
++    left = next;
++  }
++  free(owned);
++  return theory_scratch_return(mark, left.proof);
++}
+-- 
+2.53.0
+
