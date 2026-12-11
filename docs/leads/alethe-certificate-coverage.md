@@ -23,8 +23,37 @@ The cutoff splits a tie at 70,406 bytes. The remaining 753 files are deferred.
 The batch has 437 expected SAT and 63 expected UNSAT answers. For 458 files
 the inventory supplies the expected verdict. For the other 42, the recorded
 Z3 and cvc5 runs agreed on each file (21 SAT and 21 UNSAT). The manifest
-records the source of each expectation. Proof and model checks for this batch
-are pending.
+records the source of each expectation.
+
+The public CLI matched the expected verdict and output contract on **493 of
+500** originals in SLURM 501321. It returned SAT on 434 inputs and published
+59 UNSAT proofs, all independently accepted by Carcara. The fragment export
+hit its internal 90-second limit on five MIPLIB inputs (three SAT, two UNSAT).
+Two further UNSAT inputs exposed exporter errors. The source-order bridge
+lookup raised `KeyError: 820` on `blending/10.smt2`, and the exporter
+reached Python's recursion limit on the eight-clock main invariant.
+
+Dolmen independently accepted **436 of 437** expected SAT models with Primo
+preprocessing off. Job 501322 validated 434 within the initial 60-second
+solver budget. Two of three retries produced valid models with the solver
+budget raised to 480 seconds in job 501466. The remaining input,
+`miplib/pp08a-7350.smt2`, timed out in Primo before producing a model.
+
+For the 59 checked UNSAT publications, uM constructed **38 challenges** from
+the original SMT-LIB files in job 501465. The challenge builder rejected
+20 EZSMT originals at line 19, where each defines the two-argument Real
+function `max` with `define-fun` (diagnostic job 501689). The remaining
+seven-clock invariant exceeded the reader's nesting limit of 512.
+
+The standalone kernel proved **37 of 63** expected UNSAT originals. Of the
+38 constructed challenges, 36 passed on the first run. In job 501681, the
+five-node TTA startup proof passed after 1,061 seconds of elaboration and
+43 seconds of kernel checking. The six-node TTA proof still timed out at
+the 1,800-second elaboration limit. SLURM reported 110,988,212 KiB peak RSS
+on that shard, exceeding its 32 GiB request. Carcara accepted both TTA proofs.
+
+{download}`Per-input publication, model and kernel results <../../benchmarks/checker-regressions/qf-lra-batch-2/results.csv>` ·
+{download}`Commands, tool hashes and per-family totals <../run-log.json>`
 
 ## Default CLI on the frozen originals
 

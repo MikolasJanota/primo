@@ -3,6 +3,170 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-qflra-batch2-checked-export",
+      "date": "2026-12-11",
+      "kind": "Standalone correctness qualification",
+      "manifest": "benchmarks/checker-regressions/qf-lra-batch-2/manifest.csv",
+      "manifest_sha256": "a1ded89bd70d4443d6088c32c6035337e333400e2fd4820b7f48769bdddf14c9",
+      "manifest_revision": "8c7f2f49",
+      "qualification_tools": "96d643ef",
+      "producer": "1c5bf47f (SLURM build 501057)",
+      "um": "2277cf22184d1e996c0f6e55f608704924303b06",
+      "carcara": "819f309",
+      "sha256": {
+        "primo": "6a94531c9a673e7e455293dfb9e172933e29c58cb1aa056b885fadfcdf0ba802",
+        "prove-lra": "2d99bf51f68dac0100c5daf3216f96b85d9fb5a9488734c66418bfcdf3ee61fd",
+        "check-solution": "1c1269adea0a958086c242a33b3058e9a54ca666e6a17cb5eeda1648127a7b44",
+        "build-lra-challenge": "4c3e26bd6373dde3ee46c234eeff9d7d82b3e5fea2d7563d3f74e2950e83c759",
+        "axioms": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+        "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4"
+      },
+      "jobs": {
+        "public": 501321,
+        "model": 501322,
+        "model_retry": 501466,
+        "um": 501465,
+        "um_retry": 501681,
+        "diagnostic": 501656,
+        "challenge_diagnostic": 501689
+      },
+      "resources": {
+        "public": "100 shards, one CPU, 8 GiB, 50 min; 480 s per public CLI call, 90 s internal fragment export, 30 s independent Carcara",
+        "model": "44 shards, one CPU, 4 GiB, 25 min, 60 s solver and 60 s validator. Three solver timeouts retried separately at 480 s/60 s in 3 shards of 8 GiB.",
+        "um": "63 single-input shards, one CPU, 12 GiB, 35 min; 600 s per stage. Two elaboration timeouts retried in 32 GiB shards at 1800 s per stage. SLURM reported 59653552 KiB peak RSS on the five-node TTA retry and 110988212 KiB on the six-node retry.",
+        "diagnostic": "24 slow-to-finish public cases checked against Z3 and default Primo in separate 4 GiB single-input shards, 120 s per solver."
+      },
+      "commands": {
+        "public": "check_default_export.py PUBLIC --manifest MANIFEST --corpus QF_LRA --shards 100 --shard I (PRIMO, CADICAL and CARCARA pinned); primo --export-alethe PROOF ORIGINAL",
+        "model": "validate_qfuf_models_with_dolmen.py --manifest SAT_PATHS --root QF_LRA --solver PRIMO --solver-arg=--quiet --solver-arg=--preprocessing-mode=off --expect-sat --require-dolmen-pass --dolmen DOLMEN --dolmen-arg=--strict=false --timeout 60 --dolmen-timeout 60 --shards 44 --shard-index I --out OUT; retry solver-timeout files with --timeout 480",
+        "um": "check_manifest_alethe_um.py MANIFEST QF_LRA PUBLIC UM AXIOMS KERNELS --shards 63 --shard I; retry shards 24,50 with --timeout 1800 and a fresh output directory",
+        "diagnostic": "z3 ORIGINAL and primo --quiet ORIGINAL; original input digest checked before either run"
+      },
+      "summary": {
+        "cli": {
+          "pass": 493,
+          "order-bridge-key-error": 1,
+          "recursion-limit": 1,
+          "fragment-timeout": 5
+        },
+        "carcara": {
+          "valid": 59
+        },
+        "model_first": {
+          "pass": 434,
+          "solver-timeout": 3
+        },
+        "model_retry": {
+          "solver-timeout": 1,
+          "pass": 2
+        },
+        "model_final": {
+          "pass": 436,
+          "solver-timeout": 1
+        },
+        "replay_first": {
+          "kernel-proven": 36,
+          "challenge-exit": 21,
+          "elaboration-timeout": 2,
+          "no-checked-publication": 4
+        },
+        "replay_retry": {
+          "kernel-proven": 1,
+          "elaboration-timeout": 1
+        },
+        "replay_final": {
+          "kernel-proven": 37,
+          "challenge-unsupported-command": 20,
+          "no-checked-publication": 4,
+          "challenge-nesting-limit": 1,
+          "elaboration-timeout": 1
+        },
+        "z3_diagnostic": {
+          "unsat": 20,
+          "sat": 2,
+          "timeout": 2
+        },
+        "primo_diagnostic": {
+          "unsat": 20,
+          "sat": 2,
+          "timeout": 2
+        }
+      },
+      "family_columns": [
+        "selected",
+        "public_cli_pass",
+        "dolmen_pass",
+        "kernel_proven"
+      ],
+      "family_rows": {
+        "2019-ezsmt": [
+          42,
+          41,
+          21,
+          0
+        ],
+        "DTP-Scheduling": [
+          71,
+          71,
+          71,
+          0
+        ],
+        "LassoRanker": [
+          2,
+          2,
+          0,
+          2
+        ],
+        "clock_synchro": [
+          11,
+          10,
+          0,
+          9
+        ],
+        "meti-tarski": [
+          234,
+          234,
+          234,
+          0
+        ],
+        "miplib": [
+          7,
+          2,
+          4,
+          0
+        ],
+        "sal": [
+          9,
+          9,
+          9,
+          0
+        ],
+        "sc": [
+          95,
+          95,
+          75,
+          20
+        ],
+        "tta_startup": [
+          10,
+          10,
+          8,
+          1
+        ],
+        "uart": [
+          19,
+          19,
+          14,
+          5
+        ]
+      },
+      "evidence": "benchmarks/checker-regressions/qf-lra-batch-2/results.csv",
+      "cluster_artifacts": "qflra-batch2.WUxzdf/tests/{public,models,models-retry,kernels,kernels-retry,diagnose-out}",
+      "limits": "Original files and recorded expectations were preserved. A checked public UNSAT proof and a standalone uM proof have separate verdicts. Model retries use the same preprocessing-off configuration. No model reached Dolmen and failed validation. No conflicting successful solver answers were observed."
+    },
+    {
       "id": "2026-12-11-v34-selected-alethe-and-demand-library",
       "date": "2026-12-11",
       "kind": "Checked QF_LRA publication and standalone replay efficiency qualification",
