@@ -12,3 +12,4 @@ contrib/patches/micromath/alethe-original-units-v26/*.patch -whitespace
 contrib/patches/micromath/alethe-default-replay-v27/*.patch -whitespace
 contrib/patches/micromath/alethe-cached-rationals-v28/*.patch -whitespace
 contrib/patches/micromath/alethe-weighted-clauses-v29/*.patch -whitespace
+contrib/patches/micromath/alethe-resolution-v30/*.patch -whitespace

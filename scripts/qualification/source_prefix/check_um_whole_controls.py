@@ -125,7 +125,7 @@ def main():
                 "premise",
                 "(primo!e2e!s4 primo!e2e!a0)",
                 "(primo!e2e!s4 primo!e2e!s5)",
-                "resolution pivot",
+                "step r6: resolution",
             ),
             (
                 "conclusion",

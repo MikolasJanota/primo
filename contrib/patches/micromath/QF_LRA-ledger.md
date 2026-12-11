@@ -4,6 +4,12 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v30 downstream review.** The [resolution queue](alethe-resolution-v30/README.md)
+contains uM revision `eb8d28b`. Its named-step adapter reuses signed LRAT
+propagation under the original guard. The patch queue includes offline
+recovery. Upstream integration is unconfirmed.
+[Scope and controls](../../../docs/leads/alethe-certificate-coverage.md#replaying-named-resolution-with-the-sat-checker)
+
 **v29 downstream review.** The [weighted-clause queue](alethe-weighted-clauses-v29/README.md)
 records uM commit `5b433e55`. Primo emits the positional coefficients in
 `la_generic :args`. The adapter checks them under the negation of the written

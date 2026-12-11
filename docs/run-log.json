@@ -3,6 +3,96 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v30-named-resolution",
+      "date": "2026-12-11",
+      "kind": "Reuse signed LRAT for kernel replay of named Alethe resolution steps",
+      "revisions": {
+        "um": "eb8d28bd58c39c52da8d0eb64df42346c5278ff7",
+        "previous": "5b433e55b57585a11f2bfe75927a75807ef6e355",
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "primo_baseline": "2966574c",
+        "queue": "contrib/patches/micromath/alethe-resolution-v30"
+      },
+      "corpus": {
+        "job": 499988,
+        "baseline": 499296,
+        "command": "check_um_whole_corpus.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES UM OUTPUT --shards 40 --shard I",
+        "resources": "40 shards, up to 12 concurrent, 1 CPU, 5 GiB, 25 min; 60 s per elaborator or kernel subprocess",
+        "hosts": "SLURM compute/gpu partitions (CPU only)",
+        "proofs": "default-498053/INDEX/proof.alethe",
+        "challenges": "frozen-kernel-493435/PADDED_INDEX/challenge",
+        "files_with_all_three_hashes_equal_to_v29": 395,
+        "kernel_proven": [
+          0,
+          1,
+          2
+        ],
+        "previous_resolution_stops_advanced": 208,
+        "first_reader_rejection": {
+          "and_pos": 204,
+          "anchor": 120,
+          "equiv_pos2": 30,
+          "or_pos": 18,
+          "false": 9,
+          "equiv_pos1": 3,
+          "or_neg": 2,
+          "eq_transitive": 2,
+          "true": 2,
+          "implies_neg1": 1,
+          "equiv_neg2": 1
+        },
+        "kernel_rejection": 0,
+        "crashes": 0,
+        "timeouts_or_resource_failures": 0,
+        "artifact": "docs/evidence/data/qflra-um-alethe-replay-v30.csv; primo-replay-v30/corpus-499988-I.csv"
+      },
+      "generated_gate": {
+        "job": 499967,
+        "command": "check_um_resolution_chains.py UM AXIOMS CARCARA OUTPUT --count 1000 --shards 40 --shard I",
+        "reference": "Carcara 819f309: carcara check PROOF ORIGINAL",
+        "candidate": "smt/build-lra-challenge AXIOMS ORIGINAL CHALLENGE; smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent; check-solution CHALLENGE SOLUTION",
+        "seeds": "Python random.Random(30000+i), i=0..999; first resolution step has 3..13 named ternary parents",
+        "resources": "40 shards, max 20 concurrent, 1 CPU, 4 GiB, 20 min; 60 s per subprocess",
+        "artifacts": "primo-replay-v30/gate-499967/{shard-I.csv,CASE/}; each case contains the original, challenge, proof, kernel solution and invalid mutation",
+        "positive_reference_accepted": 1000,
+        "positive_kernel_accepted": 1000,
+        "expected_negative_rejections": 1000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "unexpected_parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "verification": {
+        "um_regression_job": 499966,
+        "command": "make -j4 smt/prove-lra check-lra check-lia check-sat",
+        "signed_lrat_job": 500022,
+        "signed_replay": "MICROMATH_SAT_FILTERS=0 python3 tests/sat/test-lrat.py: 56 raw/compact fixtures and 18 rejected inputs",
+        "asan_ubsan_job": 499990,
+        "asan_ubsan": "Offline clone, test-lra.py and 12 generated chains with mutated negatives passed",
+        "primo_tests_job": 499945,
+        "primo_tests": "54/54 CTest and 581 Python tests with two skips",
+        "primo_whole_tree_tidy_job": 499946,
+        "offline_exact_job": 499989,
+        "controls_job": 500050,
+        "offline_exact": "Clean offline build and both original Carcara/standalone kernel comparisons passed. The job then exited 1 because the changed-premise control required the old pivot diagnostic. Its substituted premise has a pivot and gives the wrong residual. Updated the control to require rejection at step r6 resolution; job 500050 reran all controls successfully on the same exact binary. GNU make reported clock skew.",
+        "exact_artifact": "primo-replay-v30/exact-499989/comparison and controls-500050",
+        "saved_kernel_bytes_v29": [
+          1485,
+          2864474
+        ],
+        "saved_kernel_bytes_v30": [
+          1557,
+          2865508
+        ],
+        "candidate_sha256": "c81fb6a27de46c5d4429fa7e2b0e04b79d02611eba4951beb66e43d32080e446",
+        "kernel_sha256": "6fe9d24b2776ac1a7eec3c05936e239912264ecc0519512dbe97d93d88aac3a4"
+      },
+      "pilot": "499778 exposed collection of the unrooted written clause, and 499823 exposed collection of additional borrowed SMT symbols. Job 499904 compared the same arithmetic row in isolation and in context. Keeping collection in the owning file reader resolved the mismatches; pilot 499905 and the final array reached identical later constructs.",
+      "evidence_status": "current"
+    },
+    {
       "id": "2026-12-11-um-v29-named-weighted-clauses",
       "date": "2026-12-11",
       "kind": "Replay of supplied Alethe Farkas coefficients in named Real clauses",

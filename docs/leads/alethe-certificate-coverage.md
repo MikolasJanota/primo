@@ -132,9 +132,10 @@ The ID table holds the clause arity, its Boolean term and a theorem under
 the challenge guard. Only earlier checked IDs are available as premises.
 The default-file controls change the source alias, set the weight to zero,
 substitute a different earlier resolution premise, or reverse the residual
-literal. Each mutation fails at the affected proof step. These checks cover
-the forms above. General resolution, signed equality coefficients and scoped
-assumption discharge remain open.
+literal. Each mutation fails at the affected proof step. At v27 the checks covered the forms above.
+Later versions added [signed equality coefficients](#named-weighted-arithmetic-clauses)
+and [resolution chains](#replaying-named-resolution-with-the-sat-checker).
+Scoped assumption discharge remains open.
 {source}`v27 checker implementation <contrib/patches/micromath/alethe-default-replay-v27/0031-Replay-the-default-arithmetic-equality-proof-with-na.patch>`
 
 | Replay of all 395 frozen default files | Count |
@@ -247,8 +248,7 @@ planning checks. The kernel must derive each bound from its guarded premise,
 prove the sum, and return precisely the disjunction in the file before the
 reader can register its proof ID. This covers Real arithmetic. Each temporary `LraConflict` owns its GMP
 weights until the named theorem has been constructed. Binary resolution with
-a complementary unit can consume either disjunct. Integer rounding and
-general propositional resolution remain outside this implementation.
+a complementary unit can consume either disjunct. At v29 the implementation excluded integer rounding and general propositional resolution.
 Pairing and projection selection require
 one visit per literal in addition to polynomial normalization and proof work.
 
@@ -275,6 +275,57 @@ were no kernel rejections, crashes or timeouts.
 {download}`Per-file results with hashes <../evidence/data/qflra-um-alethe-replay-v29.csv>` ·
 {source}`Generated Carcara and kernel checks <scripts/qualification/source_prefix/check_um_named_farkas.py>` ·
 {source}`Coefficient boundary controls <scripts/qualification/source_prefix/check_um_farkas_edges.py>`
+
+### Replaying named resolution with the SAT checker
+
+The Alethe specification, rules 6–7 (pp. 30–31), defines a chain of binary
+resolutions. For the unannotated chains emitted here, walk the cited premises
+in order. Each binary link must have a unique complementary signed-literal pair.
+Remove its occurrences and concatenate the residual literals. The last link
+can reorder and contract duplicates. It must preserve every distinct residual
+and may not increase its multiplicity. A compound Boolean
+formula in a literal position remains one atom. Use the existing signed LRAT
+reverse-unit-propagation checker to derive each link under the original guard,
+using only its two parent theorems. Build a balanced disjunction from the written literal order for the final clause. The empty clause must yield a contradiction under that
+same guard. The reader also accepts the equivalent unannotated `th_resolution`
+rule. Explicit pivot arguments and ambiguous pivot choices are outside this
+subset.
+
+For example, from $A \lor B$, $\neg A \lor C$, and $\neg B \lor D$,
+the intermediate clause is $B \lor C$ and the written result is $C \lor D$.
+To check the first link, falsify $B$ and $C$. The first parent forces $A$;
+the second is then false. For the next link, falsify $C$ and $D$. The
+intermediate clause forces $B$, contradicting the third parent.
+
+Each `CheckedClause` retains its ordered array of literal symbols for later
+references. The current link borrows its parents and owns the temporary
+residual array. The adapter maps the two parents and conclusion into a
+local SAT vocabulary. `sat_rup_pair` imports the guarded theorems, and calls the same
+`lrat_signed_derive` that checks signed LRAT additions. Its scratch result
+survives teardown of that link's clause table. The caller owns the Boolean
+library and the lifetime of symbols in the surrounding SMT proof. The
+two-hint replay therefore leaves definition collection to the caller.
+The simple pivot, multiplicity and atom lookups take at most quadratic time
+in the combined width per link, before kernel work.
+
+SLURM array 499988 replayed the same 395 files and original challenges as
+v29. All 208 previous resolution stops advanced. The standalone kernel now
+accepts **3 of 395** complete proofs, including the two previously blocked
+at a three-literal clause with a non-unit residual (indices 1 and 2).
+Across the corpus the most frequent next stops are `and_pos` (204 files) and
+scoped `anchor` (120 files). Every remaining result is a reader rejection
+with a named construct. There were no kernel rejections, crashes or timeouts.
+{download}`Per-file results with hashes <../evidence/data/qflra-um-alethe-replay-v30.csv>`
+
+Array 499967 checked 1,000 generated chains with 3–13 named parents in the
+first resolution step. Carcara and the standalone kernel accepted every
+positive proof. The adapter rejected all 1,000 mutations: a repeated premise
+without a pivot, a missing residual, or extra copies of the written literals.
+Job 500022 separately exercised the signed LRAT file path on the existing
+56 RUP fixtures in raw and compact modes and 18 rejected inputs.
+
+{source}`Signed LRAT integration <contrib/patches/micromath/alethe-resolution-v30/0034-Derive-named-Alethe-resolution-chains-with-scoped-si.patch>` ·
+{source}`Generated chain and mutation checks <scripts/qualification/source_prefix/check_um_resolution_chains.py>`
 
 ## Automatic completion on frozen originals
 
