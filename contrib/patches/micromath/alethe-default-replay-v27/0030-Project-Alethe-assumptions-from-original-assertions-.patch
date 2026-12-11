@@ -1,0 +1,286 @@
+From 3d0cf1a12d1439dc01cb48b50980c530b108059f Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 05:48:21 +0100
+Subject: [PATCH] Project Alethe assumptions from original assertions and
+ replay complementary units
+
+---
+ Makefile              |  2 +-
+ smt/alethe-body.inc   | 93 +++++++++++++++++++++++++++++++++++++++++++
+ smt/lra-alethe.inc    | 19 ++++++---
+ smt/lra-certificate.c |  2 +-
+ smt/lra-certificate.h |  3 +-
+ smt/lra-encoding.c    |  4 ++
+ smt/lra-encoding.h    |  1 +
+ smt/prove-lra.c       | 16 +++++++-
+ 8 files changed, 130 insertions(+), 10 deletions(-)
+ create mode 100644 smt/alethe-body.inc
+
+diff --git a/Makefile b/Makefile
+index 2025651..697af8f 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,7 +178,7 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+-build/smt/prove-lra.o: smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
++build/smt/prove-lra.o: smt/alethe-body.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+new file mode 100644
+index 0000000..5807ad7
+--- /dev/null
++++ b/smt/alethe-body.inc
+@@ -0,0 +1,93 @@
++/* Replay under the single original assertion guard. A table entry becomes
++ * visible only after its conclusion has been checked against a kernel theorem. */
++typedef struct {
++  const char *id;
++  size_t n;
++  Symbol body;
++  Theorem proof;
++} CheckedClause;
++typedef struct { Symbol symbol; size_t position; } AssertionEntry;
++
++static int assertion_order(const void *a,const void *b) {
++  const AssertionEntry *x=a,*y=b;
++  if (x->symbol!=y->symbol) return x->symbol<y->symbol?-1:1;
++  return x->position<y->position?-1:x->position!=y->position;
++}
++static void index_assertions(AssertionEntry *entries,size_t lo,size_t hi,Symbol node) {
++  if (hi==lo) return;
++  if (hi-lo==1) { entries[lo]=(AssertionEntry){node,lo};return; }
++  ThmBody d=fact_head(node,boolean.And);size_t mid=lo+(hi-lo)/2;
++  index_assertions(entries,lo,mid,d.x);index_assertions(entries,mid,hi,d.y);
++}
++static _Noreturn void body_error(const char *path,const LraExpr *e,const char *id,const char *msg) {
++  fprintf(stderr,"%s:%zu: step %s: %s\n",path,e->line,id,msg);exit(EXIT_FAILURE);
++}
++static CheckedClause *prior_clause(CheckedClause *table,size_t count,const LraExpr *id) {
++  if (!id->text || id->string) return NULL;
++  for (size_t i=0;i<count;++i) if (!strcmp(table[i].id,id->text)) return table+i;
++  return NULL;
++}
++static Symbol body_formula(LraExpr *e,const char *path,const char *id) {
++  lra_proof_numbers(e);LraValue v=lra_compile(e);
++  if (v.sort!=LRA_BOOL) body_error(path,e,id,"expected a Boolean formula");
++  return v.s;
++}
++static Theorem whole_alethe(LraCertificate *cert,const char *path) {
++  LraExpr *root=cert->body;
++  size_t count=0,assertions=0;
++  CheckedClause *table=calloc(root->n,sizeof(*table));
++  theory_require(table!=NULL,"Alethe proof table");
++  AssertionEntry *entries=NULL;
++  Symbol guard=lra_assertions();
++  Theorem end=0;
++  for (size_t i=cert->first_step;i<root->n;++i) {
++    LraExpr *e=root->items[i];const char *id=e->n>1 && e->items[1]->text?e->items[1]->text:"?";
++    if (lra_form(e,"anchor")) body_error(path,e,id,"unsupported anchor: scoped assumptions require discharge");
++    if (e->n<3 || !e->items[1]->text || e->items[1]->string) body_error(path,e,id,"invalid proof command or ID");
++    if (prior_clause(table,count,e->items[1])) body_error(path,e,id,"duplicate proof ID");
++    CheckedClause c={.id=id};
++    if (lra_form(e,"assume") && e->n==3) {
++      if (!entries) {
++        if (!lra_assertion_count_available()) body_error(path,e,id,"missing original assertion count");
++        assertions=lra_original_assertion_count();
++        entries=calloc(assertions?assertions:1,sizeof(*entries));
++        theory_require(entries!=NULL,"original assertion index");
++        index_assertions(entries,0,assertions,get_thm(theory_node(guard).definition)->x);
++        qsort(entries,assertions,sizeof(*entries),assertion_order);
++      }
++      c.n=1;c.body=body_formula(e->items[2],path,id);
++      size_t lo=0,hi=assertions;
++      while (lo<hi) { size_t mid=lo+(hi-lo)/2;if (entries[mid].symbol<c.body) lo=mid+1;else hi=mid; }
++      if (lo==assertions || entries[lo].symbol!=c.body) body_error(path,e,id,"formula is not an original assertion");
++      c.proof=assertion_projection(entries[lo].position);
++    } else {
++      if (!lra_form(e,"step") || e->n<5 || !lra_form(e->items[2],"cl") ||
++          !lra_atom(e->items[3],":rule") || !e->items[4]->text) body_error(path,e,id,"invalid proof step");
++      LraExpr *rule=e->items[4],*cl=e->items[2];
++      c.n=cl->n-1;
++      if (lra_atom(rule,"refl") && e->n==5 && c.n==1) {
++        c.body=body_formula(cl->items[1],path,id);
++        Theorem d=theory_node(c.body).definition;
++        if (!d || get_thm(d)->f!=equality_axioms.Eq || get_thm(d)->x!=get_thm(d)->y)
++          body_error(path,e,id,"refl requires identical operands");
++        c.proof=same_value(get_thm(d)->x);
++      } else if (lra_atom(rule,"resolution") && e->n==7 && lra_atom(e->items[5],":premises") && e->items[6]->n==2) {
++        CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
++        CheckedClause *b=prior_clause(table,count,e->items[6]->items[1]);
++        if (!a || !b) body_error(path,e,id,"unknown or forward resolution premise");
++        if (a->n!=1 || b->n!=1 || c.n) body_error(path,e,id,"unsupported resolution shape");
++        if (a->body==term(boolean.Not,b->body,b->body)) { CheckedClause *swap=a;a=b;b=swap; }
++        if (b->body!=term(boolean.Not,a->body,a->body)) body_error(path,e,id,"units are not complementary");
++        end=proof_as_application(meet_refute(a->proof,b->proof),boolean.Not,guard,guard);
++      } else body_error(path,e,id,rule->text);
++    }
++    if (c.n) {
++      ThmBody h=*get_thm(c.proof);
++      if (h.out!=guard || h.f!=boolean.And || h.x!=guard || h.y!=c.body)
++        body_error(path,e,id,"derived clause differs from written conclusion");
++    } else c.proof=end;
++    table[count++]=c;
++  }
++  if (!end) body_error(path,root->items[root->n-1],table[count-1].id,"missing derived empty clause");
++  free(entries);free(table);return end;
++}
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+index e35fdf6..f863558 100644
+--- a/smt/lra-alethe.inc
++++ b/smt/lra-alethe.inc
+@@ -51,10 +51,10 @@ static LraExpr *proof_atom(const char *s,size_t n,size_t line) {
+ }
+ /* SourceClauses.number writes a rational leaf as p/q, while the uM term
+  * compiler takes (/ p q). Rewrite only term positions, never names or weights. */
+-static void proof_numbers(LraExpr *e) {
++void lra_proof_numbers(LraExpr *e) {
+   if (!e->text) {
+     if (lra_form(e,"let")) error(e->line,"expected a ground emitted term with let already expanded");
+-    for (size_t i=1;i<e->n;++i) proof_numbers(e->items[i]);
++    for (size_t i=1;i<e->n;++i) lra_proof_numbers(e->items[i]);
+     return;
+   }
+   if (e->quoted || e->string) return;
+@@ -67,7 +67,7 @@ static void proof_numbers(LraExpr *e) {
+     if (*end && !fraction && !decimal) return;
+     e->n=e->cap=2;e->items=alloc(2,sizeof(*e->items));
+     e->items[0]=proof_atom("-",1,e->line);e->items[1]=proof_atom(digits,strlen(digits),e->line);
+-    proof_numbers(e->items[1]);
++    lra_proof_numbers(e->items[1]);
+   } else {
+     if (*end!='/') return;
+     if (!end[1] || end[1+strspn(end+1,"0123456789")]) error(e->line,"invalid Alethe rational");
+@@ -117,7 +117,7 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+       seen[j]=true;
+     }
+     if (names) {
+-      proof_numbers(literal);
++      lra_proof_numbers(literal);
+       if (names->count) literal=weighted_term(literal,names,0,&remaining,&views);
+     }
+     LraExpr *fact;
+@@ -152,9 +152,18 @@ LraCertificate lra_alethe_read(FILE *in,const char *file) {
+   while (cursor<root->n && lra_form(root->items[cursor],"define-fun")) {
+     LraExpr *def=root->items[cursor++];
+     if (def->n!=5) error(def->line,"expected (define-fun name () sort body)");
+-    proof_numbers(def->items[4]);
++    lra_proof_numbers(def->items[4]);
+     lra_define_proof_term(def);++names.count;
+   }
++  /* Sidecars have a reserved lemma sequence. Any other body is a proof and
++   * must derive its own empty clause, even when the source is already UNSAT. */
++  if (cursor<root->n) {
++    LraExpr *first=root->items[cursor];
++    if (!(lra_form(first,"step") && first->n>=5 && lra_atom(first->items[4],"la_generic") &&
++          (lra_atom(first->items[1],"lemma.0") || lra_atom(first->items[1],"lemma.0.sum")))) {
++      result.body=root;result.first_step=cursor;return result;
++    }
++  }
+   while (cursor<root->n) {
+     read_real_lemma(result.conflicts+result.count,root,&cursor,result.count,&names);
+     ++result.count;
+diff --git a/smt/lra-certificate.c b/smt/lra-certificate.c
+index 913b2b9..68de913 100644
+--- a/smt/lra-certificate.c
++++ b/smt/lra-certificate.c
+@@ -154,5 +154,5 @@ void lra_certificate_free(LraCertificate *c) {
+     free(c->conflicts[i].factor_groups);
+     free(c->conflicts[i].sum_order);free(c->conflicts[i].premises);mpq_clear(c->conflicts[i].constant);
+   }
+-  free(c->conflicts);memset(c,0,sizeof(*c));
++  lra_expr_free(c->body);free(c->conflicts);memset(c,0,sizeof(*c));
+ }
+diff --git a/smt/lra-certificate.h b/smt/lra-certificate.h
+index d473f98..b93ea97 100644
+--- a/smt/lra-certificate.h
++++ b/smt/lra-certificate.h
+@@ -18,10 +18,11 @@ typedef struct {
+   LraFactorGroup *factor_groups;size_t factor_group_count;
+   size_t *sum_order; /* Optional denominator grouping; clause literals stay ordered. */
+ } LraConflict;
+-typedef struct { LraConflict *conflicts;size_t count; } LraCertificate;
++typedef struct { LraConflict *conflicts;size_t count; LraExpr *body; size_t first_step; } LraCertificate;
+ /* Parse all Alethe steps following the signed clause in a prefix lemma.
+  * The caller separately checks the clause numbers against its SAT bindings. */
+ void lra_prefix_lemma_read(LraConflict *,LraExpr *lemma,size_t index,const char *path);
++void lra_proof_numbers(LraExpr *);
+ LraCertificate lra_alethe_read(FILE *,const char *path);
+ LraCertificate lra_certificate_read(FILE *,const char *path);
+ void lra_certificate_free(LraCertificate *);
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 2a3762d..2d855ad 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -732,6 +732,10 @@ static uint64_t get_property(const char *category,size_t i) {
+   if (!theorem_metadata_property(metadata,key,&value)) fail(0,"missing metadata %s",key);
+   return value;
+ }
++bool lra_assertion_count_available(void) {
++  uint64_t value;char key[128];snprintf(key,sizeof(key),"smt.%s.%u.original-assertion-count.0",domain,namespace);
++  return theorem_metadata_property(metadata,key,&value);
++}
+ size_t lra_original_assertion_count(void) {
+   uint64_t count=get_property("original-assertion-count",0);
+   if (count>SIZE_MAX) fail(0,"original assertion count");
+diff --git a/smt/lra-encoding.h b/smt/lra-encoding.h
+index 9971633..60fd44c 100644
+--- a/smt/lra-encoding.h
++++ b/smt/lra-encoding.h
+@@ -60,6 +60,7 @@ void lra_clausify(void); /* Append obligations for newly created Boolean gates.
+ size_t lra_clause_count(void);
+ LraClause lra_clause(size_t);
+ Symbol lra_assertions(void);
++bool lra_assertion_count_available(void);
+ size_t lra_original_assertion_count(void);
+ Symbol lra_challenge(void);
+ void lra_write_cnf(FILE *);
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 343f573..44ce9da 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -156,6 +156,7 @@ static void finish_challenge(Theorem conclusion) {
+ 
+ #ifndef MICROMATH_LIA
+ #include "source-prefix.inc"
++#include "alethe-body.inc"
+ #endif
+ int main(int argc,char **argv) {
+   if (argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout);return 0; }
+@@ -243,6 +244,12 @@ int main(int argc,char **argv) {
+   if (arithmetic) lra_prepare_bridges(state,normal);else lra_clausify();
+   uint64_t bridges=record_proof_input_steps()-after_library;
+ #ifndef MICROMATH_LIA
++  if (certificate.body) {
++    finish_challenge(whole_alethe(&certificate,argv[2]));
++    signed_end();
++    theory_require(record_proof_end() && proof_file_close(&output),"finish Alethe proof");
++    goto finish;
++  }
+   if (source_prefix) {
+     ProofRoots live={0};
+     lra_encoding_visit_symbols(proof_root,&live);
+@@ -340,10 +347,15 @@ int main(int argc,char **argv) {
+ #endif
+   fprintf(stderr,"SAT checking: %" PRIu64 " kernel steps (%" PRIu64 " RUP clause additions, %" PRIu64 " unit hints, %" PRIu64 " contradiction hints)\n",sat,stats.additions,stats.unit_hints,stats.conflicts);
+   fprintf(stderr,"Proof: %" PRIu64 " exported / %" PRIu64 " generated steps\n",record_proof_steps(),record_proof_input_steps());
+-  sat_lrat_end();lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);proof_recipes_end();proof_cache_end();
++  sat_lrat_end();
+   for (size_t i=0;i<certificate.count;++i) theory_release(conflicts[i]);
+   theory_roots_end(roots.roots);free(roots.symbols);
+-  free(needed);free(variables);free(conflicts);free(conflict_terms);lra_certificate_free(&certificate);lra_encoding_end();
++  free(needed);free(variables);free(conflicts);free(conflict_terms);
++#ifndef MICROMATH_LIA
++finish:
++#endif
++  lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);proof_recipes_end();proof_cache_end();
++  lra_certificate_free(&certificate);lra_encoding_end();
+   theory_scratch_reset(proof_scope);
+   /* Saved theories retain reusable lemmas, not unreferenced SAT work terms. */
+   if (save) { theory_collect_definitions(true);out=cli_fopen(save,"wb");theory_require(out!=NULL,"open saved theory");ProverStateStats st;theory_require(prover_state_save(out,&metadata,&st) && !fclose(out),"save " LABEL " theory"); }
+-- 
+2.53.0
+

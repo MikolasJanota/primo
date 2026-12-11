@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import random
 import subprocess
 from pathlib import Path
 
@@ -11,6 +12,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("um", "axioms", "proof", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--default", type=Path)
+    parser.add_argument("--original-challenge", type=Path)
+    parser.add_argument("--generated", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=27001)
     args = parser.parse_args()
     args.output.mkdir(parents=True)
     short = args.proof.read_text()
@@ -20,14 +25,16 @@ def main():
     commands = []
 
     def run(name, command, expected, diagnostic=""):
-        p = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        p = subprocess.run(
+            command, capture_output=True, text=True, timeout=60, check=False
+        )
         commands.append(
-            dict(
-                name=name,
-                command=list(map(str, command)),
-                exit=p.returncode,
-                output=p.stdout + p.stderr,
-            )
+            {
+                "name": name,
+                "command": list(map(str, command)),
+                "exit": p.returncode,
+                "output": p.stdout + p.stderr,
+            }
         )
         (args.output / "commands.json").write_text(json.dumps(commands, indent=2))
         if p.returncode != expected or diagnostic not in p.stdout + p.stderr:
@@ -102,6 +109,54 @@ def main():
     changed = challenge("changed", ["(= x x)"])
     replay("changed", changed, short, "step src: formula is not")
     run("changed kernel", [args.um / "check-solution", changed, solution], 1)
+    if args.default:
+        default = args.default.read_text()
+        original = args.original_challenge or single
+        replay("default", original, default)
+        for name, old, new, diagnostic in (
+            (
+                "definition",
+                "Bool (not primo!e2e!t2)",
+                "Bool primo!e2e!t2",
+                "not an original assertion",
+            ),
+            ("weight", ":args (1.0)", ":args (0.0)", "expected positive Real weight"),
+            (
+                "premise",
+                "(primo!e2e!s4 primo!e2e!a0)",
+                "(primo!e2e!s4 primo!e2e!s5)",
+                "resolution pivot",
+            ),
+            (
+                "conclusion",
+                "(cl (not primo!e2e!t4))",
+                "(cl primo!e2e!t4)",
+                "repeated residual differs",
+            ),
+        ):
+            if default.count(old) != 1:
+                raise ValueError(f"unexpected archived proof in {name} control")
+            replay(name, original, default.replace(old, new), diagnostic)
+    rng = random.Random(args.seed)
+    for i in range(args.generated):
+        # Each challenge has a different shared Real term. The generated proof
+        # uses a proof-local alias, and the negative changes its asserted term.
+        k, m = rng.sample(range(1, 10000), 2)
+        term = f"(+ (* x {k}) {m})"
+        fact = f"(not (= {term} {term}))"
+        tag = f"generated-{i}"
+        items = [compound, fact, "p", fact]
+        rng.shuffle(items)
+        ch = challenge(tag, items)
+        header = f"(define-fun t () Real {term})\n"
+        body = header + short.replace("x x", "t t")
+        replay(tag, ch, body)
+        replay(
+            tag + "-bad",
+            ch,
+            body.replace("(assume src (not (= t t)))", "(assume src q)"),
+            "step src: formula is not",
+        )
     for path in sorted(args.output.iterdir()):
         print(hashlib.sha256(path.read_bytes()).hexdigest(), path.name)
 

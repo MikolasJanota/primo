@@ -109,6 +109,67 @@ empty clause can finish the challenge. After definitions, an empty stream or a f
 {source}`v26 implementation <contrib/patches/micromath/alethe-original-units-v26/0030-Project-Alethe-assumptions-from-original-assertions-.patch>`
 The archived arithmetic sidecar interface continues to obtain its propositional refutation through LRAT.
 
+### Default-file replay and the first remaining obligation
+
+For frozen input 0, Carcara and uM now consume the **same 604-byte default
+proof**. Job 498674 built uM from the v27 offline archive, rebuilt the
+original challenge from SMT-LIB and checked both archived proofs. In each
+case Carcara returned `valid` and `check-solution` returned `challenge proven`.
+After the sole assertion was changed from `(not (= x x))` to `(= x x)`,
+Z3 returned SAT, the reader rejected each original assumption, and the kernel
+rejected both saved solutions against the changed challenge.
+{download}`Default file <../examples/alethe/frozen-e2e/0000-default.alethe>` ·
+{source}`Reproduction command <scripts/qualification/source_prefix/compare_um_original.sh>`
+
+| Default proof step | What the checked theorem establishes |
+|---|---|
+| `a0` | Its alias denotes the original assertion that `x = x` is false. The checker projects that assertion under the original guard. |
+| `eq2`, `s4` | The rational equality/order bridge and De Morgan's law derive the disjunction of `x = x` and two copies of the negated bound. The `or` step checks that the three written literals rebuild the premise. |
+| `s5` | The arithmetic prover checks the supplied weight and derives the unit `x ≤ x`. A zero weight is rejected. |
+| `r6`, `r7` | Resolution with `a0` eliminates the equality. Idempotence contracts the two copies of the negated bound. Resolution with `s5` then derives the empty clause. |
+
+The ID table holds the clause arity, its Boolean term and a theorem under
+the challenge guard. Only earlier checked IDs are available as premises.
+The default-file controls change the source alias, set the weight to zero,
+substitute a different earlier resolution premise, or reverse the residual
+literal. Each mutation fails at the affected proof step. These checks cover
+the forms above. General resolution, signed equality coefficients and scoped
+assumption discharge remain open.
+{source}`v27 checker implementation <contrib/patches/micromath/alethe-default-replay-v27/0031-Replay-the-default-arithmetic-equality-proof-with-na.patch>`
+
+| Replay of all 395 frozen default files | Count |
+|---|---:|
+| Standalone kernel accepted | **1** |
+| First rejection at an unmatched top-level assumption | **394** |
+| Resource failure | **0** |
+| Standalone kernel rejected an elaborated solution | **0** |
+
+SLURM arrays 498622 and 498678 agreed on every per-file outcome. Array
+498739 reproduced those rows and recorded the first inference written after
+the assumptions. It was `la_generic` in 224 files, an `anchor` in 111,
+`and_pos` in 24, `equiv_pos2` in 23, `false` in seven, `la_disequality`
+in three, `eq_transitive` in two and `implies_neg1` in one.
+
+The reader compared compiled symbols at original assertion boundaries.
+The 394 diagnostics identify a failure of that comparison. They give no
+verdict on the later rules in those proofs. The {download}`per-file replay
+ledger <../evidence/data/qflra-um-alethe-replay-v27.csv>` records the first
+construct, line and ID, both checker exits where reached, and input hashes.
+
+**Next rule family.** First justify numeral equivalence under the surrounding
+formula by congruence. In frozen input 1, the original contains `1` and the
+emitter writes `1.0`. The uM term compiler represents the decimal by a
+division. Changing only the spelling in the proof-local definitions advanced
+that diagnostic replay from the assumption on line 11 to general resolution
+on line 16 (job 498676). The unchanged file is counted as an assumption
+rejection. This example gives a concrete second target: resolution with two
+distinct residual literals. For broader coverage, the first written
+inferences prioritize multi-literal weighted clauses, followed by scoped
+assumption and discharge for anchors. Those counts describe syntax. The
+reader stopped earlier on 394 files.
+{source}`Source emitter <scripts/qualification/source_prefix/complete_source_clauses.py>` ·
+{source}`Prepared emitter <scripts/qualification/source_prefix/complete_prepared_alethe.py>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

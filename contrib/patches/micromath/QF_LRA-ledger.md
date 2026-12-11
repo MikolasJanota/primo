@@ -4,6 +4,18 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v27 downstream review.** The [default replay queue](alethe-default-replay-v27/README.md)
+contains commit `cfe74ad6`. Job 498674 rebuilt the checker from its offline
+archive. Carcara accepted both the 113-byte proof and the 604-byte default
+proof. The standalone kernel accepted their respective uM solutions against
+the same original challenge. Of the 395 frozen default files, one reaches
+kernel acceptance and 394 stop at matching a top-level assertion. The
+[coverage page](../../../docs/leads/alethe-certificate-coverage.md#default-file-replay-and-the-first-remaining-obligation)
+locates the per-file evidence and the numeral-spelling control. Mirek can
+review the narrow equality, weighted unit and resolution elaborators. The
+next design decision concerns a checked numeral-congruence bridge for
+original assumptions. Upstream integration has not been confirmed.
+
 **v26 downstream review.** The [original-unit queue](alethe-original-units-v26/README.md) projects top-level assumptions from the original statement. Jobs 498618 and 498619 cover the three-line proof, assertion lookup and changed-challenge rejection. Mirek can review the prover-side projection and the explicit empty-clause requirement. Upstream integration remains unconfirmed.
 
 **v25 review decision · proof-local definitions (2026-12-11).** The proposed change is

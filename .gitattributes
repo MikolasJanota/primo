@@ -8,3 +8,5 @@ contrib/patches/micromath/source-prefix-v15/*.patch -whitespace
 contrib/patches/micromath/source-prefix-v16/*.patch -whitespace
 contrib/patches/micromath/computed-divisors-v21/*.patch -whitespace
 contrib/patches/micromath/source-facts-v22/*.patch -whitespace
+contrib/patches/micromath/alethe-original-units-v26/*.patch -whitespace
+contrib/patches/micromath/alethe-default-replay-v27/*.patch -whitespace

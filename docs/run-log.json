@@ -3,6 +3,163 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v27-whole-alethe",
+      "date": "2026-12-11",
+      "kind": "Same-file Carcara and standalone uM original-challenge replay",
+      "revisions": {
+        "um": "cfe74ad6a814d0e0df7904475036d88884630272",
+        "previous": "3d0cf1a12d1439dc01cb48b50980c530b108059f",
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "primo_emitter": "9bab418deee7f2d6788d4d3111840a010905ad7b",
+        "carcara": "819f309"
+      },
+      "comparison": {
+        "job": 498674,
+        "preliminary_jobs": [
+          498620,
+          498621
+        ],
+        "resources": "node-01, 4 CPUs, 6 GiB, 20 min; checker commands limited to 60 seconds",
+        "command": "compare_um_original.sh UM CARCARA Z3 AXIOMS ORIGINAL SHORT DEFAULT NEW_OUTPUT_DIR",
+        "cwd_artifact": "primo-replay-v26/exact-498674/comparison",
+        "build": "Fresh no-local clone from v27 recovery.git, make -j4 print-dump check-lra-encoding check-lra-clauses check-lra check-lia, qualified GMP include/library",
+        "inputs": {
+          "original": "keymaera/division_dijkstra-node701.smt2",
+          "source_sha256": "17430e37dea77fb88617cfed18525daca8d0e771e796cf7ccb1b19757befdb96",
+          "challenge_sha256": "191f86b4f9ea4c0d9d746ab757011c06d2e5d36d51369db5cbd7c2482fe74e63",
+          "axioms": "primo-alethe-default-dec10/results/exact-um-498511/axioms"
+        },
+        "sha256": {
+          "build_lra_challenge": "01a0cfbc14cab5798c8c6a449cd3d090e9f0d9eef922e2e6a5058a1b5358cf55",
+          "prove_lra": "587022a6f6b41e160405a250a36ad9633c4da63873f1dc9f128c7cb2bab4a180",
+          "check_solution": "7c7bf43185044766028fdbbeb5eb45dd9ec95fe18f877692435ffce67ffd4a84",
+          "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+          "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+        },
+        "proofs": [
+          {
+            "bytes": 113,
+            "file": "docs/examples/alethe/frozen-e2e/0000.alethe",
+            "alethe_sha256": "bd888f7bb6f9a38110a68a0e6754bdd2dba0b672a245d3daeb4fe3fdaf439954",
+            "solution_sha256": "86bf83150247227f9c33a098a898c599571f23307d4b17d89757b074a4ec4835",
+            "carcara_exit": 0,
+            "prove_lra_exit": 0,
+            "kernel_exit": 0,
+            "kernel_verdict": "challenge proven"
+          },
+          {
+            "bytes": 604,
+            "file": "docs/examples/alethe/frozen-e2e/0000-default.alethe",
+            "alethe_sha256": "70eaf1a932672fe9eaca6b8e12ddf7a56e9e7677264f0ff6c828bc0889da5725",
+            "solution_sha256": "ee088cbd6c8aef5b8db5a9be4c6add0e05ca08cb4ed521b014eec85aaab29203",
+            "carcara_exit": 0,
+            "prove_lra_exit": 0,
+            "kernel_exit": 0,
+            "kernel_verdict": "challenge proven"
+          }
+        ],
+        "changed_control": {
+          "source_sha256": "b13f3b0c2021e9b835ed9da6ef40ac7dcbf753bc69ae511578c8b41c424b3819",
+          "challenge_sha256": "d9c68073e7a8c76600c81c384228947ce7d584026d5b8ec23c30bfb0e9f3d255",
+          "z3": "sat",
+          "both_original_files": "prove-lra exit 1, unmatched original assertion",
+          "both_saved_solutions": "check-solution exit 1, invalid solution",
+          "both_truncated_unsat_original": "prove-lra exit 1, missing derived empty clause"
+        }
+      },
+      "controls": {
+        "command": "check_um_whole_controls.py UM AXIOMS SHORT NEW_OUTPUT --default DEFAULT --original-challenge CHALLENGE",
+        "jobs": [
+          498647,
+          498674
+        ],
+        "verdict": "All positive cases reached kernel acceptance. All negative cases returned 1 including altered definition, zero weight, substituted resolution premise and altered residual literal.",
+        "artifact": "primo-replay-v26/exact-498674/controls/commands.json"
+      },
+      "frozen": {
+        "jobs": [
+          498622,
+          498678,
+          498739
+        ],
+        "limits": "40 shards, maximum 12 concurrent, 1 CPU and 5 GiB each, 25 min per shard, 60 s each for producer and kernel separately",
+        "command": "check_um_whole_corpus.py DEFAULT_LEDGER KERNEL_LEDGER PROOFS CHALLENGES UM OUT --shards 40 --shard I",
+        "proof_archive": "default-498053/<index>/proof.alethe",
+        "challenge_archive": "frozen-kernel-493435/<index:04d>/challenge",
+        "raw_artifacts": "primo-replay-v26/corpus-<job>-<shard>.csv",
+        "ledger": "docs/evidence/data/qflra-um-alethe-replay-v27.csv",
+        "files": 395,
+        "kernel_proven": 1,
+        "first_unmatched_assumption": 394,
+        "first_written_inference": {"la_generic": 224, "anchor": 111, "and_pos": 24, "equiv_pos2": 23, "false": 7, "la_disequality": 3, "eq_transitive": 2, "implies_neg1": 1},
+        "kernel_rejected": 0,
+        "resource_failures": 0,
+        "producer_crashes": 0
+      },
+      "diagnostic": {
+        "job": 498676,
+        "input_index": 1,
+        "limits": "1 CPU, 3 GiB, 4 min",
+        "artifact": "primo-replay-v26/spelling-498676",
+        "command": "sed '/^(define-fun /s/1\\.0/1/g' proof.alethe > integer-spelling.alethe; smt/prove-lra CHALLENGE FILE OUT --alethe --cadical /nonexistent",
+        "outcomes": "Original file exited 1 at line 11, unmatched assume; changed definitions exited 1 at line 16, unsupported resolution shape. Neither was counted as a complete replay.",
+        "mutant_sha256": "6afeb75362716bffa1ab89295367ab2c01aa03c5fbe51d10fa7597f8b2174b3e"
+      },
+      "generated": [
+        {
+          "job": 498648,
+          "generator": "check_um_definition_witnesses.py OUT UM AXIOMS CADICAL Z3 --count 100 --shards 10 --shard I",
+          "seed": "20261211 + input index",
+          "reference": "z3 ORIGINAL",
+          "resources": "1 CPU, 3 GiB, 20 min per shard, 60 s per command",
+          "artifact": "primo-replay-v26/generated-498648/<i>/result.json",
+          "kernel_proven": 100,
+          "mutated_weight_rejected": 100,
+          "reference_unsat": 100
+        },
+        {
+          "job": 498677,
+          "generator": "check_um_whole_controls.py UM AXIOMS SHORT OUT --generated 100 --seed 27001",
+          "seed": 27001,
+          "reference": "standalone check-solution CHALLENGE SOLUTION",
+          "resources": "node-01, 1 CPU, 3 GiB, 15 min, 60 s per command",
+          "artifact": "primo-replay-v26/new-498677/commands.json",
+          "kernel_proven": 100,
+          "mutated_assume_rejected": 100
+        }
+      ],
+      "generated_unexpected": {
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "verification": {
+        "regressions": [
+          498673,
+          498674
+        ],
+        "asan_ubsan_job": 498675,
+        "sanitizer_command": "GCC 11.3.0 -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie; tests/smt/test-lra.py and check_um_whole_controls.py with default file and original challenge; detect_leaks=0, halt_on_error=1",
+        "sanitizer_artifact": "primo-replay-v26/asan-498675.log",
+        "build_note": "GNU make reported clock skew on the cluster; job 498674 built from a freshly recovered checkout and regenerated the same challenge and both solution hashes.",
+        "make_check_job": 498718,
+        "make_check_result": "54/54 CTest tests passed; 581 Python tests ran, two skipped; focused checked-export and prepared-clause tests passed.",
+        "sanitizer_result": "Downstream LRA regressions and whole-proof controls completed without an ASan or UBSan finding. Leak detection disabled.",
+        "artifacts": ["primo-replay-v26/exact-498674.log", "primo-replay-v26/asan-498675.log", "logs/check-498718.log", "logs/static-498719-<shard>.log"],
+        "whole_tree_static_array": 498719,
+        "static_result": "159 tracked C++ translation units scanned with clang-tidy and misc-include-cleaner. 20/20 shards exited 0. Against job 498597 the diagnostic multiset matched exactly: 2750 occurrences, 836 distinct, zero added or removed.",
+        "local": [
+          "make lint RUFF=/workspace/.venv/bin/ruff",
+          "make docs",
+          "git diff --check",
+          "Offline SHA256SUMS, bundle verify, clone --no-local, fsck --full, all ordered patches applied to base and tree compared for v26 and v27."
+        ]
+      }
+    },
+    {
       "id": "2026-12-11-um-v26-original-units",
       "date": "2026-12-11",
       "um_revision": "3d0cf1a12d1439dc01cb48b50980c530b108059f",
