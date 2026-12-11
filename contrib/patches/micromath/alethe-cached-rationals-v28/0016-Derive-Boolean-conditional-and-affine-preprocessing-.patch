@@ -1,0 +1,771 @@
+From c768efc368c6b0abb153fad464b418a05bdec447 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 4 Dec 2026 10:32:58 +0100
+Subject: [PATCH 16/26] Derive Boolean, conditional and affine preprocessing
+ clauses under original Real assertions
+
+---
+ prover/rationals/calculation.h   |   2 +
+ prover/rationals/calculation.inc |   4 +
+ prover/rationals/theorems.c      |   9 +-
+ prover/rationals/theorems.h      |   2 +
+ smt/LRA.md                       |  17 +++
+ smt/linear-normalize.c           |  34 +++++-
+ smt/linear-normalize.h           |   2 +
+ smt/lra-boolean.c                |   6 +-
+ smt/lra-boolean.h                |   1 +
+ smt/lra-encoding.c               |  10 ++
+ smt/lra-encoding.h               |   2 +
+ smt/lra-normalize.c              |  10 +-
+ smt/lra-normalize.h              |   2 +
+ smt/prove-lra.c                  |   4 +
+ smt/source-formula.inc           | 186 +++++++++++++++++++++++++++++++
+ smt/source-prefix.inc            |  48 ++++++--
+ smt/source-substitution.inc      | 124 +++++++++++++++++++++
+ 17 files changed, 438 insertions(+), 25 deletions(-)
+ create mode 100644 smt/source-formula.inc
+ create mode 100644 smt/source-substitution.inc
+
+diff --git a/prover/rationals/calculation.h b/prover/rationals/calculation.h
+index f0de97a..b5729b4 100644
+--- a/prover/rationals/calculation.h
++++ b/prover/rationals/calculation.h
+@@ -37,6 +37,8 @@ Theorem rational_natural_positive_part(RationalCalculator *,Symbol n);
+ Theorem rational_natural_nonzero(RationalCalculator *,Symbol n);
+ Theorem rational_natural_not_le_zero(RationalCalculator *,Symbol n);
+ /* Untrusted syntax/zero planning; these functions grant no theorem. */
++/* Return the checked equation to the reduced fraction, updating its two handles. */
++Theorem rational_reduce_number(RationalCalculator *,RationalNumber *);
+ bool rational_number_read(RationalCalculator *,Symbol,RationalNumber *);
+ bool rational_expression_is_zero(RationalCalculator *,Symbol);
+ /* Exact True = not(value <= 0), for positive numerator and denominator. */
+diff --git a/prover/rationals/calculation.inc b/prover/rationals/calculation.inc
+index 5795542..71b4425 100644
+--- a/prover/rationals/calculation.inc
++++ b/prover/rationals/calculation.inc
+@@ -172,6 +172,10 @@ static Theorem rational_number_finish(RationalCalculator *c,RationalNumber *a) {
+   t=rational_chain(rational_number_expand(c,*a),t);*a=reduced;
+   return rational_chain(t,proof_symm(rational_number_expand(c,*a)));
+ }
++Theorem rational_reduce_number(RationalCalculator *c,RationalNumber *value) {
++  state=c->definitions;
++  return rational_number_finish(c,value);
++}
+ static Theorem rational_calculate_negate_uncached(RationalCalculator *c,RationalNumber a,RationalNumber *out) {
+   state=c->definitions;ScratchMark mark=theory_scratch_mark();
+   Symbol neg=require_rational_neg(state),mul=require_rational_mul(state);
+diff --git a/prover/rationals/theorems.c b/prover/rationals/theorems.c
+index 12f597e..ecc593e 100644
+--- a/prover/rationals/theorems.c
++++ b/prover/rationals/theorems.c
+@@ -75,11 +75,14 @@ static Theorem folded_binary_second_schema(Symbol op,Symbol a,Symbol b,Symbol fi
+   Theorem result=fol_object_congruence(logic_assume(eq_value(a,b)),term(op,ctx_lift(fixed),context.Bvar0));
+   fol_fold_end(&fold);return result;
+ }
+-static Theorem folded_binary_argument(Symbol op,Theorem equal,Symbol fixed,bool second) {
+-  ThmBody d=app(get_thm(equal)->y,equality_axioms.Eq);
++Theorem rational_argument_law(Symbol op,Symbol a,Symbol b,Symbol fixed,bool second) {
+   const ProofRecipe recipe={.library=true,.name=second?"rational folded binary second.v1":"rational folded binary first.v1",
+     .arity=3,.parameter=op,.derive_for=second?folded_binary_second_schema:folded_binary_first_schema};
+-  return use(proof_recipe_apply(&recipe,d.x,d.y,fixed),equal);
++  return proof_recipe_apply(&recipe,a,b,fixed);
++}
++static Theorem folded_binary_argument(Symbol op,Theorem equal,Symbol fixed,bool second) {
++  ThmBody d=app(get_thm(equal)->y,equality_axioms.Eq);
++  return use(rational_argument_law(op,d.x,d.y,fixed,second),equal);
+ }
+ static Theorem arithmetic_fact(const char *name,Symbol x,Symbol y,Symbol target) {
+   const DefinitionChallenge *challenge=arithmetic_challenge(name);
+diff --git a/prover/rationals/theorems.h b/prover/rationals/theorems.h
+index d3efe29..bc71242 100644
+--- a/prover/rationals/theorems.h
++++ b/prover/rationals/theorems.h
+@@ -56,4 +56,6 @@ Theorem rational_comparison_normalize_second(DefinitionState *,Symbol op,Symbol
+ /* A guarded natural-number fact implies rationality, through the saved
+  * natural-to-integer and integer-to-rational embeddings. */
+ Theorem rational_natural_embedding(DefinitionState *,Theorem natural);
++/* Eq(a,b) implies equality after changing one argument of a folded operation. */
++Theorem rational_argument_law(Symbol op,Symbol a,Symbol b,Symbol fixed,bool second);
+ #endif
+diff --git a/smt/LRA.md b/smt/LRA.md
+index ca52fcc..4e56412 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -353,3 +353,20 @@ LRAT input 5. Both kinds of theorem feed the same replay under the original
+ source guard. The early-false form remains exclusive to v1.
+ 
+ [Prefix reconstruction](source-prefix.inc) builds the input theorems for [LRAT replay](../sat/lrat.c). The kernel checks the resulting proof stream.
++
++Version 3 starts the bindings list with one or more
++`(:define-real name (ite condition then else))` entries. The variables of the
++SAT input start at 1 after the last definition. Each name denotes the compiled
++Real expression in the challenge environment. A definition may use an earlier
++name. Import rejects shadowing, forward references and non-Real definitions.
++The optional theory section uses the same signed witnesses as version 2.
++
++For each required ordinary SAT input, the prover can transport one source
++clause under a directly asserted or Boolean-forced Real equality. It records
++the source clause and the equality used. A second path checks Boolean and
++affine equivalence to a source clause or proves a global gate clause. It
++expands Boolean conditionals, expands checked Real equality and conditional
++bridges, and collects affine comparisons over the rationals. A positive
++coefficient rescaling is checked in both directions. The original source
++conjunction is available for deriving falsity when preprocessing finishes
++early. All three versions end in the same challenge checker.
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index 2b315f5..7151769 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -21,7 +21,7 @@ struct LinearNormalizer {
+   Symbol *variables;Theorem *identities;size_t count;
+   size_t *variable_index,index_capacity;
+   Node *allocated;
+-  bool defer_constants;
++  bool defer_constants,reduce_fractions;
+ };
+ static LinearNormalizer *active;
+ static size_t variable_bucket(Symbol s,size_t mask) {
+@@ -101,6 +101,15 @@ static Node *branch(LinearNormalizer *n,Node *a,Node *b) {
+ Theorem linear_identity(LinearNormalizer *n,Symbol value) {
+   size_t i=variable_index(n,value);if (i!=SIZE_MAX) {
+     if (!n->identities[i]) {
++      ThmBody def=*get_thm(theory_node(value).definition);
++      if (def.f==conditional.Ite) {
++        ThmBody pair=*get_thm(theory_node(def.y).definition);
++        theory_require(pair.f==boolean.Pair,"numeric ite branches");
++        Theorem branches=ite_rewrite(proof_refl(def.x),linear_identity(n,pair.x),linear_identity(n,pair.y));
++        Theorem split=fol_ite_argument(n->to,def.x,pair.x,pair.y,value,false);
++        n->identities[i]=theory_retain(chain(split,branches));
++        return n->identities[i];
++      }
+       Theorem d=proof_equation(theory_node(value).definition);Symbol body=get_thm(d)->f;
+       ThmBody h=body==n->to?(ThmBody){body,n->to,X,X}:*get_thm(theory_node(body).definition);
+       theory_require(h.f==n->to,"numeric input variable normalizes its projection");
+@@ -315,8 +324,11 @@ static Normal normalize(LinearNormalizer *n,Symbol value) {
+     /* A fraction already in coefficient syntax needs no evaluation. Its
+      * numeral/type facts are proved when arithmetic actually uses it. */
+     LinearNumber q;
+-    if (n->arithmetic.read_number && n->arithmetic.read_number(n->arithmetic.data,value,&q) && number(n,q)==value)
+-      return (Normal){leaf(n,SIZE_MAX,q),proof_refl(value)};
++    if (n->arithmetic.read_number && n->arithmetic.read_number(n->arithmetic.data,value,&q) && number(n,q)==value) {
++      Theorem reduced=n->reduce_fractions && n->arithmetic.reduce_number?
++        n->arithmetic.reduce_number(n->arithmetic.data,&q):proof_refl(value);
++      return (Normal){leaf(n,SIZE_MAX,q),reduced};
++    }
+     Normal a=normalize(n,d.x),b=normalize_scalar(n,d.y);
+     theory_require(b.node->minimum==SIZE_MAX,"linear division has a scalar denominator");b=exact_scalar(n,b);
+     LinearNumber inverse;Theorem inverted=n->arithmetic.inverse_number(n->arithmetic.data,b.node->coefficient,&inverse);
+@@ -494,13 +506,23 @@ static Normal collect_polynomial(LinearNormalizer *n,Node *p) {
+   Normal result=join_application(n,app,e.head,rest.node);
+   result.equality=chain(e.equality,result.equality);return result;
+ }
+-Theorem linear_polynomial_expression(LinearNormalizer *n,Symbol expression) {
+-  theory_require(!n->allocated,"one linear normalization at a time");ScratchMark mark=theory_scratch_mark();n->defer_constants=true;
++static Theorem polynomial(LinearNormalizer *n,Symbol expression,LinearNumber *leading) {
++  theory_require(!n->allocated,"one linear normalization at a time");ScratchMark mark=theory_scratch_mark();n->defer_constants=leading==NULL;n->reduce_fractions=leading!=NULL;
+   Normal input=normalize(n,expression),result=collect_polynomial(n,input.node);
+-  Theorem t=chain(chain(input.equality,result.equality),materialize(n,result.node));n->defer_constants=false;
++  if (leading) {
++    Node *first=result.node;while(first->left) first=first->left;
++    magnitude(n,first->coefficient,leading);
++  }
++  Theorem t=chain(chain(input.equality,result.equality),materialize(n,result.node));n->defer_constants=false;n->reduce_fractions=false;
+   while (n->allocated) { Node *p=n->allocated;n->allocated=p->allocated;free(p); }
+   return theory_scratch_return(mark,t);
+ }
++Theorem linear_polynomial_expression(LinearNormalizer *n,Symbol expression) {
++  return polynomial(n,expression,NULL);
++}
++Theorem linear_affine_form(LinearNormalizer *n,Symbol expression,LinearNumber *leading) {
++  return polynomial(n,expression,leading);
++}
+ static Theorem collect_constant(LinearNormalizer *n,Symbol expression,LinearNumber *out) {
+   theory_require(!n->allocated,"one linear normalization at a time");ScratchMark mark=theory_scratch_mark();
+   Normal result=normalize(n,expression);
+diff --git a/smt/linear-normalize.h b/smt/linear-normalize.h
+index e8d2fbb..325755b 100644
+--- a/smt/linear-normalize.h
++++ b/smt/linear-normalize.h
+@@ -18,6 +18,7 @@ typedef struct {
+   Theorem (*add_numbers)(void *,LinearNumber,LinearNumber,LinearNumber *);
+   Theorem (*mul_numbers)(void *,LinearNumber,LinearNumber,LinearNumber *);
+   Theorem (*negate_number)(void *,LinearNumber,LinearNumber *);
++  Theorem (*reduce_number)(void *,LinearNumber *);
+   bool (*read_number)(void *,Symbol,LinearNumber *);
+   bool (*constant_is_zero)(void *,Symbol); /* untrusted planning only */
+   Theorem (*inverse_number)(void *,LinearNumber,LinearNumber *);
+@@ -26,6 +27,7 @@ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *);
+ void linear_normalizer_end(LinearNormalizer *);
+ Theorem linear_identity(LinearNormalizer *,Symbol);
+ /* Collect coefficients, allowing uncancelled variables in the result. */
++Theorem linear_affine_form(LinearNormalizer *,Symbol,LinearNumber *leading);
+ Theorem linear_polynomial_expression(LinearNormalizer *,Symbol);
+ /* Cancel variables exactly, retaining unevaluated constant arithmetic. */
+ Theorem linear_constant_expression(LinearNormalizer *,Symbol);
+diff --git a/smt/lra-boolean.c b/smt/lra-boolean.c
+index a6f1f99..3a18a34 100644
+--- a/smt/lra-boolean.c
++++ b/smt/lra-boolean.c
+@@ -20,7 +20,7 @@ static Theorem alias(Symbol s) {
+   Theorem t=proof_equation(d);if (get_thm(t)->f!=s) return t;
+   ThmBody h=*get_thm(d);return proof_expand_once(h.f,h.x,h.y);
+ }
+-static Theorem selection(Symbol c,Symbol a,Symbol b) {
++Theorem lra_boolean_selection(Symbol c,Symbol a,Symbol b) {
+   Theorem t=ite_boolean_selection(c,a,b),p=proof_symm(lra_proposition(c));
+   Theorem left=proof_congruence(boolean.And,p,proof_refl(a));
+   Theorem right=proof_congruence(boolean.And,proof_diagonal_congruence(boolean.Not,p),proof_refl(b));
+@@ -41,7 +41,7 @@ Theorem lra_proposition(Symbol s) {
+     } else if (h.f==conditional.Ite) {
+       Theorem pd=theory_node(h.y).definition;
+       theory_require(pd && get_thm(pd)->f==boolean.Pair,"LRA ite branches");ThmBody pair=*get_thm(pd);
+-      Theorem equation=selection(h.x,pair.x,pair.y);
++      Theorem equation=lra_boolean_selection(h.x,pair.x,pair.y);
+       t=round_transport(equation,lra_proposition(get_thm(equation)->f));
+     } else {
+       Theorem unfolded=alias(s);theory_require(get_thm(unfolded)->f!=s,"LRA roundedness unfolding makes progress");
+@@ -73,7 +73,7 @@ static Theorem gate_equation(LraBoolean gate) {
+     t=proof_trans(t,proof_congruence(prover_iff(),proof_symm(first),proof_symm(second)));
+     return t;
+   }
+-  if (gate.kind==LRA_CONDITIONAL) return gate_selection(gate,selection(a,b,lra_literal(gate.c)));
++  if (gate.kind==LRA_CONDITIONAL) return gate_selection(gate,lra_boolean_selection(a,b,lra_literal(gate.c)));
+   return proof_refl(gate.s);
+ }
+ static Theorem clause_body(const LraClause *cl,size_t lo,size_t hi,Symbol gate,Theorem replacement) {
+diff --git a/smt/lra-boolean.h b/smt/lra-boolean.h
+index 5c8d046..c7261cc 100644
+--- a/smt/lra-boolean.h
++++ b/smt/lra-boolean.h
+@@ -7,6 +7,7 @@ void lra_boolean_proofs_end(void);
+  * after bridges finish adding clauses, before proving any source clause. */
+ void lra_boolean_proofs_select(const bool *needed,size_t count);
+ /* Roundedness is proved once per expression, including named input aliases. */
++Theorem lra_boolean_selection(Symbol condition,Symbol yes,Symbol no);
+ Theorem lra_proposition(Symbol);
+ Theorem lra_boolean_alias_proof(Symbol); /* borrowed, zero if absent */
+ void lra_boolean_alias(Symbol,Theorem exact);
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 4a6c61c..1a05909 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -628,6 +628,16 @@ void lra_encoding_build(FILE *in,const char *path) {
+   free(assertions);
+ }
+ size_t lra_find_variable(const char *name) { return source_index(name); }
++void lra_define_real_ite(const LraExpr *e) {
++  if (e->n!=3 || !e->items[1]->text || e->items[1]->string ||
++      (!e->items[1]->quoted && (isdigit((unsigned char)*e->items[1]->text) ||
++       atom(e->items[1],"true") || atom(e->items[1],"false"))) ||
++      source_index(e->items[1]->text) || !lra_form(e->items[2],"ite"))
++    fail(e->line,"expected fresh name and a Real ite definition");
++  Value v=compile(e->items[2],NULL);expect(v,REAL,e->line);
++  APPEND(decls,decl_count,decl_cap,((Decl){copy(e->items[1]->text),REAL,v,true}));
++  index_declaration(decl_count-1);
++}
+ size_t lra_variable_count(void) { return decl_count; }
+ LraValue lra_variable(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].value; }
+ const char *lra_variable_name(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].name; }
+diff --git a/smt/lra-encoding.h b/smt/lra-encoding.h
+index b5c9445..c07dd28 100644
+--- a/smt/lra-encoding.h
++++ b/smt/lra-encoding.h
+@@ -36,6 +36,8 @@ void lra_encoding_import(void);
+ /* Reconstruct temporary SAT data; newly created definitions must be recorded. */
+ void lra_encoding_prepare(void);
+ void lra_encoding_end(void);
++/* Define a fresh replay-local name by a typed Real ite over earlier names. */
++void lra_define_real_ite(const LraExpr *);
+ LraValue lra_compile(const LraExpr *);
+ size_t lra_variable_count(void);
+ /* Original source spelling; returns zero if absent, otherwise index+1. */
+diff --git a/smt/lra-normalize.c b/smt/lra-normalize.c
+index 97fb669..d68fcac 100644
+--- a/smt/lra-normalize.c
++++ b/smt/lra-normalize.c
+@@ -28,6 +28,10 @@ static Theorem negate_number(void *p,LinearNumber a,LinearNumber *out) {
+   RationalNumber r;Theorem t=rational_calculate_negate(((LraNormalizer *)p)->calculator,rat(a),&r);
+   *out=lin(r);return t;
+ }
++static Theorem reduce_number(void *p,LinearNumber *v) {
++  RationalNumber q=rat(*v);Theorem t=rational_reduce_number(((LraNormalizer *)p)->calculator,&q);
++  *v=lin(q);return t;
++}
+ static bool read_number(void *p,Symbol v,LinearNumber *out) {
+   RationalNumber r;if (!rational_number_read(((LraNormalizer *)p)->calculator,v,&r)) return false;
+   *out=lin(r);return true;
+@@ -43,7 +47,7 @@ LraNormalizer *lra_normalizer_begin(DefinitionState *s) {
+   LinearArithmetic a={.data=n,.add=require_rational_add(s),.mul=require_rational_mul(s),.sub=require_rational_sub(s),.div=require_rational_div(s),
+     .neg=require_rational_neg(s),.inv=require_rational_inv(s),.to=require_to_rat(s),.numeral_neg=require_integer_neg(s),
+     .exchange_key="rational add exchange.v1",.shuffle_key="rational add shuffle.application.v1",.collect_key="rational linear collect.v1",.equation=equation,.open=open_term,.normalized=normalized,
+-    .read_number=read_number,.constant_is_zero=constant_is_zero,.negative_factor=negative_factor,.negate_number=negate_number,.value=value,.number_normalized=number_normalized,.add_numbers=add,.mul_numbers=mul,.inverse_number=inverse};
++    .reduce_number=reduce_number,.read_number=read_number,.constant_is_zero=constant_is_zero,.negative_factor=negative_factor,.negate_number=negate_number,.value=value,.number_normalized=number_normalized,.add_numbers=add,.mul_numbers=mul,.inverse_number=inverse};
+   n->linear=linear_normalizer_begin(&a);return n;
+ }
+ void lra_normalizer_end(LraNormalizer *n) { linear_normalizer_end(n->linear);rational_calculator_end(n->calculator);free(n); }
+@@ -54,3 +58,7 @@ Theorem lra_linear_constant(LraNormalizer *n,Symbol v,RationalNumber *out) { Lin
+ Theorem lra_linear_constant_expression(LraNormalizer *n,Symbol v) { return linear_constant_expression(n->linear,v); }
+ 
+ Theorem lra_polynomial_expression(LraNormalizer *n,Symbol v) { return linear_polynomial_expression(n->linear,v); }
++
++Theorem lra_affine_form(LraNormalizer *n,Symbol expression,RationalNumber *leading) {
++  LinearNumber first;Theorem t=linear_affine_form(n->linear,expression,&first);*leading=rat(first);return t;
++}
+diff --git a/smt/lra-normalize.h b/smt/lra-normalize.h
+index 75701be..4b09209 100644
+--- a/smt/lra-normalize.h
++++ b/smt/lra-normalize.h
+@@ -10,6 +10,8 @@ RationalCalculator *lra_normalizer_calculator(LraNormalizer *);
+  * SMT sorts or metadata: toRat(expression)=expression. */
+ Theorem lra_rational_identity(LraNormalizer *,Symbol);
+ /* Combine like terms while retaining nonzero variable coefficients. */
++/* A fully collected polynomial and the magnitude of its first coefficient. */
++Theorem lra_affine_form(LraNormalizer *,Symbol,RationalNumber *leading);
+ Theorem lra_polynomial_expression(LraNormalizer *,Symbol expression);
+ /* Collect a linear sum, requiring that every variable cancels. */
+ Theorem lra_linear_constant_expression(LraNormalizer *,Symbol expression);
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 540c945..46c6672 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -196,6 +196,10 @@ int main(int argc,char **argv) {
+     LraBoolean b=lra_boolean(i);Theorem d=theory_node(b.s).definition;
+     if (b.kind==LRA_LEAF && d && get_thm(d)->f==equality_axioms.Eq) arithmetic=true;
+   }
++#ifndef MICROMATH_LIA
++  if (source_prefix) for (size_t i=0;i<lra_variable_count();++i)
++    if (lra_variable(i).sort==LRA_REAL) { arithmetic=true;break; }
++#endif
+   if (arithmetic) prepare_rationals(state);
+   signed_begin();signed_prepare();uint64_t library=record_proof_input_steps()-encoding_definitions-witness_definitions,after_library=record_proof_input_steps();
+   LraNormalizer *normal=arithmetic?lra_normalizer_begin(state):NULL;
+diff --git a/smt/source-formula.inc b/smt/source-formula.inc
+new file mode 100644
+index 0000000..61a9f85
+--- /dev/null
++++ b/smt/source-formula.inc
+@@ -0,0 +1,186 @@
++/* Each visit returns an exact equation from a source formula to a Boolean
++ * skeleton. Leaves introduced by affine normalization remain opaque to SAT. */
++typedef struct {
++  DefinitionState* state;
++  LraNormalizer* normal;
++  Symbol le, less, *atoms;
++  size_t count, capacity, remaining;
++} PrefixFormula;
++
++static void prefix_atom(PrefixFormula* f, Symbol s) {
++  for (size_t i = 0; i < f->count; ++i)
++    if (f->atoms[i] == s) return;
++  if (f->count == f->capacity) {
++    f->capacity = f->capacity ? 2 * f->capacity : 32;
++    f->atoms = realloc(f->atoms, f->capacity * sizeof(*f->atoms));
++    theory_require(f->atoms != NULL, "source Boolean skeleton allocation");
++  }
++  f->atoms[f->count++] = s;
++}
++#include "prover/logic/fol.h"
++static Theorem prefix_chain(Theorem a, Theorem b) {
++  Symbol from = get_thm(a)->f, to = get_thm(b)->out;
++  if (from != to) a = proof_trans(a, fol_equal(from, to));
++  return proof_trans(a, b);
++}
++/* For a strictly positive rational k, scale p<=0 in each direction
++ * (using k and 1/k) and collect both products with checked field laws. */
++static Theorem prefix_scale(PrefixFormula* f, Symbol p, RationalNumber ratio) {
++  RationalCalculator* calc = lra_normalizer_calculator(f->normal);
++  Symbol factor = rational_number_value(calc, ratio);
++  Symbol zero = boolean.False, mul = require_rational_mul(f->state);
++  Symbol guard = term(f->le, p, zero);
++  Theorem positive = rational_number_not_le_zero(calc, ratio);
++  Theorem strict = prefix_chain(proof_equation(positive),
++                                proof_symm(rational_open(f->state, f->less, zero, factor)));
++  Theorem law = rational_implication(f->state, "rat-less-le", zero, factor);
++  strict = prefix_chain(strict, fol_equal(get_thm(strict)->f, get_thm(law)->x));
++  Theorem nonnegative = bool_implication_transitive(logic_from_truth(guard, strict), law);
++  Theorem scale =
++      rational_scale_nonnegative(f->state, p, zero, factor, logic_assume(guard), nonnegative);
++  RationalNumber ignore;
++  Theorem a = lra_affine_form(f->normal, term(mul, p, factor), &ignore);
++  Theorem b = lra_affine_form(f->normal, term(mul, zero, factor), &ignore);
++  Theorem change = proof_congruence(f->le, a, b);
++  if (get_thm(scale)->y != get_thm(change)->out)
++    scale = logic_rewrite(scale, fol_equal(get_thm(scale)->y, get_thm(change)->out));
++  return logic_rewrite(scale, change);
++}
++/* Decide a closed nonzero bound using the exact sign of its magnitude.
++ * Both sign branches return equations checked against the normalized atom. */
++static Theorem prefix_constant_bound(PrefixFormula* f, Symbol value, RationalNumber mag) {
++  RationalCalculator* calc = lra_normalizer_calculator(f->normal);
++  RationalNumber q;
++  if (!rational_number_read(calc, value, &q)) return 0;
++  Symbol m = rational_number_value(calc, mag), z = boolean.False, positive = term(f->le, m, z);
++  Theorem denied = proof_equation(rational_number_not_le_zero(calc, mag));
++  if (q.numerator == mag.numerator) {
++    Theorem twice = proof_equation(proof_instantiate(boolean.involution, positive, Y));
++    Theorem reverse = proof_diagonal_congruence(boolean.Not, denied);
++    return prefix_chain(prefix_chain(twice, proof_symm(reverse)),
++                        bool_evaluate(unary(boolean.Not, boolean.True)));
++  }
++  Theorem law = rational_implication(f->state, "rat-less-le", z, m);
++  Theorem strict = prefix_chain(denied, fol_equal(get_thm(denied)->f, get_thm(law)->x));
++  Theorem truth = bool_apply_implication(law, strict);
++  Theorem flip = rational_comparison_negated(f->state, f->le, z, m);
++  ThmBody left = *get_thm(theory_node(get_thm(flip)->out).definition);
++  RationalNumber ignore;
++  Theorem a = lra_affine_form(f->normal, left.x, &ignore),
++          b = lra_affine_form(f->normal, left.y, &ignore);
++  Theorem result = prefix_chain(proof_symm(proof_congruence(f->le, a, b)), flip);
++  return prefix_chain(result, proof_symm(proof_equation(truth)));
++}
++static Theorem prefix_primitive(PrefixFormula* f, Symbol p, RationalNumber magnitude) {
++  Symbol atom = term(f->le, p, boolean.False);
++  if (magnitude.numerator == boolean.False || magnitude.numerator == magnitude.denominator)
++    return proof_refl(atom);
++  Theorem forward =
++      prefix_scale(f, p, (RationalNumber){magnitude.denominator, magnitude.numerator});
++  Symbol scaled = get_thm(forward)->y;
++  ThmBody target = *get_thm(theory_node(scaled).definition);
++  Theorem backward = prefix_scale(f, target.x, magnitude);
++  if (get_thm(backward)->y != atom) return proof_refl(atom);
++  return bool_implies_antisymm(forward, backward);
++}
++static Theorem prefix_formula(PrefixFormula*, Symbol, unsigned);
++static Theorem prefix_formula_body(PrefixFormula* f, Symbol s, unsigned depth) {
++  if (s == boolean.True || s == boolean.False) return proof_refl(s);
++  if (!f->remaining || depth > 256) {
++    prefix_atom(f, s);
++    return proof_refl(s);
++  }
++  --f->remaining;
++  Theorem d = theory_node(s).definition;
++  if (!d) {
++    prefix_atom(f, s);
++    return proof_refl(s);
++  }
++  ThmBody h = *get_thm(d);
++  Theorem alias = lra_boolean_alias_proof(s);
++  if (!alias && h.f == conditional.Ite) {
++    ThmBody pair = *get_thm(theory_node(h.y).definition);
++    theory_require(pair.f == boolean.Pair, "Boolean ite branches");
++    alias = lra_boolean_selection(h.x, pair.x, pair.y);
++  }
++  if (alias) return proof_trans(alias, prefix_formula(f, get_thm(alias)->f, depth + 1));
++  if (h.f == boolean.And || h.f == boolean.Or || h.f == boolean.Impl || h.f == boolean.Not) {
++    Theorem left = prefix_formula(f, h.x, depth + 1),
++            right = h.x == h.y ? left : prefix_formula(f, h.y, depth + 1);
++    return proof_congruence(h.f, left, right);
++  }
++  if (f->normal && h.f == f->less) {
++    Theorem opened = rational_open(f->state, h.f, h.x, h.y);
++    return proof_trans(opened, prefix_formula(f, get_thm(opened)->f, depth + 1));
++  }
++  if (f->normal && h.f == f->le) {
++    Theorem difference = rational_equation(f->state, "rat-le-difference", h.x, h.y);
++    ThmBody diff = *get_thm(theory_node(get_thm(difference)->f).definition);
++    RationalNumber coefficient;
++    Theorem norm = lra_affine_form(f->normal, diff.x, &coefficient);
++    Theorem t = prefix_chain(difference, proof_congruence(f->le, norm, proof_refl(diff.y)));
++    if (get_thm(norm)->f == diff.y) {
++      Theorem truth = rational_truth(f->state, "rat-le-reflexive", diff.y, diff.y);
++      return prefix_chain(t, proof_symm(proof_equation(truth)));
++    }
++    Theorem closed = prefix_constant_bound(f, get_thm(norm)->f, coefficient);
++    if (closed) return prefix_chain(t, closed);
++    Theorem primitive = prefix_primitive(f, get_thm(norm)->f, coefficient);
++    t = prefix_chain(t, primitive);
++    prefix_atom(f, get_thm(t)->f);
++    return t;
++  }
++  prefix_atom(f, s);
++  return proof_refl(s);
++}
++static Theorem prefix_formula(PrefixFormula* f, Symbol s, unsigned depth) {
++  Theorem result = prefix_formula_body(f, s, depth);
++  return get_thm(result)->out == s ? result : prefix_chain(proof_refl(s), result);
++}
++static Theorem prefix_entailment(DefinitionState* state, LraNormalizer* normal, Symbol body,
++                                 bool* global) {
++  PrefixFormula f = {.state = state, .normal = normal, .remaining = 4096};
++  if (normal) {
++    f.le = require_rational_le(state);
++    f.less = require_rational_less(state);
++  }
++  Theorem target = prefix_formula(&f, body, 0), proof = 0;
++  *global = boolean_prove(get_thm(target)->f, f.count, f.atoms, BOOLEAN_DEFAULT_BUDGET, &proof) ==
++            BOOLEAN_PROVED;
++  if (*global)
++    proof = proof_trans(proof, proof_symm(target));
++  else if (body != boolean.False) {
++    proof = 0;
++    for (size_t i = 0; i < lra_clause_count() && !proof; ++i) {
++      LraClause c = lra_clause(i);
++      if (c.global) continue;
++      size_t previous = f.count;
++      ScratchMark mark = theory_scratch_mark();
++      f.remaining = 4096;
++      Theorem premise = prefix_formula(&f, c.source, 0), same = 0;
++      if (boolean_equal(get_thm(premise)->f, get_thm(target)->f, f.count, f.atoms,
++                        BOOLEAN_DEFAULT_BUDGET, &same) == BOOLEAN_PROVED)
++        proof = meet_rewrite(lra_prove_boolean_clause(i),
++                             prefix_chain(prefix_chain(premise, same), proof_symm(target)));
++      f.count = previous;
++      if (proof)
++        proof = theory_scratch_return(mark, proof);
++      else
++        theory_scratch_reset(mark);
++    }
++  } else {
++    Symbol guard = lra_assertions();
++    Theorem open = proof_equation(theory_node(guard).definition);
++    Theorem premise = proof_trans(open, prefix_formula(&f, get_thm(open)->f, 0));
++    Symbol obligation = term(boolean.Impl, get_thm(premise)->f, get_thm(target)->f);
++    if (boolean_prove(obligation, f.count, f.atoms, BOOLEAN_DEFAULT_BUDGET, &proof) ==
++        BOOLEAN_PROVED) {
++      Theorem rewrite = proof_congruence(boolean.Impl, premise, target);
++      proof = proof_trans(proof, proof_symm(rewrite));
++      proof = meet_from_implication(proof_as_application(proof, boolean.Impl, guard, body));
++    } else
++      proof = 0;
++  }
++  free(f.atoms);
++  return proof;
++}
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index c1919b0..e8c23d8 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -1,8 +1,9 @@
+-/* QF_LRA source-prefix versions 1 and 2. The input describes proof obligations. Only
++/* QF_LRA source-prefix versions 1 through 3. The input describes proof obligations. Only
+  * kernel theorems under lra_assertions(), or global Boolean/arithmetic theorems, enter LRAT.
+  * See Primo's source-prefix checklist and Reynolds et al., CPC section 3.2. */
+ #include "prover/logic/boolean-prover.h"
+-#include "prover/logic/meet.h"
++#include "prover/logic/meet-equality.h"
++#include "definitions/rationals.h"
+ 
+ typedef struct { size_t n;int64_t *lits;Symbol body; } PrefixClause;
+ typedef struct {
+@@ -32,8 +33,9 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+   LraExpr *file=lra_read(in,path);
+   theory_require(file->n==1,"one source-prefix document");
+   LraExpr *root=file->items[0];
+-  bool mixed=lra_form(root,"primo-source-prefix-v2") && root->n==4;
+-  theory_require(mixed || (lra_form(root,"primo-source-prefix-v1") && root->n==3),"source-prefix header");
++  bool extended=lra_form(root,"primo-source-prefix-v3") && (root->n==3 || root->n==4);
++  bool mixed=(lra_form(root,"primo-source-prefix-v2") || extended) && root->n==4;
++  theory_require(extended || mixed || (lra_form(root,"primo-source-prefix-v1") && root->n==3),"source-prefix header");
+   LraExpr *theory=mixed?root->items[3]:NULL;
+   if (mixed) {
+     theory_require(lra_form(theory,"theory") && theory->n>1,"expected nonempty prefix theory");
+@@ -43,10 +45,16 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+   }
+   LraExpr *bindings=root->items[1],*cnf=root->items[2];
+   theory_require(lra_form(bindings,"bindings") && lra_form(cnf,"cnf"),"prefix bindings and clauses");
+-  SourcePrefix p={.variables=bindings->n-1,.inputs=cnf->n-1};
++  size_t first=1;
++  if (extended) {
++    while (first<bindings->n && lra_form(bindings->items[first],":define-real"))
++      lra_define_real_ite(bindings->items[first++]);
++    theory_require(first>1,"version 3 requires a Real ite definition");
++  }
++  SourcePrefix p={.variables=bindings->n-first,.inputs=cnf->n-1};
+   theory_require(p.inputs<=SIZE_MAX-certificate->count,"prefix clause count");
+   p.count=p.inputs+certificate->count;
+-  p.early=p.variables==1 && lra_form(bindings->items[1],":early-false");
++  p.early=!extended && p.variables==1 && lra_form(bindings->items[1],":early-false");
+   if (p.early) {
+     theory_require(!mixed && bindings->items[1]->n==1 && p.count==1 && lra_form(cnf->items[1],"clause") &&
+                    cnf->items[1]->n==1,"early-false shape");
+@@ -57,7 +65,7 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+     p.clauses=calloc(p.count?p.count:1,sizeof(*p.clauses));
+     theory_require(p.vars && p.clauses,"prefix table allocation");
+     for (size_t i=0;i<p.variables;++i) {
+-      LraValue v=lra_compile(bindings->items[i+1]);
++      LraValue v=lra_compile(bindings->items[first+i]);
+       theory_require(v.sort==LRA_BOOL,"prefix SAT variable must denote a Boolean");p.vars[i]=v.s;
+     }
+     for (size_t i=0;i<p.count;++i) {
+@@ -110,6 +118,8 @@ static Theorem prefix_projection(Symbol target,const Symbol *atoms,size_t count)
+   }
+   return 0;
+ }
++#include "source-substitution.inc"
++#include "source-formula.inc"
+ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,DefinitionState *state,
+                             LraNormalizer *normal,const char *solver) {
+   size_t atom_count=0;Symbol *atoms=calloc(lra_boolean_count()+1,sizeof(*atoms));
+@@ -121,10 +131,18 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+   if (p->early) {
+     Theorem expanded=proof_equation(theory_node(guard).definition);
+     Symbol body=get_thm(expanded)->f;
+-    Theorem truth=boolean_tautology(unary(boolean.Not,body),atom_count,atoms);
+-    conclusion=proof_trans(truth,proof_diagonal_congruence(boolean.Not,proof_symm(expanded)));
+-    conclusion=proof_as_application(conclusion,boolean.Not,guard,guard);
+-    fputs("Source prefix: direct preprocessing contradiction\n",stderr);
++    Theorem truth=0;
++    if (boolean_prove(unary(boolean.Not,body),atom_count,atoms,BOOLEAN_DEFAULT_BUDGET,&truth)==BOOLEAN_PROVED) {
++      conclusion=proof_trans(truth,proof_diagonal_congruence(boolean.Not,proof_symm(expanded)));
++      conclusion=proof_as_application(conclusion,boolean.Not,guard,guard);
++      fputs("Source prefix: direct preprocessing contradiction\n",stderr);
++    } else {
++      bool global=false;
++      Theorem contradiction=prefix_entailment(state,normal,boolean.False,&global);
++      theory_require(contradiction && !global,"original source does not establish a contradiction (tautology)");
++      conclusion=proof_as_application(meet_refute_false(contradiction),boolean.Not,guard,guard);
++      fputs("Source prefix: checked early source entailment\n",stderr);
++    }
+   } else {
+     open_sat_workspace();
+     FILE *cnf=cli_fopen(cnf_path,"w");theory_require(cnf!=NULL,"open prefix CNF");
+@@ -150,9 +168,15 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+       } else {
+         global=boolean_prove(body,atom_count,atoms,BOOLEAN_DEFAULT_BUDGET,&proof)==BOOLEAN_PROVED;
+         if (!global) proof=prefix_projection(body,atoms,atom_count);
++        const char *reason=global?"Boolean theorem":"source projection";
++        if (!proof && normal) { proof=prefix_substitute(state,body);reason="source substitution"; }
++        if (!proof) {
++          proof=prefix_entailment(state,normal,body,&global);
++          reason="checked Boolean/affine entailment";
++        }
+         if (!proof) fprintf(stderr,"Unsupported source-prefix input.%zu\n",i);
+         theory_require(proof!=0,"cannot justify prepared clause from original assertions");
+-        fprintf(stderr,"Source prefix input.%zu: %s\n",i,global?"Boolean theorem":"source projection");
++        fprintf(stderr,"Source prefix input.%zu: %s\n",i,reason);
+       }
+       sat_lrat_add(i+1,c->lits,c->n,body,proof,global);theory_scratch_reset(mark);
+     }
+diff --git a/smt/source-substitution.inc b/smt/source-substitution.inc
+new file mode 100644
+index 0000000..04c91a9
+--- /dev/null
++++ b/smt/source-substitution.inc
+@@ -0,0 +1,124 @@
++/* CPC section 3.4: plan a fixed-head congruence before allocating proofs.
++ * The leaf equation is an actual source conjunct, under the same guard as
++ * the assertion being transported. Do not unfold source names or the library. */
++typedef struct {
++  Symbol from, to, ops[12];
++  Theorem equality;
++} PrefixRewrite;
++
++static bool prefix_align(const PrefixRewrite* r, Symbol a, Symbol b, unsigned depth,
++                         unsigned* budget, Theorem* out) {
++  if (!*budget || depth > 512) return false;
++  --*budget;
++  if (a == b) {
++    if (out) *out = meet_from_truth(lra_assertions(), proof_equation(eq_reflexive(a)));
++    return true;
++  }
++  if (a == r->from && b == r->to) {
++    if (out) *out = r->equality;
++    return true;
++  }
++  Theorem da = theory_node(a).definition, db = theory_node(b).definition;
++  if (!da || !db) return false;
++  ThmBody x = *get_thm(da), y = *get_thm(db);
++  if (x.f != y.f) return false;
++  bool allowed = false;
++  for (size_t i = 0; i < sizeof(r->ops) / sizeof(*r->ops); ++i)
++    if (x.f == r->ops[i]) {
++      allowed = true;
++      break;
++    }
++  if (!allowed) return false;
++  Theorem left = 0, right = 0;
++  if (!prefix_align(r, x.x, y.x, depth + 1, budget, out ? &left : NULL)) return false;
++  if (x.x == x.y && y.x == y.y)
++    right = left;
++  else if (!prefix_align(r, x.y, y.y, depth + 1, budget, out ? &right : NULL))
++    return false;
++  if (out) {
++    if (x.x != y.x)
++      left =
++          meet_chain(left, meet_from_implication(rational_argument_law(x.f, x.x, y.x, x.y, false)));
++    if (x.y != y.y)
++      right =
++          meet_chain(right, meet_from_implication(rational_argument_law(x.f, x.y, y.y, y.x, true)));
++    if (x.x == y.x)
++      *out = right;
++    else if (x.y == y.y)
++      *out = left;
++    else
++      *out = meet_chain(meet_conjoin(left, right),
++                        meet_from_implication(eq_transitivity(a, term(x.f, y.x, x.y), b)));
++  }
++  return true;
++}
++static bool prefix_real_variable(Symbol s) {
++  for (size_t i = 0; i < lra_variable_count(); ++i) {
++    LraValue v = lra_variable(i);
++    if (v.sort == LRA_REAL && v.s == s) return true;
++  }
++  return false;
++}
++/* A learned equality needs a derivation. Treat theory tests as opaque here,
++ * so a disjunctive equation can be used only when its Boolean guard forces it. */
++static Theorem prefix_forced_equality(Symbol eq) {
++  Theorem open = proof_equation(theory_node(lra_assertions()).definition);
++  Symbol premise = get_thm(open)->f;
++  Symbol* atoms = calloc(lra_boolean_count() + 1, sizeof(*atoms));
++  size_t count = 0;
++  theory_require(atoms != NULL, "source equality vocabulary");
++  for (size_t i = 0; i < lra_boolean_count(); ++i) {
++    LraBoolean b = lra_boolean(i);
++    if (b.kind == LRA_LEAF || lra_boolean_alias_proof(b.s)) atoms[count++] = b.s;
++  }
++  Theorem truth = 0;
++  BooleanStatus status =
++      boolean_prove(term(boolean.Impl, premise, eq), count, atoms, BOOLEAN_DEFAULT_BUDGET, &truth);
++  free(atoms);
++  if (status != BOOLEAN_PROVED) return 0;
++  truth = proof_trans(truth, proof_congruence(boolean.Impl, proof_symm(open), proof_refl(eq)));
++  return meet_from_implication(proof_as_application(truth, boolean.Impl, lra_assertions(), eq));
++}
++static Theorem prefix_substitute(DefinitionState* state, Symbol target) {
++  PrefixRewrite r = {.ops = {require_rational_le(state), require_rational_less(state),
++                             require_rational_add(state), require_rational_mul(state),
++                             require_rational_div(state), boolean.And, boolean.Or, boolean.Not,
++                             boolean.Impl, equality_axioms.Eq, conditional.Ite, boolean.Pair}};
++  for (size_t e = 0; e < lra_boolean_count(); ++e) {
++    Symbol eq = lra_boolean(e).s;
++    Theorem def = theory_node(eq).definition;
++    if (!def) continue;
++    ThmBody h = *get_thm(def);
++    if (h.f != equality_axioms.Eq || h.x == h.y ||
++        !(prefix_real_variable(h.x) || prefix_real_variable(h.y)))
++      continue;
++    for (unsigned reverse = 0; reverse < 2; ++reverse) {
++      r.from = reverse ? h.y : h.x;
++      r.to = reverse ? h.x : h.y;
++      for (size_t i = 0; i < lra_clause_count(); ++i) {
++        LraClause source = lra_clause(i);
++        if (source.global || source.source == eq || source.source == target) continue;
++        unsigned budget = 4096;
++        if (!prefix_align(&r, source.source, target, 0, &budget, NULL)) continue;
++        size_t premise = 0;
++        while (premise < lra_clause_count() &&
++               (lra_clause(premise).global || lra_clause(premise).source != eq))
++          ++premise;
++        bool direct = premise < lra_clause_count();
++        r.equality = direct ? lra_prove_boolean_clause(premise) : prefix_forced_equality(eq);
++        if (!r.equality) break;
++        if (reverse)
++          r.equality = meet_chain(r.equality, meet_from_implication(eq_symmetry(h.x, h.y)));
++        Theorem lifted = 0;
++        budget = 4096;
++        theory_require(prefix_align(&r, source.source, target, 0, &budget, &lifted),
++                       "source substitution plan");
++        fprintf(stderr, "Source substitution: source clause %zu using %s %zu (%s)\n", i,
++                direct ? "equality clause" : "Boolean-forced equality", direct ? premise : e,
++                reverse ? "reverse" : "forward");
++        return meet_eq_rewrite(lra_prove_boolean_clause(i), lifted);
++      }
++    }
++  }
++  return 0;
++}
+-- 
+2.53.0
+

@@ -4,6 +4,15 @@
 
 **Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
 
+**v28 downstream review.** The [cached-rational queue](alethe-cached-rationals-v28/README.md)
+contains uM commit `95407793`. It caches numeral reductions, enclosing
+congruence proofs and source-to-emitted formula equalities. In SLURM job
+499028 the original, byte-identical frozen input 1 proof progressed past its
+assumption to resolution with two residual literals. Changing the rational
+value still blocked the assumption. Mirek can review the bounded prover
+cache and the source-projection requirement; upstream adoption remains
+unconfirmed. [Implementation and controls](../../../docs/leads/alethe-certificate-coverage.md#caching-rational-spelling-justifications)
+
 **v27 downstream review.** The [default replay queue](alethe-default-replay-v27/README.md)
 contains commit `cfe74ad6`. Job 498674 rebuilt the checker from its offline
 archive. Carcara accepted both the 113-byte proof and the 604-byte default

@@ -170,6 +170,46 @@ reader stopped earlier on 394 files.
 {source}`Source emitter <scripts/qualification/source_prefix/complete_source_clauses.py>` ·
 {source}`Prepared emitter <scripts/qualification/source_prefix/complete_prepared_alethe.py>`
 
+### Caching rational spelling justifications
+
+The v28 adapter matches an Alethe assumption written with `1.0` to an
+original assertion written with `1`. Job 499028 replayed the unchanged
+frozen file for input 1. The reader accepted the assumption at line 11
+and reached resolution at line 16. Changing the decimal to `1.1` caused
+the reader to reject the assumption at line 11.
+
+The reader first searches for an exact compiled symbol. On the first miss
+it builds a second sorted index of original assertion positions. Each key
+is a Boolean term with literal integer ratios reduced; supported enclosing
+applications retain their operator and operand order. The calculator reads
+integer numerators and positive integer denominators within its numeral
+planning limits. Variables are opaque. Position breaks ties within each
+index. For n assertions, sorting costs O(n log n) in addition to building
+the normalized terms; subsequent index searches cost O(log n).
+
+Two theorem-cache entries serve different uses:
+
+| Key within a proof session | Kernel equation | Example of reuse |
+|---|---|---|
+| Original term symbol, spelling operation | `s = normalized(s)` | A comparison and an addition that both contain `1.0` reuse its reduction to `1`. A shared parent can reuse its congruence proof as well. |
+| Ordered source and emitted formula symbols, transport operation | `source_formula = emitted_formula` | A second proof ID using the same assumption can reuse the whole formula equality. |
+
+The 4,096-slot cache is shared with other proof operations. It checks the
+operation, key and metadata epoch, retains valid theorems, and supplies
+scratch-safe results on hits. A collision can evict an entry and require
+a fresh derivation. Every match projects an original assertion. An exact
+match uses the projection directly. A spelling match also rewrites that
+guarded theorem with the checked transport equality. An unconditional
+cached equality alone cannot introduce a premise.
+
+In the `1`/`1.0` regression, the reader built one numeric reduction, hit
+the division cache once under a different parent, and hit the complete
+transport cache once under a repeated assumption. The standalone kernel
+accepted the solution. The same checks cover `0.0`, division by one, and
+a reduced half-integer fraction.
+{source}`Checker patch <contrib/patches/micromath/alethe-cached-rationals-v28/0032-Cache-checked-rational-spelling-and-congruence-equat.patch>` ·
+{source}`Cache and mutation controls <scripts/qualification/source_prefix/check_um_rational_spelling.py>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.

@@ -3,6 +3,50 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v28-cached-rational-spelling",
+      "date": "2026-12-11",
+      "kind": "Cached kernel equations for rational spellings in original Alethe assumptions",
+      "revisions": {
+        "um": "95407793ae198d4227bb526ee8089d62d314130e",
+        "previous": "cfe74ad6a814d0e0df7904475036d88884630272",
+        "upstream_base": "e43fd815e257b2405b234774fa4fa02ae89c8d3d",
+        "primo_baseline": "c07abbcca66b6791d0db0a5b30329a39f1ce77b3"
+      },
+      "pilot": {
+        "preliminary_job": 498963,
+        "job": 499027,
+        "host": "node-02",
+        "resources": "4 CPUs, 6 GiB, 20 min; checker subprocesses limited to 60 s",
+        "commands": [
+          "make -j4 print-dump check-lra-encoding check-lra-clauses check-lra check-lia",
+          "check_um_rational_spelling.py UM AXIOMS OUTPUT --count 5",
+          "smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent",
+          "check-solution CHALLENGE SOLUTION"
+        ],
+        "artifacts": "primo-replay-v28/pilot-499027/shard-0.csv and individual source.smt2, proof.alethe, bad.alethe, challenge and solution in case directories",
+        "verdict": "5/5 independent kernel acceptances; each built one reduction and hit both division and complete transport once. All five changed-rational controls exited 1 at the original assumption. The LRA/LIA regression targets exited 0. GNU make reported clock skew.",
+        "prover_sha256": "00f6781ad009af20ed7146b01c8017a0ab92149ac0fe8163dd5c6b61e02e5a1d",
+        "kernel_sha256": "15109b396f32c45ca598ef580e9d39fbdb03acbe294bb27f6458f522c5366a5d"
+      },
+      "frozen_input_1": {
+        "job": 499028,
+        "host": "node-02",
+        "resources": "1 CPU, 4 GiB, 5 min; 60 s per command",
+        "source": "keymaera/square_root_zuse-node902.smt2",
+        "source_sha256": "934fc07418537deafba1f4d67bf09a2cf9d8718fbb2aceef17d81ec50f5e31ea",
+        "proof_sha256": "d8f69e5c13d6a35c9ef116cc423e4c94cefb67505a4aa9cbd0dc0a0b53d6ade7",
+        "challenge_sha256": "3fce4c8108468ba919621da5a5c86f3985fdbfd08d3405a0ef952ac761ba4830",
+        "command": "smt/prove-lra CHALLENGE FILE OUT --alethe --cadical /nonexistent",
+        "v27": "exit 1, original assumption at line 11",
+        "v28": "exit 1, unsupported resolution shape at line 16 (r12); no complete replay",
+        "mutation": "sed '/^(define-fun /s/1\\.0/1.1/g'; exit 1 at original assumption, line 11",
+        "artifacts": "primo-replay-v28/frozen-499028.log, frozen-499028/bad.alethe"
+      },
+      "verification": {
+        "offline_queue": "alethe-cached-rationals-v28, 32 patches. SHA256SUMS, independent clone from recovery archive, fsck, exact refs, bundle verification, patch application and final tree comparison passed."
+      }
+    },
+    {
       "id": "2026-12-11-um-v27-whole-alethe",
       "date": "2026-12-11",
       "kind": "Same-file Carcara and standalone uM original-challenge replay",
