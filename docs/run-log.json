@@ -31,6 +31,7 @@
         "offline_rebuild_job": 499399,
         "offline_rebuild": "Cloned recovered uM 5b433e55 and ran print-dump check-lra-encoding check-lra-clauses check-lra check-lia. compare_um_original.sh rechecked the pinned 113-byte and 604-byte proofs with Carcara and the standalone kernel. Missing final step, changed original and saved-proof replay on changed challenge were all rejected. check_um_whole_controls.py passed; see primo-replay-v29/exact-499399/{comparison,controls}. GNU make reported clock skew during the clean build.",
         "tidy_job": 499347,
+        "static_analysis": "20 shards completed for all 159 tracked C++ translation units. The full multiset of 2750 clang-analyzer and misc-include-cleaner warning lines matches v28 job 499036.",
         "edges_job": 499348,
         "edges": "check_um_farkas_edges.py UM AXIOMS OUTPUT: 5 kernel successes and 6 expected rejections; bare signed decimals and rationals, wrong sign or arity, non-Real, zero denominator, both orientations of equality-only contradiction, zero-weight strictness"
       },
