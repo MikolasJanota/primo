@@ -1,0 +1,148 @@
+"""Index all written commands in the hash-pinned default Alethe replay cohort."""
+
+import argparse
+import csv
+import hashlib
+from collections import Counter
+from pathlib import Path
+
+from alethe_definitions import parse, serialize
+
+
+def pinned(path, expected):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f"digest mismatch: {path}")
+    return data.decode()
+
+
+def term_shape(term, definitions, sorts):
+    """Describe the outer constructor without expanding shared term DAGs."""
+    negations = 0
+    while True:
+        if isinstance(term, str) and term in definitions:
+            term = definitions[term]
+        elif isinstance(term, list) and term[0] == "not":
+            negations += 1
+            term = term[1]
+        else:
+            break
+
+    def sort(t):
+        if isinstance(t, str):
+            return sorts.get(t, "Real")
+        if t[0] == "ite":
+            return sort(t[2])
+        return "Real" if t[0] in ("+", "-", "*", "/") else "Bool"
+
+    name = sort(term)
+    if isinstance(term, list):
+        name += f"/{term[0]}/{len(term) - 1}"
+        if term[0] in ("=", "ite"):
+            name += "/" + sort(term[-1])
+    elif term in ("true", "false"):
+        name += "/" + term
+    return f"{negations}:{name}"
+
+
+def inventory(proof, source):
+    definitions = {}
+    sorts = {"true": "Bool", "false": "Bool"}
+    for form in parse(source):
+        if form[0] in ("declare-const", "declare-fun"):
+            sorts[form[1]] = form[-1]
+        elif form[0] == "define-fun":
+            sorts[form[1]] = form[3]
+    frames = []
+    for cmd in parse(proof):
+        op, label = cmd[:2]
+        rule = op
+        attrs = {}
+        literals = []
+        if op == "define-fun":
+            _, label, params, sorts[label], definitions[label] = cmd
+            if params:
+                raise ValueError(f"non-ground macro {label}")
+        elif op == "anchor":
+            if cmd[:2] != ["anchor", ":step"] or len(cmd) != 3:
+                raise ValueError(f"unexpected anchor {cmd}")
+            label = cmd[2]
+        elif op == "assume":
+            literals = cmd[2:]
+        elif op == "step":
+            attrs = dict(zip(cmd[3::2], cmd[4::2], strict=True))
+            rule = attrs[":rule"]
+            if cmd[2][0] != "cl":
+                raise ValueError(f"missing clause at {label}")
+            literals = cmd[2][1:]
+        else:
+            raise ValueError(f"unexpected command {op}")
+        names = [serialize(t) for t in literals]
+        args = attrs.get(":args", [])
+        yield (
+            (
+                rule,
+                len(frames),
+                len(attrs.get(":premises", [])),
+                len(attrs.get(":discharge", [])),
+                len(literals),
+                len(names) - len(set(names)),
+                " ".join(term_shape(t, definitions, sorts) for t in literals),
+                " ".join(serialize(a) for a in args)
+                if rule != "la_generic"
+                else " ".join(
+                    "-" if serialize(a).lstrip("(").startswith("-") else "+"
+                    for a in args
+                ),
+            ),
+            label,
+        )
+        if op == "anchor":
+            frames.append(label)
+        elif rule == "subproof" and (not frames or frames.pop() != label):
+            raise ValueError(f"unmatched subproof {label}")
+    if frames:
+        raise ValueError(f"unclosed anchors {frames}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("ledger", "proofs", "sources", "output"):
+        parser.add_argument(arg, type=Path)
+    args = parser.parse_args()
+    with args.ledger.open() as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != 395 or len({int(r["index"]) for r in rows}) != 395:
+        raise ValueError("expected 395 distinct frozen inputs")
+    counts = Counter()
+    first = {}
+    for row in rows:
+        index = int(row["index"])
+        proof = pinned(args.proofs / str(index) / "proof.alethe", row["alethe_sha256"])
+        source = pinned(args.sources / row["path"], row["source_sha256"])
+        for shape, label in inventory(proof, source):
+            counts[shape] += 1
+            first.setdefault(shape, (index, label))
+    with args.output.open("x") as out:
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(
+            (
+                "rule",
+                "scope_depth",
+                "premises",
+                "discharges",
+                "width",
+                "written_duplicates",
+                "literal_shapes",
+                "arguments_or_signs",
+                "occurrences",
+                "first_index",
+                "first_id",
+            )
+        )
+        for shape, count in sorted(counts.items()):
+            writer.writerow((*shape, count, *first[shape]))
+
+
+if __name__ == "__main__":
+    main()

@@ -3,6 +3,52 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-um-v31-constant-disjunction-fixtures",
+      "date": "2026-12-11",
+      "kind": "Frozen proof inventory and focused Alethe fixtures",
+      "revisions": {
+        "primo_baseline": "4d004410",
+        "um": "29b5644e01af68ce6a13c143ba2d47dc05a6e765",
+        "queue": "contrib/patches/micromath/alethe-boolean-v31",
+        "carcara": "819f309"
+      },
+      "inventory": {
+        "job": 500060,
+        "command": "inventory_um_alethe.py V30_LEDGER PROOFS SOURCES OUTPUT",
+        "resources": "1 CPU, 7 GiB, 25 min",
+        "files": 395,
+        "commands": 8230160,
+        "shape_rows": 77266,
+        "artifact": "docs/evidence/data/qflra-um-alethe-shapes.csv.gz"
+      },
+      "fixtures": {
+        "job": 500075,
+        "command": "check_um_boolean_clauses.py UM AXIOMS CARCARA OUTPUT",
+        "resources": "1 CPU, 4 GiB, 8 min, 60 s per subprocess",
+        "results": {
+          "true": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "mutation_step": "tested",
+            "mutation_diagnostic": "incorrect Boolean constant clause"
+          },
+          "false": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "mutation_step": "tested",
+            "mutation_diagnostic": "incorrect Boolean constant clause"
+          },
+          "or": {
+            "carcara": "valid",
+            "kernel": "challenge proven",
+            "mutation_step": "tested",
+            "mutation_diagnostic": "or premise has different operands"
+          }
+        },
+        "artifacts": "primo-replay-coverage-pDTDNG5Y/focused-500075/{true,false,or}/"
+      }
+    },
+    {
       "id": "2026-12-11-um-v30-named-resolution",
       "date": "2026-12-11",
       "kind": "Reuse signed LRAT for kernel replay of named Alethe resolution steps",

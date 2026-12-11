@@ -1,0 +1,87 @@
+From 927956b937451268e672423f7f4a3b7e16f0f7b9 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sat, 5 Dec 2026 00:01:39 +0100
+Subject: [PATCH 21/26] Prove Boolean-equivalent signed units before adding
+ them to a case guard
+
+---
+ smt/source-cases.inc | 36 +++++++++++++++++++++++++++++++-----
+ 1 file changed, 31 insertions(+), 5 deletions(-)
+
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+index 114b493..a644db6 100644
+--- a/smt/source-cases.inc
++++ b/smt/source-cases.inc
+@@ -223,6 +223,25 @@ static bool case_unit(Symbol s) {
+   return false;
+ }
+ 
++/* Recover a signed unit exposed by a Boolean identity, for example
++ * (not p or false). Only a checked equation can change the premise. */
++static Symbol case_context_unit(Symbol source, Theorem* equation) {
++  *equation = 0;
++  if (case_unit(source)) return source;
++  ThmBody h = case_head(source);
++  if (h.f != boolean.Or && h.f != boolean.And) return 0;
++  Symbol children[] = {h.x, h.y};
++  for (size_t i = 0; i < 2; ++i) {
++    Symbol unit = children[i];
++    if (!case_unit(unit)) continue;
++    ThmBody sign = case_head(unit);
++    Symbol atom = sign.f == boolean.Not ? sign.x : unit;
++    if (boolean_equal(source, unit, 1, &atom, BOOLEAN_DEFAULT_BUDGET, equation) == BOOLEAN_PROVED)
++      return unit;
++  }
++  return 0;
++}
++
+ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbol body) {
+   CaseProblem p = {.formula = {.state = state,
+                                .normal = normal,
+@@ -273,11 +292,14 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+ 
+       if (!result) {
+         size_t used = 0, indices[8];
++        Theorem equations[8];
+         Symbol units[8], context = s;
+         for (size_t j = 0; j < count && used < 8; ++j) {
+           LraClause other = lra_clause(j);
+-          if (other.global || j == i || !case_unit(other.source)) continue;
+-          Symbol unit = other.source;
++          if (other.global || j == i) continue;
++          Theorem equation;
++          Symbol unit = case_context_unit(other.source, &equation);
++          if (!unit) continue;
+           bool duplicate = false;
+           for (size_t k = 0; k < used; ++k)
+             if (unit == units[k]) duplicate = true;
+@@ -286,10 +308,11 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+           unsigned visits = 4096;
+           if (!case_occurs(s, sign.f == boolean.Not ? sign.x : unit, &visits, 0)) continue;
+           indices[used] = j;
++          equations[used] = equation;
+           units[used++] = unit;
+           context = term(boolean.And, context, unit);
+         }
+-        if (used >= 2) {
++        if (used >= 2 || (used == 1 && equations[0])) {
+           CaseBranch branch = {.state = state, .guard = context};
+           unsigned budget = CASE_SEARCH_NODES;
+           Theorem found = case_add(&branch, logic_assume(context))
+@@ -297,8 +320,11 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+                               : 0;
+           if (found) {
+             Theorem premise = meet_rewrite(lra_prove_boolean_clause(i), source);
+-            for (size_t k = 0; k < used; ++k)
+-              premise = meet_conjoin(premise, lra_prove_boolean_clause(indices[k]));
++            for (size_t k = 0; k < used; ++k) {
++              Theorem fact = lra_prove_boolean_clause(indices[k]);
++              if (equations[k]) fact = meet_rewrite(fact, equations[k]);
++              premise = meet_conjoin(premise, fact);
++            }
+             result = meet_rewrite(meet_chain(premise, meet_from_implication(found)), proof_symm(target));
+             fprintf(stderr, "Source cases: clause %zu with %zu signed units\n", i, used);
+           }
+-- 
+2.53.0
+

@@ -327,6 +327,35 @@ Job 500022 separately exercised the signed LRAT file path on the existing
 {source}`Signed LRAT integration <contrib/patches/micromath/alethe-resolution-v30/0034-Derive-named-Alethe-resolution-chains-with-scoped-si.patch>` ·
 {source}`Generated chain and mutation checks <scripts/qualification/source_prefix/check_um_resolution_chains.py>`
 
+### Written shapes in the default QF_LRA corpus
+
+SLURM job 500060 parsed every command in the 395 frozen proofs after
+checking both the proof and original SMT-LIB SHA-256 against the v30
+ledger. The files contain 8,230,160 commands, including 131,540 anchors
+and the same number of closing subproofs. Each row in the compressed CSV
+gives the occurrence count and the index and ID of its first example.
+Literal shapes record leading negations after alias expansion, the outer
+constructor and its arity, and the operand sort for equality and ITE.
+Duplicate counts use written literal syntax. A row describes an observed
+shape. Kernel qualification requires a separate replay receipt.
+
+{download}`Written command inventory (gzip CSV) <../evidence/data/qflra-um-alethe-shapes.csv.gz>` ·
+{source}`Inventory generator <scripts/qualification/source_prefix/inventory_um_alethe.py>`
+
+In SLURM job 500075, Carcara and standalone uM accepted three focused
+proofs. Each cited its tested inference on the path to the final empty
+clause. The constant fixtures resolve `true` with an asserted `(not true)`
+and `(not false)` with an asserted `false`. uM defines its true symbol as
+the negation of false, so signed resolution needs the spelling of that
+literal to distinguish its two roles. The third proof opens a five-operand
+`or` with a compound disjunct. The reader compares the compiled Boolean symbols at each operand position
+with those of the premise and reuses its disjunction theorem. A polarity change
+in each constant fixture and flattening the compound disjunct in the
+third fixture all failed at the tested step.
+
+{source}`Focused fixtures <scripts/qualification/source_prefix/check_um_boolean_clauses.py>` ·
+{source}`Job 500075 verdicts and checker revision <docs/run-log.json>`
+
 ## Automatic completion on frozen originals
 
 Carcara checked **282 complete Alethe refutations of the 395 frozen UNSAT originals** with its ordinary resolution checker. A Primo-side experimental adapter generated each proof from the original SMT-LIB assertions and available theory clauses, with no hand-written per-input steps. All 15 earlier hand-completed examples now close automatically. Of the 80 inputs with archived arithmetic sidecars, 33 now have complete refutations. The other 249 successes used fresh exports. The adapter runs separately from Primo’s native Alethe exporter.
