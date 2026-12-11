@@ -68,6 +68,7 @@
       "verification": {
         "make_check_job": 498596,
         "clang_tidy_and_include_cleaner_job": 498597,
+        "static_comparison": "All 159 tracked C++ translation units were scanned across 20 shards. Compared with job 497853, the diagnostic multiset is identical: 2750 occurrences, 836 distinct lines, zero added and zero removed.",
         "make_check": "Qualified Primo build: 54/54 CTest tests, 581 Python tests with two skips; focused exporter and prepared-clause tests passed.",
         "sanitizer_job": 498617,
         "sanitizers": "uM exact checkout, GCCcore 11.3.0, -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie, ASAN_OPTIONS=detect_leaks=0:halt_on_error=1, UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Python 3.11 tests/smt/test-lra.py passed. First build attempt 498565 could not link the system compiler's missing sanitizer runtimes.",
