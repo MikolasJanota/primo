@@ -3,6 +3,55 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-smallest-default-alethe-through-um",
+      "date": "2026-12-11",
+      "kind": "Same-file Carcara and uM comparison",
+      "job": 498511,
+      "host": "node-03.ciircluster",
+      "selection": "Minimum file size among all 395 proof.alethe outputs from 498053, 604 bytes at frozen index 0. Second file is the existing definition-free proof of the same statement.",
+      "source": "keymaera/division_dijkstra-node701.smt2",
+      "source_sha256": "17430e37dea77fb88617cfed18525daca8d0e771e796cf7ccb1b19757befdb96",
+      "revisions": {
+        "primo_ledger": "8ee310df",
+        "um_v24": "a5bb7b041aa210def6958996ce2eecfe71c1f1ae",
+        "carcara": "819f309"
+      },
+      "commands": [
+        "build-axioms --fragment finitary AXIOMS",
+        "smt/build-lra-challenge AXIOMS ORIGINAL CHALLENGE",
+        "check-solution CHALLENGE SAVED_NATIVE_PROOF",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings FILE ORIGINAL",
+        "smt/prove-lra CHALLENGE FILE OUTPUT --alethe --cadical CADICAL"
+      ],
+      "resources": "one CPU, 2 GiB, four-minute allocation, 30 seconds per challenge/checker call and 60 seconds per elaboration",
+      "control": {
+        "challenge_sha256": "191f86b4f9ea4c0d9d746ab757011c06d2e5d36d51369db5cbd7c2482fe74e63",
+        "native_proof_sha256": "27375afc79272e8a24c0eb129c03b98a89a715a209f3ad87873733143b0b632c",
+        "kernel": "challenge proven"
+      },
+      "files": [
+        {
+          "path": "docs/examples/alethe/frozen-automated/0000.alethe",
+          "bytes": 604,
+          "sha256": "70eaf1a932672fe9eaca6b8e12ddf7a56e9e7677264f0ff6c828bc0889da5725",
+          "carcara": "valid",
+          "um_exit": 1,
+          "um_diagnostic": "line 1: step primo!e2e!t2: expected la_generic step",
+          "kernel_on_candidate": "not reached"
+        },
+        {
+          "path": "docs/examples/alethe/frozen-e2e/0000.alethe",
+          "bytes": 113,
+          "sha256": "bd888f7bb6f9a38110a68a0e6754bdd2dba0b672a245d3daeb4fe3fdaf439954",
+          "carcara": "valid",
+          "um_exit": 1,
+          "um_diagnostic": "line 1: step src: expected la_generic step",
+          "kernel_on_candidate": "not reached"
+        }
+      ],
+      "artifacts": "primo-alethe-default-dec10/results/exact-um-498511 and logs/exact-um-498511.log"
+    },
+    {
       "id": "2026-12-10-checked-alethe-default",
       "date": "2026-12-10",
       "kind": "Public QF_LRA checked proof export, original-input qualification and seeded correctness gate",

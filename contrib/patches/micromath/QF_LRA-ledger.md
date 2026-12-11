@@ -2,7 +2,13 @@
 
 ## Decisions for Mirek, ranked by impact
 
-**Decision recorded 2026-12-08. Primo produces the Alethe evidence. Mirek’s uM prover reads it and elaborates it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
+**Decision recorded 2026-12-08. Primo produces the Alethe evidence. The intended role of Mirek’s uM prover is to read the complete Alethe file and elaborate it into a proof that the standalone uM kernel checks against the original challenge.** Primo owns proof search, including the choice of arithmetic premises and weights. If the projects adopt an Alethe extension, Primo will emit the extended steps and uM will elaborate them. The current QF_LRA implementation supports the arithmetic fragment described below.
+
+**First whole-file replay, 2026-12-11.** The smallest of the 395 default proof files is 604 bytes, for `keymaera/division_dijkstra-node701.smt2`. In SLURM job `498511`, Carcara validated the exact file against the original input. The uM v24 prover (`smt/prove-lra --alethe`) stopped at line 1. The command there defines a Boolean name for `(= x x)`; the reader reported `step primo!e2e!t2: expected la_generic step`. [Exact default proof](../../../docs/examples/alethe/frozen-automated/0000.alethe)
+
+A three-line proof of the same contradiction uses no definitions. It assumes the original assertion `(not (= x x))`, proves `(= x x)` by reflexivity, and resolves the two clauses. Carcara accepted this file too. The uM reader stopped at its first `assume` with `step src: expected la_generic step`. As a control, the standalone uM kernel accepted the previously saved native proof against a freshly rebuilt, byte-identical challenge. [Three-line proof](../../../docs/examples/alethe/frozen-e2e/0000.alethe) · [Commands, hashes and verdicts](../../../docs/run-log.json)
+
+**Decision for Mirek.** The existing responsibility split puts whole-file Alethe elaboration in the uM prover. A first acceptance test would match the three-line proof's assumption to the original assertion, elaborate `refl` and `resolution`, and require the standalone kernel verdict. The 604-byte default file then exercises proof-local definitions and additional standard rules. Both examples already express the contradiction in standard Alethe.
 
 | Artifact | What crosses the interface |
 |---|---|
