@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <fstream>
 #include <functional>
@@ -34,6 +35,7 @@
 #include "sat/clause.hpp"
 #include "sat/clause_subset.hpp"
 #include "sat/ipasir_up.hpp"
+#include "sat/lit.hpp"
 #include "smt/alethe_lemma.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/clausifier.hpp"
@@ -44,8 +46,10 @@
 #include "smt/solver_runtime.hpp"
 #include "smt/solver_session.hpp"
 #include "smt/source_facts.hpp"
+#include "smtlib/ast.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/conflict_spool.hpp"
+#include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/term_printer.hpp"
 #include "theory/arithmetic/lia_certificate.hpp"
