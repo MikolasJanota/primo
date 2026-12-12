@@ -160,6 +160,26 @@ class NativeCheckedAletheCli(unittest.TestCase):
         )
         self.assertIn("prepared.r", self.proof.read_text())
 
+    def test_xor_negative_rules(self):
+        for left, right, rule in (
+            ("(not a)", "b", "xor_neg1"),
+            ("a", "(not b)", "xor_neg2"),
+        ):
+            with self.subTest(rule=rule):
+                result = self.run_export(
+                    stdin=(
+                        "(set-logic QF_LRA)(declare-const a Bool)(declare-const b Bool)"
+                        f"(assert (not (xor a b)))(assert {left})(assert {right})(check-sat)"
+                    )
+                )
+                self.assertEqual(
+                    (result.returncode, result.stdout.strip()),
+                    (0, "unsat"),
+                    result.stderr,
+                )
+                self.assertIn(rule, self.proof.read_text())
+                self.proof.unlink()
+
     def test_malformed_trace_and_timeout(self):
         fake = self.tool(
             "bad-cadical", 'for last do :; done\necho "1 0 -1 0" > "$last"\nexit 20\n'

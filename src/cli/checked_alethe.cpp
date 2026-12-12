@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/prctl.h>
+#include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -10,15 +11,25 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <ios>
+#include <istream>
+#include <ostream>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
+#include "smt/alethe_lrat.hpp"
+#include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
+#include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
 #include "smt/solver_error.hpp"
 

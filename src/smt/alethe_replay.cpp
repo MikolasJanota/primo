@@ -6,12 +6,18 @@
 #include <ranges>
 #include <set>
 #include <sstream>
+#include <string>
 #include <tuple>
 #include <utility>
+#include <variant>
+#include <vector>
 
 #include "smt/alethe_lemma.hpp"
+#include "smt/alethe_lrat.hpp"
+#include "smt/alethe_problem.hpp"
 #include "smt/alethe_terms.hpp"
-#include "smt/solver_error.hpp"
+#include "smtlib/ast.hpp"
+#include "util/rational.hpp"
 
 namespace primo::smt {
 namespace {
@@ -165,8 +171,8 @@ void Replay::boolean(int id) {
       const auto head = std::string(equal ? "equiv" : "xor");
       add({-id, a, equal ? -b : b}, head + "_pos1");
       add({-id, -a, equal ? b : -b}, head + "_pos2");
-      add({id, -a, equal ? -b : b}, head + "_neg1");
-      add({id, a, equal ? b : -b}, head + "_neg2");
+      add({id, equal ? -a : a, -b}, head + "_neg1");
+      add({id, equal ? a : -a, b}, head + "_neg2");
     }
   }
 }
