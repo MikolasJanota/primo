@@ -105,7 +105,8 @@ exporter reconstructs each witness retained in the prefix, including those
 the final trace leaves unused.
 
 The driver first tries to close the original assertions with freshly exported
-theory clauses. If that route cannot produce a checked proof, it tries to justify
+theory clauses. If that route reports an unsupported case or Carcara does not
+validate its candidate, the driver tries to justify
 Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically
 derives the branch implications for Real conditionals under comparisons. The
 closing LRAT trace selects the prepared clauses to justify and the native

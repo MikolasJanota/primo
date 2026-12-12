@@ -411,8 +411,7 @@ int run_main(int argc, char** argv) {
       ->excludes("--export-alethe-fragment");
   app.add_flag("--include-proof-source", solver_options.include_proof_source,
                "Include native source records for the checked Alethe driver")
-      ->needs("--export-source-prefix")
-      ->group("");
+      ->needs("--export-source-prefix");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,
                   primo::cli::kExportCnfReductionNames,
                   "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS");
@@ -1056,6 +1055,7 @@ int run_main(int argc, char** argv) {
     return text.rfind(prefix, 0) == 0;
   };
   const auto group_for = [&starts_with](const std::string& name) -> std::string {
+    if (name == "--include-proof-source") return "";  // Private checked-export framing.
     if (name == "--lra-model-phase" || name == "--no-lra-model-phase") {
       return kGroupCompatibility;
     }
