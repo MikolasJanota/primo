@@ -6,14 +6,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from quantifier_pool_check import parse, serialize, tokenize
+from quantifier_pool_check import copy_tree, parse, serialize, tokenize
 
 
 def proof_definitions(source, records):
     """Translate ordered QF_LRA source-prefix definitions into proof-local macros."""
     definitions = []
     names = set()
-    for record in parse(records):
+    for record in parse(records) if isinstance(records, str) else records:
         if (
             not isinstance(record, list)
             or len(record) != 3
@@ -34,7 +34,7 @@ def proof_definitions(source, records):
     if not definitions:
         return []
     # An abbreviation must be fresh even if the input quoted its name.
-    for token in tokenize(source):
+    for token in tokenize(source) if isinstance(source, str) else source.names:
         if token.strip("|") in names:
             raise ValueError(f"proof definition shadows input name {token}")
     pending = names.copy()
@@ -42,6 +42,7 @@ def proof_definitions(source, records):
     for symbol, term in definitions:
         # The source-prefix writer prints integral Reals as bare numerals.
         # In a proof-local ITE Carcara needs Real branches even for constants.
+        term = copy_tree(term)
         nodes = [term]
         while nodes:
             args = nodes.pop()

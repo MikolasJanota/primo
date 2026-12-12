@@ -56,6 +56,32 @@
 namespace primo::smt {
 namespace {
 
+// Private framing shared with export_checked_alethe.py. Lengths count bytes, so
+// whitespace, quoted names and SMT string escapes need no further lexing.
+void write_atom(std::ostream& out, const std::string& atom) { out << atom.size() << '\n' << atom; }
+
+void write_source_assertion(std::ostream& out, const smtlib::SExpr& root) {
+  out.put('A');
+  std::vector<const smtlib::SExpr*> todo{&root};
+  while (!todo.empty()) {
+    const auto* node = todo.back();
+    todo.pop_back();
+    if (!node) {
+      out.put(']');
+    } else if (node->kind == smtlib::SExpr::Kind::List) {
+      out.put('[');
+      todo.push_back(nullptr);
+      for (auto it = node->list.rbegin(); it != node->list.rend(); ++it) todo.push_back(&*it);
+    } else {
+      out.put('T');
+      if (node->is_symbol() && !smtlib::is_simple_symbol(node->atom))
+        write_atom(out, smtlib::symbol_text(node->atom));
+      else
+        write_atom(out, node->atom);
+    }
+  }
+}
+
 // Original bounded diagnostics/storage design: docs/leads/cnf-export-memory.md.
 // Sampling uses fixed buffers, including on the allocation-failure path. Failure
 // RSS is sampled after stack unwinding; peak RSS is the observed resident high
@@ -690,9 +716,14 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     bool exited = false;
     bool logic = false;
     ExportCnfTheory theory = ExportCnfTheory::Uf;
-    for (const auto& command : smtlib::Parser(input).parse_commands()) {
+    std::ostringstream proof_source;
+    smtlib::Parser parser(input);
+    while (auto next = parser.next_command()) {
+      const auto& command = *next;
       using Kind = smtlib::CommandKind;
       if (exited) throw UnsupportedInput("commands after exit are not supported by --export-cnf");
+      if (options.include_proof_source && checked && command.kind != Kind::Exit)
+        throw UnsupportedInput("--export-alethe requires a single final check-sat");
       if (command.kind == Kind::Ignored) continue;
       if (command.kind == Kind::Exit) {
         exited = true;
@@ -726,6 +757,15 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       std::vector<SourceConjunct> conjuncts;
       frontend.process_command(command, assertions,
                                track && theory == ExportCnfTheory::Lra ? &conjuncts : nullptr);
+      if (options.include_proof_source) {
+        if (command.kind == Kind::DeclareFun || command.kind == Kind::DefineFun) {
+          proof_source.put('D');
+          write_atom(proof_source, smtlib::symbol_text(command.name));
+          write_atom(proof_source, command.result_sort);
+        } else if (command.kind == Kind::Assert) {
+          write_source_assertion(proof_source, command.assertion);
+        }
+      }
       if (track) {
         const auto root = original_facts.add_source(assertions.back());
         for (auto& conjunct : conjuncts)
@@ -899,6 +939,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       } else {
         std::ofstream output(options.export_cnf);
         if (!output) throw std::runtime_error("cannot open CNF output file: " + options.export_cnf);
+        if (options.include_proof_source)
+          output << "primo-proof-source-v1\n" << proof_source.view() << 'E';
         if (selected && theory == ExportCnfTheory::Uf)
           document.write_to(output, *selected);
         else

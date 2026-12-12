@@ -409,6 +409,10 @@ int run_main(int argc, char** argv) {
       ->type_name("FILE")
       ->excludes("--export-cnf")
       ->excludes("--export-alethe-fragment");
+  app.add_flag("--include-proof-source", solver_options.include_proof_source,
+               "Include native source records for the checked Alethe driver")
+      ->needs("--export-source-prefix")
+      ->group("");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,
                   primo::cli::kExportCnfReductionNames,
                   "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS");

@@ -490,6 +490,7 @@ struct CheckSatOptions {
   // Single-query QF_UF/v1, QF_LRA/v2 or QF_LIA/v3 artifact; empty disables export.
   std::string export_cnf;
   bool export_source_prefix = false;
+  bool include_proof_source = false;
   bool export_alethe = false;  // Write SMT-LIB and a sibling .alethe file.
   ExportCnfReduction export_cnf_reduction = ExportCnfReduction::None;
   // Nonthrowing numeric telemetry; no solver/term borrows escape this callback.

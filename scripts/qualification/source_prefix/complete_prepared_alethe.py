@@ -17,7 +17,10 @@ def signed_atom(lit):
 
 
 def read_prefix(prefix):
-    (doc,) = parse(prefix)
+    if isinstance(prefix, str):
+        (doc,) = parse(prefix)
+    else:
+        doc = prefix
     if (
         len(doc) != 4
         or doc[0] not in ("primo-source-prefix-v2", "primo-source-prefix-v3")
@@ -29,10 +32,10 @@ def read_prefix(prefix):
     for term in bindings:
         if not isinstance(term, list) or term[:1] != [":define-real"]:
             break
-        definitions.append(serialize(term))
+        definitions.append(term)
     if bool(definitions) != (doc[0] == "primo-source-prefix-v3"):
         raise Unsupported("Real definitions require a v3 prefix")
-    return "\n".join(definitions), bindings[len(definitions) :], cnf, theory
+    return definitions, bindings[len(definitions) :], cnf, theory
 
 
 def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
@@ -206,9 +209,8 @@ def complete(source, prepared, prefix, sidecar, cadical, out, *, publication=Fal
         normalize_negations=True,
         normalize_ite_discharge=True,
     )
-    for form in problem.forms:
-        if form[0] == "assert":
-            problem.term(form[1], {})
+    for assertion in problem.assertions:
+        problem.term(assertion, {})
     refs, clauses, count, groups = read_exports(
         problem, prepared, bindings, cnf, theory, sidecar
     )

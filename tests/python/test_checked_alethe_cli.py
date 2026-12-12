@@ -13,8 +13,15 @@ from pathlib import Path
 )
 class CheckedAletheCli(unittest.TestCase):
     def test_checked_proof_and_failure_controls(self):
-        unsat = "(set-logic QF_LRA)(declare-const x Real)(assert (< x x))(check-sat)"
-        sat = unsat.replace("(< x x)", "(<= x x)")
+        # Metadata contains SMT-escaped quotes and a semicolon. The quoted numeric
+        # variable and the bare numeral must remain distinct in the proof.
+        unsat = (
+            '(set-logic QF_LRA)(set-info :source "a ""; (check-sat)""")'
+            "(declare-const |286| Real)"
+            "(assert (let ((t |286|)) (< t 286)))"
+            "(assert (>= |286| 286))(check-sat)"
+        )
+        sat = unsat.replace("(< t 286)", "(<= t 286)")
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             proof = directory / "checked proof.alethe"
@@ -70,4 +77,8 @@ class CheckedAletheCli(unittest.TestCase):
                     )
                     self.assertFalse(proof.exists())
             self.assertNotEqual(invoke(stdin=unsat + "(check-sat)").returncode, 0)
+            self.assertFalse(proof.exists())
+            self.assertNotEqual(
+                invoke(stdin=sat + "(set-info :status sat)").returncode, 0
+            )
             self.assertFalse(proof.exists())

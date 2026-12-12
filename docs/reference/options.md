@@ -85,7 +85,17 @@ uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on
 PATH as `python3`, and the `cadical` and `carcara` executables. Set `CADICAL`
 or `CARCARA` to an executable path to choose a particular build.
 
-The driver requests one native source prefix. The native exporter keeps the
+The driver snapshots the input file or stdin. Primo's C++ SMT-LIB parser reads
+that snapshot once. During the same command traversal, the exporter records the
+declared names and result sorts and the original assertion trees, before
+rewriting. On UNSAT it includes these records in the driver's private prefix
+file. List boundaries and byte-counted atoms preserve the assertion structure,
+including the distinction between the symbol `|286|` and the numeral `286`.
+The driver decodes these records once for both proof routes. Python still
+constructs proof steps and reads the generated prefix. Carcara independently
+reads the original snapshot when checking a candidate.
+
+The native exporter keeps the
 input CNF fixed, selects an UNSAT core of the theory conflicts, and reconstructs
 arithmetic witnesses only for that core. The prefix contains the signed CNF
 clauses, their term bindings, and the Alethe steps for the surviving conflicts.

@@ -9,19 +9,19 @@ from pathlib import Path
 from compare_carcara import check, run
 from complete_prepared_alethe import complete, solve
 from complete_source_clauses import SourceClauses, Unsupported
-from source_order_clauses import parse, serialize
+from native_proof_source import read_source
+from source_order_clauses import parse
 
 
-def source_proof(source, prefix, cadical, work):
-    (document,) = parse(prefix)
+def source_proof(source, document, cadical, work):
     bindings = document[1]
     if bindings[0] != "bindings":
         raise Unsupported("missing source bindings")
-    definitions = "\n".join(
-        serialize(term)
+    definitions = [
+        term
         for term in bindings[1:]
         if isinstance(term, list) and term[:1] == [":define-real"]
-    )
+    ]
     problem = SourceClauses(
         source,
         definitions,
@@ -66,27 +66,6 @@ def export(primo, output, input_file):
                 shutil.copyfileobj(sys.stdin.buffer, stream)
         else:
             shutil.copyfile(input_file, original)
-        source = original.read_text()
-        forms = parse(source)
-        queries = [i for i, form in enumerate(forms) if form == ["check-sat"]]
-        allowed = {
-            "set-logic",
-            "set-info",
-            "set-option",
-            "declare-fun",
-            "declare-const",
-            "define-fun",
-            "assert",
-        }
-        if (
-            len(queries) != 1
-            or ["set-logic", "QF_LRA"] not in forms
-            or any(form[0] not in allowed for form in forms[: queries[0]])
-            or forms[queries[0] + 1 :] not in ([], [["exit"]])
-        ):
-            raise Unsupported(
-                "expected a single QF_LRA check-sat after the original assertions"
-            )
         prefix = work / "prefix"
         result = run(
             [
@@ -94,6 +73,7 @@ def export(primo, output, input_file):
                 "--quiet",
                 "--preprocessing-mode=off",
                 "--export-cnf-reduction=core",
+                "--include-proof-source",
                 "--export-source-prefix",
                 prefix,
                 original,
@@ -114,7 +94,9 @@ def export(primo, output, input_file):
         cadical, carcara = (
             os.environ.get(name.upper(), name) for name in ("cadical", "carcara")
         )
-        prefix_text = prefix.read_text()
+        with prefix.open("rb") as stream:
+            source = read_source(stream)
+            (document,) = parse(stream.read().decode())
         candidate = Path(publication) / "candidate"
         checker = [
             carcara,
@@ -124,7 +106,7 @@ def export(primo, output, input_file):
         ]
         # Early contradictions can close directly on the source, without a prepared CNF.
         try:
-            proof = source_proof(source, prefix_text, cadical, work)
+            proof = source_proof(source, document, cadical, work)
         except Unsupported:
             proof = None
         if proof is not None:
@@ -139,7 +121,7 @@ def export(primo, output, input_file):
         proof, _ = complete(
             source,
             None,
-            prefix_text,
+            document,
             None,
             cadical,
             work,

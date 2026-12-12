@@ -5,6 +5,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from alethe_definitions import proof_definitions, tokenize
+from native_proof_source import ProofSource
 from source_order_clauses import name, parse, serialize
 
 
@@ -137,7 +138,26 @@ class SourceClauses(NumberedClauses):
         self.normalize_negations = normalize_negations
         self.normalize_ite_discharge = normalize_ite_discharge
         self.prefix = "primo!e2e!"
-        while self.prefix in source or self.prefix in definitions:
+        if isinstance(source, ProofSource):
+            self.symbols = dict(source.symbols)
+            self.assertions = source.assertions
+            names = source.names
+        else:
+            forms = parse(source)
+            self.symbols = {
+                name(form[1]): form[3] if form[0] == "define-fun" else form[-1]
+                for form in forms
+                if form[0] in ("declare-fun", "declare-const", "define-fun")
+            }
+            self.assertions = [form[1] for form in forms if form[0] == "assert"]
+            names = set(tokenize(source))
+        self.symbols.update({"true": "Bool", "false": "Bool"})
+        if isinstance(definitions, str):
+            definitions = parse(definitions)
+        definition_names = [symbol for _, symbol, _ in definitions]
+        while any(self.prefix in key for key in names) or any(
+            self.prefix in key for key in definition_names
+        ):
             self.prefix += "_"
         self.header = proof_definitions(source, definitions)
         self.macros = []
@@ -145,15 +165,8 @@ class SourceClauses(NumberedClauses):
         super().__init__([""], [()], [""])
         self.variables = [0]
         self.ids = {}
-        self.forms = parse(source)
-        self.symbols = {"true": "Bool", "false": "Bool"}
-        for form in self.forms:
-            if form[0] in ("declare-fun", "declare-const", "define-fun"):
-                self.symbols[name(form[1])] = (
-                    form[3] if form[0] == "define-fun" else form[-1]
-                )
         self.aux = {}
-        for _, symbol, term in parse(definitions):
+        for _, symbol, term in definitions:
             self.aux[symbol] = self.term(term, {})
         self.lines = [""]
         self.assumptions = set()
@@ -166,7 +179,7 @@ class SourceClauses(NumberedClauses):
                 return env[node]
             if node in self.aux:
                 return self.aux[node]
-            sort = self.symbols.get(name(node))
+            sort = None if node[:1].isdigit() else self.symbols.get(name(node))
             if sort is None:
                 try:
                     value = Fraction(node)
@@ -275,15 +288,14 @@ class SourceClauses(NumberedClauses):
         return "".join(lines)
 
     def build(self, sidecar, *, native_groups=None):
-        for form in self.forms:
-            if form[0] == "assert":
-                i = self.term(form[1], {})
-                label = f"{self.prefix}a{len(self.assumptions)}"
-                self.assumptions.add(
-                    self.add(
-                        [i], "", label=label, line=f"(assume {label} {self.refs[i]})\n"
-                    )
+        for assertion in self.assertions:
+            i = self.term(assertion, {})
+            label = f"{self.prefix}a{len(self.assumptions)}"
+            self.assumptions.add(
+                self.add(
+                    [i], "", label=label, line=f"(assume {label} {self.refs[i]})\n"
                 )
+            )
         if native_groups is None:
             native_groups = (
                 (raw, parse(raw)[0])
