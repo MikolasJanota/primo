@@ -64,7 +64,25 @@ class NumberedClauses:
                 continue
             used.add(i)
             if i in steps:
-                todo.extend(steps[i][1])
+                clause, parents = steps[i]
+                # LRAT unit propagation starts with the complements of the goal.
+                # A leading unit already assumed there does no work. Replaying it
+                # in reverse would resolve away a literal needed in the conclusion.
+                start = 0
+                while clause and start < len(parents) - 1:
+                    parent = parents[start]
+                    unit = (
+                        self.clauses[parent]
+                        if parent < len(self.clauses)
+                        else steps.get(parent, ((), ()))[0]
+                    )
+                    if len(unit) != 1 or -unit[0] not in clause:
+                        break
+                    start += 1
+                if start:
+                    parents = parents[start:]
+                    steps[i] = clause, parents
+                todo.extend(parents)
             elif not 0 < i < len(self.clauses):
                 raise Unsupported("unknown LRAT dependency")
         return steps, used

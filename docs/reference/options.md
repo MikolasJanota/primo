@@ -99,7 +99,10 @@ theory clauses. If that route cannot produce a checked proof, it tries to justif
 Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically
 derives the branch implications for Real conditionals under comparisons. The
 closing LRAT trace selects the prepared clauses to justify and the native
-bridges to emit. Both routes retain the transitive proof-local definitions
+bridges to emit. When a leading LRAT unit hint is already among the negated
+conclusion assumptions, the driver omits that hint before following proof
+dependencies. Replaying the redundant unit as a resolution parent could
+remove a literal needed in the conclusion. Both routes retain the transitive proof-local definitions
 used in the refutation and can prove an equality of identical operands by
 reflexivity. The native prefix export has a 90-second limit, each CaDiCaL call 20 seconds, and each Carcara check 30 seconds. A proof may require several calls. Both routes can exhaust their supported rules or resource limits. For experiments
 that consume the prepared statement and its theory lemmas separately, use

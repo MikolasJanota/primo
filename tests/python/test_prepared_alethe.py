@@ -12,13 +12,26 @@ sys.path.insert(
 )
 from compare_carcara import check
 from complete_prepared_alethe import complete, read_exports, read_prefix
-from complete_source_clauses import SourceClauses, Unsupported
+from complete_source_clauses import NumberedClauses, SourceClauses, Unsupported
 from source_order_clauses import parse, serialize
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class PreparedAletheTests(unittest.TestCase):
+    def test_already_assumed_unit_is_absent_from_resolution_and_its_slice(self):
+        replay = NumberedClauses(
+            ["", "p", "q", "r"],
+            [(), (1,), (-1, 2, 3), (-3,), (-2,), (1,)],
+            ["", "unused-p", "c", "nr", "nq", "p"],
+        )
+        # Under the negation of (-p or q), the first hint p is already true.
+        steps, used = replay.resolution_slice("6 -1 2 0 1 2 3 0\n7 0 5 4 6 0")
+        self.assertEqual(steps[6][1], [2, 3])
+        self.assertNotIn(1, used)
+        lines = replay.write_resolution(steps, used, True, "r")
+        self.assertIn(":premises (nr c)", lines[0])
+
     def test_publication_keeps_transitive_quoted_definitions(self):
         problem = SourceClauses("(declare-const p Bool)", "", publication=True)
         problem.header = [
