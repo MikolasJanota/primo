@@ -78,7 +78,15 @@ def export(primo, output, input_file):
             ("--export-source-prefix", prefix),
         ):
             result = run(
-                [primo, "--quiet", "--preprocessing-mode=off", flag, target, original],
+                [
+                    primo,
+                    "--quiet",
+                    "--preprocessing-mode=off",
+                    "--export-cnf-reduction=core",
+                    flag,
+                    target,
+                    original,
+                ],
                 work,
                 target.name + "-export",
                 90,

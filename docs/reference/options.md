@@ -85,6 +85,10 @@ uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on
 PATH as `python3`, and the `cadical` and `carcara` executables. Set `CADICAL`
 or `CARCARA` to an executable path to choose a particular build.
 
+Both native evidence exports select an UNSAT core of the theory conflicts
+before reconstructing arithmetic witnesses. The input CNF stays fixed during
+selection. Conflicts outside that core incur no witness search in either export.
+
 The driver first tries to close the original assertions with freshly exported
 theory clauses. If that route cannot produce a checked proof, it tries to justify
 Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically

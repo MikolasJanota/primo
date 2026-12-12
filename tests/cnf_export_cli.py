@@ -632,6 +632,43 @@ def source_prefix_regressions(solver: str, directory: Path) -> None:
 
 
 def alethe_regressions(solver: str, directory: Path) -> None:
+    # This case learns more conflicts than its propositional core requires.
+    root = Path(__file__).resolve().parents[1]
+    pruned = (root / "benchmarks/smoke/source-prefix/pruned-conflicts.smt2").read_text()
+    for kind in ("--export-alethe-fragment", "--export-source-prefix"):
+        result = invoke(
+            [
+                solver,
+                "--quiet",
+                "--stats",
+                "--preprocessing-mode=off",
+                "--export-cnf-reduction=core",
+                kind,
+                str(directory / "pruned"),
+            ],
+            pruned,
+        )
+        require(
+            result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
+        )
+        stats = {
+            k: int(v)
+            for k, v in re.findall(r"^:export\.(\S+) (\d+)$", result.stderr, re.M)
+        }
+        removed = stats["reduction.core-removed"]
+        kept = stats["reconstruction.selected"]
+        require(
+            removed > 0 and kept > 0, "fixture must both retain and prune conflicts"
+        )
+        require(
+            removed + kept == stats["theory.conflicts-collected"],
+            "unaccounted conflict",
+        )
+        require(
+            stats["reconstruction.attempted"] == stats["reconstruction.lemmas"] == kept,
+            "witness reconstruction must visit only the retained conflicts",
+        )
+
     fixtures = Path(__file__).resolve().parents[1] / "docs/examples/alethe"
     source = (fixtures / "parity.smt2").read_text()
     statement = directory / "prepared.smt2"
