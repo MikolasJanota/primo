@@ -35,7 +35,11 @@ def read_prefix(prefix):
         definitions.append(term)
     if bool(definitions) != (doc[0] == "primo-source-prefix-v3"):
         raise Unsupported("Real definitions require a v3 prefix")
-    return definitions, bindings[len(definitions) :], cnf, theory
+    remaining = bindings[len(definitions) :]
+    if isinstance(prefix, str):
+        # Diagnostic callers can edit and replay the returned definition text.
+        return "\n".join(map(serialize, definitions)), remaining, cnf, theory
+    return definitions, remaining, cnf, theory
 
 
 def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
