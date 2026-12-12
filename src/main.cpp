@@ -410,9 +410,6 @@ int run_main(int argc, char** argv) {
       ->type_name("FILE")
       ->excludes("--export-cnf")
       ->excludes("--export-alethe-fragment");
-  app.add_flag("--include-proof-source", solver_options.include_proof_source,
-               "Include native source records for the checked Alethe driver")
-      ->needs("--export-source-prefix");
   add_enum_option(app, "--export-cnf-reduction", solver_options.export_cnf_reduction,
                   primo::cli::kExportCnfReductionNames,
                   "Reduce exported theory lemmas: none, an UNSAT core, or a subset-minimal MUS");
@@ -1056,7 +1053,6 @@ int run_main(int argc, char** argv) {
     return text.rfind(prefix, 0) == 0;
   };
   const auto group_for = [&starts_with](const std::string& name) -> std::string {
-    if (name == "--include-proof-source") return "";  // Private checked-export framing.
     if (name == "--lra-model-phase" || name == "--no-lra-model-phase") {
       return kGroupCompatibility;
     }
@@ -1161,7 +1157,6 @@ int run_main(int argc, char** argv) {
         throw std::runtime_error("unsupported option with --export-alethe: " + option->get_name());
       }
     }
-#ifdef PRIMO_NATIVE_CHECKED_ALETHE
     std::ifstream file;
     if (!files.empty()) {
       file.open(files.front(), std::ios::binary);
@@ -1171,13 +1166,6 @@ int run_main(int argc, char** argv) {
         files.empty() ? std::cin : file, checked_proof_path, solver_options.cancelled);
     std::cout << (unsat ? "unsat" : "sat") << '\n';
     return 0;
-#else
-    const auto executable = std::filesystem::canonical("/proc/self/exe");
-    execlp("python3", "python3", PRIMO_ALETHE_DRIVER, executable.c_str(),
-           checked_proof_path.c_str(), files.empty() ? nullptr : files.front().c_str(),
-           static_cast<char*>(nullptr));
-    throw std::runtime_error("--export-alethe requires python3 on PATH");
-#endif
   }
 
   if (qf_uflra_online_euf && nelson_oppen_model_equality_branching) {

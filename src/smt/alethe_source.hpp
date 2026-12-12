@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iosfwd>
 #include <string>
 #include <variant>
 #include <vector>
@@ -18,9 +17,6 @@ struct AletheDeclaration {
 
 struct AletheSource {
   std::vector<std::variant<AletheDeclaration, smtlib::SExpr>> records;
-
-  // Compatibility transport for the pinned Python qualification driver.
-  void write_reference_stream(std::ostream& output) const;
 };
 
 }  // namespace primo::smt

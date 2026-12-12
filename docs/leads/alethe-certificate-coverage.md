@@ -32,19 +32,17 @@ while constructing proof terms from the parsed assertions.
 
 The qualification reference is Primo revision
 `a76bc2be5f850929680d7d8773e692d88c48f367`, including the Python driver and its
-imported modules. The native port must match the per-input ledger above before
-the public command switches implementations.
+imported modules. Paired measurements and independent checker outcomes are recorded
+in the native construction qualification entries in `docs/run-log.json`.
 
 After type checking a command, the export path can move its original assertion
 into a query-owned `AletheSource`. Each assertion retains its `smtlib::SExpr`
 tree, including token categories and nested simultaneous let bindings. Declaration
-records own the canonical name and result sort. The compatibility writer walks
-these records in command order using an explicit stack and produces the existing
-private reference stream only when requested.
+records own the canonical name and result sort. The reconstruction callback
+consumes these records directly during the same query.
 
 {download}`AletheSource records <../../src/smt/alethe_source.hpp>` ·
-{download}`Collection after type checking <../../src/smt/cnf_export.cpp>` ·
-{download}`Reference stream writer <../../src/smt/alethe_source.cpp>`
+{download}`Collection after type checking <../../src/smt/cnf_export.cpp>`
 
 The native text LRAT reader targets positive ordered reverse unit
 propagation (RUP) hints in section 3,
@@ -52,7 +50,7 @@ figure 3 of [Cruz-Filipe et al., *Efficient Certified RAT Verification*](https:/
 Under RUP, assuming every literal of a proposed clause false makes the ordered
 premises propagate to a contradiction. The native reader checks trace structure
 and selects inferences for translation. Carcara checks their logical validity
-in the complete proof. The default build still uses the Python translator.
+in the complete proof.
 {download}`Native LRAT reader and Alethe slice writer <../../src/smt/alethe_lrat.cpp>`
 
 The native reader implements the following subset.
@@ -74,7 +72,7 @@ The native reader implements the following subset.
   The dependency walk visits each selected step once. Report selected inputs
   separately so callers can justify just those inputs.
 
-With `PRIMO_NATIVE_CHECKED_ALETHE=ON`, the CLI creates a private copy of the
+The checked CLI creates a private copy of the
 file or stdin. The construction worker parses that copy once. Its query-scoped
 `AletheProblem` owns the original syntax, numbered clauses, variable bindings,
 conditional definitions and retained arithmetic witnesses. The latter three

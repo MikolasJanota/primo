@@ -1,11 +1,21 @@
 #include "smt/alethe_terms.hpp"
 
+#include <cstddef>
 #include <cstdlib>
+#include <map>
+#include <optional>
 #include <sstream>
+#include <string>
 #include <utility>
+#include <variant>
+#include <vector>
 
+#include "core/term.hpp"
 #include "core/term_manager.hpp"
+#include "smt/alethe_source.hpp"
 #include "smt/solver_error.hpp"
+#include "smtlib/ast.hpp"
+#include "smtlib/lexer.hpp"
 #include "smtlib/term_printer.hpp"
 
 namespace primo::smt {

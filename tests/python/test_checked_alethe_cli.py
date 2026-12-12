@@ -86,9 +86,8 @@ class CheckedAletheCli(unittest.TestCase):
 
 
 @unittest.skipUnless(
-    os.environ.get("PRIMO_NATIVE_TEST")
-    and all(os.environ.get(k) for k in ("PRIMO", "CADICAL", "CARCARA")),
-    "requires a native qualification build and its two external tools",
+    all(os.environ.get(k) for k in ("PRIMO", "CADICAL", "CARCARA")),
+    "requires Primo and the two external proof tools",
 )
 class NativeCheckedAletheCli(unittest.TestCase):
     def setUp(self):

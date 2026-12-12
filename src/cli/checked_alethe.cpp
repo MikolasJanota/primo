@@ -64,6 +64,7 @@ void die_with_parent(pid_t parent) {
 
 int run_tool(std::vector<std::string> args, const fs::path& output, unsigned seconds) {
   std::vector<char*> command;
+  command.reserve(args.size() + 1);
   for (auto& arg : args) command.push_back(arg.data());
   command.push_back(nullptr);
   const auto parent = ::getpid();

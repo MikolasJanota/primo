@@ -12,7 +12,9 @@
 
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_replay.hpp"
+#include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
+#include "util/statistics.hpp"
 
 int main(int argc, char** argv) {
   assert(argc == 2);

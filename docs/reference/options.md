@@ -79,51 +79,27 @@ Primo checks a candidate against a private snapshot of the input and publishes
 the proof atomically once Carcara reports `valid`. If neither route produces a
 checked refutation, the command returns an error and leaves the path uncreated.
 
-A qualification build configured with `-DPRIMO_NATIVE_CHECKED_ALETHE=ON`
-uses C++ construction for this same command. Its runtime tools are CaDiCaL
-and Carcara. The default build runs the Python driver in its configured source tree.
-[Native ownership, pruning and limits](../leads/alethe-certificate-coverage.md#native-construction-port)
+The Linux executable constructs the proof in C++. Put CaDiCaL and Carcara on
+`PATH`, or set `CADICAL` and `CARCARA` to their executable paths. Only
+`--quiet` can accompany this command. Ordinary solving requires neither tool.
 
-Only `--quiet` can accompany this request. Ordinary solving requires no proof
-tools. The {download}`proof driver <../../scripts/qualification/source_prefix/export_checked_alethe.py>`
-uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on
-PATH as `python3`, and the `cadical` and `carcara` executables. Set `CADICAL`
-or `CARCARA` to an executable path to choose a particular build.
+Primo parses the snapshot once. The query owns the declarations and the
+original assertion trees, preserving simultaneous `let` bindings and the
+distinction between the symbol `|286|` and the numeral `286`. It keeps the
+prepared input CNF fixed, selects an UNSAT core of the arithmetic conflicts,
+and reconstructs witnesses for that core.
 
-The driver snapshots the input file or stdin. Primo's C++ SMT-LIB parser reads
-that snapshot once. During the same command traversal, the exporter records the
-declared names, result sorts, and the assertion trees as written. Solver
-rewrites affect the internal terms. On UNSAT it includes these records in the driver's private prefix
-file. List boundaries and byte-counted atoms preserve the assertion structure,
-including the distinction between the symbol `|286|` and the numeral `286`.
-The driver decodes these records once for both proof routes. Python still
-constructs proof steps and reads the generated prefix. Carcara independently
-reads the original snapshot when checking a candidate.
+The first proof route combines clauses from the original assertions with the
+retained arithmetic witnesses. If that route is unsupported or Carcara rejects
+its proof, the second route derives the cited prepared CNF clauses from the
+original assertions and replays the final refutation. Both routes render the
+cited lemma bridges and include their transitive proof-local definitions.
+Carcara reads the same snapshot when it checks each candidate.
 
-The native exporter keeps the
-input CNF fixed, selects an UNSAT core of the theory conflicts, and reconstructs
-arithmetic witnesses only for that core. The prefix contains the signed CNF
-clauses, their term bindings, and the Alethe steps for the surviving conflicts.
-Both proof routes consume that same prefix. The source route formats the bridges
-for a native lemma only when the closing LRAT trace cites it. The native
-exporter reconstructs each witness retained in the prefix, including those
-the final trace leaves unused.
-
-The driver first tries to close the original assertions with freshly exported
-theory clauses. If that route reports an unsupported case or Carcara does not
-validate its candidate, the driver tries to justify
-Primo's prepared CNF from the same original assertions for v2 or v3 source prefixes. This route automatically
-derives the branch implications for Real conditionals under comparisons. The
-closing LRAT trace selects the prepared clauses to justify and the native
-bridges to emit. When a leading LRAT unit hint is already among the negated
-conclusion assumptions, the driver omits that hint before following proof
-dependencies. Replaying the redundant unit as a resolution parent could
-remove a literal needed in the conclusion. Both routes retain the transitive proof-local definitions
-used in the refutation and can prove an equality of identical operands by
-reflexivity. The native prefix export has a 90-second limit, each CaDiCaL call 20 seconds, and each Carcara check 30 seconds. A proof may require several calls. Both routes can exhaust their supported rules or resource limits. For experiments
-that consume the prepared statement and its theory lemmas separately, use
-`--export-alethe-fragment`. The earlier 395 archived proofs used several
-qualification routes. [Qualification results](../leads/alethe-certificate-coverage.md)
+The initial query has a 90-second limit. Each CaDiCaL call has 20 seconds and
+each Carcara call has 30 seconds. An export can require several calls. Use
+`--export-alethe-fragment` for a prepared statement and separate theory lemmas.
+[Native ownership, pruning and qualification](../leads/alethe-certificate-coverage.md#native-construction-port)
 
 ## Phase option names and compatibility
 

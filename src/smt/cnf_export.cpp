@@ -728,7 +728,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       auto& command = *next;
       using Kind = smtlib::CommandKind;
       if (exited) throw UnsupportedInput("commands after exit are not supported by --export-cnf");
-      if ((consume || options.include_proof_source) && checked && command.kind != Kind::Exit)
+      if (consume && checked && command.kind != Kind::Exit)
         throw UnsupportedInput("--export-alethe requires a single final check-sat");
       if (command.kind == Kind::Ignored) continue;
       if (command.kind == Kind::Exit) {
@@ -763,7 +763,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       std::vector<SourceConjunct> conjuncts;
       frontend.process_command(command, assertions,
                                track && theory == ExportCnfTheory::Lra ? &conjuncts : nullptr);
-      if (consume || options.include_proof_source) {
+      if (consume) {
         if (command.kind == Kind::DeclareFun || command.kind == Kind::DefineFun) {
           proof.source.records.emplace_back(
               AletheDeclaration{std::move(command.name), std::move(command.result_sort)});
@@ -948,7 +948,6 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       } else {
         std::ofstream output(options.export_cnf);
         if (!output) throw std::runtime_error("cannot open CNF output file: " + options.export_cnf);
-        if (options.include_proof_source) proof.source.write_reference_stream(output);
         if (selected && theory == ExportCnfTheory::Uf)
           document.write_to(output, *selected);
         else
