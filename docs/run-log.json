@@ -3,6 +3,110 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-native-alethe-construction-qualification",
+      "date": "2026-12-12",
+      "kind": "Native checked Alethe port qualification",
+      "parent": "2026-12-12-qflra-native-proof-source",
+      "reference": "a76bc2be5f850929680d7d8773e692d88c48f367",
+      "code": "771890a2951902642b5eac6e0f192d0f995506c1",
+      "decision": "Rejected for default promotion. Carcara rejected both proof routes on five corpus inputs with reversed XOR negative-rule labels. Default builds run the Python driver from their configured source tree. The reference revision pins the comparison.",
+      "jobs": {
+        "release_build": 507163,
+        "focused": 507186,
+        "generated": 507187,
+        "corpus": 507188,
+        "check": 507189,
+        "asan_test": 507190,
+        "static_analysis": 507191,
+        "kernel_pilot": 507257,
+        "kernel": 507258,
+        "paired_python_baseline": 507136
+      },
+      "commands": [
+        "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --cmake-define PRIMO_NATIVE_CHECKED_ALETHE=ON --extra-target primo_alethe_lrat_tests",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --generated 1000 --shards 16 --shard I",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --corpus QF_LRA --manifest MANIFEST --shards 64 --shard I",
+        "primo --export-alethe PROOF ORIGINAL; z3 ORIGINAL on generated inputs; carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL",
+        "make check; make asan-test; make lint; make docs; make docs-check-links"
+      ],
+      "artifact_directory": "primo-native-qual-final-771890a2",
+      "hashes": {
+        "native": "79899264b9b5b7f7aa19ffb08c0323982430fe460b378f18355ecdf67aa23c8f",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+      },
+      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-call limits in seconds: export 480, native query 90, CaDiCaL 20, Carcara and Z3 30. Elapsed time and peak RSS from wait4 cover the export command. Independent checks run separately.",
+      "generated": {
+        "generator": "check_default_export.generated",
+        "seed_range": [
+          20261210,
+          20262209
+        ],
+        "count": 1000,
+        "pass": 1000,
+        "sat": 500,
+        "independently_checked_unsat": 500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "outcomes": "docs/evidence/data/qflra-native-alethe-771890a2-generated.csv.gz",
+        "artifact_directory": "primo-native-qual-final-771890a2/generated/<index>"
+      },
+      "corpus": {
+        "outcomes": "docs/evidence/data/qflra-native-alethe-771890a2-corpus.csv.gz",
+        "sat": 539,
+        "checked_unsat": 453,
+        "previously_checked_unsat_inputs_checked_again": 452,
+        "byte_identical_prior_proofs": 0,
+        "changed_common_proofs": 452,
+        "kernel_replay": "Pending full receipts from job 507258.",
+        "previous_proofs_lost_to_xor_neg1": 5,
+        "newly_checked_eight_clock": 1,
+        "eight_clock": {"index": 982, "export_seconds": 51.585308, "export_peak_kib": 34384, "proof_bytes": 3583275, "proof_sha256": "4ba0954d838dae2e2f7df1327f1faf1f379e76ab2253b4bc3a470fdebe90659b"},
+        "input_stage_timeouts": 3,
+        "paired_common_successes": {
+          "sat": {
+            "count": 539,
+            "python": {
+              "median_export_seconds": 0.418937,
+              "median_export_peak_kib": 25088
+            },
+            "native": {
+              "median_export_seconds": 0.021199,
+              "median_export_peak_kib": 22924
+            }
+          },
+          "unsat": {
+            "count": 452,
+            "python": {
+              "median_export_seconds": 0.7607205,
+              "median_export_peak_kib": 26974.0,
+              "total_proof_bytes": 2072105386
+            },
+            "native": {
+              "median_export_seconds": 0.099712,
+              "median_export_peak_kib": 21504.0,
+              "total_proof_bytes": 1343279580
+            }
+          }
+        }
+      },
+      "depth_pilot": {
+        "code": "68d35258",
+        "job": 507119,
+        "input": "clocksynchro_8clocks.main_invar.induct.smt2",
+        "checked": "valid",
+        "export_seconds": 54.630261,
+        "export_peak_kib": 34272,
+        "proof_sha256": "4ba0954d838dae2e2f7df1327f1faf1f379e76ab2253b4bc3a470fdebe90659b",
+        "artifact": "primo-checked-alethe-native-working/qualification/eight-clock.alethe"
+      }
+    },
+    {
       "id": "2026-12-12-qflra-native-proof-source",
       "date": "2026-12-12",
       "kind": "Checked Alethe source handoff regression",
