@@ -3,6 +3,197 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-qflra-remaining-753",
+      "date": "2026-12-12",
+      "kind": "Public proof export and independent certificate qualification",
+      "parent": "2026-12-11-qflra-core-before-witness-reconstruction",
+      "code": "f30ab12a Primo tree; native executable from 502386 loads 402651c3 Python exporter, unchanged at f30ab12a. Reproducible per-input stage runner and manifest at 493a8865, smoke-checked on SAT and UNSAT. No producer or checker changes during the evaluation.",
+      "hashes": {
+        "primo": "d788dccea72e147fb8f2b16e0b1e0cee850434bf6506186e6993dce4358da9bb",
+        "prove-lra": "2d99bf51f68dac0100c5daf3216f96b85d9fb5a9488734c66418bfcdf3ee61fd",
+        "check-solution": "1c1269adea0a958086c242a33b3058e9a54ca666e6a17cb5eeda1648127a7b44",
+        "build-lra-challenge": "4c3e26bd6373dde3ee46c234eeff9d7d82b3e5fea2d7563d3f74e2950e83c759",
+        "axioms": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd",
+        "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "cvc5": "4a93548398445cf1a774655583f5465b156c26f63f2cdfb94f4728fdf7adde46"
+      },
+      "manifest": "benchmarks/checker-regressions/qf-lra-remaining/manifest.csv",
+      "manifest_sha256": "3bd5795c360e17f974395a8d91fed4984976f04017cf24846e000cf90a8f95af",
+      "results": "benchmarks/checker-regressions/qf-lra-remaining/results.csv",
+      "results_sha256": "a1d7942c29b3590ddb6aabc543aeb222227cfe5b3145ec811a9fa3693a95259a",
+      "source": "Complement by relative path of the 1,000-input CLI ledger within benchmarks/uniform120-20261109/report/timing.csv.gz. Verified all original SHA-256 values; no shared hash with first 1,000.",
+      "expectations": "671 inventory labels. For blank labels use concordant live Z3+cvc5 at 60s; otherwise combine successful fresh answers with hash-matched historical successful original_status/original_answer or normalized answers from Z3, cvc5, Yices and OpenSMT, requiring at least two distinct solvers and no contradiction. Sole-reference answers remain unresolved.",
+      "jobs": {
+        "ref": 503025,
+        "public": 503026,
+        "model": 503027,
+        "kernel": 503028,
+        "supplemental_archive_models": 504577,
+        "runner_smoke": 505042,
+        "pivot_diagnosis": 506003,
+        "unresolved_model_diagnostics": 506065
+      },
+      "resources": "SLURM: one CPU per input. Reference 5 GiB, 4 min. Public 12 GiB, 12 min. Model and uM 12 GiB, 42 min allocation. Supplemental model stages 12 GiB, 12 min. Kernel solutions in node-local scratch. Public timings include the first Carcara check; recheck, references, model and uM are separate.",
+      "commands": [
+        "check_corpus_case.py STAGE MANIFEST QF_LRA OUT INDEX using stages ref/public/model/kernel. PRIMO, CADICAL, CARCARA, DOLMEN, UM and AXIOMS pinned; Python 3.11.",
+        "Public: primo --export-alethe PROOF ORIGINAL (480s); independent carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL (30s). The driver internally bounds --export-source-prefix at 90s.",
+        "Models: validate_qfuf_models_with_dolmen.py --solver PRIMO --solver-arg=--quiet --solver-arg=--preprocessing-mode=off --expect-sat --require-dolmen-pass --dolmen DOLMEN --dolmen-arg=--strict=false --timeout 480 --dolmen-timeout 60 --out OUT ORIGINAL. Rerun selection for 24 archive-supported SAT cases, reusing earlier model receipts; diagnostic on 18 unresolved prefix timeouts omits --expect-sat.",
+        "Standalone uM: construct challenge from original and axioms (60s), smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent (600s; TTA 1800s), then check-solution CHALLENGE SOLUTION (300s). Accept only successful exit and challenge proven."
+      ],
+      "artifacts": "qflra-rest.YIgPHPrW on SLURM: input.csv, work.py, job, public/<index>/proof.alethe, public, ref, model, model-extra, unresolved-model, kernel, reproduce/out, extra-tools, slurm-506003.out. Ledger paths stable by manifest index.",
+      "hosts": [
+        "node-01.ciircluster",
+        "node-02.ciircluster",
+        "node-03.ciircluster",
+        "node-04.ciircluster",
+        "node-05.ciircluster",
+        "node-06.ciircluster",
+        "node-07.ciircluster",
+        "node-08.ciircluster",
+        "node-09.ciircluster"
+      ],
+      "cli_distribution_seconds": {
+        "min": 0.4212,
+        "median": 20.1356,
+        "max": 480.0345,
+        "sat_median": 4.0805,
+        "checked_unsat_median": 30.1812,
+        "par2_480_mean": 299.8873
+      },
+      "cli_counts": {
+        "prefix-timeout": 184,
+        "checked-unsat": 111,
+        "sat": 419,
+        "source-term-limit": 22,
+        "recursion-limit": 12,
+        "witness-interrupted": 1,
+        "public-timeout": 4
+      },
+      "model_counts": {
+        "none": 247,
+        "solver-timeout": 43,
+        "pass": 463
+      },
+      "um_counts": {
+        "none": 642,
+        "kernel-proven": 93,
+        "elaborate-timeout": 9,
+        "elaboration-missing-pivot": 6,
+        "challenge-nesting-limit": 3
+      },
+      "expects": {
+        "inventory": 671,
+        "unresolved": 19,
+        "z3+cvc5": 38,
+        "reference-consensus-with-archive": 25
+      },
+      "wrong_known_answers": 0,
+      "family_columns": [
+        "inputs",
+        "public_sat",
+        "public_checked_unsat",
+        "validated_models",
+        "standalone_proven"
+      ],
+      "family_rows": {
+        "2017-Heizmann-UltimateInvariantSynthesis": [
+          58,
+          3,
+          21,
+          3,
+          12
+        ],
+        "2019-ezsmt": [
+          63,
+          54,
+          0,
+          62,
+          0
+        ],
+        "DTP-Scheduling": [
+          20,
+          20,
+          0,
+          20,
+          0
+        ],
+        "LassoRanker": [
+          414,
+          220,
+          72,
+          253,
+          67
+        ],
+        "TM": [
+          24,
+          24,
+          0,
+          24,
+          0
+        ],
+        "clock_synchro": [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "latendresse": [
+          18,
+          16,
+          0,
+          16,
+          0
+        ],
+        "miplib": [
+          31,
+          9,
+          1,
+          10,
+          1
+        ],
+        "sal": [
+          2,
+          2,
+          0,
+          2,
+          0
+        ],
+        "sc": [
+          41,
+          33,
+          8,
+          33,
+          8
+        ],
+        "tropical-matrix": [
+          10,
+          0,
+          0,
+          2,
+          0
+        ],
+        "tta_startup": [
+          26,
+          16,
+          2,
+          16,
+          1
+        ],
+        "uart": [
+          44,
+          22,
+          7,
+          22,
+          4
+        ]
+      },
+      "diagnosis": "All six Heizmann missing-pivot cases use syntactically different comparisons (< 0.0 0.0) and (> 0.0 0.0). uM encodes them as one symbol; removing every occurrence on the first resolution leaves no second pivot. Carcara passed those proofs. Failures are in elaboration before standalone kernel checking."
+    },
+    {
       "id": "2026-12-11-qflra-core-before-witness-reconstruction",
       "date": "2026-12-11",
       "kind": "QF_LRA checked export qualification and native phase audit",

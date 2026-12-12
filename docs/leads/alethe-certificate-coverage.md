@@ -10,6 +10,95 @@ Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT origi
 
 To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. The checked publication driver requests `--export-source-prefix` and derives branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
+## Remaining 753 original inputs
+
+The {download}`remaining-input manifest <../../benchmarks/checker-regressions/qf-lra-remaining/manifest.csv>`
+is the complement of the first 1,000 paths in the 1,753-file QF_LRA inventory.
+No input hash occurs in both sets. Every remaining original, including the
+93,354,922-byte EZSMT Labyrinth file, enters the same public export test.
+
+The {download}`case runner <../../scripts/qualification/source_prefix/check_corpus_case.py>`
+takes a stage, manifest, corpus root, output directory and zero-based manifest
+index. Run `ref` and `public` first, then `model` and `kernel`. Use the same
+output root for all four stages. The public stage records the exit status and
+wall time of `primo --export-alethe PROOF ORIGINAL` before independently
+checking each published proof against the original with Carcara. The model
+stage runs on every expected SAT input and every SAT answer from the public
+CLI. It uses Dolmen on a separate Primo run with preprocessing off. The kernel
+stage takes each public UNSAT proof that passed Carcara, builds a fresh uM
+challenge from the original, elaborates the published proof and submits the
+resulting solution to the standalone checker.
+
+The inventory supplied 671 expectations. For the 82 unlabelled inputs, fresh
+60-second Z3 and cvc5 runs agreed on 38. For another 25 the fresh and
+hash-matched archived runs provided agreement from at least two distinct
+reference solvers among Z3, cvc5, Yices and OpenSMT. This join includes
+successful `original_status` and `original_answer` records from the
+[reference archive](../evidence/uniform120.md), including answers beyond its
+normalized 120-second cutoff. A supplemental model run selected the 24
+additional archive-supported SAT inputs and reused any completed model check.
+The remaining 19 have no
+two-solver expectation. A checked proof or model on one of these inputs counts
+as independent certification, while its expectation column remains empty.
+
+The public CLI returned **419 SAT answers** and published **111 UNSAT
+proofs**, all independently accepted by Carcara. Of the 487 expected SAT
+inputs, 418 returned SAT. The additional SAT answer had no two-reference
+expectation and passed independent model checking. All 111 published proofs
+belong to the 247 expected UNSAT inputs. The other 223 inputs ended as follows.
+
+| Public export outcome | Expected SAT | Expected UNSAT | No expectation | Total |
+|---|---:|---:|---:|---:|
+| 90-second native-prefix timeout | 69 | 97 | 18 | 184 |
+| Source-proof builder term limit | 0 | 22 | 0 | 22 |
+| Python recursion limit | 0 | 12 | 0 | 12 |
+| 480-second whole-export timeout | 0 | 4 | 0 | 4 |
+| Native witness reconstruction interrupted | 0 | 1 | 0 | 1 |
+
+The native-prefix timeout includes solving, conflict collection and native
+proof export. Its diagnostic does not identify which of those phases exhausted
+the limit. The separate reconstruction diagnostic occurred on
+`latendresse/shewanella-compact2.smt2`. All 22 term-limit cases were in
+LassoRanker. Across all 1,753 originals, the same checked-export driver has
+now returned 958 SAT answers and published 567 Carcara-validated proofs.
+
+Size alone did not predict success. In the largest quarter by input bytes
+(189 files from 2,840,187 to 93,354,922 bytes), the public driver returned
+100 SAT answers and published three checked UNSAT proofs. The largest input
+hit the 90-second native-prefix timeout. The largest input to return SAT
+was a 66,154,749-byte EZSMT Labyrinth original. The largest input to yield
+a checked proof was a 3,525,842-byte LassoRanker original.
+
+Dolmen independently accepted **463 models**. This includes every one of the
+419 public SAT answers and 44 additional inputs whose public export exceeded
+the native-prefix limit. Of the 487 expected SAT inputs, 460 produced
+validated models and 27 timed out before producing a model. A separate
+diagnostic on the 18 unlabelled prefix timeouts checked for either answer at
+the longer budget. It produced two further valid models (44.9 MB and 79.0 MB
+Labyrinth originals) and 16 solver timeouts. The largest original timed out
+after 480 seconds even on that run. Together with the unlabelled public SAT
+answer, these two models account for the three certified SAT originals outside
+the 487 expected SAT inputs.
+
+Of the 111 Carcara-checked proofs, **93 passed the standalone uM kernel**.
+Nine timed out during elaboration, including the seven-node TTA proof
+(61,338,904 bytes; 1,800-second limit). Three originals exceeded the
+challenge reader's nesting limit, and six encountered the resolution issue
+below. The {download}`753-input result ledger <../../benchmarks/checker-regressions/qf-lra-remaining/results.csv>`
+records the public verdict, proof digest, model outcome and uM stage for
+each original.
+
+Six Heizmann proofs expose the same uM replay issue (diagnostic job 506003).
+For example, step `r6736` at index 38 resolves
+$(\lnot R \lor P \lor Q)$ against $\lnot P$ and $\lnot Q$ to derive
+$\lnot R$. Here $P$ is `(< 0.0 0.0)`, $Q$ is `(> 0.0 0.0)`, and $R$
+is their disjunction. Carcara accepts both resolution pivots. uM encodes
+`>` by swapping the operands of `<`, so these two atoms share one internal
+symbol. Its resolution-chain code removes every occurrence of the first
+pivot, leaving no complementary literal for the second unit. The elaborator
+stops before emitting a solution for the kernel. The per-file results
+identify the failing step in each proof.
+
 ## Second batch of 500 original inputs
 
 The {download}`second batch manifest <../../benchmarks/checker-regressions/qf-lra-batch-2/manifest.csv>`
@@ -18,7 +107,7 @@ QF_LRA files in the [full inventory](../evidence/uniform120.md), we excluded
 the 500 frozen originals and took the next 500 by ascending SMT-LIB file
 size, breaking ties by relative path. SLURM job 501320 verified each selected
 file against its inventory SHA-256. Sizes range from 836 to 70,406 bytes.
-The cutoff splits a tie at 70,406 bytes. The remaining 753 files are deferred.
+The cutoff splits a tie at 70,406 bytes. That batch deferred the 753 files evaluated above.
 
 The batch has 437 expected SAT and 63 expected UNSAT answers. For 458 files
 the inventory supplies the expected verdict. For the other 42, the recorded
