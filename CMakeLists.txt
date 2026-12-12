@@ -252,6 +252,10 @@ if(PRIMO_SANITIZERS)
 else()
   set(primo_sanitizers_joined "none")
 endif()
+option(PRIMO_NATIVE_CHECKED_ALETHE "Qualify the native checked QF_LRA exporter" OFF)
+if(PRIMO_NATIVE_CHECKED_ALETHE)
+  target_compile_definitions(primo PRIVATE PRIMO_NATIVE_CHECKED_ALETHE=1)
+endif()
 target_compile_definitions(primo PRIVATE
   "PRIMO_ALETHE_DRIVER=\"${CMAKE_CURRENT_SOURCE_DIR}/scripts/qualification/source_prefix/export_checked_alethe.py\""
   "PRIMO_BUILD_TYPE=\"$<IF:$<CONFIG:>,unspecified,$<CONFIG>>\""
@@ -385,6 +389,13 @@ primo_enable_warnings(primo_option_names_tests)
 primo_enable_sanitizers(primo_option_names_tests)
 target_link_libraries(primo_option_names_tests PRIVATE primo_core)
 add_test(NAME primo_option_names_tests COMMAND primo_option_names_tests)
+
+add_executable(primo_alethe_lrat_tests tests/unit/alethe_lrat_tests.cpp)
+primo_enable_warnings(primo_alethe_lrat_tests)
+primo_enable_sanitizers(primo_alethe_lrat_tests)
+target_link_libraries(primo_alethe_lrat_tests PRIVATE primo_core)
+add_test(NAME primo_alethe_lrat_tests COMMAND primo_alethe_lrat_tests
+  ${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/smoke/source-prefix/pruned-conflicts.smt2)
 
 add_executable(primo_conflict_spool_tests tests/unit/conflict_spool_tests.cpp)
 primo_enable_warnings(primo_conflict_spool_tests)

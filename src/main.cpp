@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "cli/checked_alethe.hpp"
 #include "cli/option_names.hpp"
 #include "cli/response_printer.hpp"
 #include "generated/primo_git_revision.hpp"
@@ -1160,11 +1161,23 @@ int run_main(int argc, char** argv) {
         throw std::runtime_error("unsupported option with --export-alethe: " + option->get_name());
       }
     }
+#ifdef PRIMO_NATIVE_CHECKED_ALETHE
+    std::ifstream file;
+    if (!files.empty()) {
+      file.open(files.front(), std::ios::binary);
+      if (!file) throw std::runtime_error("cannot read Alethe input file");
+    }
+    const bool unsat = primo::cli::export_checked_alethe(
+        files.empty() ? std::cin : file, checked_proof_path, solver_options.cancelled);
+    std::cout << (unsat ? "unsat" : "sat") << '\n';
+    return 0;
+#else
     const auto executable = std::filesystem::canonical("/proc/self/exe");
     execlp("python3", "python3", PRIMO_ALETHE_DRIVER, executable.c_str(),
            checked_proof_path.c_str(), files.empty() ? nullptr : files.front().c_str(),
            static_cast<char*>(nullptr));
     throw std::runtime_error("--export-alethe requires python3 on PATH");
+#endif
   }
 
   if (qf_uflra_online_euf && nelson_oppen_model_equality_branching) {

@@ -79,6 +79,11 @@ Primo checks a candidate against a private snapshot of the input and publishes
 the proof atomically once Carcara reports `valid`. If neither route produces a
 checked refutation, the command returns an error and leaves the path uncreated.
 
+A qualification build configured with `-DPRIMO_NATIVE_CHECKED_ALETHE=ON`
+uses C++ construction for this same command. Its runtime tools are CaDiCaL
+and Carcara. The default build runs the Python driver in its configured source tree.
+[Native ownership, pruning and limits](../leads/alethe-certificate-coverage.md#native-construction-port)
+
 Only `--quiet` can accompany this request. Ordinary solving requires no proof
 tools. The {download}`proof driver <../../scripts/qualification/source_prefix/export_checked_alethe.py>`
 uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on

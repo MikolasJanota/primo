@@ -28,6 +28,91 @@ matrix. On the four remaining inputs, three MIPLIB runs reached the native
 90-second limit and the eight-clock invariant reached Python's recursion limit
 while constructing proof terms from the parsed assertions.
 
+### Native construction port
+
+The qualification reference is Primo revision
+`a76bc2be5f850929680d7d8773e692d88c48f367`, including the Python driver and its
+imported modules. The native port must match the per-input ledger above before
+the public command switches implementations.
+
+After type checking a command, the export path can move its original assertion
+into a query-owned `AletheSource`. Each assertion retains its `smtlib::SExpr`
+tree, including token categories and nested simultaneous let bindings. Declaration
+records own the canonical name and result sort. The compatibility writer walks
+these records in command order using an explicit stack and produces the existing
+private reference stream only when requested.
+
+{download}`AletheSource records <../../src/smt/alethe_source.hpp>` ·
+{download}`Collection after type checking <../../src/smt/cnf_export.cpp>` ·
+{download}`Reference stream writer <../../src/smt/alethe_source.cpp>`
+
+The native text LRAT reader targets positive ordered reverse unit
+propagation (RUP) hints in section 3,
+figure 3 of [Cruz-Filipe et al., *Efficient Certified RAT Verification*](https://arxiv.org/pdf/1612.02353).
+Under RUP, assuming every literal of a proposed clause false makes the ordered
+premises propagate to a contradiction. The native reader checks trace structure
+and selects inferences for translation. Carcara checks their logical validity
+in the complete proof. The default build still uses the Python translator.
+{download}`Native LRAT reader and Alethe slice writer <../../src/smt/alethe_lrat.cpp>`
+
+The native reader implements the following subset.
+
+- Index input clauses in DIMACS order. Keep derived records and ordered parents
+  by ID. Validate numeric fields, terminators, variable bounds, active references
+  and monotone additions, including records outside the eventual slice.
+- Retire deleted IDs for later references while retaining their earlier payloads
+  for dependency traversal. Require deletion lines to repeat the most recent ID
+  (initially the input clause count), as in the supported CaDiCaL output.
+  Reject RAT hints. Deletions emit no inference.
+- Walk backwards from the first derived empty clause with an explicit stack.
+  Skip leading unit hints already assumed by the complements of the target.
+  For example, when deriving $p \lor q$, a leading unit `(not p)` adds no assignment.
+- Emit selected steps in trace order, reversing the retained hints for Alethe
+  resolution. Use reordering for a permutation and contraction in first-occurrence
+  order for a duplicate-removing step. Carcara must validate the final candidate.
+- Budget storage for the parsed clauses and hints, including deleted records.
+  The dependency walk visits each selected step once. Report selected inputs
+  separately so callers can justify just those inputs.
+
+With `PRIMO_NATIVE_CHECKED_ALETHE=ON`, the CLI creates a private copy of the
+file or stdin. The construction worker parses that copy once. Its query-scoped
+`AletheProblem` owns the original syntax, numbered clauses, variable bindings,
+conditional definitions and retained arithmetic witnesses. The latter three
+can contain term IDs. The caller consumes them before destroying their
+`TermManager`. {download}`Query-owned proof records <../../src/smt/alethe_problem.hpp>`. Core reduction operates on the numeric clause spools before
+the arithmetic solver reconstructs any witness.
+
+`AletheTerms` assigns IDs to proof expressions by operator, ordered child IDs
+and sort. Its symbol table distinguishes a quoted numeric name from a numeral.
+It evaluates simultaneous let right-hand sides in the enclosing scope and
+restores shadowed bindings after visiting the body. The source and solver term
+walks, conditional substitution, dependency selection and definition emission
+use explicit work stacks or topological ID order. The term limit is 100,000
+distinct proof expressions per route.
+
+The first route builds Boolean clauses from source assertions and arithmetic
+clauses from the retained witnesses. If this clause set is propositionally SAT,
+the source route is unsupported, or Carcara rejects its candidate, the second
+route uses the prepared CNF. It slices the final LRAT first, runs a local SAT
+refutation for each cited prepared CNF clause under the complements of its literals,
+then discharges those assumptions. Local queries reuse their common DIMACS body.
+Both routes render only cited arithmetic witnesses and emit the transitive
+closure of the proof's macro definitions. The shared arithmetic writer applies
+the stored weights to the proof-local atom spellings.
+
+The Linux worker starts a 90-second timer before reading the snapshot. That
+timer includes parsing, solving, core reduction and arithmetic reconstruction,
+which also has its existing 60-second deadline. The worker cancels the timer
+on entry to the proof-construction callback. Each later CaDiCaL call has a
+20-second limit and each Carcara call a 30-second limit.
+The parent owns the temporary directories and links the private candidate to
+the requested destination after the worker succeeds. Concurrent exports to the
+same pathname compete on that single hard-link operation. The two external
+programs use their existing command-line interfaces and executable overrides.
+{download}`Native publication <../../src/cli/checked_alethe.cpp>` ·
+{download}`Proof term lowering <../../src/smt/alethe_terms.cpp>` ·
+{download}`Construction and slicing <../../src/smt/alethe_replay.cpp>`
+
 ## Remaining 753 original inputs
 
 The {download}`remaining-input manifest <../../benchmarks/checker-regressions/qf-lra-remaining/manifest.csv>`
@@ -302,7 +387,7 @@ writers at Primo `9bab418d`.
 
 | Writer | Forms that reach the proof |
 |---|---|
-| `CnfConflictCollector` in `src/smt/cnf_export.cpp`, `print_ground_term`, then `proof_definitions` | Each ordered `:define-real` record becomes `(define-fun name () Real (ite guard then else))`. The native term printer uses `(/ p q)` for fractions and unary minus for negative values. The header translator promotes bare digits to integral Real decimals. Bodies can contain nested ground terms and earlier names. |
+| `CnfConflictCollector` in {download}`src/smt/cnf_export.cpp <../../src/smt/cnf_export.cpp>`, `print_ground_term`, then `proof_definitions` | Each ordered `:define-real` record becomes `(define-fun name () Real (ite guard then else))`. The native term printer uses `(/ p q)` for fractions and unary minus for negative values. The header translator promotes bare digits to integral Real decimals. Bodies can contain nested ground terms and earlier names. |
 | `SourceClauses.term` and `intern` in `complete_source_clauses.py` | Each distinct compound term has one fresh, zero-argument name. The body refers to already interned children. Arithmetic `+`, `-`, `*`, `/` produces Real. The comparisons `<`, `<=`, `>`, `>=`, equality, `distinct`, and the connectives `and`, `or`, `not`, `=>`, `xor` produce Bool. `ite` takes its branches' sort. Ground leaves include original constants, Boolean literals and exact numbers. `number` can spell a fractional Real as a single signed or unsigned `p/q` token. Source `let` bindings are resolved in their lexical scope and source annotations are stripped before interning. |
 | `SourceClauses.complete` and `complete_prepared_alethe.complete` | Both concatenate the ordered header and term definitions before the proof body. The body can contain top-level assumptions, clauses, premise references, separate anchor blocks with local assumptions, and subproofs that discharge those assumptions. |
 
@@ -310,11 +395,11 @@ The native writer and the interner can give different names to the same Real
 conditional. A proof can therefore use either name for the same arithmetic
 coordinate. The top-level definitions are proof abbreviations. Input-side
 SMT-LIB function definitions are a separate original-challenge feature.
-{source}`Native definition collector <src/smt/cnf_export.cpp>` ·
+{download}`Native definition collector <../../src/smt/cnf_export.cpp>` ·
 {source}`Ground term printer <src/smtlib/term_printer.cpp>` ·
-{source}`Header translation <scripts/qualification/source_prefix/alethe_definitions.py>` ·
-{source}`Term interning and original-source proof <scripts/qualification/source_prefix/complete_source_clauses.py>` ·
-{source}`Prepared-clause proof <scripts/qualification/source_prefix/complete_prepared_alethe.py>`
+{download}`Header translation <../../scripts/qualification/source_prefix/alethe_definitions.py>` ·
+{download}`Term interning and original-source proof <../../scripts/qualification/source_prefix/complete_source_clauses.py>` ·
+{download}`Prepared-clause proof <../../scripts/qualification/source_prefix/complete_prepared_alethe.py>`
 
 A definition binds a term of the declared sort. Its body may refer to source
 names and earlier definitions. The reader must reject a name collision, a
@@ -355,7 +440,7 @@ Removing the final resolution produced a missing-empty-clause error. In job
 498619 a synthetic challenge replaced the asserted negation with `(= x x)`.
 The reader rejected the Alethe assumption at line 1. Independently, the kernel
 rejected the saved solution for the previous synthetic challenge with
-`invalid solution`. {source}`Control driver <scripts/qualification/source_prefix/check_um_whole_controls.py>`
+`invalid solution`. {download}`Control driver <../../scripts/qualification/source_prefix/check_um_whole_controls.py>`
 
 The original assertion count determines where to stop descending the balanced
 conjunction. The prover indexes each leaf by compiled symbol and position.
@@ -375,7 +460,7 @@ Resolution must consume both named premises, discharge complementary pivots
 and justify contraction of the repeated residual literal. Only a derived
 empty clause can finish the challenge. After definitions, an empty stream or a first
 `la_generic` step named `lemma.0` or `lemma.0.sum` selects the sidecar reader.
-{source}`v26 implementation <contrib/patches/micromath/alethe-original-units-v26/0030-Project-Alethe-assumptions-from-original-assertions-.patch>`
+{download}`v26 implementation <../../contrib/patches/micromath/alethe-original-units-v26/0030-Project-Alethe-assumptions-from-original-assertions-.patch>`
 The archived arithmetic sidecar interface continues to obtain its propositional refutation through LRAT.
 
 ### Default-file replay and the first remaining obligation
@@ -388,7 +473,7 @@ After the sole assertion was changed from `(not (= x x))` to `(= x x)`,
 Z3 returned SAT, the reader rejected each original assumption, and the kernel
 rejected both saved solutions against the changed challenge.
 {download}`Default file <../examples/alethe/frozen-e2e/0000-default.alethe>` ·
-{source}`Reproduction command <scripts/qualification/source_prefix/compare_um_original.sh>`
+{download}`Reproduction command <../../scripts/qualification/source_prefix/compare_um_original.sh>`
 
 | Default proof step | What the checked theorem establishes |
 |---|---|
@@ -405,7 +490,7 @@ literal. Each mutation fails at the affected proof step. At v27 the checks cover
 Later versions added [signed equality coefficients](#named-weighted-arithmetic-clauses)
 and [resolution chains](#replaying-named-resolution-with-the-sat-checker).
 Scoped assumption discharge remains open.
-{source}`v27 checker implementation <contrib/patches/micromath/alethe-default-replay-v27/0031-Replay-the-default-arithmetic-equality-proof-with-na.patch>`
+{download}`v27 checker implementation <../../contrib/patches/micromath/alethe-default-replay-v27/0031-Replay-the-default-arithmetic-equality-proof-with-na.patch>`
 
 | Replay of all 395 frozen default files | Count |
 |---|---:|
@@ -437,8 +522,8 @@ distinct residual literals. For broader coverage, the first written
 inferences prioritize multi-literal weighted clauses, followed by scoped
 assumption and discharge for anchors. Those counts describe syntax. The
 reader stopped earlier on 394 files.
-{source}`Source emitter <scripts/qualification/source_prefix/complete_source_clauses.py>` ·
-{source}`Prepared emitter <scripts/qualification/source_prefix/complete_prepared_alethe.py>`
+{download}`Source emitter <../../scripts/qualification/source_prefix/complete_source_clauses.py>` ·
+{download}`Prepared emitter <../../scripts/qualification/source_prefix/complete_prepared_alethe.py>`
 
 ### Caching rational spelling justifications
 
@@ -480,8 +565,8 @@ a reduced half-integer fraction. In array 499029 all 1,000 generated
 proofs reached kernel acceptance and all 1,000 changed-rational controls
 failed at the intended assumption. Job 499040 also rejected a changed
 rational after the correct equality had entered the cache.
-{source}`Checker patch <contrib/patches/micromath/alethe-cached-rationals-v28/0032-Cache-checked-rational-spelling-and-congruence-equat.patch>` ·
-{source}`Cache and mutation controls <scripts/qualification/source_prefix/check_um_rational_spelling.py>`
+{download}`Checker patch <../../contrib/patches/micromath/alethe-cached-rationals-v28/0032-Cache-checked-rational-spelling-and-congruence-equat.patch>` ·
+{download}`Cache and mutation controls <../../scripts/qualification/source_prefix/check_um_rational_spelling.py>`
 
 On the same 395 frozen files, array 499034 reduced first rejections at an
 original assumption from **394 to zero**. One file again produced a solution
@@ -542,8 +627,8 @@ needed resolution, 17 needed `and_pos` and one needed `or_neg`. One of the
 complete-proof count as v28. All other files stopped at a named rule. There
 were no kernel rejections, crashes or timeouts.
 {download}`Per-file results with hashes <../evidence/data/qflra-um-alethe-replay-v29.csv>` ·
-{source}`Generated Carcara and kernel checks <scripts/qualification/source_prefix/check_um_named_farkas.py>` ·
-{source}`Coefficient boundary controls <scripts/qualification/source_prefix/check_um_farkas_edges.py>`
+{download}`Generated Carcara and kernel checks <../../scripts/qualification/source_prefix/check_um_named_farkas.py>` ·
+{download}`Coefficient boundary controls <../../scripts/qualification/source_prefix/check_um_farkas_edges.py>`
 
 ### Replaying named resolution with the SAT checker
 
@@ -593,8 +678,8 @@ without a pivot, a missing residual, or extra copies of the written literals.
 Job 500022 separately exercised the signed LRAT file path on the existing
 56 RUP fixtures in raw and compact modes and 18 rejected inputs.
 
-{source}`Signed LRAT integration <contrib/patches/micromath/alethe-resolution-v30/0034-Derive-named-Alethe-resolution-chains-with-scoped-si.patch>` ·
-{source}`Generated chain and mutation checks <scripts/qualification/source_prefix/check_um_resolution_chains.py>`
+{download}`Signed LRAT integration <../../contrib/patches/micromath/alethe-resolution-v30/0034-Derive-named-Alethe-resolution-chains-with-scoped-si.patch>` ·
+{download}`Generated chain and mutation checks <../../scripts/qualification/source_prefix/check_um_resolution_chains.py>`
 
 ### Written shapes in the default QF_LRA corpus
 
@@ -609,7 +694,7 @@ Duplicate counts use written literal syntax. A row describes an observed
 shape. Kernel qualification requires a separate replay receipt.
 
 {download}`Written command inventory (gzip CSV) <../evidence/data/qflra-um-alethe-shapes.csv.gz>` ·
-{source}`Inventory generator <scripts/qualification/source_prefix/inventory_um_alethe.py>`
+{download}`Inventory generator <../../scripts/qualification/source_prefix/inventory_um_alethe.py>`
 
 In SLURM job 500075, Carcara and standalone uM accepted three focused
 proofs. Each cited its tested inference on the path to the final empty
@@ -622,7 +707,7 @@ with those of the premise and reused its disjunction theorem. A polarity change
 in each constant fixture and flattening the compound disjunct in the
 third fixture all failed at the tested step.
 
-{source}`Focused fixtures <scripts/qualification/source_prefix/check_um_boolean_clauses.py>` ·
+{download}`Focused fixtures <../../scripts/qualification/source_prefix/check_um_boolean_clauses.py>` ·
 {source}`Job 500075 verdicts and checker revision <docs/run-log.json>`
 
 ### Scoped Boolean and equality inferences
@@ -679,7 +764,7 @@ disequalities and 36 resolution steps.
 {download}`Focused checks <../evidence/data/qflra-um-alethe-focused-v32.csv>` ·
 {download}`Seeded checks <../evidence/data/qflra-um-alethe-mixed-v32.csv>` ·
 {download}`Frozen-file outcomes <../evidence/data/qflra-um-alethe-replay-v32.csv>` ·
-{source}`Fixture generator <scripts/qualification/source_prefix/check_um_emitted_shapes.py>`
+{download}`Fixture generator <../../scripts/qualification/source_prefix/check_um_emitted_shapes.py>`
 
 ### Complete default QF_LRA kernel replay
 
@@ -739,7 +824,7 @@ with address and undefined-behavior sanitizers, with leak detection disabled.
 {download}`Intermediate replay <../evidence/data/qflra-um-alethe-integration-500200.csv>` ·
 {download}`Focused receipts <../evidence/data/qflra-um-alethe-focused-v33.csv>` ·
 {download}`Seeded receipts <../evidence/data/qflra-um-alethe-mixed-v33.csv>` ·
-{source}`Recoverable v33 queue <contrib/patches/micromath/alethe-complete-v33/README.md>`
+{download}`Recoverable v33 queue <../../contrib/patches/micromath/alethe-complete-v33/README.md>`
 
 ### Redundant work in the default Alethe proofs
 
@@ -814,7 +899,7 @@ atom list for each literal. Measure these costs on wide clauses with compound
 literals and duplicate residuals after trimming unreachable steps. Any reuse
 must retain the guard, signed constant spelling and exact residual checks.
 
-{source}`Reproduce the per-proof dependency trace <scripts/qualification/source_prefix/audit_frozen_alethe_slice.py>` ·
+{download}`Reproduce the per-proof dependency trace <../../scripts/qualification/source_prefix/audit_frozen_alethe_slice.py>` ·
 {download}`Per-file sizes, hashes and checks <../evidence/data/qflra-um-alethe-efficiency-v33.csv>` ·
 {download}`Qualification and commands <../run-log.json>`
 
@@ -914,7 +999,7 @@ request on that node.
 {download}`Public CLI on frozen inputs <../evidence/data/qflra-um-alethe-public-cli-v34.csv>` ·
 {download}`Public CLI on generated inputs <../evidence/data/qflra-um-alethe-generated-cli-v34.csv>` ·
 {download}`Independent SAT model checks <../evidence/data/qflra-um-alethe-models-v34.csv>` ·
-{source}`Offline v34 recovery <contrib/patches/micromath/alethe-demand-v34/README.md>`
+{download}`Offline v34 recovery <../../contrib/patches/micromath/alethe-demand-v34/README.md>`
 
 ## Automatic completion on frozen originals
 

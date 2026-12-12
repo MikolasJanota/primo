@@ -32,8 +32,10 @@ class SshDiagnosticsTest(unittest.TestCase):
             ["contrib-required"],
             True,
             ["primo_parser_corpus"],
+            cmake_definitions=["PRIMO_NATIVE_CHECKED_ALETHE=ON"],
         )
         MODULE.shell_syntax_check(command)
+        self.assertIn("-DPRIMO_NATIVE_CHECKED_ALETHE=ON", command)
         self.assertIn("--target primo primo_parser_corpus -j2", command)
         self.assertIn("build-slurm-rel/primo --version", command)
         self.assertNotIn("build-slurm-rel/primo_parser_corpus --version", command)

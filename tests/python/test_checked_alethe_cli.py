@@ -3,6 +3,7 @@
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -82,3 +83,121 @@ class CheckedAletheCli(unittest.TestCase):
                 invoke(stdin=sat + "(set-info :status sat)").returncode, 0
             )
             self.assertFalse(proof.exists())
+
+
+@unittest.skipUnless(
+    os.environ.get("PRIMO_NATIVE_TEST")
+    and all(os.environ.get(k) for k in ("PRIMO", "CADICAL", "CARCARA")),
+    "requires a native qualification build and its two external tools",
+)
+class NativeCheckedAletheCli(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        for name in ("cadical", "carcara"):
+            (self.bin / name).symlink_to(Path(os.environ[name.upper()]).resolve())
+        self.env = os.environ | {
+            "PATH": str(self.bin),
+            "CADICAL": "cadical",
+            "CARCARA": "carcara",
+        }
+        self.proof = self.root / "published"
+        self.command = [
+            str(Path(os.environ["PRIMO"]).resolve()),
+            "--export-alethe",
+            self.proof,
+        ]
+        self.original = self.root / "original.smt2"
+        self.original.write_text(
+            "(set-logic QF_LRA)(declare-const |286| Real)"
+            "(assert (let ((x |286|)) (let ((x 286) (y x)) (< y x))))"
+            "(assert (>= |286| 286))(check-sat)"
+        )
+
+    def run_export(self, *args, stdin=None, **env):
+        return subprocess.run(
+            self.command + list(args),
+            env=self.env | env,
+            capture_output=True,
+            input=stdin,
+            text=True,
+            timeout=100,
+            check=False,
+        )
+
+    def tool(self, name, script):
+        tool = self.root / name
+        tool.write_text("#!/bin/sh\n" + script)
+        tool.chmod(0o700)
+        return str(tool)
+
+    def test_scoped_source_and_prepared_fallback(self):
+        result = self.run_export(stdin=self.original.read_text())
+        self.assertEqual(
+            (result.returncode, result.stdout.strip()), (0, "unsat"), result.stderr
+        )
+        self.assertNotIn("prepared.r", self.proof.read_text())
+        self.proof.unlink()
+        conditional = (
+            Path(__file__).resolve().parents[2]
+            / "benchmarks/smoke/source-prefix/term-ite.smt2"
+        )
+        # Reject only the first route if it reaches checking. The actual checker
+        # must accept the prepared candidate against the unmodified input.
+        checker = self.tool(
+            "checker",
+            'if /bin/grep -q "prepared.r" "$4"; then exec "$REAL_CARCARA" "$@"; fi\n'
+            "echo invalid\n",
+        )
+        result = self.run_export(
+            conditional, CARCARA=checker, REAL_CARCARA=str(self.bin / "carcara")
+        )
+        self.assertEqual(
+            (result.returncode, result.stdout.strip()), (0, "unsat"), result.stderr
+        )
+        self.assertIn("prepared.r", self.proof.read_text())
+
+    def test_malformed_trace_and_timeout(self):
+        fake = self.tool(
+            "bad-cadical", 'for last do :; done\necho "1 0 -1 0" > "$last"\nexit 20\n'
+        )
+        self.assertNotEqual(self.run_export(self.original, CADICAL=fake).returncode, 0)
+        self.assertFalse(self.proof.exists())
+        slow = self.tool("sleeping-cadical", "exec /bin/sleep 45\n")
+        self.assertNotEqual(self.run_export(self.original, CADICAL=slow).returncode, 0)
+        self.assertFalse(self.proof.exists())
+
+    def test_concurrent_publication_and_cancel(self):
+        with (
+            subprocess.Popen(
+                self.command + [self.original], env=self.env, stdout=subprocess.PIPE
+            ) as first,
+            subprocess.Popen(
+                self.command + [self.original], env=self.env, stdout=subprocess.PIPE
+            ) as second,
+        ):
+            outputs = [p.communicate(timeout=90)[0] for p in (first, second)]
+            self.assertEqual(sum(p.returncode == 0 for p in (first, second)), 1)
+            self.assertIn(b"unsat\n", outputs)
+        self.proof.unlink()
+        slow = self.tool(
+            "blocking-cadical", 'echo ready > "$MARKER"\nexec /bin/sleep 60\n'
+        )
+        marker = self.root / "ready"
+
+        with subprocess.Popen(
+            self.command + [self.original],
+            env=self.env | {"CADICAL": slow, "MARKER": str(marker)},
+        ) as p:
+            deadline = time.monotonic() + 20
+            while (
+                not marker.exists() and time.monotonic() < deadline and p.poll() is None
+            ):
+                time.sleep(0.01)
+            p.terminate()
+            p.wait(timeout=5)
+            self.assertTrue(marker.exists())
+            self.assertFalse(self.proof.exists())

@@ -37,6 +37,8 @@
 #include "sat/ipasir_up.hpp"
 #include "sat/lit.hpp"
 #include "smt/alethe_lemma.hpp"
+#include "smt/alethe_problem.hpp"
+#include "smt/alethe_source.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/clausifier.hpp"
 #include "smt/frontend.hpp"
@@ -46,10 +48,8 @@
 #include "smt/solver_runtime.hpp"
 #include "smt/solver_session.hpp"
 #include "smt/source_facts.hpp"
-#include "smtlib/ast.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/conflict_spool.hpp"
-#include "smtlib/lexer.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/term_printer.hpp"
 #include "theory/arithmetic/lia_certificate.hpp"
@@ -59,32 +59,6 @@
 
 namespace primo::smt {
 namespace {
-
-// Private framing shared with export_checked_alethe.py. Lengths count bytes, so
-// whitespace, quoted names and SMT string escapes need no further lexing.
-void write_atom(std::ostream& out, const std::string& atom) { out << atom.size() << '\n' << atom; }
-
-void write_source_assertion(std::ostream& out, const smtlib::SExpr& root) {
-  out.put('A');
-  std::vector<const smtlib::SExpr*> todo{&root};
-  while (!todo.empty()) {
-    const auto* node = todo.back();
-    todo.pop_back();
-    if (!node) {
-      out.put(']');
-    } else if (node->kind == smtlib::SExpr::Kind::List) {
-      out.put('[');
-      todo.push_back(nullptr);
-      for (auto it = node->list.rbegin(); it != node->list.rend(); ++it) todo.push_back(&*it);
-    } else {
-      out.put('T');
-      if (node->is_symbol() && !smtlib::is_simple_symbol(node->atom))
-        write_atom(out, smtlib::symbol_text(node->atom));
-      else
-        write_atom(out, node->atom);
-    }
-  }
-}
 
 // Original bounded diagnostics/storage design: docs/leads/cnf-export-memory.md.
 // Sampling uses fixed buffers, including on the allocation-failure path. Failure
@@ -203,12 +177,13 @@ void append_signature(const core::SymbolTable& symbols, smtlib::ConflictSpool& d
 CnfConflictCollector::CnfConflictCollector(core::TermManager& terms,
                                            smtlib::ConflictSpool& document,
                                            ExportCnfReduction reduction, bool erase_sorts,
-                                           ExportCnfTheory theory)
+                                           ExportCnfTheory theory, AletheProblem* proof)
     : terms_(terms),
       document_(document),
       reduction_(reduction),
       erase_sorts_(erase_sorts),
-      theory_(theory) {
+      theory_(theory),
+      proof_(proof) {
   input_clauses_ = std::make_unique<NumericClauseSpool>(false);
   if (document_.is_alethe() || theory_ != ExportCnfTheory::Uf ||
       reduction != ExportCnfReduction::None)
@@ -234,6 +209,11 @@ void CnfConflictCollector::register_integer_split(core::TermId term, sat::Lit li
 void CnfConflictCollector::record_input_clause(const sat::Clause& clause) {
   if (bound_) throw std::logic_error("clausifier emitted a clause after CNF export was sealed");
   input_clauses_->append(clause);
+  if (proof_) {
+    auto& captured = proof_->clauses.emplace_back();
+    captured.reserve(clause.size());
+    for (auto lit : clause) captured.push_back(lit.value);
+  }
 }
 
 void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
@@ -252,6 +232,16 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
     if (!atoms_.emplace(variable, std::make_pair(atom.term, atom.lit.value)).second) {
       throw std::logic_error("duplicate atom mapping in QF_UF conflict export");
     }
+  }
+  if (proof_) {
+    const auto variables = clausifier.sat_variable_terms();
+    for (std::size_t i = 1; i < variables.size(); ++i) {
+      if (variables[i] == core::kInvalidTermId)
+        throw UnsupportedInput("unmapped SAT variable in Alethe export");
+      proof_->bindings.push_back(variables[i]);
+    }
+    finish();
+    return;
   }
   if (document_.is_source_prefix()) {
     for (const auto& [auxiliary, source] : ite_definitions_) {
@@ -355,6 +345,7 @@ void CnfConflictCollector::record_preprocessing_unsat() {
       for (const auto& [term, positive] : source_facts_.bound_conflict()) {
         const int var = static_cast<int>(denied.size()) + 1;
         const int unit = positive ? var : -var;
+        if (proof_) proof_->bindings.push_back(term);
         std::ostringstream binding;
         smtlib::print_ground_term(binding, terms_, term);
         document_.declaration(binding.str());
@@ -503,32 +494,39 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
     largest_variables = std::max(largest_variables, witness.variables);
     for (const auto& weight : witness.weights)
       largest_weight_bytes = std::max(largest_weight_bytes, weight.to_string().size());
-    document_.conflict([&](std::ostream& output) {
-      if (document_.is_source_prefix()) {
-        output << " (clause";
-        for (auto lit : clause) output << ' ' << lit.value;
-        output << ")\n";
-      }
-      if (document_.is_alethe() || document_.is_source_prefix()) {
-        write_alethe_real_lemma(output, position, terms_, facts, witness.weights);
-        return;
-      }
-      for (std::size_t i = 0; i < facts.size(); ++i) {
-        output << " (";
-        if (facts[i].second) output << "(not ";
-        smtlib::print_ground_term(output, terms_, facts[i].first);
-        if (facts[i].second) output << ')';
-        const auto& value = witness.weights[i];
-        const auto text = value.to_string();
-        const auto slash = text.find('/');
-        if (slash == std::string::npos) {
-          output << ' ' << text;
-        } else {
-          output << " (/ " << text.substr(0, slash) << ' ' << text.substr(slash + 1) << ')';
+    if (proof_) {
+      auto& lemma = proof_->lemmas.emplace_back();
+      lemma.facts = std::move(facts);
+      lemma.weights = witness.weights;
+      lemma.clause.reserve(clause.size());
+      for (auto literal : clause) lemma.clause.push_back(literal.value);
+    } else
+      document_.conflict([&](std::ostream& output) {
+        if (document_.is_source_prefix()) {
+          output << " (clause";
+          for (auto lit : clause) output << ' ' << lit.value;
+          output << ")\n";
         }
-        output << ')';
-      }
-    });
+        if (document_.is_alethe() || document_.is_source_prefix()) {
+          write_alethe_real_lemma(output, position, terms_, facts, witness.weights);
+          return;
+        }
+        for (std::size_t i = 0; i < facts.size(); ++i) {
+          output << " (";
+          if (facts[i].second) output << "(not ";
+          smtlib::print_ground_term(output, terms_, facts[i].first);
+          if (facts[i].second) output << ')';
+          const auto& value = witness.weights[i];
+          const auto text = value.to_string();
+          const auto slash = text.find('/');
+          if (slash == std::string::npos) {
+            output << ' ' << text;
+          } else {
+            output << " (/ " << text.substr(0, slash) << ' ' << text.substr(slash + 1) << ')';
+          }
+          output << ')';
+        }
+      });
     statistics.set(util::StatKey::ExportReconstructionLemmas, position + 1);
     statistics.set(util::StatKey::ExportReconstructionPivots, pivots);
     statistics.set(util::StatKey::ExportReconstructionEntries, entries);
@@ -700,7 +698,8 @@ sat::ClauseSubsetResult CnfConflictCollector::reduce(sat::Terminator* terminator
                                            terminator);
 }
 
-CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options) {
+CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
+                                const AletheConsumer& consume) {
   CheckSatOutcome outcome;
   ExportDiagnostics diagnostics;
   diagnostics.observer = options.export_phase_observer;
@@ -720,13 +719,16 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
     bool exited = false;
     bool logic = false;
     ExportCnfTheory theory = ExportCnfTheory::Uf;
-    std::ostringstream proof_source;
+    AletheProblem proof;
+    if (consume && (!options.export_source_prefix || options.export_alethe ||
+                    options.export_cnf_reduction != ExportCnfReduction::Core))
+      throw std::logic_error("native Alethe export requires a core-reduced source query");
     smtlib::Parser parser(input);
     while (auto next = parser.next_command()) {
-      const auto& command = *next;
+      auto& command = *next;
       using Kind = smtlib::CommandKind;
       if (exited) throw UnsupportedInput("commands after exit are not supported by --export-cnf");
-      if (options.include_proof_source && checked && command.kind != Kind::Exit)
+      if ((consume || options.include_proof_source) && checked && command.kind != Kind::Exit)
         throw UnsupportedInput("--export-alethe requires a single final check-sat");
       if (command.kind == Kind::Ignored) continue;
       if (command.kind == Kind::Exit) {
@@ -761,13 +763,12 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       std::vector<SourceConjunct> conjuncts;
       frontend.process_command(command, assertions,
                                track && theory == ExportCnfTheory::Lra ? &conjuncts : nullptr);
-      if (options.include_proof_source) {
+      if (consume || options.include_proof_source) {
         if (command.kind == Kind::DeclareFun || command.kind == Kind::DefineFun) {
-          proof_source.put('D');
-          write_atom(proof_source, smtlib::symbol_text(command.name));
-          write_atom(proof_source, command.result_sort);
+          proof.source.records.emplace_back(
+              AletheDeclaration{std::move(command.name), std::move(command.result_sort)});
         } else if (command.kind == Kind::Assert) {
-          write_source_assertion(proof_source, command.assertion);
+          proof.source.records.emplace_back(std::move(command.assertion));
         }
       }
       if (track) {
@@ -831,7 +832,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       for (const auto sort : symbol.arg_sorts) require_sort(sort);
     }
     CnfConflictCollector collector(frontend.terms(), document, options.export_cnf_reduction,
-                                   options.experimental_export_erase_sorts, theory);
+                                   options.experimental_export_erase_sorts, theory,
+                                   consume ? &proof : nullptr);
     collector.source_facts() = std::move(original_facts);
     const auto solve_started = std::chrono::steady_clock::now();
     diagnostics.enter(ExportDiagnostics::Solve);
@@ -938,13 +940,15 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options)
       diagnostics.enter(ExportDiagnostics::Publish);
       const auto write_started = std::chrono::steady_clock::now();
       document.seal();
-      if (options.export_alethe) {
+      if (consume) {
+        proof.definitions = std::move(collector.source_ite_definitions());
+        consume(proof, frontend.terms());
+      } else if (options.export_alethe) {
         document.publish_alethe(options.export_cnf);
       } else {
         std::ofstream output(options.export_cnf);
         if (!output) throw std::runtime_error("cannot open CNF output file: " + options.export_cnf);
-        if (options.include_proof_source)
-          output << "primo-proof-source-v1\n" << proof_source.view() << 'E';
+        if (options.include_proof_source) proof.source.write_reference_stream(output);
         if (selected && theory == ExportCnfTheory::Uf)
           document.write_to(output, *selected);
         else

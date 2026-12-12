@@ -1,0 +1,34 @@
+#pragma once
+
+#include <functional>
+#include <utility>
+#include <vector>
+
+#include "core/ids.hpp"
+#include "smt/alethe_source.hpp"
+#include "util/rational.hpp"
+
+namespace primo::core {
+class TermManager;
+}
+
+namespace primo::smt {
+struct AletheArithmeticLemma {
+  std::vector<int> clause;
+  std::vector<std::pair<core::TermId, bool>> facts;
+  std::vector<util::Rational> weights;
+};
+
+// Retained for one invocation after the SAT backend and clausifier are gone.
+// TermIds belong to the frontend and remain valid through the consumer call.
+struct AletheProblem {
+  AletheSource source;
+  std::vector<core::TermId> bindings;
+  std::vector<std::pair<core::TermId, core::TermId>> definitions;
+  std::vector<std::vector<int>> clauses;
+  std::vector<AletheArithmeticLemma> lemmas;
+};
+
+using AletheConsumer = std::function<void(const AletheProblem&, const core::TermManager&)>;
+
+}  // namespace primo::smt

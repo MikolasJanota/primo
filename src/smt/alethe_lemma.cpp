@@ -4,6 +4,7 @@
 #include <ostream>
 #include <span>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,20 +53,31 @@ std::string inequality(const core::TermManager& terms, const LiaCertificatePremi
 void write_alethe_real_lemma(std::ostream& out, std::size_t index, const core::TermManager& terms,
                              std::span<const std::pair<core::TermId, bool>> facts,
                              std::span<const util::Rational> weights) {
-  const auto name = "lemma." + std::to_string(index);
+  std::vector<std::string> literals;
+  literals.reserve(facts.size());
+  for (const auto& [atom, negative] : facts) {
+    std::ostringstream text;
+    if (!negative) text << "(not ";
+    smtlib::print_ground_term(text, terms, atom);
+    if (!negative) text << ')';
+    literals.push_back(text.str());
+  }
+  write_alethe_real_clause(out, "lemma." + std::to_string(index), literals, weights);
+}
+
+void write_alethe_real_clause(std::ostream& out, const std::string& name,
+                              std::span<const std::string> literals,
+                              std::span<const util::Rational> weights) {
+  if (weights.size() != literals.size()) throw std::logic_error("unmatched Alethe weights");
   std::ostringstream used, unused, original, args;
   bool needs_weakening = false;
-  for (std::size_t i = 0; i < facts.size(); ++i) {
-    std::ostringstream text;
-    if (!facts[i].second) text << "(not ";
-    smtlib::print_ground_term(text, terms, facts[i].first);
-    if (!facts[i].second) text << ')';
-    original << ' ' << text.str();
+  for (std::size_t i = 0; i < literals.size(); ++i) {
+    original << ' ' << literals[i];
     if (weights[i].is_zero()) {
-      unused << ' ' << text.str();
+      unused << ' ' << literals[i];
       needs_weakening = true;
     } else {
-      used << ' ' << text.str();
+      used << ' ' << literals[i];
       if (args.tellp() > 0) args << ' ';
       const auto weight = weights[i].to_string();
       args << weight;

@@ -14,6 +14,7 @@
 #include "core/ids.hpp"
 #include "sat/clause.hpp"
 #include "sat/clause_subset.hpp"
+#include "smt/alethe_problem.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/source_facts.hpp"
 
@@ -37,7 +38,8 @@ class CnfConflictCollector {
  public:
   CnfConflictCollector(core::TermManager& terms, smtlib::ConflictSpool& document,
                        ExportCnfReduction reduction = ExportCnfReduction::None,
-                       bool erase_sorts = false, ExportCnfTheory theory = ExportCnfTheory::Uf);
+                       bool erase_sorts = false, ExportCnfTheory theory = ExportCnfTheory::Uf,
+                       AletheProblem* proof = nullptr);
   ~CnfConflictCollector();
   std::vector<std::pair<core::TermId, core::TermId>>& source_ite_definitions() {
     return ite_definitions_;
@@ -69,6 +71,7 @@ class CnfConflictCollector {
   std::unique_ptr<NumericClauseSpool> numeric_;
   std::vector<std::pair<core::TermId, core::TermId>> ite_definitions_;
   SourceFacts source_facts_;
+  AletheProblem* proof_;
   bool bound_ = false;
   std::uint64_t input_format_microseconds_ = 0;
   std::uint64_t conflict_format_microseconds_ = 0;
@@ -77,6 +80,7 @@ class CnfConflictCollector {
 
 // Buffered, nonincremental entry point. Validates the entire script before
 // solving; writes export_cnf only after an UNSAT result.
-CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options);
+CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
+                                const AletheConsumer& consume = {});
 
 }  // namespace primo::smt

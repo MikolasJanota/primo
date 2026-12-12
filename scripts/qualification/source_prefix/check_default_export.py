@@ -5,7 +5,9 @@ import csv
 import json
 import os
 import random
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 from compare_carcara import check
@@ -30,6 +32,41 @@ def generated(index):
     )
 
 
+def measured_export(command, directory, timeout):
+    # wait4 reports the peak RSS for this invocation, including waited-for
+    # descendants, independently of earlier exports and checker runs.
+    start = time.monotonic()
+    with (
+        (directory / "export.out").open("wb") as stdout,
+        (directory / "export.err").open("wb") as stderr,
+        subprocess.Popen(
+            command, stdout=stdout, stderr=stderr, start_new_session=True
+        ) as proc,
+    ):
+        while True:
+            pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
+            if pid:
+                break
+            if time.monotonic() - start >= timeout:
+                os.killpg(proc.pid, signal.SIGKILL)
+                _, status, usage = os.wait4(proc.pid, 0)
+                proc.returncode = os.waitstatus_to_exitcode(status)
+                raise subprocess.TimeoutExpired(command, timeout)
+            time.sleep(0.005)
+        proc.returncode = os.waitstatus_to_exitcode(status)
+        elapsed = time.monotonic() - start
+    result = subprocess.CompletedProcess(
+        command,
+        proc.returncode,
+        (directory / "export.out").read_text(errors="replace"),
+        (directory / "export.err").read_text(errors="replace"),
+    )
+    return result, {
+        "export_seconds": round(elapsed, 6),
+        "export_peak_kib": usage.ru_maxrss,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
@@ -38,6 +75,11 @@ def main():
         "--manifest",
         type=Path,
         help="CSV with path, sha256 and expected columns for --corpus",
+    )
+    parser.add_argument(
+        "--measure-export",
+        action="store_true",
+        help="Record elapsed time and peak RSS of each export using Linux wait4",
     )
     parser.add_argument("--generated", type=int)
     parser.add_argument("--shard", type=int, default=0)
@@ -95,13 +137,14 @@ def main():
                 )
                 if ref.returncode or ref.stdout.strip() != expected:
                     raise ValueError(f"reference disagreement: {ref}")
-            proc = subprocess.run(
-                [os.environ["PRIMO"], "--export-alethe", proof, original],
-                capture_output=True,
-                check=False,
-                text=True,
-                timeout=480,
-            )
+            command = [os.environ["PRIMO"], "--export-alethe", proof, original]
+            if args.measure_export:
+                proc, metrics = measured_export(command, out, 480)
+                result.update(metrics)
+            else:
+                proc = subprocess.run(
+                    command, capture_output=True, check=False, text=True, timeout=480
+                )
             passed = proc.returncode == 0 and proc.stdout.strip() == expected
             result.update(
                 rc=proc.returncode,
@@ -121,7 +164,11 @@ def main():
                     out,
                     "independent",
                 )
-                result.update(check=verdict["status"], proof_sha256=digest(proof))
+                result.update(
+                    check=verdict["status"],
+                    proof_sha256=digest(proof),
+                    proof_bytes=proof.stat().st_size,
+                )
                 passed &= expected == "unsat" and verdict["status"] == "valid"
             else:
                 passed &= expected == "sat"

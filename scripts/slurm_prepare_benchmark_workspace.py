@@ -39,6 +39,7 @@ def shell_syntax_check(command: str) -> None:
 
 def rsync_repo(config: Path, local: Path, remote: str, remote_dir: str) -> None:
     excludes = [
+        ".git",
         ".venv-build",
         ".venv-docs",
         ".venv-smac",
@@ -159,6 +160,7 @@ def build_command(
     reuse_dependencies: bool,
     extra_build_targets: list[str] | None = None,
     reuse_dependencies_from: str | None = None,
+    cmake_definitions: list[str] | None = None,
 ) -> str:
     build_targets = " ".join(
         shlex.quote(name) for name in [target, *(extra_build_targets or [])]
@@ -245,7 +247,7 @@ esac
 {dependency_copy}
 {dependency_setup}
 "$cmake_path" -B build-slurm-rel -DCMAKE_BUILD_TYPE=Release \
-  -DPRIMO_GIT_REVISION_OVERRIDE={shlex.quote(git)}
+  {shlex.join(["-D" + definition for definition in cmake_definitions or []])} -DPRIMO_GIT_REVISION_OVERRIDE={shlex.quote(git)}
 "$cmake_path" --build build-slurm-rel --target {build_targets} -j{jobs}
 build-slurm-rel/{shlex.quote(target)} --version
 """.strip()
@@ -339,6 +341,12 @@ def main() -> int:
     parser.add_argument("--remote-dir", default="primo-cadical-profile")
     parser.add_argument("--local-dir", type=Path, default=Path("."))
     parser.add_argument("--cmake", default=".venv-build/bin/cmake")
+    parser.add_argument(
+        "--cmake-define",
+        action="append",
+        metavar="NAME=VALUE",
+        help="Set a CMake cache entry for the qualification build",
+    )
     parser.add_argument("--target", default="primo")
     parser.add_argument(
         "--extra-target",
@@ -466,6 +474,7 @@ def main() -> int:
             args.reuse_dependencies,
             args.extra_target,
             args.reuse_dependencies_from,
+            args.cmake_define,
         )
         if args.cxx_header_manifest:
             command = with_cxx_headers(command, args.cxx_header_manifest)
