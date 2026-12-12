@@ -300,8 +300,61 @@ def publication_shapes(frozen, existing, rules):
             or row["carcara"] != "valid"
         ):
             raise ValueError(f"unverified publication at {row['index']}")
+    historical = read_publication_shapes(
+        DATA / "qflra-um-alethe-new-shapes-v34.csv.gz", frozen, existing, rules
+    )
+    if len(historical) != 6493:
+        raise ValueError("incomplete v34 publication shape supplement")
+
+    with (DATA / "qflra-um-alethe-core-publications.csv").open() as stream:
+        receipts = list(csv.DictReader(stream))
+    core = {r["index"]: r for r in receipts if r["cohort"] == "frozen"}
+    if (
+        len({(r["cohort"], r["index"]) for r in receipts}) != 458
+        or len(receipts) != 458
+    ):
+        raise ValueError("incomplete native conflict audit")
+    for receipt in receipts:
+        selected = int(receipt["reconstruction.selected"])
+        if (
+            selected + int(receipt["reduction.core-removed"])
+            != int(receipt["theory.conflicts-collected"])
+            or selected != int(receipt["reconstruction.attempted"])
+            or selected != int(receipt["reconstruction.lemmas"])
+            or (
+                receipt["carcara"] == "valid"
+                and not 0 <= int(receipt["published_native_groups"]) <= selected
+            )
+        ):
+            raise ValueError(f"inconsistent witness accounting for {receipt['path']}")
+    if core.keys() != frozen.keys():
+        raise ValueError("incomplete frozen core cohort")
+    for i, row in core.items():
+        path, source, _, challenge = frozen[i]
+        if (
+            (row["path"], row["source_sha256"], row["challenge_sha256"])
+            != (path, source, challenge)
+            or row["kernel"] not in ("kernel-proven", "identical-kernel-proven")
+            or row["carcara"] != "valid"
+            or len(row["proof_sha256"]) != 64
+            or row["final_sha256"] != row["proof_sha256"]
+            or row["final_kernel"] != row["kernel"]
+        ):
+            raise ValueError(f"unverified core publication at {i}")
+    current = read_publication_shapes(
+        DATA / "qflra-um-alethe-new-shapes-core.csv.gz",
+        core,
+        existing | historical,
+        rules,
+    )
+    if len(current) != 33828:
+        raise ValueError("incomplete core publication shape supplement")
+    return historical | current
+
+
+def read_publication_shapes(path, frozen, existing, rules):
     extra = set()
-    with gzip.open(DATA / "qflra-um-alethe-new-shapes-v34.csv.gz", "rt") as stream:
+    with gzip.open(path, "rt") as stream:
         for row in csv.DictReader(stream):
             key = tuple(row[k] for k in SHAPE)
             expected = publication_recipe(row)
@@ -315,8 +368,6 @@ def publication_shapes(frozen, existing, rules):
             ):
                 raise ValueError(f"unverified publication shape at {row['first_id']}")
             extra.add(key)
-    if len(extra) != 6493:
-        raise ValueError("incomplete v34 publication shape supplement")
     return extra
 
 

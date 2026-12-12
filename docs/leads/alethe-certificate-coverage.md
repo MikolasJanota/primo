@@ -8,7 +8,7 @@ SMT-LIB files. Its per-input ledger identifies the proof route used.
 
 Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT originals**. Each proof is available by frozen index in one of four archives. The final 53 required reasoning about Real conditionals under arithmetic comparisons. [Final results and reproduction](#comparing-arithmetic-terms-that-contain-real-conditionals) · {download}`395-input proof index <../evidence/data/qflra-alethe-originals.csv>`
 
-To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. Current drivers request `--export-alethe-fragment` and derive branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
+To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. The checked publication driver requests `--export-source-prefix` and derives branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
 ## Second batch of 500 original inputs
 
@@ -75,6 +75,80 @@ The two runs with preprocessing off recorded 97,854 and 100,017 certificate
 tableau pivots on completed witnesses alone. The counters combine coefficient
 search and per-lemma serialization within reconstruction. The final fragment
 write is timed separately.
+
+### Core reduction before arithmetic reconstruction
+
+With the input CNF fixed, the public driver now asks the native exporter for
+a propositional UNSAT core of the collected theory conflicts. Only the
+survivors enter exact arithmetic reconstruction. The driver uses one native
+prefix for both proof routes. The closing LRAT trace determines which native
+bridges and prepared input justifications enter the published proof.
+
+The {download}`six-clause regression <../../benchmarks/smoke/source-prefix/pruned-conflicts.smt2>`
+can be checked by hand. If $c \le a$ were false, clause 5 would force
+$a \le b$, and clause 2 would force $c \le a$. Thus $c \le a$ holds.
+Clause 6 then forces $a \le d$, so clauses 3 and 4 force $b \le c$ and
+$b > a$. The sole arithmetic lemma needed is transitivity,
+$b \le c \land c \le a \Rightarrow b \le a$. Job 502976 collected two
+conflicts, discarded one, attempted one witness, and wrote that transitivity
+lemma with coefficients $(1,1,1)$.
+
+| Input | Collected | Removed before reconstruction | Witnesses reconstructed | Native lemmas cited in the proof |
+|---|---:|---:|---:|---:|
+| MIPLIB pp08a-1000 | 2,782 | 2,626 | 156 | 55 |
+| MIPLIB pp08a-2000 | 2,968 | 2,748 | 220 | 105 |
+
+Core selection took 0.067 and 0.080 seconds in job 501762. Reconstruction
+then finished in 2.35 and 5.02 seconds. The single-prefix publications took
+40.03 and 48.75 seconds including the driver's Carcara check. Each conflict
+removed by the core avoided witness reconstruction entirely. Of the reconstructed
+witnesses, 101 and 115 were absent from the final proofs.
+
+Across the frozen 395 UNSAT originals, core selection removed 66,807 of
+84,715 conflicts. All 17,908 retained witnesses were reconstructed once. Carcara
+accepted all 395 proofs. Fresh kernel checks passed for 191. The other 204
+matched previously kernel-checked proofs byte for byte. Across the 61 successful publications
+in the second batch, core selection removed 94,400 of 236,789 conflicts.
+The other two UNSAT originals still encountered the source-term and nesting
+failures described above.
+
+On the 59 second-batch inputs that produced proofs in both arms of the paired
+comparison (job 501764), core selection reduced total size from 1,421,728,087
+to 1,400,506,383 bytes. There were 35 smaller proofs, 12 larger proofs and
+12 of equal size. Summed publication time on this cohort fell from 3,171 to
+2,947 seconds with the two-pass driver held fixed. The
+{download}`per-input core ledger <../evidence/data/qflra-um-alethe-core-publications.csv>`
+also gives single-prefix timings from a separate run, independently checked
+proof hashes, and the number of native groups that appear in each proof.
+The `final_*` columns record the run after removing redundant leading LRAT
+unit hints. This changed two proofs in the second batch, saving 28 bytes on
+EZSMT input 402 and 32 on UART input 478. All frozen proof hashes stayed
+the same. Carcara and standalone uM both accepted the corrected UART proof.
+The {download}`frozen shape supplement <../evidence/data/qflra-um-alethe-new-shapes-core.csv.gz>`
+identifies 33,828 additional written signatures by representative file, step,
+emitter branch and checked fixture.
+
+Across both batches, the final public CLI returned 539 SAT answers and
+published 456 proofs, all independently checked by Carcara. Each public
+proof matched its measured driver output byte for byte. Of the five other
+inputs, three exceeded the 90-second native limit on SAT problems and two
+encountered the known UNSAT export failures. Dolmen separately checked 541
+of the 542 expected SAT models, with one solver timeout at 480 seconds.
+The 3,000 seeded affine cases all agreed with Z3 and all 1,500 generated
+UNSAT proofs passed Carcara. On 160 real-seed mutations, 142 returned SAT
+and five produced proofs accepted by both Carcara and the standalone kernel.
+The other 13 had the same unsupported export outcomes as the prior driver.
+See the {download}`1,000-input CLI and model ledger <../evidence/data/qflra-um-alethe-core-public-cli.csv>`.
+
+On the second batch, uM proved **40 of 63** expected UNSAT originals,
+including both recovered MIPLIB proofs. Of the other 23, 21 were blocked
+by the existing challenge-reader limitations and two had no published proof.
+Both TTA startup proofs passed standalone checking with core reduction.
+For the six-node case, uM elaboration finished in 1,696 seconds under the
+1,800-second limit, and the kernel check took another 92 seconds. Its earlier
+proof exhausted the same elaboration budget.
+
+### Independent model and kernel checks for the original batch run
 
 Dolmen independently accepted **436 of 437** expected SAT models with Primo
 preprocessing off. Job 501322 validated 434 within the initial 60-second

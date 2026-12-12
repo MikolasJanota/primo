@@ -3,6 +3,209 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-11-qflra-core-before-witness-reconstruction",
+      "date": "2026-12-11",
+      "kind": "QF_LRA checked export qualification and native phase audit",
+      "code": "f229f757 requests core; becfefe4 shares one numbered prefix and defers source-bridge serialization; fa44a45d tested snapshot; 402651c3 removes redundant leading LRAT unit dependencies",
+      "native": "1c5bf47f release 6a94531c9a673e7e455293dfb9e172933e29c58cb1aa056b885fadfcdf0ba802 for paired exports and native audit; exact source staged and rebuilt on SLURM 502386 at fa44a45d, public executable d788dccea72e147fb8f2b16e0b1e0cee850434bf6506186e6993dce4358da9bb (Python driver loaded from build source tree)",
+      "checker": "Carcara 819f309: check --allow-int-real-subtyping --expand-let-bindings. Standalone uM 2277cf22184d1e996c0f6e55f608704924303b06: smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent; check-solution CHALLENGE SOLUTION. Prior positive receipts reused only for identical proof and original challenge.",
+      "artifacts": [
+        "docs/evidence/data/qflra-um-alethe-core-publications.csv",
+        "docs/evidence/data/qflra-um-alethe-new-shapes-core.csv.gz",
+        "SLURM qflra-batch2.WUxzdf/tests/{core-pair.ZbTLXiOS,core-frozen.5q2skx3b,single-final.B80GlfeD}",
+        "SLURM primo-proof-core-final/batch-gates/{corpus,generated,models,fix,repaired-corpus,repaired-generated,yy-502391}",
+        "docs/evidence/data/qflra-um-alethe-core-public-cli.csv"
+      ],
+      "jobs": {
+        "paired_new": 501764,
+        "two_pass_frozen": 501827,
+        "standalone_new": 501908,
+        "standalone_frozen": 501909,
+        "conflict_smoke": [
+          501906,
+          501907
+        ],
+        "single_prefix": [
+          502152,
+          502153
+        ],
+        "native_counters": [
+          502273,
+          502274
+        ],
+        "shape_inventory": 502393,
+        "build": 502386,
+        "first_cli": [
+          502387,
+          502388
+        ],
+        "models": 502389,
+        "opfuzz": [
+          502391,
+          502392
+        ],
+        "make_check": 502717,
+        "residual_repair": 502602,
+        "repair_frozen": 502631,
+        "repair_new": 502632,
+        "final_cli": [
+          502724,
+          502725
+        ],
+        "final_mutations": 502726,
+        "final_make_check": 502727,
+        "standalone_changed": [
+          502728,
+          502729
+        ],
+        "hand_checked_example": 502976,
+        "verified_identical_uart_kernel_receipt": 502975,
+        "distinct_native_groups_on_changed_final_proofs": 502978
+      },
+      "commands": [
+        "Counter audit: primo --quiet --stats --preprocessing-mode=off --export-cnf-reduction=core --export-source-prefix PREFIX ORIGINAL",
+        "Paired test: alternate core/none order on the same original using the two-pass driver; 480s outer export, explicit Carcara recheck performed separately. Fresh one-pass runs used the identical native producer. Native budget 60s reconstruction, public driver 90s prefix, 20s each CaDiCaL call, 30s each Carcara call.",
+        "check_default_export.py OUT --corpus ROOT --manifest corpus.csv; check_default_export.py OUT --generated 3000; both invoke primo --export-alethe and independently validate every proof. 1 CPU per shard, 10 GiB corpus / 3 GiB generated. Z3 timeout 30s, public CLI timeout 480s, per-case seed 20261210 + index.",
+        "validate_qfuf_models_with_dolmen.py --solver-arg=--quiet --solver-arg=--preprocessing-mode=off --expect-sat --require-dolmen-pass --dolmen-arg=--strict=false --timeout 480 --dolmen-timeout 60; 50 separate 6 GiB shards",
+        "scripts/yinyang_fuzz.sh --typefuzz scripts/seeded_opfuzz.py --config benchmarks/fuzz-configs/qf_lra_operator_mutations.txt --ref \"z3 model_validate=true\" --seconds 180 --iterations 20 --solver-timeout 10 --file-size-limit 200000 --random-seed 2026121134 --keep-logic --hoist-declarations --keep-mutants; eight original seeds, 160 retained outputs; public export and standalone replay of published mutations run separately.",
+        "uM elaboration 600s, 1800s on TTA indices 387 and 458, 300s standalone check."
+      ],
+      "native_audit": {
+        "frozen": [
+          84715,
+          66807,
+          17908
+        ],
+        "new": [
+          251594,
+          95598,
+          155996
+        ],
+        "columns": [
+          "collected",
+          "core-removed",
+          "retained = attempted = completed"
+        ],
+        "individual_checks": "All 458 originals. On the 456 publications before the LRAT unit correction, 15861 frozen and 136637 new distinct native lemma groups occurred in the final proof. Each counted regardless of .sum, .weak or unsuffixed spelling."
+      },
+      "paired_new": {
+        "common": 59,
+        "none_bytes": 1421728087,
+        "core_bytes": 1400506383,
+        "smaller": 35,
+        "larger": 12,
+        "equal": 12,
+        "none_seconds": 3170.7557,
+        "core_seconds": 2947.3031,
+        "newly_published": [
+          498,
+          499
+        ]
+      },
+      "frozen": {
+        "valid": 395,
+        "prior_bytes": 551692461,
+        "core_bytes": 538248462,
+        "identical_prior_kernel": 204,
+        "fresh_kernel": 191,
+        "additional_observed_shapes": 33828
+      },
+      "regression": "On new input 478, candidate passed Carcara; uM rejected prepared.r25320. The leading RUP unit was already true under the negated goal. Removing this dependency before backward slicing removed one reference and preserved the required signed literal. Both checkers accepted the corrected input (502602).",
+      "verification": "make lint, make docs, check_um_rule_coverage.py; 54 CTest cases and Python regression suite on SLURM.",
+      "final_qualification": {
+        "code": "402651c3 Python driver on the 502386 native executable; 502723 installed the changed Python and test after preceding jobs finished. Public command reproduced every checked proof SHA.",
+        "corpus": {
+          "inputs": 1000,
+          "matched_sat": 539,
+          "validated_unsat": 456,
+          "valid_publications_by_batch": [
+            395,
+            61
+          ],
+          "sat_prefix_timeouts": [
+            "pp08a-7350",
+            "pp08a-9000",
+            "pp08a-10000"
+          ],
+          "known_unsat_export_errors": [
+            407,
+            482
+          ],
+          "other_errors": 0
+        },
+        "models": {
+          "dolmen_pass": 541,
+          "primo_timeout": 1,
+          "invalid_models": 0
+        },
+        "generated": {
+          "seed_start": 20261210,
+          "cases": 3000,
+          "sat_pass": 1500,
+          "unsat_carcara_pass": 1500,
+          "wrong": 0,
+          "crash": 0,
+          "parse_type_errors": 0,
+          "timeouts": 0,
+          "unsupported": 0,
+          "reference_disagreements": 0
+        },
+        "mutation": {
+          "seed": 2026121134,
+          "retained": 160,
+          "native_bug_triggers": 0,
+          "public_sat": 142,
+          "unsat_proved_by_both_checkers": 5,
+          "known_unsupported_unsat_exports": 13,
+          "wrong": 0,
+          "crash": 0,
+          "timeouts": 0,
+          "reference_disagreements": 0
+        },
+        "make_check": {
+          "ctest_pass": 54,
+          "python_total": 586,
+          "python_skips": 8,
+          "failures": 0
+        },
+        "final_vs_core": {
+          "identical_frozen": 395,
+          "identical_second_batch_proofs": 59,
+          "changed_second_batch_proofs": {
+            "402": -28,
+            "478": -32
+          },
+          "sum_bytes_new_61": 1405300802,
+          "standalone_uart": "502602 passed on original challenge; 502975 bound that verified proof digest to the equivalent final publication",
+          "native_groups_on_changed_proofs": {
+            "402": 12292,
+            "478": 2076,
+            "change": 0
+          }
+        },
+        "hand_checked_case": {
+          "collected": 2,
+          "pruned": 1,
+          "attempted": 1,
+          "completed": 1,
+          "lemma": "b <= c and c <= a imply b <= a"
+        },
+        "standalone_new": {
+          "kernel_proven": 40,
+          "no_publication": 2,
+          "challenge_unsupported_define_fun": 20,
+          "challenge_nesting_limit": 1,
+          "invalid_proofs": 0,
+          "timeouts": 0,
+          "new_vs_v34": [
+            "MIPLIB inputs 498 and 499",
+            "six-node TTA input 458 elaborated in 1696.4368s, kernel 91.6971s"
+          ],
+          "repaired_uart": 478
+        }
+      }
+    },
+    {
       "id": "2026-12-11-batch2-four-missing-unsat-publications",
       "date": "2026-12-11",
       "kind": "QF_LRA failure diagnosis",
@@ -26,6 +229,49 @@
         "primo --quiet --preprocessing-mode=off ORIGINAL (90 s); primo --quiet --export-alethe-fragment FRAGMENT ORIGINAL (90 s); primo --quiet --preprocessing-mode=off --export-alethe-fragment FRAGMENT ORIGINAL (240 s)."
       ],
       "resources": "One CPU, 8 GiB per shard; seven minutes for trace and controls, five minutes for extended fragment, three minutes for stack sampling.",
+      "fragment_core_counts": {
+        "job": 501762,
+        "command": "primo --quiet --stats --preprocessing-mode=off --export-cnf-reduction=core --export-alethe-fragment FRAGMENT ORIGINAL",
+        "limits": "one CPU and 8 GiB, five minutes per shard, 60 seconds for native reconstruction",
+        "artifacts": "qflra-batch2.WUxzdf/tests/core.qxgKMOUC on SLURM, pp08a-1000.log and pp08a-2000.log",
+        "scope": "Native fragment selection test only; same manifest and binary as phase-count run 501757.",
+        "rows": [
+          {
+            "index": 498,
+            "name": "pp08a-1000",
+            "answer": "unsat",
+            "counters": {
+              "final-write.us": 151641,
+              "reconstruction.attempted": 156,
+              "reconstruction.lemmas": 156,
+              "reconstruction.pivots": 5589,
+              "reconstruction.selected": 156,
+              "reconstruction.us": 2350028,
+              "reduction.core-removed": 2626,
+              "reduction.sat-calls": 1,
+              "reduction.us": 67261,
+              "solve-and-collect.us": 37149558
+            }
+          },
+          {
+            "index": 499,
+            "name": "pp08a-2000",
+            "answer": "unsat",
+            "counters": {
+              "final-write.us": 375785,
+              "reconstruction.attempted": 220,
+              "reconstruction.lemmas": 220,
+              "reconstruction.pivots": 12858,
+              "reconstruction.selected": 220,
+              "reconstruction.us": 5018521,
+              "reduction.core-removed": 2748,
+              "reduction.sat-calls": 1,
+              "reduction.us": 80010,
+              "solve-and-collect.us": 42381786
+            }
+          }
+        ]
+      },
       "fragment_phase_counts": {
         "job": 501757,
         "command": "primo --quiet --stats [--preprocessing-mode=off] --export-alethe-fragment FRAGMENT ORIGINAL",
