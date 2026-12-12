@@ -3,6 +3,93 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-qflra-native-proof-source",
+      "date": "2026-12-12",
+      "kind": "Checked Alethe source handoff regression",
+      "parent": "2026-12-11-qflra-core-before-witness-reconstruction",
+      "code": "Native release 5565c4b2 and d6eee08f driver on the original corpus. 55d9f0ae adds direct includes and updates the coverage pins. Final generated and build checks use 55d9f0ae.",
+      "jobs": {
+        "initial_build": 506406,
+        "release_refresh": 506407,
+        "lexical_and_publication_regression": 506408,
+        "generated": 506409,
+        "corpus": 506410,
+        "check": 506479,
+        "address_sanitizer": 506497,
+        "source_checksums": 506456,
+        "static_analysis": 506527,
+        "shape_matrix": 506623,
+        "new_proof_shape_check": 506677,
+        "new_proof_um_challenge": 506697,
+        "final_check": 506648,
+        "final_generated": 506649,
+        "final_generated_summary": 506701
+      },
+      "hashes": {
+        "corpus_native": "8f05003a49414d5a1203b3c03a2ad80dda97c8855072f1a48958e9c627692fd7",
+        "final_native": "214be722b33a14f82f80c098b02b3068929a2dc31141279d0143ca1da80b5f84",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
+      },
+      "commands": [
+        "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 8 (release)",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --corpus QF_LRA --manifest MANIFEST --shards 80 --shard I (the manifest contains path, sha256 and expected from the prior two batches in ledger order)",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --generated 1000 --shards 32 --shard I",
+        "primo --export-alethe PROOF ORIGINAL; carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL; z3 ORIGINAL for each generated case",
+        "make check; make asan-test; python3.11 -m unittest discover -s tests/python -p test_checked_alethe_cli.py -v"
+      ],
+      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-input limits 480 seconds end to end, 90 seconds native prefix, 20 seconds per CaDiCaL call, 30 seconds per Carcara call or Z3 reference.",
+      "generated": {
+        "generator": "check_default_export.generated",
+        "seed_range": [
+          20261210,
+          20262209
+        ],
+        "count": 1000,
+        "sat": 500,
+        "independently_checked_unsat": 500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifact_directory": "primo-proof-native-source/gates/final-generated/<index>"
+      },
+      "corpus": {
+        "count": 1000,
+        "matched": 996,
+        "sat": 539,
+        "independently_checked_unsat": 457,
+        "byte_identical_prior_proofs": 456,
+        "failures": [
+          {
+            "path": "clock_synchro/clocksynchro_8clocks.main_invar.induct.smt2",
+            "diagnostic": "error: Alethe export: maximum recursion depth exceeded while calling a Python object"
+          },
+          {
+            "path": "miplib/pp08a-7350.smt2",
+            "diagnostic": "error: Alethe export: --export-source-prefix failed ({'status': 'timeout', 'seconds': 90.003}):"
+          },
+          {
+            "path": "miplib/pp08a-9000.smt2",
+            "diagnostic": "error: Alethe export: --export-source-prefix failed ({'status': 'timeout', 'seconds': 90.002}):"
+          },
+          {
+            "path": "miplib/pp08a-10000.smt2",
+            "diagnostic": "error: Alethe export: --export-source-prefix failed ({'status': 'timeout', 'seconds': 90.003}):"
+          }
+        ],
+        "ledger": "docs/evidence/data/qflra-native-source-corpus.csv.gz",
+        "ledger_sha256": "50a2c92801e212159e3f24d414686f2bb82c2c6de868146a9d68db13edb1a12d",
+        "artifact_directory": "primo-proof-native-source/gates/corpus/<index>"
+      },
+      "checker_scope": "Carcara accepted the newly published blending/10.smt2 proof. The archived uM shape matrix flags a novel width-46 la_generic step at lemma.12. The uM challenge reader rejects the original at line 19 before kernel replay. No uM coverage claimed for this proof.",
+      "static_analysis": "SLURM 506527 ran clang-tidy and the advisory include-cleaner on all 158 tracked C++ translation units. Summary job 506698 found zero errors, 824 distinct tidy warnings and 443 distinct include-cleaner warnings across the tree. The rusage warning in cnf_export.cpp refers to the existing POSIX resource sampler, which includes sys/resource.h.",
+      "verification": "All 54 CTests passed in release and ASan. Python unittest discovery ran 586 tests with eight skips in the release suite. Public CLI tests were also run with CADICAL and CARCARA explicitly enabled. Local make lint and make docs passed."
+    },
+    {
       "id": "2026-12-12-qflra-remaining-753",
       "date": "2026-12-12",
       "kind": "Public proof export and independent certificate qualification",

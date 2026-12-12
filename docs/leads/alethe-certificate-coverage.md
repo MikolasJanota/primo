@@ -10,6 +10,24 @@ Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT origi
 
 To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. The checked publication driver requests `--export-source-prefix` and derives branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
+## Reusing the native SMT-LIB parse in checked proof export
+
+The public driver now receives the declarations and assertions from Primo's
+native parser. SLURM array 506410 repeated the first two batches of 500 original
+inputs with the same per-call time limits as the core-pruning run. It returned 539
+SAT answers and published 457 independently Carcara-checked proofs. All 456
+previously published proofs matched their earlier SHA-256 digests.
+[Per-input comparison](../evidence/data/qflra-native-source-corpus.csv.gz)
+
+The additional proof is for `2019-ezsmt/blending/10.smt2`. Its Boolean
+variable `|286|` and its arithmetic coefficient `286` now retain distinct
+spellings and sorts in proof construction. The independent uM challenge
+reader still rejects this file's function definition at line 19. Its Alethe
+proof also contains a width-46 `la_generic` step outside the archived shape
+matrix. On the four remaining inputs, three MIPLIB runs reached the native
+90-second limit and the eight-clock invariant reached Python's recursion limit
+while constructing proof terms from the parsed assertions.
+
 ## Remaining 753 original inputs
 
 The {download}`remaining-input manifest <../../benchmarks/checker-regressions/qf-lra-remaining/manifest.csv>`

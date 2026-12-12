@@ -87,8 +87,8 @@ or `CARCARA` to an executable path to choose a particular build.
 
 The driver snapshots the input file or stdin. Primo's C++ SMT-LIB parser reads
 that snapshot once. During the same command traversal, the exporter records the
-declared names and result sorts and the original assertion trees, before
-rewriting. On UNSAT it includes these records in the driver's private prefix
+declared names, result sorts, and the assertion trees as written. Solver
+rewrites affect the internal terms. On UNSAT it includes these records in the driver's private prefix
 file. List boundaries and byte-counted atoms preserve the assertion structure,
 including the distinction between the symbol `|286|` and the numeral `286`.
 The driver decodes these records once for both proof routes. Python still
