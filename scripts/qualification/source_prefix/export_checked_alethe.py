@@ -12,7 +12,7 @@ from complete_source_clauses import SourceClauses, Unsupported
 from source_order_clauses import parse, serialize
 
 
-def source_proof(source, prefix, sidecar, cadical, work):
+def source_proof(source, prefix, cadical, work):
     (document,) = parse(prefix)
     bindings = document[1]
     if bindings[0] != "bindings":
@@ -29,7 +29,22 @@ def source_proof(source, prefix, sidecar, cadical, work):
         normalize_negations=True,
         normalize_ite_discharge=True,
     )
-    problem.build(sidecar)
+    # The prefix embeds each surviving lemma with its Alethe steps.
+    theory = next(
+        (
+            section[1:]
+            for section in document
+            if isinstance(section, list) and section[:1] == ["theory"]
+        ),
+        [],
+    )
+    groups = (
+        (None, step)
+        for lemma in theory
+        for step in lemma[2:]
+        if step[:1] == ["step"] and step[3:5] == [":rule", "la_generic"]
+    )
+    problem.build("", native_groups=groups)
     trace = solve(problem, cadical, work, "source")
     proof, _, _ = problem.complete(trace, explicit_contraction=True)
     return proof
@@ -72,36 +87,33 @@ def export(primo, output, input_file):
             raise Unsupported(
                 "expected a single QF_LRA check-sat after the original assertions"
             )
-        prepared, prefix = work / "prepared", work / "prefix"
-        for flag, target in (
-            ("--export-alethe-fragment", prepared),
-            ("--export-source-prefix", prefix),
-        ):
-            result = run(
-                [
-                    primo,
-                    "--quiet",
-                    "--preprocessing-mode=off",
-                    "--export-cnf-reduction=core",
-                    flag,
-                    target,
-                    original,
-                ],
-                work,
-                target.name + "-export",
-                90,
+        prefix = work / "prefix"
+        result = run(
+            [
+                primo,
+                "--quiet",
+                "--preprocessing-mode=off",
+                "--export-cnf-reduction=core",
+                "--export-source-prefix",
+                prefix,
+                original,
+            ],
+            work,
+            "prefix-export",
+            90,
+        )
+        answer = (work / "prefix-export.out").read_text().strip()
+        if result.get("rc") == 0 and answer == "sat":
+            return "sat"
+        if result.get("rc") != 0 or answer != "unsat":
+            detail = (work / "prefix-export.err").read_text().strip()
+            raise Unsupported(
+                f"--export-source-prefix failed ({answer or result}): {detail}"
             )
-            answer = (work / (target.name + "-export.out")).read_text().strip()
-            if result.get("rc") == 0 and answer == "sat" and target == prepared:
-                return "sat"
-            if result.get("rc") != 0 or answer != "unsat":
-                detail = (work / (target.name + "-export.err")).read_text().strip()
-                raise Unsupported(f"{flag} failed ({answer or result}): {detail}")
 
         cadical, carcara = (
             os.environ.get(name.upper(), name) for name in ("cadical", "carcara")
         )
-        sidecar = (work / "prepared.alethe").read_text()
         prefix_text = prefix.read_text()
         candidate = Path(publication) / "candidate"
         checker = [
@@ -112,7 +124,7 @@ def export(primo, output, input_file):
         ]
         # Early contradictions can close directly on the source, without a prepared CNF.
         try:
-            proof = source_proof(source, prefix_text, sidecar, cadical, work)
+            proof = source_proof(source, prefix_text, cadical, work)
         except Unsupported:
             proof = None
         if proof is not None:
@@ -126,9 +138,9 @@ def export(primo, output, input_file):
 
         proof, _ = complete(
             source,
-            prepared.read_text(),
+            None,
             prefix_text,
-            sidecar,
+            None,
             cadical,
             work,
             publication=True,

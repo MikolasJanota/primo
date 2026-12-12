@@ -43,7 +43,9 @@ def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
     refs = [0] + [problem.term(node, {}) for node in bindings]
     if any(problem.nodes[i][2] != "Bool" for i in refs[1:]):
         raise Unsupported("expected Boolean SAT variable bindings")
-    forms = parse(prepared)
+    if (prepared is None) != (sidecar is None):
+        raise ValueError("the prepared statement and sidecar must be supplied together")
+    forms = parse(prepared) if prepared is not None else []
     fresh = {
         cmd[1]
         for cmd in forms
@@ -58,7 +60,7 @@ def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
         and cmd[2:] == [[], "Real"]
         and name(cmd[1]) not in problem.symbols
     }
-    if fresh_reals != set(problem.aux):
+    if prepared is not None and fresh_reals != set(problem.aux):
         raise ValueError("prepared Real declarations differ from prefix definitions")
     atom_ids = {}
     spellings = {}
@@ -84,14 +86,25 @@ def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
         return clause
 
     clauses = []
-    for row, form in zip(cnf, assertions, strict=True):
-        terms = form[1:] if isinstance(form, list) and form[0] == "or" else [form]
-        clauses.append(match(row, terms, True))
-    if not fresh.issubset(atom_ids):
-        raise ValueError("incomplete or aliased gate map")
+    if prepared is None:
+        # The checked publication uses a single numbered prefix. Selected input
+        # clauses must still be justified from the original assertions.
+        for row in cnf:
+            if row[:1] != ["clause"]:
+                raise ValueError("missing numbered clause")
+            literals = tuple(map(int, row[1:]))
+            if any(not 0 < abs(lit) < len(refs) for lit in literals):
+                raise ValueError("unbound prefix literal")
+            clauses.append(literals)
+    else:
+        for row, form in zip(cnf, assertions, strict=True):
+            terms = form[1:] if isinstance(form, list) and form[0] == "or" else [form]
+            clauses.append(match(row, terms, True))
+        if not fresh.issubset(atom_ids):
+            raise ValueError("incomplete or aliased gate map")
     # The exporter writes one step per line. A zero-weight premise gives a
     # three-step proof of one numbered theory clause (write_alethe_real_lemma).
-    lines = iter(sidecar.splitlines(keepends=True))
+    lines = iter(sidecar.splitlines(keepends=True)) if sidecar is not None else None
     groups = []
     for record in theory:
         steps = record[2:]
@@ -101,12 +114,14 @@ def read_exports(problem, prepared, bindings, cnf, theory, sidecar):
             ["la_generic", "weakening", "reordering"],
         ):
             raise Unsupported("unexpected native theory proof")
-        raw = "".join(next(lines, "") for _ in steps)
-        if parse(raw) != steps:
-            raise ValueError("theory proof differs between prefix and sidecar")
+        raw = None
+        if lines is not None:
+            raw = "".join(next(lines, "") for _ in steps)
+            if parse(raw) != steps:
+                raise ValueError("theory proof differs between prefix and sidecar")
         groups.append((raw, steps[-1]))
         clauses.append(match(record[1], steps[-1][2][1:], False))
-    if any(line.strip() for line in lines):
+    if lines is not None and any(line.strip() for line in lines):
         raise ValueError("unmatched trailing sidecar step")
     return refs, clauses, len(cnf), groups
 
@@ -216,7 +231,15 @@ def complete(source, prepared, prefix, sidecar, cadical, out, *, publication=Fal
         for i, group in enumerate(groups, count + 1)
         if not publication or i in selected
     ]
-    problem.build("", native_groups=(group for _, group in native_inputs))
+
+    def selected_groups():
+        for number, (raw, conclusion) in native_inputs:
+            if raw is None:
+                steps = theory[number - count - 1][2:]
+                raw = "".join(serialize(step) + "\n" for step in steps)
+            yield raw, conclusion
+
+    problem.build("", native_groups=selected_groups())
     native = []
     for (number, _), local in zip(native_inputs, sorted(problem.native), strict=True):
         replay.labels[number] = problem.labels[local]

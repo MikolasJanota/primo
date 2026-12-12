@@ -140,6 +140,7 @@ class SourceClauses(NumberedClauses):
         self.lines = [""]
         self.assumptions = set()
         self.native = set()
+        self.deferred_native = {}
 
     def term(self, node, env):
         if isinstance(node, str):
@@ -237,6 +238,24 @@ class SourceClauses(NumberedClauses):
         )
         return n
 
+    def native_line(self, index, raw, step, lits):
+        # RUP uses syntactic literals. Bridge each raw comparison to its
+        # abbreviation before resolving with the original arithmetic lemma.
+        lines = [raw.rstrip("\r\n") + "\n"]
+        parents = [step[1]]
+        for k, (original, literal) in enumerate(zip(step[2][1:], lits, strict=True)):
+            opposite = original[1] if original[0] == "not" else ["not", original]
+            label = f"{self.prefix}n{index}.{k}"
+            lines.append(
+                f"(step {label} (cl {serialize(opposite)} {self.lit(literal)}) :rule la_generic :args (1.0 1.0))\n"
+            )
+            parents.append(label)
+        clause = " ".join(self.lit(x) for x in lits)
+        lines.append(
+            f"(step {self.prefix}s{index} (cl {clause}) :rule resolution :premises ({' '.join(parents)}))\n"
+        )
+        return "".join(lines)
+
     def build(self, sidecar, *, native_groups=None):
         for form in self.forms:
             if form[0] == "assert":
@@ -255,27 +274,15 @@ class SourceClauses(NumberedClauses):
             )
         for raw, step in native_groups:
             lits = [self.term(t, {}) for t in step[2][1:]]
-            # Keep the exported step verbatim. RUP uses syntactic literals. Relate
-            # each raw comparison to its Real-sorted abbreviation by arithmetic.
-            prelude = [raw.rstrip("\r\n") + "\n"]
-            parents = [step[1]]
-            for k, (original, literal) in enumerate(
-                zip(step[2][1:], lits, strict=True)
-            ):
-                opposite = original[1] if original[0] == "not" else ["not", original]
-                label = f"{self.prefix}n{len(self.clauses)}.{k}"
-                prelude.append(
-                    f"(step {label} (cl {serialize(opposite)} {self.lit(literal)}) :rule la_generic :args (1.0 1.0))\n"
-                )
-                parents.append(label)
-            self.native.add(
-                self.add(
-                    lits,
-                    "resolution",
-                    args=" :premises (" + " ".join(parents) + ")",
-                    prelude="".join(prelude),
-                )
-            )
+            index = len(self.clauses)
+            if raw is None:
+                # LRAT needs only signed literals. Expand the native proof and
+                # its syntactic bridges once the closing trace uses this input.
+                self.deferred_native[index] = (step, lits)
+                line = ""
+            else:
+                line = self.native_line(index, raw, step, lits)
+            self.native.add(self.add(lits, "resolution", line=line))
         for i, (op, args, sort) in enumerate(self.nodes):
             if op == "ite" and sort == "Real":
                 self.real_ite(i, args)
@@ -456,6 +463,7 @@ class SourceClauses(NumberedClauses):
         self.lines = [self.lines[i] for i in retained]
         self.labels = [self.labels[i] for i in retained]
         self.native.clear()
+        self.deferred_native.clear()
 
     def write_proof(self, lines):
         header = self.header + self.macros
@@ -483,11 +491,12 @@ class SourceClauses(NumberedClauses):
     def complete(self, trace, explicit_contraction=False):
         used, derived = self.resolution_steps(trace, explicit_contraction)
         lines = [self.lines[i] for i in sorted(used & self.assumptions)]
-        lines.extend(
-            self.lines[i]
-            for i in sorted(used)
-            if i < len(self.lines) and i not in self.assumptions
-        )
+        for i in sorted(used - self.assumptions):
+            if i < len(self.lines):
+                if i in self.deferred_native:
+                    step, lits = self.deferred_native[i]
+                    lines.append(self.native_line(i, serialize(step), step, lits))
+                lines.append(self.lines[i])
         lines.extend(derived)
         return (
             self.write_proof(lines),

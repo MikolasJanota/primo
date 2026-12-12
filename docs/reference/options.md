@@ -85,9 +85,14 @@ uses the build's source tree, Linux `/proc/self/exe`, Python 3.10 or later on
 PATH as `python3`, and the `cadical` and `carcara` executables. Set `CADICAL`
 or `CARCARA` to an executable path to choose a particular build.
 
-Both native evidence exports select an UNSAT core of the theory conflicts
-before reconstructing arithmetic witnesses. The input CNF stays fixed during
-selection. Conflicts outside that core incur no witness search in either export.
+The driver requests one native source prefix. The native exporter keeps the
+input CNF fixed, selects an UNSAT core of the theory conflicts, and reconstructs
+arithmetic witnesses only for that core. The prefix contains the signed CNF
+clauses, their term bindings, and the Alethe steps for the surviving conflicts.
+Both proof routes consume that same prefix. The source route formats the bridges
+for a native lemma only when the closing LRAT trace cites it. The native
+exporter reconstructs each witness retained in the prefix, including those
+the final trace leaves unused.
 
 The driver first tries to close the original assertions with freshly exported
 theory clauses. If that route cannot produce a checked proof, it tries to justify
@@ -96,7 +101,7 @@ derives the branch implications for Real conditionals under comparisons. The
 closing LRAT trace selects the prepared clauses to justify and the native
 bridges to emit. Both routes retain the transitive proof-local definitions
 used in the refutation and can prove an equality of identical operands by
-reflexivity. Each native evidence export has a 90-second limit, each CaDiCaL call 20 seconds, and each Carcara check 30 seconds. A proof may require several calls. Both routes can exhaust their supported rules or resource limits. For experiments
+reflexivity. The native prefix export has a 90-second limit, each CaDiCaL call 20 seconds, and each Carcara check 30 seconds. A proof may require several calls. Both routes can exhaust their supported rules or resource limits. For experiments
 that consume the prepared statement and its theory lemmas separately, use
 `--export-alethe-fragment`. The earlier 395 archived proofs used several
 qualification routes. [Qualification results](../leads/alethe-certificate-coverage.md)

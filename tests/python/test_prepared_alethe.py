@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(
@@ -55,6 +56,24 @@ class PreparedAletheTests(unittest.TestCase):
                 self.assertEqual(receipt["justified_prepared"], expected)
                 self.assertEqual("prepared.2.sub" in proof, not publication)
 
+    def test_only_format_native_bridges_used_by_the_source_trace(self):
+        problem = SourceClauses("(assert (not (<= 0 1)))", "", publication=True)
+        steps = parse(
+            "(step needed (cl (<= 0 1)) :rule la_generic :args (1.0))"
+            "(step unused (cl (<= 0 2)) :rule la_generic :args (1.0))"
+        )
+        with patch.object(problem, "native_line", wraps=problem.native_line) as render:
+            problem.build("", native_groups=((None, step) for step in steps))
+            render.assert_not_called()
+            (assumption,) = problem.assumptions
+            selected = min(problem.native)
+            trace = f"{len(problem.clauses)} 0 {assumption} {selected} 0"
+            proof, used, _ = problem.complete(trace)
+            self.assertEqual(used, [selected])
+            render.assert_called_once()
+            self.assertIn("(step needed ", proof)
+            self.assertNotIn("(step unused ", proof)
+
     def test_publication_uses_refl_for_identical_real_and_bool_operands(self):
         for sort in ("Real", "Bool"):
             source = f"(declare-const x {sort})(assert (not (= x x)))"
@@ -100,6 +119,25 @@ class PreparedAletheTests(unittest.TestCase):
         self.assertEqual(clauses, [(1,), (1, 2)])
         self.assertEqual(count, 1)
         self.assertEqual(groups, [(sidecar, parse(sidecar)[-1])])
+        prefix_refs, prefix_clauses, prefix_count, embedded = read_exports(
+            problem, None, bindings, cnf, theory, None
+        )
+        self.assertEqual(
+            (prefix_refs, prefix_clauses, prefix_count), (refs, clauses, count)
+        )
+        self.assertEqual(embedded, [(None, parse(sidecar)[-1])])
+        with self.assertRaisesRegex(ValueError, "unbound prefix literal"):
+            read_exports(problem, None, bindings, [["clause", "3"]], theory, None)
+        with self.assertRaisesRegex(ValueError, "polarity"):
+            read_exports(
+                problem,
+                None,
+                bindings,
+                cnf,
+                [[theory[0][0], ["clause", "-1", "2"], *theory[0][2:]]],
+                None,
+            )
+
         mistyped = SourceClauses(source, defs.replace("ite g inner 1", "ite g inner g"))
         with self.assertRaisesRegex(Unsupported, "two Real branches"):
             read_exports(mistyped, prepared, bindings, cnf, theory, sidecar)
