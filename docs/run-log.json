@@ -33,6 +33,7 @@
         "code": "9d86e1c0698cb950230999b087dce071bc1ad0ef",
         "binary_sha256": "fa8a4340f1a453e27a7e6dc15a18d7fa197e793684ca50d3a2abda866c34ff7d",
         "controls": 511673,
+        "full_export": {"job": 511716, "ordinary_job": 511717, "ordinary_unsat": 577, "original_carcara_valid": 577, "receipts": "docs/evidence/data/qflra-native-auto-511716-publications.csv.gz", "kernel_gate": "Original standalone replay qualification recorded separately."},
         "job": 511674,
         "indices": [
           69,
