@@ -8,12 +8,12 @@ SMT-LIB files. Its per-input ledger identifies the proof route used.
 
 Carcara also checked complete Alethe proofs against **all 395 frozen UNSAT originals**. Each proof is available by frozen index in one of four archives. The final 53 required reasoning about Real conditionals under arithmetic comparisons. [Final results and reproduction](#comparing-arithmetic-terms-that-contain-real-conditionals) · {download}`395-input proof index <../evidence/data/qflra-alethe-originals.csv>`
 
-To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. The checked publication driver requests `--export-source-prefix` and derives branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
+To reproduce a historical producer job, use its recorded Primo and driver revisions together. For example, `db0cc059` used `--export-alethe` for fragments and the December 9 prepared driver enabled branch comparisons with `--split-comparisons`. The subsequent Python publication driver requested `--export-source-prefix` and derived branch comparisons automatically. The archived proofs remain independently replayable with Carcara.
 
 ## Reusing the native SMT-LIB parse in checked proof export
 
-The public driver now receives the declarations and assertions from Primo's
-native parser. SLURM array 506410 repeated the first two batches of 500 original
+In the Python reference, the driver received declarations and assertions from
+Primo's native parser. SLURM array 506410 repeated the first two batches of 500 original
 inputs with the same per-call time limits as the core-pruning run. It returned 539
 SAT answers and published 457 independently Carcara-checked proofs. All 456
 previously published proofs matched their earlier SHA-256 digests.
@@ -30,10 +30,20 @@ while constructing proof terms from the parsed assertions.
 
 ### Native construction port
 
-The qualification reference is Primo revision
-`a76bc2be5f850929680d7d8773e692d88c48f367`, including the Python driver and its
-imported modules. Paired measurements and independent checker outcomes are recorded
-in the native construction qualification entries in `docs/run-log.json`.
+To reproduce the Python reference, build Primo revision
+`a76bc2be5f850929680d7d8773e692d88c48f367` and run its
+`primo --export-alethe PROOF ORIGINAL`. Its driver uses a private handoff
+provided by that revision's binary. Inspect the pinned implementation with
+`git show a76bc2be:scripts/qualification/source_prefix/export_checked_alethe.py`.
+
+The first C++ candidate, `771890a2`, lost five previously checked proofs
+because it reversed two XOR clause labels. The corrected candidate,
+`8770aeb8`, reproduced all 457 checked UNSAT inputs and all 539 SAT results.
+It also closed the eight-clock invariant in 50.406 seconds with a 3,583,275-byte
+checked proof. All 435 changed proofs with a prior successful standalone uM
+replay passed again. Dolmen validated every returned SAT model separately.
+{download}`Paired exports and kernel outcomes <../evidence/data/qflra-native-alethe-8770aeb8-paired.csv.gz>` ·
+{download}`Model checks <../evidence/data/qflra-native-alethe-8770aeb8-models.csv.gz>`.
 
 After type checking a command, the export path can move its original assertion
 into a query-owned `AletheSource`. Each assertion retains its `smtlib::SExpr`
@@ -268,10 +278,9 @@ write is timed separately.
 
 ### Core reduction before arithmetic reconstruction
 
-With the input CNF fixed, the public driver now asks the native exporter for
-a propositional UNSAT core of the collected theory conflicts. Only the
-survivors enter exact arithmetic reconstruction. The driver uses one native
-prefix for both proof routes. The closing LRAT trace determines which native
+With the input CNF fixed, the Python reference requested a propositional
+UNSAT core of the collected theory conflicts. Only the survivors entered exact
+arithmetic reconstruction. The driver used one native prefix for both proof routes. The closing LRAT trace determines which native
 bridges and prepared input justifications enter the published proof.
 
 The {download}`six-clause regression <../../benchmarks/smoke/source-prefix/pruned-conflicts.smt2>`

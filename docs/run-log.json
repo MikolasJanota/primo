@@ -3,13 +3,203 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-public-native-alethe-cutover",
+      "parent": "2026-12-12-native-alethe-checked-corpus-parity",
+      "date": "2026-12-12",
+      "kind": "Native checked Alethe public cutover",
+      "code": "80f907b0cdb506572c20ee62556ba1b710016e58",
+      "decision": "Default public export constructs candidates in C++ and publishes only checked proofs. The private Python handoff has been retired. The pinned Python reference is at a76bc2be.",
+      "jobs": {
+        "release_build": 507556,
+        "focused": 507558,
+        "generated": 507559,
+        "corpus": 507560,
+        "check": 507561,
+        "asan_test": 507562,
+        "static_analysis": 507563
+      },
+      "hashes": {
+        "native": "5f2a01812fabfdeb35891a5d5965b13f8eaab4e375c5b608e4b671b08377cfeb",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "python_reference_binary": "214be722b33a14f82f80c098b02b3068929a2dc31141279d0143ca1da80b5f84",
+        "um_build-lra-challenge": "4c3e26bd6373dde3ee46c234eeff9d7d82b3e5fea2d7563d3f74e2950e83c759",
+        "um_prove-lra": "2d99bf51f68dac0100c5daf3216f96b85d9fb5a9488734c66418bfcdf3ee61fd",
+        "um_check-solution": "1c1269adea0a958086c242a33b3058e9a54ca666e6a17cb5eeda1648127a7b44",
+        "um_axioms": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd"
+      },
+      "commands": [
+        "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --extra-target primo_alethe_lrat_tests",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --generated 1000 --shards 16 --shard I",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --corpus QF_LRA --manifest MANIFEST --shards 64 --shard I",
+        "primo --export-alethe PROOF ORIGINAL; z3 ORIGINAL on generated inputs; carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL",
+        "make check; make asan-test; make lint; make docs; make docs-check-links"
+      ],
+      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-call limits in seconds: export 480, native query 90, CaDiCaL 20, Carcara and Z3 30. A monotonic clock measures export elapsed time. Linux wait4 measures the peak RSS of the export process and its waited-for descendants (maximum individual high-water mark). Independent checks run separately. Kernel: 60 s for challenge, 600 s for elaboration (1800 s for TTA), 300 s for check-solution. Dolmen and uM timings excluded from export comparisons. Kernel job 507342 requested 4 GiB per shard, raised to 64 GiB and 120 GiB for the two TTA shards.",
+      "generated": {
+        "generator": "check_default_export.generated",
+        "seed_range": [
+          20261210,
+          20262209
+        ],
+        "count": 1000,
+        "pass": 1000,
+        "sat": 500,
+        "independently_checked_unsat": 500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "outcomes": "docs/evidence/data/qflra-native-alethe-80f907b0-generated.csv.gz",
+        "artifact_directory": "primo-native-qual-final-80f907b0/generated/<index>",
+        "identical_qualified_unsat_proof_hashes": 500
+      },
+      "corpus": {
+        "inputs": 1000,
+        "checked_unsat": 458,
+        "sat": 539,
+        "input_stage_timeouts": 3,
+        "identical_qualified_proof_hashes": 458,
+        "identical_qualified_input_hashes_and_outcomes": 1000,
+        "applicable_hash_matched_standalone_kernel_acceptances": 435,
+        "kernel_job": 507342,
+        "outcomes": "docs/evidence/data/qflra-native-alethe-80f907b0-corpus.csv.gz"
+      },
+      "artifact_directory": "primo-native-qual-final-80f907b0",
+      "docs_checks": "make docs and make docs-check-links passed. The repository-wide external link checker reported GitHub rate limits and line-anchor errors plus publisher HTTP 403 responses."
+    },
+    {
+      "id": "2026-12-12-native-alethe-checked-corpus-parity",
+      "parent": "2026-12-12-native-alethe-construction-qualification",
+      "date": "2026-12-12",
+      "kind": "Native QF_LRA checked Alethe qualification",
+      "code": "8770aeb804029f8ffc5f965198f34809741ff78a",
+      "reference": "a76bc2be5f850929680d7d8773e692d88c48f367",
+      "decision": "The corrected port meets the checker, kernel, model, depth and seeded gates for switching the public driver.",
+      "jobs": {
+        "build": 507303,
+        "focused": 507336,
+        "generated": 507337,
+        "corpus": 507338,
+        "check": 507339,
+        "asan_test": 507340,
+        "kernel": 507342,
+        "models": 507344,
+        "targeted_xor_replay": 507457,
+        "paired_python_baseline": 507136
+      },
+      "artifact_directory": "primo-native-qual-final-8770aeb8",
+      "hashes": {
+        "native": "5c8f6affbc2ebaf35782f89c0a6f65db75b2b39e970eb90e847f87574877b6ef",
+        "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "python_reference_binary": "214be722b33a14f82f80c098b02b3068929a2dc31141279d0143ca1da80b5f84",
+        "um_build-lra-challenge": "4c3e26bd6373dde3ee46c234eeff9d7d82b3e5fea2d7563d3f74e2950e83c759",
+        "um_prove-lra": "2d99bf51f68dac0100c5daf3216f96b85d9fb5a9488734c66418bfcdf3ee61fd",
+        "um_check-solution": "1c1269adea0a958086c242a33b3058e9a54ca666e6a17cb5eeda1648127a7b44",
+        "um_axioms": "44d130ec0f450d65cf3e97504e035183cafdcd5c3dc53da5f9cab20e048e57fd"
+      },
+      "commands": [
+        "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --cmake-define PRIMO_NATIVE_CHECKED_ALETHE=ON --extra-target primo_alethe_lrat_tests",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --generated 1000 --shards 16 --shard I",
+        "python3.11 scripts/qualification/source_prefix/check_default_export.py OUT --measure-export --corpus QF_LRA --manifest MANIFEST --shards 64 --shard I",
+        "primo --export-alethe PROOF ORIGINAL; z3 ORIGINAL on generated inputs; carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL",
+        "make check; make asan-test; make lint; make docs; make docs-check-links",
+        "compare_native_export.py kernel --corpus QF_LRA --candidate OUT/corpus --kernel OUT/kernel --shards 64 --shard I (the qualification wrapper ran the same build-lra-challenge, prove-lra --alethe --cadical /nonexistent, and standalone check-solution sequence)",
+        "compare_native_export.py join --baseline PYTHON/baseline --candidate OUT/corpus --kernel OUT/kernel --out paired.csv",
+        "validate_qfuf_models_with_dolmen.py --manifest SAT_PATHS --root QF_LRA --solver PRIMO --solver-arg=--quiet --solver-arg=--preprocessing-mode=off --expect-sat --require-dolmen-pass --dolmen DOLMEN --dolmen-arg=--strict=false --timeout 480 --dolmen-timeout 60 --shards 32 --shard-index I --out OUT/models/I"
+      ],
+      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-call limits in seconds: export 480, native query 90, CaDiCaL 20, Carcara and Z3 30. A monotonic clock measures export elapsed time. Linux wait4 measures the peak RSS of the export process and its waited-for descendants (maximum individual high-water mark). Independent checks run separately. Kernel: 60 s for challenge, 600 s for elaboration (1800 s for TTA), 300 s for check-solution. Dolmen and uM timings excluded from export comparisons. Kernel job 507342 requested 4 GiB per shard, raised to 64 GiB and 120 GiB for the two TTA shards.",
+      "generated": {
+        "generator": "check_default_export.generated",
+        "seed_range": [
+          20261210,
+          20262209
+        ],
+        "count": 1000,
+        "pass": 1000,
+        "sat": 500,
+        "independently_checked_unsat": 500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "outcomes": "docs/evidence/data/qflra-native-alethe-8770aeb8-generated.csv.gz",
+        "artifact_directory": "primo-native-qual-final-8770aeb8/generated/<index>"
+      },
+      "corpus": {
+        "inputs": 1000,
+        "batches": [
+          500,
+          500
+        ],
+        "prior_successes_retained": 996,
+        "sat": 539,
+        "independently_checked_unsat": 458,
+        "previously_checked_unsat_inputs": 457,
+        "byte_identical_historical_proofs": 0,
+        "changed_proofs_with_prior_kernel_success": 435,
+        "standalone_kernel_accepted": 435,
+        "six_node_tta": {"index": 958, "elaborate_seconds": 1711.4056, "kernel_seconds": 92.1989, "challenge_sha256": "1bb759c499faf0f35043192bd77fe7a395045709a55d5b41ebbe7d654b7b5bea"},
+        "additional_eight_clock_proof": 1,
+        "input_stage_timeouts": 3,
+        "paired_common_successes": {
+          "sat": {
+            "common_successes": 539,
+            "python": {
+              "median_export_seconds": 0.418937,
+              "median_export_peak_kib": 25088.0
+            },
+            "native": {
+              "median_export_seconds": 0.021072,
+              "median_export_peak_kib": 22848.0
+            }
+          },
+          "unsat": {
+            "common_successes": 457,
+            "python": {
+              "median_export_seconds": 0.775007,
+              "median_export_peak_kib": 27328.0,
+              "total_proof_bytes": 2087130564
+            },
+            "native": {
+              "median_export_seconds": 0.102304,
+              "median_export_peak_kib": 21504.0,
+              "total_proof_bytes": 1215506532
+            }
+          }
+        },
+        "outcomes": "docs/evidence/data/qflra-native-alethe-8770aeb8-paired.csv.gz"
+      },
+      "models": {
+        "inputs": 539,
+        "dolmen_pass": 539,
+        "outcomes": "docs/evidence/data/qflra-native-alethe-8770aeb8-models.csv.gz"
+      },
+      "depth": {
+        "index": 982,
+        "path": "clock_synchro/clocksynchro_8clocks.main_invar.induct.smt2",
+        "export_seconds": 50.40601,
+        "export_peak_kib": 34224,
+        "proof_bytes": 3583275,
+        "proof_sha256": "4ba0954d838dae2e2f7df1327f1faf1f379e76ab2253b4bc3a470fdebe90659b",
+        "independent_carcara": "valid"
+      }
+    },
+    {
       "id": "2026-12-12-native-alethe-construction-qualification",
       "date": "2026-12-12",
       "kind": "Native checked Alethe port qualification",
       "parent": "2026-12-12-qflra-native-proof-source",
       "reference": "a76bc2be5f850929680d7d8773e692d88c48f367",
       "code": "771890a2951902642b5eac6e0f192d0f995506c1",
-      "decision": "Rejected for default promotion. Carcara rejected both proof routes on five corpus inputs with reversed XOR negative-rule labels. Default builds run the Python driver from their configured source tree. The reference revision pins the comparison.",
+      "decision": "Rejected for default promotion. Carcara rejected both proof routes on five corpus inputs with reversed XOR negative-rule labels. At this candidate revision the default build ran the Python driver from its configured source tree. The reference revision pins the comparison.",
       "jobs": {
         "release_build": 507163,
         "focused": 507186,
@@ -36,7 +226,7 @@
         "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
         "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0"
       },
-      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-call limits in seconds: export 480, native query 90, CaDiCaL 20, Carcara and Z3 30. Elapsed time and peak RSS from wait4 cover the export command. Independent checks run separately.",
+      "resources": "SLURM. Corpus shards 1 CPU/4 GiB, generated shards 1 CPU/2 GiB. Per-call limits in seconds: export 480, native query 90, CaDiCaL 20, Carcara and Z3 30. A monotonic clock measures export elapsed time. Linux wait4 measures the peak RSS of the export process and its waited-for descendants (maximum individual high-water mark). Independent checks run separately.",
       "generated": {
         "generator": "check_default_export.generated",
         "seed_range": [
@@ -63,7 +253,7 @@
         "previously_checked_unsat_inputs_checked_again": 452,
         "byte_identical_prior_proofs": 0,
         "changed_common_proofs": 452,
-        "kernel_replay": "Pending full receipts from job 507258.",
+        "kernel_replay": "Job 507258 produced 429 standalone acceptances. Five XOR inputs had no checked proof to replay. Six-node TTA elaboration timed out at 1800 seconds on that run.",
         "previous_proofs_lost_to_xor_neg1": 5,
         "newly_checked_eight_clock": 1,
         "eight_clock": {"index": 982, "export_seconds": 51.585308, "export_peak_kib": 34384, "proof_bytes": 3583275, "proof_sha256": "4ba0954d838dae2e2f7df1327f1faf1f379e76ab2253b4bc3a470fdebe90659b"},
