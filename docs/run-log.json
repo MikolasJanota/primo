@@ -3,6 +3,35 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-native-export-recursion-recheck",
+      "parent": "2026-12-12-qflra-remaining-753",
+      "kind": "Native checked export on the 12 archived Python recursion failures",
+      "date": "2026-12-13",
+      "code": "80f907b0cdb506572c20ee62556ba1b710016e58",
+      "um": "ed44a707d2ec4c513b3ead89d60dbc85b102bd11",
+      "job": 507903,
+      "selection": "All and only archived cli=recursion-limit rows. Checked original SHA-256 and the public native executable SHA-256 (5f2a01812fabfdeb35891a5d5965b13f8eaab4e375c5b608e4b671b08377cfeb).",
+      "resources": "SLURM, 1 CPU and 12 GiB per array task. Public export 480 s, native query 90 s, independent Carcara 30 s, uM build/elaboration/kernel 60/600/300 s.",
+      "commands": [
+        "primo --export-alethe PROOF ORIGINAL",
+        "carcara check --allow-int-real-subtyping --expand-let-bindings PROOF ORIGINAL",
+        "smt/build-lra-challenge AXIOMS ORIGINAL CHALLENGE",
+        "smt/prove-lra CHALLENGE PROOF SOLUTION --alethe --cadical /nonexistent",
+        "check-solution CHALLENGE SOLUTION"
+      ],
+      "export_outcomes": {
+        "checked-unsat": 8,
+        "export-timeout": 4
+      },
+      "um_outcomes": {
+        "kernel-proven": 1,
+        "elaborate-sigkill": 1,
+        "elaborate-timeout": 6
+      },
+      "receipts": "benchmarks/checker-regressions/qf-lra-remaining/native-export-recursion-recheck.csv",
+      "artifacts": "SLURM primo-native-rest12.dsSlfHty/results/<index>, including published proofs, stage logs, elapsed times and executable hashes."
+    },
+    {
       "id": "2026-12-12-um-v35-remaining-depth-replay",
       "parent": "2026-12-12-qflra-remaining-753",
       "date": "2026-12-12",

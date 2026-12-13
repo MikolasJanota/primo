@@ -152,7 +152,7 @@ The remaining 19 have no
 two-solver expectation. A checked proof or model on one of these inputs counts
 as independent certification, while its expectation column remains empty.
 
-The public CLI returned **419 SAT answers** and published **111 UNSAT
+The historical public CLI with the Python exporter returned **419 SAT answers** and published **111 UNSAT
 proofs**, all independently accepted by Carcara. Of the 487 expected SAT
 inputs, 418 returned SAT. The additional SAT answer had no two-reference
 expectation and passed independent model checking. All 111 published proofs
@@ -162,16 +162,25 @@ belong to the 247 expected UNSAT inputs. The other 223 inputs ended as follows.
 |---|---:|---:|---:|---:|
 | 90-second native-prefix timeout | 69 | 97 | 18 | 184 |
 | Source-proof builder term limit | 0 | 22 | 0 | 22 |
-| Python recursion limit | 0 | 12 | 0 | 12 |
+| Recursion in the historical Python exporter | 0 | 12 | 0 | 12 |
 | 480-second whole-export timeout | 0 | 4 | 0 | 4 |
 | Native witness reconstruction interrupted | 0 | 1 | 0 | 1 |
+
+SLURM job 507903 reran all 12 historical recursion failures with the public
+native exporter at `80f907b0`. Carcara accepted eight new proofs: the nine-clock
+induction input and UART base cases 26 through 32. UART 33, 34, 36 and 37
+reached the 480-second whole-export limit. The archived Python diagnostics
+above describe the earlier run. uM built all eight challenges and its kernel
+accepted the nine-clock proof. UART 26's uM elaborator received SIGKILL.
+The other six UART elaborations reached their 600-second limit.
+{download}`Native recheck receipts <../../benchmarks/checker-regressions/qf-lra-remaining/native-export-recursion-recheck.csv>`.
 
 The native-prefix timeout includes solving, conflict collection and native
 proof export. Its diagnostic does not identify which of those phases exhausted
 the limit. The separate reconstruction diagnostic occurred on
 `latendresse/shewanella-compact2.smt2`. All 22 term-limit cases were in
-LassoRanker. Across all 1,753 originals, the same checked-export driver has
-now returned 958 SAT answers and published 567 Carcara-validated proofs.
+LassoRanker. Across all 1,753 originals, that version of the checked-export driver
+returned 958 SAT answers and published 567 Carcara-validated proofs.
 
 Size alone did not predict success. In the largest quarter by input bytes
 (189 files from 2,840,187 to 93,354,922 bytes), the public driver returned
