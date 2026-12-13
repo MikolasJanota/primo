@@ -837,9 +837,10 @@ Two source equations can also prove a comparison after normalization. If they
 establish $L=0$ and $R=0$, then $L\le R$ follows, and $L<R$ is false. The
 compact replay indexes full affine polynomials, including the constant term,
 up to nonzero rational scaling. The writer carries each representative's
-signed scale into the arithmetic step and names both source equations as
-premises. The original LassoRanker input at manifest index 69 exercised this
-case. For the car-park input at index 342, rebuilding the early refutation
-required the conditional pivot implications from its prepared traversal.
+signed scale into the arithmetic clause, which contains the negations of
+both equations. To use the comparison, the refutation must establish both
+equations. The original LassoRanker input at manifest index 69 exercised this
+case. The car-park refutation at index 342 used conditional pivot implications
+retained when prepared replay switched to source replay.
 Carcara and the standalone kernel checked both original statements.
 [Focused original-input receipts](../evidence/data/qflra-native-auto-511674-closure.json)
