@@ -3,6 +3,61 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-native-interval-endpoints",
+      "date": "2026-12-13",
+      "kind": "Optional native Real interval proof qualification",
+      "code": "ae1f02f5993fbc6befa6caa7c8e4b5ae6cd23413",
+      "binary_sha256": "957341bf90d544040fb34aa04b751d470d719818d9e59024278c206a82309b29",
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-510245/<index>/, docs/evidence/data/qflra-native-auto-510245-generated.csv.gz",
+        "job": 510245
+      },
+      "qa": {
+        "public_snapshot": "d2a2cfd3aa9a10bfb0138c2f91a0ed4011ef8423",
+        "check": 510306,
+        "asan_test": 510307,
+        "static": 510308,
+        "result": "make check and make asan-test each passed 55/55 CTest cases. Python ran 590 tests with 3 skips. All 164 clang-tidy and 164 advisory include-cleaner scans completed with exit 0."
+      },
+      "mode": "Private structural Auto diagnostic with preprocess_bound_tightening enabled, uM v35 original Real challenges.",
+      "jobs": {
+        "strict_chained_surviving": 510214,
+        "padded_structural": 510215,
+        "corruption": 510217
+      },
+      "command": "native_rule_controls.py --interval OUT; compare changed SAT inputs to Z3 and reject the original proof on each altered challenge. Padded source constructed as in 509188.",
+      "controls": "3/3 original proofs passed Carcara and standalone uM. The surviving endpoint occurred once in the ordinary statistics; changing the necessary y coefficient in its proof was rejected by Carcara and the uM elaborator. Receipts in docs/evidence/data/qflra-native-auto-interval-controls.json.",
+      "large": {
+        "input": "05679ba3735c9261cfb6492fb7cd4e5adbcdb4844cef4b92a9682dc3e708653e",
+        "challenge": "af426569250377a76d2f0f4affcfbce2c2e13df38dc81970657fb49e33ac3564",
+        "proof": "eb3f62c49d3811b2299b5b48f44d3704dcd2c1c26583f14d903d646fd8df7932",
+        "solution": "846cbf0c3d6b9b7a2ad68a781b8c8746ed9e7acd37130f378be4bc74a3d9e7a7",
+        "proof_bytes": 2694,
+        "structural_selector": 1,
+        "contradictions": 1,
+        "gaussian_candidates": 0,
+        "reference": "unsat",
+        "ordinary": "unsat",
+        "export": "unsat",
+        "carcara": "valid",
+        "kernel": "challenge proven"
+      },
+      "rejected": "509468 omitted nonconflicting endpoint support. 509680 still omitted equality rows. 510064 generated a wrong equality multiplier orientation; Carcara rejected the proof before publication. 510215 validates the corrected orientation."
+    },
+    {
       "id": "2026-12-13-qflra-phase-repair",
       "date": "2026-12-13",
       "kind": "Ordinary QF_LRA search on the frozen native-export cohort",

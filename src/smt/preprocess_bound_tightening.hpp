@@ -21,6 +21,7 @@ struct PreprocessBoundEndpoint {
   util::Rational value;
   bool upper;
   bool strict;
+  std::vector<std::pair<core::TermId, bool>> support;
 };
 
 // All values are owned. IDs belong to the unchanged input term manager.
@@ -48,7 +49,8 @@ PreprocessBoundResult analyze_preprocessing_bounds(const core::TermManager& term
                                                    std::span<const core::TermId> assertions,
                                                    std::size_t work_limit = 100000,
                                                    const std::function<bool()>& cancelled = {},
-                                                   bool capture_support = false);
+                                                   bool capture_support = false,
+                                                   bool emitted_support = false);
 
 // Create terms only after analysis is complete. Returns just the new conjuncts.
 std::vector<core::TermId> materialize_preprocessing_bounds(core::TermManager& terms,

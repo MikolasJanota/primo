@@ -727,3 +727,28 @@ signed Real inequalities contributing to a contradictory pair of endpoints.
 The [interval proof design](../leads/preprocessing-bound-tightening.md#source-proof-of-an-interval-conflict)
 describes the query-local reason handles, the exact coefficient check and the
 limits on eligible source rows.
+
+Native Auto proof collection also retains the signed Real rows that produced a
+surviving comparison. The interval pass copies the leaf term IDs and signs
+from its query-local reason graph into `SourceFacts` with the materialized
+endpoint. The replay writer adds the implication from those premises to the
+endpoint as a candidate clause. If LRAT selects the clause, the writer
+reconstructs weights for the premises and the negation of the endpoint.
+Strict comparisons retain their open endpoint under normalization.
+
+An asserted Real equality supplies two non-strict orientations to weight
+reconstruction. The emitted Alethe clause has a single negated equality
+literal with the signed difference of those weights in Alethe's convention.
+When a crossing depends on an equality, the candidate clause contains the
+complements of its source rows and closes without an endpoint literal. A
+crossing supported only by inequalities uses the existing signed-unit
+conflict collector. A missing
+reason, integer rounding or an exhausted reason budget can leave an endpoint
+without native evidence.
+
+SLURM job 510217 checked strict, chained and surviving-bound examples against
+the original inputs with Carcara and the standalone uM kernel. Changing the
+weight of the lower bound on `y` invalidated the proof of the surviving upper
+bound on `x`. Job 510215 checked the padded two-equation fixture with the
+structural selector and interval tightening enabled. The interval pass closed
+the contradiction before Gaussian elimination.

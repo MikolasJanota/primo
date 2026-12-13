@@ -1,0 +1,78 @@
+{
+  "chained": {
+    "counters": [
+      ":preprocessing.auto.selector.structural 1",
+      ":preprocessing.bounds.cancelled 0",
+      ":preprocessing.bounds.constraints 5",
+      ":preprocessing.bounds.contradictions 1",
+      ":preprocessing.bounds.emission-truncated 0",
+      ":preprocessing.bounds.emitted 0",
+      ":preprocessing.bounds.endpoint-updates 5",
+      ":preprocessing.bounds.newly-finite 0",
+      ":preprocessing.bounds.row-visits 2",
+      ":preprocessing.bounds.time-us 42",
+      ":preprocessing.bounds.work 64",
+      ":preprocessing.bounds.work-exhaustion 0"
+    ],
+    "passed": true,
+    "proof_bytes": 1598,
+    "proof_sha256": "6f4e221f5a56867a98914edf0268e7eae6589fa7e248abd8e47535c3b3f3258c",
+    "rules": [
+      "la_generic",
+      "resolution"
+    ],
+    "sat_sha256": "b2449b09f9d9bff0552fea707150e80ffd4d5e296da12cbfb29013d7ba00adbe",
+    "unsat_sha256": "935b70e8ebc66f04fc7a27da829b2009e2cbde807dcdd4211bff32686a81dffd"
+  },
+  "strict": {
+    "counters": [
+      ":preprocessing.auto.selector.structural 1",
+      ":preprocessing.bounds.cancelled 0",
+      ":preprocessing.bounds.constraints 4",
+      ":preprocessing.bounds.contradictions 1",
+      ":preprocessing.bounds.emission-truncated 0",
+      ":preprocessing.bounds.emitted 0",
+      ":preprocessing.bounds.endpoint-updates 4",
+      ":preprocessing.bounds.newly-finite 0",
+      ":preprocessing.bounds.row-visits 1",
+      ":preprocessing.bounds.time-us 33",
+      ":preprocessing.bounds.work 35",
+      ":preprocessing.bounds.work-exhaustion 0"
+    ],
+    "passed": true,
+    "proof_bytes": 1023,
+    "proof_sha256": "e6b63a2830600ce5609adc41a2f080ca0a249822d5f39f3a9850d65948955362",
+    "rules": [
+      "la_generic",
+      "resolution"
+    ],
+    "sat_sha256": "a11b5caaafa9b4732127d514f7667496e0c75d29bb383efe95603b9e6ac3174e",
+    "unsat_sha256": "a20992fbc7ad3c7b35bcc1bc3928da5a12684f51c2da93c4a90195d0e4e7a996"
+  },
+  "survivor": {
+    "counters": [
+      ":preprocessing.auto.selector.structural 1",
+      ":preprocessing.bounds.cancelled 0",
+      ":preprocessing.bounds.constraints 3",
+      ":preprocessing.bounds.contradictions 0",
+      ":preprocessing.bounds.emission-truncated 0",
+      ":preprocessing.bounds.emitted 1",
+      ":preprocessing.bounds.endpoint-updates 3",
+      ":preprocessing.bounds.newly-finite 0",
+      ":preprocessing.bounds.row-visits 2",
+      ":preprocessing.bounds.time-us 33",
+      ":preprocessing.bounds.work 40",
+      ":preprocessing.bounds.work-exhaustion 0"
+    ],
+    "passed": true,
+    "proof_bytes": 1321,
+    "proof_sha256": "ee94e909443bba4ccfdf506ea6a76b4e568d86e696cfb4ff49a59d791c219f3f",
+    "rules": [
+      "la_generic",
+      "or_pos",
+      "resolution"
+    ],
+    "sat_sha256": "932526530cc1f09382b2d6fd1aac0aada3e53a508129a9b940b7bed2615d5375",
+    "unsat_sha256": "569b9441ab7ffd44b0f3d06dcdd0b430e891bc3b5e93014301c9589039623053"
+  }
+}

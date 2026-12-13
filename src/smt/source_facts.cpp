@@ -189,6 +189,12 @@ void SourceFacts::use_unit(TermId term, std::size_t clause) {
 }
 void SourceFacts::record_bound_conflict(core::TermManager& terms,
                                         const std::vector<std::pair<TermId, bool>>& support) {
+  if (native_ && std::ranges::any_of(support, [&](const auto& row) {
+        return terms.get(row.first).kind == TermKind::Equality;
+      })) {
+    add_bound(terms.mk_bool(false), support);
+    return;
+  }
   for (const auto& [term, positive] : support)
     if (!by_term_.contains(positive ? term : terms.mk_not(term))) return;
   bound_conflict_ = support;

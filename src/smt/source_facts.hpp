@@ -41,6 +41,11 @@ class SourceFacts {
   };
   void add_case_path(CasePath path) { case_paths_.push_back(std::move(path)); }
   const auto& case_paths() const { return case_paths_; }
+  using BoundSupport = std::vector<std::pair<core::TermId, bool>>;
+  void add_bound(core::TermId term, const BoundSupport& support) {
+    bounds_.emplace_back(term, support);
+  }
+  const auto& bounds() const { return bounds_; }
   std::size_t add_source(core::TermId term);
   void add_projection(core::TermId term, std::size_t root, std::string path);
   void record_solved(core::TermManager& terms, const std::vector<core::TermId>& before,
@@ -72,6 +77,7 @@ class SourceFacts {
  private:
   std::size_t add(Fact fact);
   bool native_;
+  std::vector<std::pair<core::TermId, BoundSupport>> bounds_;
   std::vector<CasePath> case_paths_;
   std::vector<AtomRewrite> atom_rewrites_;
   std::vector<Fact> facts_;

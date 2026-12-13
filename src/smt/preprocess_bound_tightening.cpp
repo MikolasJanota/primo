@@ -112,8 +112,8 @@ class Analysis {
         cancelled_(cancelled),
         reasons_(capture_support ? limit : 0) {}
 
-  PreprocessBoundResult run(std::span<const TermId> assertions) {
-    collect(assertions);
+  PreprocessBoundResult run(std::span<const TermId> assertions, bool emitted_support) {
+    collect(assertions, emitted_support);
     const auto initial = intervals_;
     if (!stopped() && !result_.contradiction) propagate();
     if (result_.contradiction || result_.cancelled) return std::move(result_);
@@ -137,7 +137,9 @@ class Analysis {
           ++result_.emission_truncated;
           continue;
         }
-        result_.bounds.push_back({term, value->value, upper, value->strict});
+        result_.bounds.push_back({term, value->value, upper, value->strict, {}});
+        if (emitted_support && value->reason)
+          result_.bounds.back().support = reasons_.support(value->reason, value->reason);
         if (!old) ++result_.newly_finite;
       }
     }
@@ -242,7 +244,7 @@ class Analysis {
     return true;
   }
 
-  void collect(std::span<const TermId> assertions) {
+  void collect(std::span<const TermId> assertions, bool native_equalities) {
     std::vector<std::pair<TermId, bool>> pending;
     for (auto it = assertions.rbegin(); it != assertions.rend(); ++it)
       pending.emplace_back(*it, false);
@@ -292,12 +294,13 @@ class Analysis {
         add(difference, term, -coefficient);
       }
       const Rational sign(negative ? -1 : 1);
-      Constraint row{
-          {},
-          -difference.constant * sign,
-          (node.kind == core::TermKind::Lt) != negative,
-          equality,
-          !equality && sort == terms_.symbols().real_sort() ? reasons_.source(id, !negative) : 0};
+      Constraint row{{},
+                     -difference.constant * sign,
+                     (node.kind == core::TermKind::Lt) != negative,
+                     equality,
+                     (!equality || native_equalities) && sort == terms_.symbols().real_sort()
+                         ? reasons_.source(id, !negative)
+                         : 0};
       for (const auto& [term, coefficient] : difference.coefficients) {
         if (!charge()) return;
         row.entries.emplace_back(term, coefficient * sign);
@@ -418,8 +421,8 @@ PreprocessBoundResult analyze_preprocessing_bounds(const core::TermManager& term
                                                    std::span<const TermId> assertions,
                                                    std::size_t work_limit,
                                                    const std::function<bool()>& cancelled,
-                                                   bool capture_support) {
-  return Analysis(terms, work_limit, cancelled, capture_support).run(assertions);
+                                                   bool capture_support, bool emitted_support) {
+  return Analysis(terms, work_limit, cancelled, capture_support).run(assertions, emitted_support);
 }
 
 std::vector<TermId> materialize_preprocessing_bounds(core::TermManager& terms,
@@ -447,7 +450,8 @@ Tactic make_preprocess_bound_tightening(PreprocessBoundOptions options) {
     const auto start = std::chrono::steady_clock::now();
     const auto result = analyze_preprocessing_bounds(
         context.terms(), goal.assertions(), options.work_limit,
-        [&context] { return context.interrupted(); }, context.source_facts != nullptr);
+        [&context] { return context.interrupted(); }, context.source_facts != nullptr,
+        context.source_facts && context.source_facts->native());
     if (context.source_facts && result.contradiction && !result.conflict_support.empty())
       context.source_facts->record_bound_conflict(context.terms(), result.conflict_support);
     auto& statistics = context.statistics();
@@ -476,6 +480,14 @@ Tactic make_preprocess_bound_tightening(PreprocessBoundOptions options) {
     }
     auto assertions = goal.assertions();
     const auto extra = materialize_preprocessing_bounds(context.terms(), result);
+    if (context.source_facts && context.source_facts->native() && !result.contradiction) {
+      for (std::size_t i = 0; i < extra.size(); ++i) {
+        const auto& support = result.bounds.at(i).support;
+        const auto kind = context.terms().get(extra[i]).kind;
+        if (!support.empty() && (kind == core::TermKind::Le || kind == core::TermKind::Lt))
+          context.source_facts->add_bound(extra[i], support);
+      }
+    }
     assertions.insert(assertions.end(), extra.begin(), extra.end());
     const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
                              std::chrono::steady_clock::now() - start)

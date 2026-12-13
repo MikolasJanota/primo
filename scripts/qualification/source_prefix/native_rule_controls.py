@@ -60,6 +60,23 @@ def cases():
         yield name, mixed, original, changed
 
 
+def interval_cases():
+    declarations = "(declare-const g Bool)" + "".join(
+        f"(declare-const {x} Real)" for x in "xyz"
+    )
+    for name, rows in [
+        ("strict", ["(< (+ x y) 5)", "(>= y 2)", "(>= x 3)"]),
+        ("chained", ["(<= (+ x y) 5)", "(<= (- z y) 2)", "(>= z 4)", "(> x 3)"]),
+        ("survivor", ["(<= (+ x y) 5)", "(>= y 2)", "(or (> x 3) g)", "(not g)"]),
+    ]:
+        yield (
+            name,
+            declarations,
+            rows + ["(<= x 100)"],
+            rows[:1] + rows[2:] + ["(<= x 100)"],
+        )
+
+
 def check_case(path, declarations, original, changed):
     um = Path(os.environ["UM"])
     carcara = [
@@ -148,6 +165,30 @@ def check_case(path, declarations, original, changed):
                 path / "forward.elaborator",
                 False,
             )
+        if path.name == "survivor":
+            text = proof.read_text()
+            pattern = r":rule la_generic :args \(1\.0 1\.0 1\.0\)"
+            damaged, matches = re.subn(
+                pattern, ":rule la_generic :args (1.0 2.0 1.0)", text
+            )
+            if matches != 1:
+                raise ValueError("expected one three-row interval implication")
+            corrupted = path / "wrong-bound-weight.alethe"
+            corrupted.write_text(damaged)
+            invoke([*carcara, corrupted, source], path / "weight.carcara", False)
+            invoke(
+                [
+                    um / "smt/prove-lra",
+                    challenge,
+                    corrupted,
+                    path / "bad-solution",
+                    "--alethe",
+                    "--cadical",
+                    "/nonexistent",
+                ],
+                path / "weight.elaborator",
+                False,
+            )
         if path.name == "case-chain":
             lines = proof.read_text().splitlines(keepends=True)
             edge = next(
@@ -181,10 +222,17 @@ def check_case(path, declarations, original, changed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--interval",
+        action="store_true",
+        help="exercise an interval-enabled native exporter",
+    )
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     failures = 0
-    for name, declarations, original, changed in cases():
+    for name, declarations, original, changed in (
+        interval_cases() if args.interval else cases()
+    ):
         directory = args.out / name
         directory.mkdir()
         try:

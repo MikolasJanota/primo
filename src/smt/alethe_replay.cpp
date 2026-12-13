@@ -13,12 +13,15 @@
 #include <variant>
 #include <vector>
 
+#include "core/term_manager.hpp"
 #include "smt/alethe_lemma.hpp"
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_terms.hpp"
 #include "smt/solver_error.hpp"
 #include "smtlib/ast.hpp"
+#include "theory/arithmetic/lra_atom.hpp"
+#include "theory/arithmetic/lra_certificate.hpp"
 #include "util/rational.hpp"
 
 namespace primo::smt {
@@ -106,6 +109,48 @@ class Replay {
     return out.str();
   }
 
+  std::map<std::size_t, std::size_t> bound_inputs;
+  std::string render_bound(std::size_t index, const std::string& label) {
+    const auto& [target, support] = problem.preprocessing.bounds().at(index);
+    std::vector<theory::arithmetic::LraCertificatePremise> premises;
+    std::vector<std::pair<std::size_t, int>> contributions;
+    std::vector<std::string> literals;
+    const auto append = [&](core::TermId term, bool positive) {
+      auto atom = theory::arithmetic::normalize_atom(manager, term);
+      const Rational sign(positive ? 1 : -1);
+      theory::arithmetic::LraCertificatePremise row;
+      row.rhs = sign * atom.rhs;
+      const bool equality = atom.relation == theory::arithmetic::LraRelation::Eq;
+      row.strict =
+          !equality && ((atom.relation == theory::arithmetic::LraRelation::Lt) == positive);
+      for (const auto& [var, c] : atom.polynomial.terms())
+        row.coefficients.emplace_back(var, sign * c);
+      // Reconstruction uses <= rows. In la_generic the equality multiplier
+      // has the opposite sign for that orientation and the same sign for >=.
+      contributions.emplace_back(literals.size(), equality ? -1 : 1);
+      if (equality) {
+        if (!positive) throw UnsupportedInput("disequality in interval support");
+        premises.push_back(row);
+        for (auto& entry : row.coefficients) entry.second = -entry.second;
+        row.rhs = -row.rhs;
+        contributions.emplace_back(literals.size(), 1);
+      }
+      premises.push_back(std::move(row));
+      const int id = terms.lower(manager, term);
+      literals.push_back(terms.literal(positive ? -id : id));
+    };
+    for (const auto& [term, positive] : support) append(term, positive);
+    if (manager.get(target).kind != core::TermKind::BoolValue) append(target, false);
+    const auto proof = theory::arithmetic::reconstruct_lra_certificate(premises);
+    if (proof.status != theory::arithmetic::LraCertificateStatus::Verified)
+      throw UnsupportedInput("unverified interval endpoint");
+    std::ostringstream out;
+    std::vector<Rational> weights(literals.size());
+    for (std::size_t i = 0; i < contributions.size(); ++i)
+      weights[contributions[i].first] += Rational(contributions[i].second) * proof.weights.at(i);
+    write_alethe_real_clause(out, label, literals, weights);
+    return out.str();
+  }
   void boolean(int id);
   void real_ite(int id, const Clause& args);
   void orders();
@@ -590,6 +635,8 @@ std::string Replay::selected(const std::set<std::size_t>& ids) {
       const auto [term, ref] = fact_unit(input->second);
       body += "(step " + labels.at(id) + " (cl " + terms.literal(term) +
               ") :rule reordering :premises (" + ref + "))\n";
+    } else if (bound_inputs.contains(id)) {
+      body += render_bound(bound_inputs.at(id), labels.at(id));
     } else if (native.contains(id)) {
       body += render_native(native.at(id), labels.at(id));
     } else if (!assumptions.contains(id)) {
@@ -655,6 +702,17 @@ std::string Replay::build(bool prepared) {
     const int term = terms.lower(manager, problem.preprocessing.fact(fact).conclusion);
     fact_inputs.emplace(add({term}, "", {}, terms.prefix() + "input_fact" + std::to_string(index)),
                         fact);
+  }
+  for (std::size_t i = 0; i < problem.preprocessing.bounds().size(); ++i) {
+    const auto& [target, support] = problem.preprocessing.bounds()[i];
+    Clause clause;
+    for (const auto& [term, positive] : support) {
+      const auto id = terms.lower(manager, term);
+      clause.push_back(positive ? -id : id);
+    }
+    if (manager.get(target).kind != core::TermKind::BoolValue)
+      clause.push_back(terms.lower(manager, target));
+    bound_inputs.emplace(add(clause, ""), i);
   }
   std::set<Clause> chains;
   for (const auto& path : problem.preprocessing.case_paths()) {
