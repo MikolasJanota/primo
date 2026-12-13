@@ -16,14 +16,16 @@
         "regressions": 507687,
         "generated": 507756,
         "sanitizers": 507755,
-        "archived_proofs": 507689
+        "archived_proofs": 507689,
+        "challenge_hash_comparison": 507776
       },
       "commands": [
         "make -j8 check-lra-encoding check-lra-clauses check-lra check-lia",
         "python3 scripts/qualification/source_prefix/check_um_source_reader.py BUILD-LRA-CHALLENGE AXIOMS PRIMO Z3 failures START 50 (20 SLURM array tasks; START = 50 * task index)",
         "Reference: primo < original.smt2 and z3 -in < control.smt2, with the closed divisor reduced for Z3. Compare SHA-256 of uM snapshots from the original and explicitly expanded source with the original divisor syntax.",
         "GCC -O1 -g -fno-omit-frame-pointer -fno-pie -fsanitize=address,undefined; ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1. Build challenges for 100 seeds, including expanded forms.",
-        "build-lra-challenge AXIOMS ORIGINAL challenge; prove-lra challenge ARCHIVED.alethe solution --alethe --cadical /nonexistent; check-solution challenge solution"
+        "build-lra-challenge AXIOMS ORIGINAL challenge; prove-lra challenge ARCHIVED.alethe solution --alethe --cadical /nonexistent; check-solution challenge solution",
+        "For each check=valid row of qflra-native-alethe-80f907b0-corpus.csv.gz, verify the original SHA-256, then compare v34 and v35 build-lra-challenge AXIOMS ORIGINAL OUTPUT (each limited to 90 seconds)."
       ],
       "limits": {
         "generated_seconds_per_invocation": 20,
@@ -44,7 +46,8 @@
         "crash": 0,
         "parser_type_error": 0,
         "unsupported": 0,
-        "timeout": 0
+        "timeout": 0,
+        "outcomes": "docs/evidence/data/qflra-um-reader-v35-seeds.csv.gz"
       },
       "binary_sha256": {
         "build-lra-challenge": "ea0fcba2d02c82272e4445b828458faa661e86aeefcc20b4ad3d4c54b2e349d1",
@@ -52,7 +55,24 @@
         "check-solution": "664a10be2857e33fc39b053e12457983cc0907993aa1e55c93cbaef21073b496"
       },
       "scope": "Source reader only. Native Primo solver and proof kernel unchanged. The seed gate compares challenge identity and reference answers. Proof acceptance is measured separately on archived Alethe files.",
-      "notes": "The initial seed driver passed the unreduced conditional divisor to Z3, which rejected its QF_LRA syntax. The corrected driver uses an exact closed numeral in Z3's control and retains the conditional for the uM challenge comparison. The initial sanitizer link lacked the cluster's GCC runtime library path; job 507755 supplies it."
+      "notes": "The initial seed driver passed the unreduced conditional divisor to Z3, which rejected its QF_LRA syntax. The corrected driver uses an exact closed numeral in Z3's control and retains the conditional for the uM challenge comparison. The initial sanitizer link lacked the cluster's GCC runtime library path; job 507755 supplies it.",
+      "challenge_comparison": {
+        "inputs": 458,
+        "v34_built": 435,
+        "v35_built": 458,
+        "identical_snapshots": 435,
+        "new_snapshots": 23,
+        "previously_accepted_changed": 0,
+        "timeouts": 0,
+        "outcomes": "docs/evidence/data/qflra-um-reader-v35-challenges.csv.gz"
+      },
+      "archived_replays": {
+        "selection": "All 23 previously unbuilt originals plus one positive Keymaera control. SHA-256 checked against each archived proof before use.",
+        "built": 24,
+        "kernel-accepted": 15,
+        "elaboration-timeout": 9,
+        "outcomes": "docs/evidence/data/qflra-um-reader-v35-replay.csv"
+      }
     },
     {
       "id": "2026-12-12-public-native-alethe-cutover",

@@ -1,0 +1,25 @@
+index,path,proof_sha256,challenge,replay,slurm_state,exit_code,last_elaborator_message
+0,keymaera/division_dijkstra-node701.smt2,f1b7b607b50fc10c5bcebff37df2b7396ca7b4e0b3e906db2b6d8a2a9a3d31a6,built,kernel-accepted,COMPLETED,0:0,
+796,2019-ezsmt/robotics/1_3.smt2,3438694d2d31db377d1b232d12b07485521c2feea55f6fc81bf13cb55f2f63bb,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+799,2019-ezsmt/robotics/1_4.smt2,4c0f7112bb7151207c1095c3caa0488ecf1b81ddc675df47aaeb77632306e819,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 2 reductions, 0 cached division hits, 0 cached transports"
+800,2019-ezsmt/robotics/1_1.smt2,ca77aa9246d061d3fcff71d4c19175d167a029bb837026278e699557a32acac6,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 3 reductions, 0 cached division hits, 0 cached transports"
+874,2019-ezsmt/robotics/2_3.smt2,6ff9e658fe2829d9742d8ad767a9deaa84b4e34a5393f1fc124def1dcfa23363,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+876,2019-ezsmt/robotics/2_4.smt2,04cb88f94ee3bf849c0734bd91f54a815a531d469ba799a4b5a4f18b50ab0751,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+878,2019-ezsmt/robotics/2_1.smt2,0d2bf43cc8ea9f13d82b0491228e74bc65870a84f7e6166b82be03c97e4577c3,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 2 reductions, 0 cached division hits, 0 cached transports"
+893,2019-ezsmt/blending/13.smt2,ba29c64d40ff38b31d8e146b1a923b70513303af6024acf589061475bd034e5a,built,elaboration-timeout,FAILED,124:0,
+902,2019-ezsmt/blending/16.smt2,e4b6596297f51bf06c48fbabc8c574471c619eb0dd6a2f49cc6860e5023120b9,built,elaboration-timeout,FAILED,124:0,
+905,2019-ezsmt/blending/5.smt2,9bbb33ad87c06f9ca1b6fbcdce34e7d2af6c97bf935841759ec6add0575aab13,built,elaboration-timeout,FAILED,124:0,
+906,2019-ezsmt/blending/1.smt2,f4b22574ea03b50d8e1adeb74d3e5b00f9c750098798a6447c640cb438313c13,built,elaboration-timeout,FAILED,124:0,
+907,2019-ezsmt/blending/10.smt2,d84701ec687510e21e6864d29ca7149fb612305c36032455ef9d2ea5639c0fff,built,elaboration-timeout,FAILED,124:0,
+911,2019-ezsmt/blending/6.smt2,b062dbd155a5e99c18cad27ccfaa6ac5b31f0fc1d791cfd80065513deae4847d,built,elaboration-timeout,FAILED,124:0,
+916,2019-ezsmt/blending/4.smt2,741df4bff6a7971a8b62c309f7019dd32c9428937c20f255b1a4434470a02dd2,built,elaboration-timeout,FAILED,124:0,
+917,2019-ezsmt/blending/9.smt2,2fdd676bea20e1bbeca9757288b4588e7bd2501b38620bd3b6395f436c33b2ab,built,elaboration-timeout,FAILED,124:0,
+920,2019-ezsmt/blending/8.smt2,87109aee9c26d51feabf25f0d4226997946b34b475140bee08dcdfebdbafec57,built,elaboration-timeout,FAILED,124:0,
+924,2019-ezsmt/robotics/3_3.smt2,024e5d218bdc87f67533b478700b6bab50a4bc55085304d227f7daea6675615f,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+928,2019-ezsmt/robotics/3_4.smt2,abfbe4803d85d49997e805e603a39838305c3d0ea2b4fa45887c36ccc5f4c197,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+929,2019-ezsmt/robotics/3_1.smt2,ef306a440b48e897a3f9a43cfd4cd2d698aac79c7900c6b871f4f46777b68522,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 2 reductions, 0 cached division hits, 0 cached transports"
+937,2019-ezsmt/robotics/4_3.smt2,8a77ffecd8a35990111af2ccc7b2ea43a97450e4ce1708730152815a6bba66a7,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+940,2019-ezsmt/robotics/4_4.smt2,cd8f37fd64839e72a393a619966ea92f8a9e93e144fa7ca1e51cff48dbf92ce6,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 1 reductions, 0 cached division hits, 0 cached transports"
+941,2019-ezsmt/robotics/4_1.smt2,e8115bd9d3fb0bea912cb8183ffc89e820b46f1a988e5ac1c203ddbfe4e5a68e,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 2 reductions, 0 cached division hits, 0 cached transports"
+950,clock_synchro/clocksynchro_7clocks.main_invar.induct.smt2,063bd88f42013853506299bc3d73e2f3a43d3bc2c5881bd615be7dbd85f755f0,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 15 reductions, 443 cached division hits, 0 cached transports"
+982,clock_synchro/clocksynchro_8clocks.main_invar.induct.smt2,4ba0954d838dae2e2f7df1327f1faf1f379e76ab2253b4bc3a470fdebe90659b,built,kernel-accepted,COMPLETED,0:0,"Alethe rational spelling: 17 reductions, 503 cached division hits, 0 cached transports"

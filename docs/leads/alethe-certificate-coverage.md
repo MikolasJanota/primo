@@ -1832,6 +1832,21 @@ The downstream reader's finite-valuation and snapshot regression suite is
 in `tests/smt/test-lra-encoding.py`. The {download}`versioned reader patch <../../contrib/patches/micromath/smtlib-source-reader-v35/0039-Compile-scoped-SMT-source-definitions-and-preserve-l.patch>` includes the implementation and tests. The {download}`run ledger <../run-log.json>` records qualification. The historical table above records
 the behavior of v20.
 
+SLURM job 507776 rebuilt the original challenges for all 458 inputs with a
+Carcara-checked public proof. All 435 snapshots that v34 could produce have
+the same SHA-256 under v35. The 23 newly readable statements comprise 12 EZSMT
+robotics inputs, nine EZSMT blending inputs, and the seven- and eight-clock
+induction inputs. The 1,000 seeded comparisons in job 507756 also produced
+identical uM snapshots for each original and its explicit expansion.
+[Per-input challenge hashes](../evidence/data/qflra-um-reader-v35-challenges.csv.gz)
+and [seeded comparison results](../evidence/data/qflra-um-reader-v35-seeds.csv.gz).
+
+Job 507689 replayed the 23 newly readable originals and one Keymaera control.
+The standalone kernel accepted the 12 robotics proofs, both clock proofs, and
+the control. Each of the nine blending inputs built a challenge and reached
+the 600-second proof-elaboration limit before a solution was available for
+kernel checking. [Per-input replay results](../evidence/data/qflra-um-reader-v35-replay.csv).
+
 For a diagnostic that distinguishes reader failure from arithmetic proof failure,
 declare Real `x` and assert `(not (= (/ x (/ 1 2)) (* 2 x)))`. v20 rejects this input during challenge construction. The inner
 quotient denotes exactly $1/2$. The v35 reader accepts this quotient. Replacing the denominator with
