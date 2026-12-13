@@ -8,6 +8,7 @@
 
 #include "core/ids.hpp"
 #include "smt/alethe_problem.hpp"
+#include "smt/solver_error.hpp"
 
 namespace primo::smt {
 
@@ -18,6 +19,11 @@ struct AletheNode {
   std::vector<int> children;
   bool real;
   auto operator<=>(const AletheNode&) const = default;
+};
+
+class AletheTermLimit final : public UnsupportedInput {
+ public:
+  AletheTermLimit() : UnsupportedInput("Alethe term limit") {}
 };
 
 class AletheTerms {

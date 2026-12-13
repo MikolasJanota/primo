@@ -46,7 +46,7 @@ int AletheTerms::intern(std::string op, std::vector<int> children, bool real) {
   const int id = size();
   const auto [where, inserted] = ids_.try_emplace(key, id);
   if (!inserted) return where->second;
-  if (id > 100000) throw UnsupportedInput("Alethe term limit");
+  if (id > 100000) throw AletheTermLimit();
   refs_.push_back(key.children.empty() ? key.op : prefix_ + "t" + std::to_string(id));
   const int var = key.op == "not" && !key.children.empty() ? -variable(key.children.front()) : id;
   variables_.push_back(var);

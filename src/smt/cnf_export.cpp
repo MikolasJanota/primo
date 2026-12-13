@@ -879,6 +879,16 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       SolveTerminator terminator(options.cancelled, outcome.statistics);
       diagnostics.enter(ExportDiagnostics::Core);
       const auto reduce_started = std::chrono::steady_clock::now();
+      bool core_budget_exhausted = false;
+      if (consume && options.preprocessing_mode == PreprocessingMode::Auto) {
+        // Proof-size optimization on an already UNSAT query. Preserve the
+        // captured clauses when minimizing them would consume the proof budget.
+        terminator.set_yield([&] {
+          core_budget_exhausted =
+              std::chrono::steady_clock::now() - reduce_started >= std::chrono::seconds(5);
+          return core_budget_exhausted;
+        });
+      }
       auto reduction = collector.reduce(&terminator);
       outcome.statistics.set(
           util::StatKey::ExportReductionUs,
@@ -896,7 +906,10 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       if (reduction.result == sat::SatResult::Sat) {
         throw std::logic_error("captured CNF plus theory lemmas is propositionally SAT");
       }
-      if (reduction.result != sat::SatResult::Unsat) {
+      if (reduction.result == sat::SatResult::Unknown && core_budget_exhausted &&
+          !terminator.cancelled_reached() && !(options.cancelled && options.cancelled())) {
+        outcome.statistics.set(util::StatKey::ExportNativeCoreBudgetExhausted, 1);
+      } else if (reduction.result != sat::SatResult::Unsat) {
         outcome.result = CheckSatResult::Unknown;
         outcome.message = "theory-lemma reduction did not complete; no artifact written";
         outcome.reason = terminator.cancelled_reached() ? InconclusiveReason::Cancelled

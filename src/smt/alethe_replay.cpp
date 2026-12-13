@@ -44,7 +44,7 @@ class Replay {
         assertions.push_back(terms.lower(*expr));
   }
 
-  std::string build(bool prepared);
+  std::string build(bool prepared, bool compact = false);
 
  private:
   std::string lits(const Clause& clause) const {
@@ -109,6 +109,8 @@ class Replay {
     return out.str();
   }
 
+  std::map<std::size_t, std::vector<std::size_t>> shared_parents;
+  void derive_common_units();
   std::map<std::size_t, std::size_t> bound_inputs;
   std::string render_bound(std::size_t index, const std::string& label) {
     const auto& [target, support] = problem.preprocessing.bounds().at(index);
@@ -151,9 +153,12 @@ class Replay {
     write_alethe_real_clause(out, label, literals, weights);
     return out.str();
   }
+  bool compact_replay = false;
+  bool restrict_order_bridges = false;
+  std::set<std::pair<int, int>> compared;
   void boolean(int id);
   void real_ite(int id, const Clause& args);
-  void orders();
+  void orders(const Clause& bindings);
   void conditionals();
   using Unit = std::pair<int, std::string>;
   Unit substitute(int atom, int variable, int replacement, const std::string& equality,
@@ -167,7 +172,8 @@ class Replay {
   std::map<std::size_t, Unit> units;
   std::vector<std::size_t> assertion_ids;
   int branch(int atom, int conditional, int child);
-  void solved_atom_bridges();
+  bool affine_bridge(const SourceFacts::AtomRewrite& rewrite);
+  void solved_atom_bridges(const std::set<core::TermId>& selected);
   Unit substitute_many(int atom, std::map<int, Unit> replaced, const std::string& tag,
                        std::ostream& out, bool skip_ite);
   void simultaneous_rewrite(int atom, const std::vector<int>& equalities, const std::string& tag);
@@ -220,6 +226,7 @@ void Replay::boolean(int id) {
       return;
     }
     if (terms.node(a).real) {
+      if (restrict_order_bridges && !compared.contains(std::minmax(a, b))) return;
       int lo = terms.intern("<=", {a, b}, false), hi = terms.intern("<=", {b, a}, false);
       add({-id, lo}, "la_generic", " :args ((- 1.0) 1.0)");
       add({-id, hi}, "la_generic", " :args (1.0 1.0)");
@@ -273,12 +280,21 @@ void Replay::real_ite(int id, const Clause& args) {
   }
 }
 
-void Replay::orders() {
+void Replay::orders(const Clause& bindings) {
   using Poly = std::map<int, Rational>;
   using Row = std::tuple<Rational, bool, int, Rational>;
   std::vector<Poly> polys(static_cast<std::size_t>(terms.size()));
   std::map<Poly, std::size_t> group_index;
   std::vector<std::vector<Row>> groups;
+  std::map<std::size_t, std::vector<Row>> equations;
+  // Index homogeneous representatives of full affine rows, including their constant.
+  // A selected comparison between two zero expressions follows from both source equations.
+  std::map<Poly, std::vector<std::pair<int, Rational>>> zero_rows;
+  const auto representative = [](Poly p) {
+    const Rational factor = p.empty() ? Rational(1) : p.begin()->second;
+    for (auto& entry : p) entry.second /= factor;
+    return std::pair{std::move(p), factor};
+  };
   const auto scalar = [](const Poly& p) {
     return p.empty() || (p.size() == 1 && p.begin()->first == 0);
   };
@@ -316,16 +332,25 @@ void Replay::orders() {
         for (const auto& [v, c] : polys.at(static_cast<std::size_t>(args[k])))
           poly[v] += factors[k] * c;
       std::erase_if(poly, [](const auto& item) { return item.second.is_zero(); });
-    } else if ((op == "<" || op == "<=" || op == ">" || op == ">=") && args.size() == 2) {
+    } else if (args.size() == 2 && (op == "<" || op == "<=" || op == ">" || op == ">=" ||
+                                    (compact_replay && op == "=" && terms.node(args[0]).real))) {
       const bool greater = op == ">" || op == ">=";
       Poly normal = polys.at(static_cast<std::size_t>(args[greater ? 0 : 1]));
       for (const auto& [v, c] : polys.at(static_cast<std::size_t>(args[greater ? 1 : 0])))
         normal[v] -= c;
+      if (op == "=" && compact_replay) {
+        std::erase_if(normal, [](const auto& item) { return item.second.is_zero(); });
+        if (!normal.empty()) {
+          auto [key, factor] = representative(normal);
+          zero_rows[std::move(key)].emplace_back(i, factor);
+        }
+      }
       const auto bound = -constant(normal);
       normal.erase(0);
       std::erase_if(normal, [](const auto& item) { return item.second.is_zero(); });
       const bool strict = op == "<" || op == ">";
       if (normal.empty()) {
+        if (op == "=") continue;
         const bool holds = strict ? bound.sign() < 0 : bound.sign() <= 0;
         add({holds ? i : -i}, "la_generic", " :args (1.0)");
         continue;
@@ -337,9 +362,38 @@ void Replay::orders() {
         for (const auto& [v, c] : normal) coordinate.emplace(v, Rational(sign) * c / scale);
         auto [where, inserted] = group_index.emplace(std::move(coordinate), groups.size());
         if (inserted) groups.emplace_back();
+        if (op == "=") {
+          equations[where->second].emplace_back(Rational(sign) * bound / scale, false, i,
+                                                Rational(-sign) / scale);
+          continue;
+        }
         groups[where->second].emplace_back(Rational(sign) * bound / scale,
                                            sign == 1 ? strict : !strict, sign * i,
                                            Rational(1) / scale);
+      }
+    }
+  }
+  if (compact_replay) {
+    for (const int id : bindings) {
+      if (id <= 0) continue;
+      const auto& node = terms.node(id);
+      if (node.op != "<=" && node.op != "<" && node.op != ">=" && node.op != ">") continue;
+      const bool reversed = node.op == ">=" || node.op == ">";
+      const bool strict = node.op == "<" || node.op == ">";
+      auto [lhs, left_scale] =
+          representative(polys.at(static_cast<std::size_t>(node.children.at(reversed ? 1 : 0))));
+      auto [rhs, right_scale] =
+          representative(polys.at(static_cast<std::size_t>(node.children.at(reversed ? 0 : 1))));
+      const auto left = zero_rows.find(lhs), right = zero_rows.find(rhs);
+      if (left == zero_rows.end() || right == zero_rows.end()) continue;
+      for (const auto& [first, first_scale] : left->second) {
+        for (const auto& [second, second_scale] : right->second) {
+          if (first == second) continue;
+          const Rational sign(strict ? -1 : 1);
+          add({-first, -second, strict ? -id : id}, "la_generic",
+              " :args (" + weight(sign * left_scale / first_scale) + " " +
+                  weight(-sign * right_scale / second_scale) + " 1.0)");
+        }
       }
     }
   }
@@ -349,6 +403,13 @@ void Replay::orders() {
   };
   for (auto& rows : groups) {
     std::sort(rows.begin(), rows.end());
+    const auto group = static_cast<std::size_t>(&rows - groups.data());
+    for (const auto& equation : equations[group]) {
+      const auto upper = std::ranges::upper_bound(
+          rows, std::pair{std::get<0>(equation), false}, {},
+          [](const Row& row) { return std::pair{std::get<0>(row), std::get<1>(row)}; });
+      if (upper != rows.begin()) imply(equation, *std::prev(upper));
+    }
     for (std::size_t k = 1; k < rows.size(); ++k) {
       const auto& a = rows[k];
       const auto& b = rows[k - 1];
@@ -445,11 +506,70 @@ void Replay::simultaneous_rewrite(int atom, const std::vector<int>& equalities,
   add(clause, "", {}, tag, out.str());
 }
 
-void Replay::solved_atom_bridges() {
+// Alethe la_generic: combine each defining equation with the source row,
+// and check the residual polynomial and constant against the target before
+// emitting the two signed implications. Equalities remain hypotheses.
+bool Replay::affine_bridge(const SourceFacts::AtomRewrite& rewrite) {
+  const auto kind = manager.get(rewrite.from).kind;
+  if ((kind != core::TermKind::Le && kind != core::TermKind::Lt) ||
+      manager.get(rewrite.to).kind != kind)
+    return false;
+  const auto polynomial = [&](core::TermId term) {
+    auto atom = theory::arithmetic::normalize_atom(manager, term);
+    atom.polynomial.add_constant(-atom.rhs);
+    return atom.polynomial;
+  };
+  const auto original = polynomial(rewrite.from);
+  auto residual = original;
+  Clause hypotheses;
+  std::vector<Rational> coefficients;
+  for (const auto& equality : rewrite.equalities) {
+    const auto variable = manager.get(equality.formula).children.at(0);
+    const auto it = original.terms().find(variable);
+    if (it == original.terms().end()) continue;
+    const auto coefficient = -it->second;
+    auto equation = polynomial(equality.formula);
+    equation.scale(coefficient);
+    residual.add(equation);
+    hypotheses.push_back(-terms.lower(manager, equality.formula));
+    coefficients.push_back(-coefficient);
+  }
+  auto target = polynomial(rewrite.to);
+  if (hypotheses.empty() || target.terms().empty()) return false;
+  const auto& [v, c] = *target.terms().begin();
+  const auto entry = residual.terms().find(v);
+  if (entry == residual.terms().end()) return false;
+  const auto scale = entry->second / c;
+  if (scale.sign() <= 0) return false;
+  target.scale(scale);
+  if (target.terms() != residual.terms() || target.constant() != residual.constant()) return false;
+  const int before = terms.lower(manager, rewrite.from), after = terms.lower(manager, rewrite.to);
+  for (const int sign : {1, -1}) {
+    Clause clause = hypotheses;
+    clause.push_back(-sign * before);
+    clause.push_back(sign * after);
+    auto weights = coefficients;
+    if (sign < 0)
+      for (auto& w : weights) w = -w;
+    weights.emplace_back(1);
+    weights.push_back(scale);
+    const auto label = terms.prefix() + "linear_subst" + std::to_string(clauses.size());
+    std::vector<std::string> literals;
+    for (const int literal : clause) literals.push_back(terms.literal(literal));
+    std::ostringstream out;
+    write_alethe_real_clause(out, label, literals, weights);
+    add(clause, "", {}, label, out.str());
+  }
+  return true;
+}
+
+void Replay::solved_atom_bridges(const std::set<core::TermId>& selected) {
   const auto& graph = problem.preprocessing;
   std::set<std::size_t> added;
   std::map<std::pair<int, int>, int> rewritten;
   for (const auto& application : graph.atom_rewrites()) {
+    const bool affine = compact_replay && affine_bridge(application);
+    if (compact_replay && !affine && !selected.contains(application.to)) continue;
     int atom = terms.lower(manager, application.from);
     std::vector<int> equalities;
     for (const auto& [formula, fact] : application.equalities) {
@@ -458,6 +578,7 @@ void Replay::solved_atom_bridges() {
         const auto label = terms.prefix() + "solved" + std::to_string(*fact);
         fact_inputs.emplace(add({eq}, "", {}, label), *fact);
       }
+      if (affine) continue;
       if (application.equalities.size() > 8) {
         equalities.push_back(eq);
         continue;
@@ -481,6 +602,17 @@ void Replay::solved_atom_bridges() {
 }
 
 void Replay::conditionals() {
+  if (compact_replay) {
+    bool has_real_ite = false;
+    for (int i = 1; i < terms.size(); ++i) {
+      const auto& n = terms.node(i);
+      if (n.real && n.op == "ite") {
+        has_real_ite = true;
+        break;
+      }
+    }
+    if (!has_real_ite) return;
+  }
   Clause pending;
   const int count = terms.size();
   for (int i = 1; i < count; ++i) {
@@ -668,10 +800,65 @@ Replay::Unit Replay::fact_unit(std::size_t root) {
   return units.at(root);
 }
 
+// Forward unit resolution over the source clauses. A unit's dependencies
+// precede its ID. Count occurrences of falsified literals and propagate each
+// signed unit once, sharing its derivation across prepared-clause obligations.
+void Replay::derive_common_units() {
+  const auto base = clauses.size();
+  std::map<int, std::vector<std::size_t>> occurrences;
+  std::map<int, std::size_t> reason;
+  std::vector<int> queue;
+  std::vector<std::size_t> remaining(base);
+  std::vector<int> residual(base);
+  for (std::size_t i = 0; i < base; ++i) {
+    const auto& c = clauses[i];
+    if (c.size() == 1 && reason.emplace(c.front(), i).second) queue.push_back(c.front());
+    if (c.size() < 2) continue;
+    std::set<int> distinct(c.begin(), c.end());
+    if (distinct.size() != c.size()) continue;
+    remaining[i] = c.size();
+    for (int lit : c) {
+      occurrences[-lit].push_back(i);
+      residual[i] ^= lit;
+    }
+  }
+  for (std::size_t pos = 0; pos < queue.size(); ++pos) {
+    const auto unit = queue[pos];
+    for (const auto i : occurrences[unit]) {
+      if (remaining[i] <= 1) continue;
+      residual[i] ^= -unit;
+      if (--remaining[i] != 1) continue;
+      const int result = residual[i];
+      if (reason.contains(result) || reason.contains(-result)) continue;
+      std::vector<std::size_t> deps{i};
+      std::string parents = labels[i];
+      for (const int lit : clauses[i]) {
+        if (lit == result) continue;
+        const auto predecessor = reason.at(-lit);
+        deps.push_back(predecessor);
+        parents += " " + labels[predecessor];
+      }
+      const auto id = add({result}, "resolution", " :premises (" + parents + ")");
+      shared_parents.emplace(id, std::move(deps));
+      reason.emplace(result, id);
+      queue.push_back(result);
+    }
+  }
+}
+
 std::string Replay::selected(const std::set<std::size_t>& ids) {
   std::string head, body;
   auto sources = ids;
-  for (auto id : ids) {
+  std::vector<std::size_t> pending(ids.begin(), ids.end());
+  while (!pending.empty()) {
+    const auto id = pending.back();
+    pending.pop_back();
+    const auto found = shared_parents.find(id);
+    if (found == shared_parents.end()) continue;
+    for (auto dep : found->second)
+      if (sources.insert(dep).second) pending.push_back(dep);
+  }
+  for (auto id : sources) {
     if (const auto input = fact_inputs.find(id); input != fact_inputs.end()) {
       const auto [term, ref] = fact_unit(input->second);
       body += "(step " + labels.at(id) + " (cl " + terms.literal(term) +
@@ -690,11 +877,14 @@ std::string Replay::selected(const std::set<std::size_t>& ids) {
   return head + fact_steps.str() + body;
 }
 
-std::string Replay::build(bool prepared) {
+std::string Replay::build(bool prepared, bool compact) {
+  compact_replay = compact;
+  std::set<core::TermId> selected_terms;
   std::vector<Clause> prepared_clauses;
   Clause bindings;
   std::vector<std::string> prepared_atoms, prepared_labels;
   AletheLratSlice closing;
+  const bool requested_prepared = prepared;
   const bool early = problem.clauses.size() == 1 && problem.clauses.front().empty();
   if (prepared && early && !problem.closing_fact) {
     // No SAT derivation exists for an input already containing false. Rebuild
@@ -703,11 +893,6 @@ std::string Replay::build(bool prepared) {
     prepared = false;
   }
   if (prepared && !problem.closing_fact) {
-    for (auto term : problem.bindings) {
-      const int id = terms.lower(manager, term);
-      bindings.push_back(id);
-      prepared_atoms.push_back(terms.literal(id));
-    }
     prepared_clauses = problem.clauses;
     for (std::size_t i = 0; i < problem.clauses.size(); ++i)
       prepared_labels.push_back("prepared." + std::to_string(i));
@@ -715,7 +900,60 @@ std::string Replay::build(bool prepared) {
       prepared_clauses.push_back(problem.lemmas[i].clause);
       prepared_labels.push_back("lemma." + std::to_string(i));
     }
-    closing = solve_(prepared_clauses, bindings.size(), 0);
+    closing = solve_(prepared_clauses, problem.bindings.size(), 0);
+    if (compact_replay) {
+      std::set<int> used_variables;
+      const auto select = [&](const Clause& clause) {
+        for (const int literal : clause) used_variables.insert(std::abs(literal));
+      };
+      for (const auto index : closing.input_ids) select(prepared_clauses.at(index - 1));
+      for (const auto& step : closing.steps) select(step.clause);
+      std::vector<core::TermId> pending;
+      for (const auto term : problem.bindings) {
+        const bool used = used_variables.contains(static_cast<int>(bindings.size() + 1));
+        if (used) pending.push_back(term);
+        const int id = used ? terms.lower(manager, term) : 0;
+        bindings.push_back(id);
+        prepared_atoms.push_back(used ? terms.literal(id) : std::string{});
+      }
+      while (!pending.empty()) {
+        const auto id = pending.back();
+        pending.pop_back();
+        if (!selected_terms.insert(id).second) continue;
+        for (const auto child : manager.get(id).children) pending.push_back(child);
+      }
+      std::set<std::pair<core::TermId, core::TermId>> needed_pairs;
+      const auto pair = [&](core::TermId id) {
+        const auto& n = manager.get(id);
+        return std::minmax(n.children.at(0), n.children.at(1));
+      };
+      const auto observe = [&](core::TermId id) {
+        const auto kind = manager.get(id).kind;
+        if (kind == core::TermKind::Le || kind == core::TermKind::Lt ||
+            kind == core::TermKind::Equality)
+          needed_pairs.emplace(pair(id));
+      };
+      for (const auto id : selected_terms) observe(id);
+      for (const auto& rewrite : problem.preprocessing.atom_rewrites() | std::views::reverse) {
+        const auto& n = manager.get(rewrite.to);
+        if (!selected_terms.contains(rewrite.to) &&
+            !(n.kind == core::TermKind::Equality && needed_pairs.contains(pair(rewrite.to))))
+          continue;
+        selected_terms.insert(rewrite.to);
+        selected_terms.insert(rewrite.from);
+        observe(rewrite.from);
+        for (const auto& equality : rewrite.equalities) {
+          selected_terms.insert(equality.formula);
+          observe(equality.formula);
+        }
+      }
+    } else {
+      for (auto term : problem.bindings) {
+        const int id = terms.lower(manager, term);
+        bindings.push_back(id);
+        prepared_atoms.push_back(terms.literal(id));
+      }
+    }
     conditionals();
   }
   for (int assertion : assertions) {
@@ -755,7 +993,7 @@ std::string Replay::build(bool prepared) {
       clause.push_back(terms.lower(manager, target));
     bound_inputs.emplace(add(clause, ""), i);
   }
-  if (prepared)
+  if (requested_prepared || !early)
     for (const auto& pivot : problem.preprocessing.conditional_pivots()) {
       const int x = terms.lower(manager, pivot.variable),
                 y = terms.lower(manager, pivot.definition);
@@ -786,27 +1024,83 @@ std::string Replay::build(bool prepared) {
                        terms.intern("=", {x, z}, false)};
     if (chains.insert(implication).second) add(implication, "eq_transitive");
   }
-  for (const auto& path : problem.preprocessing.case_paths()) {
-    Clause chain;
-    const int first = terms.lower(manager, path.nodes.front());
-    int previous = first;
-    for (std::size_t k = 1; k < path.nodes.size(); ++k) {
-      const int next = terms.lower(manager, path.nodes[k]);
-      chain.push_back(-terms.intern("=", {previous, next}, false));
-      previous = next;
+  if (compact_replay) {
+    solved_atom_bridges(selected_terms);
+    // A source branch can connect quadratically many pairs. Start with pairs
+    // appearing in a reached comparison or rewrite, then request path edges
+    // recursively. Store the adjacency by endpoints without interning every
+    // possible transitivity conclusion.
+    using Pair = std::pair<int, int>;
+    std::map<Pair, std::vector<const SourceFacts::CasePath*>> paths;
+    for (const auto& path : problem.preprocessing.case_paths()) {
+      const int first = terms.lower(manager, path.nodes.front());
+      const int last = terms.lower(manager, path.nodes.back());
+      paths[std::minmax(first, last)].push_back(&path);
     }
-    chain.push_back(terms.intern("=", {first, previous}, false));
-    if (chains.insert(chain).second) add(chain, "eq_transitive");
+    std::vector<Pair> pending;
+    for (int i = 1; i < terms.size(); ++i) {
+      const auto& node = terms.node(i);
+      if (node.children.size() != 2) continue;
+      if (node.op == "=" || node.op == "<" || node.op == ">" || node.op == "<=" || node.op == ">=")
+        pending.push_back(std::minmax(node.children[0], node.children[1]));
+    }
+
+    while (!pending.empty()) {
+      const auto pair = pending.back();
+      pending.pop_back();
+      auto paths_for_pair = paths.extract(pair);
+      if (paths_for_pair.empty()) continue;
+      for (const auto* path : paths_for_pair.mapped()) {
+        Clause chain;
+        const int first = terms.lower(manager, path->nodes.front());
+        int previous = first;
+        for (std::size_t k = 1; k < path->nodes.size(); ++k) {
+          const int next = terms.lower(manager, path->nodes[k]);
+          pending.push_back(std::minmax(previous, next));
+          chain.push_back(-terms.intern("=", {previous, next}, false));
+          previous = next;
+        }
+        chain.push_back(terms.intern("=", {first, previous}, false));
+        if (chains.insert(chain).second) add(chain, "eq_transitive");
+      }
+    }
+
+  } else {
+    for (const auto& path : problem.preprocessing.case_paths()) {
+      Clause chain;
+      const int first = terms.lower(manager, path.nodes.front());
+      int previous = first;
+      for (std::size_t k = 1; k < path.nodes.size(); ++k) {
+        const int next = terms.lower(manager, path.nodes[k]);
+        chain.push_back(-terms.intern("=", {previous, next}, false));
+        previous = next;
+      }
+      chain.push_back(terms.intern("=", {first, previous}, false));
+      if (chains.insert(chain).second) add(chain, "eq_transitive");
+    }
+    if (prepared || early) solved_atom_bridges(selected_terms);
   }
-  if (prepared || early) solved_atom_bridges();
   if (!prepared) {
     for (std::size_t i = 0; i < problem.lemmas.size(); ++i) {
       const auto clause = native_literals(i);
       native.emplace(add(clause, "", {}, "lemma." + std::to_string(i)), i);
     }
   }
+  if (compact_replay) {
+    // If converting all equalities would exceed the syntax budget, first
+    // bridge comparisons which actually occur in the source or reached core.
+    std::size_t needed_orders = 0;
+    for (int i = 1; i < terms.size(); ++i) {
+      const auto& n = terms.node(i);
+      if (n.children.size() != 2 || !terms.node(n.children.front()).real) continue;
+      if (n.op == "=") needed_orders += 2;
+      if (n.op == "<" || n.op == ">" || n.op == "<=" || n.op == ">=")
+        compared.emplace(std::minmax(n.children.front(), n.children.back()));
+    }
+    restrict_order_bridges = needed_orders + static_cast<std::size_t>(terms.size()) > 100000;
+  }
   for (int i = 1; i < terms.size(); ++i) boolean(i);
-  orders();
+  orders(bindings);
   std::set<std::size_t> used;
   std::ostringstream suffix;
   if (!prepared) {
@@ -815,6 +1109,13 @@ std::string Replay::build(bool prepared) {
     trace.write(suffix, labels, terms.atoms(), "r");
   } else {
     bool started = false;
+    derive_common_units();
+    std::map<Clause, std::size_t> available;
+    for (std::size_t i = 0; i < clauses.size(); ++i) {
+      auto key = clauses[i];
+      std::ranges::sort(key);
+      available.try_emplace(std::move(key), i);
+    }
     const auto common = clauses.size();
     const auto& uses = problem.preprocessing.uses();
     const std::map<std::size_t, std::size_t> roots(uses.begin(), uses.end());
@@ -841,6 +1142,17 @@ std::string Replay::build(bool prepared) {
       for (int lit : problem.clauses.at(id - 1)) {
         const int term = bindings.at(static_cast<std::size_t>(std::abs(lit) - 1));
         target.push_back(terms.variable(lit < 0 ? -term : term));
+      }
+      auto key = target;
+      std::ranges::sort(key);
+      if (const auto it = available.find(key); it != available.end()) {
+        used.insert(it->second);
+        if (clauses[it->second] == target)
+          prepared_labels.at(id - 1) = labels[it->second];
+        else
+          suffix << "(step " << label << " (cl" << lits(target) << ") :rule reordering :premises ("
+                 << labels[it->second] << "))\n";
+        continue;
       }
       const auto anchor = label + ".sub";
       std::string tags, complements;
@@ -877,6 +1189,11 @@ std::string Replay::build(bool prepared) {
 
 std::string construct_alethe(const AletheProblem& problem, const core::TermManager& manager,
                              const AletheSolve& solve, bool prepared, AletheReplayCounts* counts) {
-  return Replay(problem, manager, solve, counts).build(prepared);
+  try {
+    return Replay(problem, manager, solve, counts).build(prepared);
+  } catch (const AletheTermLimit&) {
+    if (!prepared) throw;
+  }
+  return Replay(problem, manager, solve, counts).build(true, true);
 }
 }  // namespace primo::smt

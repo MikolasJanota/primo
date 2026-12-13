@@ -1,0 +1,74 @@
+[
+  {
+    "index": 69,
+    "export": {
+      "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration7_Loop_5-phaseTemplate.smt2",
+      "source_sha256": "fbd5eb9a3f3bc3637c3687a3382e7cf89f14cffff0368871fe0a427afc4cc479",
+      "expected": "unsat",
+      "export_seconds": 16.953436,
+      "export_peak_kib": 294288,
+      "rc": 0,
+      "stdout": "unsat",
+      "stderr": "",
+      "check": "valid",
+      "proof_sha256": "ad9ded4cb6d7bf135f90f8c327ff9455549806843075da810ede5c55b6e8d1cd",
+      "proof_bytes": 7661721,
+      "passed": true
+    },
+    "replay": {
+      "challenge": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 0.9183
+      },
+      "challenge_sha256": "3f9d31c1538d605d6da6b0f03f191ff3abb1fe839e30100dd871cfc527580017",
+      "elaborate": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 44.2512
+      },
+      "kernel": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 1.9716
+      },
+      "status": "kernel-proven"
+    }
+  },
+  {
+    "index": 342,
+    "export": {
+      "path": "sal/carpark/Carpark2-t1-2.smt2",
+      "source_sha256": "51894e59e4e6b6cc3f6e0a420240401a97b557eede54d6e5fed91570b52e60fb",
+      "expected": "unsat",
+      "export_seconds": 0.166364,
+      "export_peak_kib": 19712,
+      "rc": 0,
+      "stdout": "unsat",
+      "stderr": "",
+      "check": "valid",
+      "proof_sha256": "f855fd17d742c0d1adc06f65b251999a47981bdd9153e1856836ef5e15c88754",
+      "proof_bytes": 93858,
+      "passed": true
+    },
+    "replay": {
+      "challenge": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 0.0177
+      },
+      "challenge_sha256": "99f435204362b470257a28f3f48e92a188b5d32cf05ea3e258ef6fb17e9b9a0e",
+      "elaborate": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 0.6673
+      },
+      "kernel": {
+        "status": "ok",
+        "rc": 0,
+        "seconds": 0.0342
+      },
+      "status": "kernel-proven"
+    }
+  }
+]

@@ -909,6 +909,7 @@ enum class StatKey : std::size_t {
   ExportReconstructionUs,
   ExportReductionBinaryQueries,
   ExportReductionBlockQueries,
+  ExportNativeCoreBudgetExhausted,
   ExportReductionCompleted,
   ExportReductionCoreRemoved,
   ExportReductionMaxBlockSize,

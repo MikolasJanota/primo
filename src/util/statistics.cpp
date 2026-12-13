@@ -910,6 +910,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(StatKey::Count)>
     ":export.reconstruction.us"sv,
     ":export.reduction.binary-queries"sv,
     ":export.reduction.block-queries"sv,
+    ":export.native.core-budget-exhausted"sv,
     ":export.reduction.completed"sv,
     ":export.reduction.core-removed"sv,
     ":export.reduction.max-block-size"sv,

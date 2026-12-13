@@ -4879,7 +4879,8 @@ BooleanUnitPropagationResult propagate_boolean_units(core::TermManager& terms,
 }
 
 ForcedAtomPropagationResult propagate_forced_atoms(core::TermManager& terms,
-                                                   const std::vector<core::TermId>& assertions) {
+                                                   const std::vector<core::TermId>& assertions,
+                                                   SourceFacts* facts) {
   // This is SAT-style forced-literal simplification over the current assertion
   // conjunction. It is deliberately nonclausal: top-level atom facts are kept as
   // assertions, while compound formulas are rebuilt under those facts before
@@ -4965,6 +4966,26 @@ ForcedAtomPropagationResult propagate_forced_atoms(core::TermManager& terms,
     }
     if (emitted.insert(simplified).second) {
       result.assertions.push_back(simplified);
+    }
+  }
+  if (facts && facts->native()) {
+    BranchEqualityClosure paths;
+    for (const auto& [lhs, rhs] : assignments.equalities) {
+      paths.unite(lhs, rhs);
+      paths.edges[lhs].push_back(rhs);
+      paths.edges[rhs].push_back(lhs);
+    }
+    for (const auto& [original, simplified] : memo) {
+      const auto& node = terms.get(original);
+      const auto& value = terms.get(simplified);
+      if (node.kind != core::TermKind::Equality || value.kind != core::TermKind::BoolValue ||
+          !value.bool_value || assignments.values.contains(original))
+        continue;
+      const auto lhs = node.children.at(0), rhs = node.children.at(1);
+      if (lhs == rhs || terms.get(lhs).sort != terms.symbols().real_sort() || !paths.same(lhs, rhs))
+        continue;
+      auto path = paths.path(lhs, rhs);
+      if (path.size() > 2) facts->add_case_path({original, original, std::move(path)});
     }
   }
   const theory::equality::IncrementalCongruenceClosureStats& closure_stats = closure.stats();

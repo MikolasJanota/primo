@@ -371,7 +371,8 @@ struct ForcedAtomPropagationResult {
 };
 
 ForcedAtomPropagationResult propagate_forced_atoms(core::TermManager& terms,
-                                                   const std::vector<core::TermId>& assertions);
+                                                   const std::vector<core::TermId>& assertions,
+                                                   SourceFacts* facts = nullptr);
 
 struct FiniteDomainAtMostOneResult {
   std::vector<core::TermId> clauses;

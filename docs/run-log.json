@@ -3,6 +3,48 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-auto-selected-source-evidence",
+      "date": "2026-12-13",
+      "kind": "Prepared clause replay and optional core reduction budget",
+      "code": "01005d65b15f404a648359d394fb215ac3126f44",
+      "binary_sha256": "c6d873fcc39578a6cbef309a9d5d2d7f1aaf9b702140ec5ade0b51c7ffecd337",
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-511193/<index>/, docs/evidence/data/qflra-native-auto-511193-generated.csv.gz",
+        "job": 511193
+      },
+      "controls": 511168,
+      "corpus_job": 511194,
+      "ordinary_job": 511195,
+      "export": "575 of 577 original-input Carcara checks passed. Index 69 and 342 failed to construct an original proof. Full kernel totals are recorded separately after all replays finish.",
+      "focused": {
+        "code": "9d86e1c0698cb950230999b087dce071bc1ad0ef",
+        "binary_sha256": "fa8a4340f1a453e27a7e6dc15a18d7fa197e793684ca50d3a2abda866c34ff7d",
+        "controls": 511673,
+        "job": 511674,
+        "indices": [
+          69,
+          342
+        ],
+        "outcome": "Both checked with Carcara and the standalone kernel on their original inputs.",
+        "receipt": "docs/evidence/data/qflra-native-auto-511674-closure.json"
+      },
+      "command": "check_default_export.py OUT --measure-export --corpus CORPUS --manifest qualification/manifest.csv; check_corpus_case.replay against the same original file. native_rule_controls.py OUT for the rule matrix.",
+      "promotion": "Public QF_LRA checked export remains Off pending a single complete passing qualification."
+    },
+    {
       "id": "2026-12-13-qflra-auto-historical-510457",
       "date": "2026-12-13",
       "kind": "Historical Auto native proof qualification",

@@ -136,7 +136,8 @@ Goal run_phase(TacticContext& context, const Goal& goal, const PreprocessingRoun
     }
 
     case RoundPhase::ForcedAtoms: {
-      ForcedAtomPropagationResult result = propagate_forced_atoms(terms, goal.assertions());
+      ForcedAtomPropagationResult result =
+          propagate_forced_atoms(terms, goal.assertions(), context.source_facts);
       statistics.increment(util::StatKey::ForcedAtomFacts, result.units);
       statistics.increment(util::StatKey::ForcedAtomDisequalities, result.disequalities);
       statistics.increment(util::StatKey::ForcedAtomRewrites, result.rewrites);

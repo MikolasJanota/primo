@@ -798,3 +798,48 @@ In each case Carcara and the standalone kernel accepted the proof on the
 original input. Deleting the selected transitivity step made Carcara and the
 uM elaborator reject the proof.
 [Equality-definition receipts](../evidence/data/qflra-native-auto-511135-eqdefs.json)
+
+### Sharing evidence for selected prepared clauses
+
+A prepared LRAT input can use a consequence of several original clauses.
+For example, from the units $a,b$ and the clause
+$\neg a\lor\neg b\lor c$, resolution derives $c$. When several prepared
+inputs need $c$, the writer can refer to the same proof step in each one.
+The query-local `Replay` indexes clauses by the literal that would falsify
+each occurrence. For a clause with distinct literals it tracks the number
+remaining and their bitwise exclusive-or. After all but one have been removed,
+that value identifies the remaining literal. Each newly derived unit refers
+to its parent replay clause and earlier unit steps. Those parents can include
+Boolean axioms and arithmetic implications as well as source units. The final dependency traversal
+emits the ancestors of selected units. A prepared clause matching an available
+clause can also reuse its proof, with an explicit reordering step if needed.
+
+The proof syntax arena has a 100,000-term ceiling. When prepared replay
+reaches it, the writer starts a fresh arena for the same captured query.
+It lowers all original assertions and definitions again. It follows the variables of the prepared LRAT slice backwards through
+recorded rewrites and their defining equations. A used comparison can depend
+on a rewritten equality over the same endpoints even when the operators
+differ. The writer also records paths of Real equalities used by forced-atom
+simplification. Separately, for rewritten comparisons with the same operator,
+it checks that the residuals are positively proportional before emitting the
+arithmetic implication. The fresh arena has the same ceiling. Each selected
+clause still requires a derivation from the original assertions.
+
+In native Auto collection, the optional selector-core search checks a five-second
+budget cooperatively inside the existing native time limit. When this yields
+an inconclusive core search without external cancellation, the writer preserves
+the captured lemmas for certificate reconstruction. Every retained theory
+lemma still needs a checked arithmetic witness, and Boolean searches produce LRAT. A recorded early contradiction
+can close directly by Alethe resolution against the negation of false. User cancellation continues to terminate export.
+[Native replay design and qualification](../leads/alethe-certificate-coverage.md)
+
+Two source equations can also prove a comparison after normalization. If they
+establish $L=0$ and $R=0$, then $L\le R$ follows, and $L<R$ is false. The
+compact replay indexes full affine polynomials, including the constant term,
+up to nonzero rational scaling. The writer carries each representative's
+signed scale into the arithmetic step and names both source equations as
+premises. The original LassoRanker input at manifest index 69 exercised this
+case. For the car-park input at index 342, rebuilding the early refutation
+required the conditional pivot implications from its prepared traversal.
+Carcara and the standalone kernel checked both original statements.
+[Focused original-input receipts](../evidence/data/qflra-native-auto-511674-closure.json)
