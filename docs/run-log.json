@@ -3,6 +3,61 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-native-shared-resolution",
+      "date": "2026-12-13",
+      "kind": "Resolution reuse across prepared Alethe scopes",
+      "code": "fc1f97ed4e6506127b163b5a5c902eb4f40dd6c2",
+      "binary_sha256": "6ac8eb370baf5fce25bc17baad5539ac6dee60e4ad274fa7fdbdedc80404aa54",
+      "qa": {
+        "make check": 512482,
+        "make asan-test": 512483,
+        "static": 512484,
+        "cli": 512587,
+        "matrix": 512566,
+        "pilot": 512544,
+        "results": "55/55 release and sanitizer CTests, 590 Python tests with three skips, 164 clang-tidy and 164 include-cleaner invocations exited successfully, 5/5 public proof CLI regressions and 16/16 original rule controls."
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-512545/<index>/, docs/evidence/data/qflra-native-auto-512545-generated.csv.gz",
+        "job": 512545
+      },
+      "models": {
+        "job": 512548,
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "count": 3000,
+        "shards": 30,
+        "pass_sat_dolmen": 3000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "receipts": "docs/evidence/data/qflra-native-auto-512548-models.csv.gz"
+      },
+      "mutation": {
+        "job": 512549,
+        "command": "yinyang_fuzz.sh --seeds benchmarks/seeds/qf_lra_real --solver \"PRIMO --quiet\" --ref \"Z3 model_validate=true\" --seconds 180 --iterations 15 --solver-timeout 8 --keep-logic --hoist-declarations --random-seed 20261213",
+        "result": "14 seeds processed, 14 valid, 0 invalid; zero bug triggers. No per-mutant solver verdict table from YinYang.",
+        "artifacts": "results/mutations-512549/{output,logs,bugs}"
+      },
+      "controls": "docs/evidence/data/qflra-native-auto-512566-controls.json",
+      "qualification": "The private public-Auto entry point is frozen for historical qualification in 512546, ordinary 512547. Public promotion still requires all original statements."
+    },
+    {
       "id": "2026-12-13-qflra-auto-historical-511194",
       "date": "2026-12-13",
       "kind": "Historical Auto native proof qualification",

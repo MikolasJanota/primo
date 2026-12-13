@@ -134,9 +134,22 @@ AletheLratSlice read_alethe_lrat(std::istream& trace, std::span<const std::vecto
   return slice;
 }
 
-void AletheLratSlice::write(std::ostream& out, std::span<const std::string> labels,
-                            std::span<const std::string> atoms, std::string_view prefix) const {
+void AletheLratSlice::write(std::ostream& scoped, std::span<const std::string> labels,
+                            std::span<const std::string> atoms, std::string_view prefix,
+                            AletheSharedSteps* shared) const {
+  std::unordered_map<std::size_t, std::string> global;
   for (const auto& step : steps) {
+    const bool independent =
+        shared && !step.clause.empty() && std::ranges::all_of(step.parents, [&](std::size_t id) {
+          return id <= shared->common_inputs || global.contains(id);
+        });
+    if (independent) {
+      auto [it, inserted] =
+          shared->labels.try_emplace(step.clause, std::string(prefix) + std::to_string(step.id));
+      global.emplace(step.id, it->second);
+      if (!inserted) continue;
+    }
+    auto& out = independent ? shared->output : scoped;
     out << "(step " << prefix << step.id << " (cl";
     for (int lit : step.clause) {
       const auto var = static_cast<std::size_t>(std::abs(lit));
@@ -152,7 +165,9 @@ void AletheLratSlice::write(std::ostream& out, std::span<const std::string> labe
     out << ") :rule " << rule << " :premises (";
     for (auto it = step.parents.rbegin(); it != step.parents.rend(); ++it) {
       if (it != step.parents.rbegin()) out << ' ';
-      if (*it <= labels.size())
+      if (const auto mapped = global.find(*it); mapped != global.end())
+        out << mapped->second;
+      else if (*it <= labels.size())
         out << labels[*it - 1];
       else
         out << prefix << *it;

@@ -1102,7 +1102,7 @@ std::string Replay::build(bool prepared, bool compact) {
   for (int i = 1; i < terms.size(); ++i) boolean(i);
   orders(bindings);
   std::set<std::size_t> used;
-  std::ostringstream suffix;
+  std::ostringstream shared_steps, suffix;
   if (!prepared) {
     auto trace = solve_(clauses, terms.atoms().size(), 0);
     for (auto id : trace.input_ids) used.insert(id - 1);
@@ -1117,6 +1117,7 @@ std::string Replay::build(bool prepared, bool compact) {
       available.try_emplace(std::move(key), i);
     }
     const auto common = clauses.size();
+    AletheSharedSteps outside{common, shared_steps, {}};
     const auto& uses = problem.preprocessing.uses();
     const std::map<std::size_t, std::size_t> roots(uses.begin(), uses.end());
     for (auto id : closing.input_ids) {
@@ -1169,7 +1170,7 @@ std::string Replay::build(bool prepared, bool compact) {
       const auto local = solve_(clauses, terms.atoms().size(), common);
       for (auto dep : local.input_ids)
         if (dep <= common) used.insert(dep - 1);
-      local.write(suffix, labels, terms.atoms(), label + ".r");
+      local.write(suffix, labels, terms.atoms(), label + ".r", &outside);
       clauses.resize(common);
       labels.resize(common);
       suffix << "(step " << anchor << " (cl" << complements << " false) :rule subproof :discharge ("
@@ -1182,7 +1183,7 @@ std::string Replay::build(bool prepared, bool compact) {
         suffix << render_native(id - problem.clauses.size() - 1, prepared_labels.at(id - 1));
     closing.write(suffix, prepared_labels, prepared_atoms, "prepared.r");
   }
-  auto proof = selected(used) + suffix.str();
+  auto proof = selected(used) + shared_steps.str() + suffix.str();
   return terms.definitions(proof) + proof;
 }
 }  // namespace

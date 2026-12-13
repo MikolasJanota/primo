@@ -66,6 +66,18 @@ int main(int argc, char** argv) {
          "(step r6 (cl q p) :rule contraction :premises (b))\n"
          "(step r7 (cl p q) :rule reordering :premises (r6))\n"
          "(step r8 (cl) :rule resolution :premises (r7 c d))\n");
+  // Premises a and b are unconditional. The final refutation also needs
+  // the scoped assumptions c and d. A second anchor can cite the earlier
+  // contraction and reordering while retaining its own closing inference.
+  std::ostringstream global, first, second;
+  primo::smt::AletheSharedSteps shared{2, global, {}};
+  slice.write(first, labels, atoms, "first", &shared);
+  slice.write(second, labels, atoms, "second", &shared);
+  assert(global.str() ==
+         "(step first6 (cl q p) :rule contraction :premises (b))\n"
+         "(step first7 (cl p q) :rule reordering :premises (first6))\n");
+  assert(first.str() == "(step first8 (cl) :rule resolution :premises (first7 c d))\n");
+  assert(second.str() == "(step second8 (cl) :rule resolution :premises (first7 c d))\n");
   for (const char* malformed :
        {"6 0 1 3", "6 0 -1 0", "6 0 8 0", "6 4 0 1 0", "6 0 1 0 junk", "5 d 2 0\n6 0 2 0", "6 0 0",
         "6 0 1 0\n6 0 1 0", "6 0 1 0\n7 0 -6 0"}) {

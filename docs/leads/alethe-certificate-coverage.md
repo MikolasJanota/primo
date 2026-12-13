@@ -82,6 +82,20 @@ The native reader implements the following subset.
   The dependency walk visits each selected step once. Report selected inputs
   separately so callers can justify just those inputs.
 
+Prepared clauses may have separate local refutations over the same numbered
+common replay clauses, including generated axioms and units. The writer can
+move a nonempty resolution, contraction or reordering step outside its assumption
+scope when each parent is a common input or an earlier step already proved
+outside that scope. Induction in trace order justifies the move. The empty local
+conclusion stays inside its anchor. `AletheSharedSteps` belongs to one replay
+and maps the exact ordered sequence of signed literals to a proof label.
+Two local proofs can cite that label because their common source variables
+have the same meanings. Assumptions introduced inside an anchor stay local.
+The writer checks parent eligibility in a single pass and looks up the clause
+in an ordered map. The regression writes two local slices. They share a
+contraction and a reordering and each emits its own closing resolution.
+{download}`Scope-sharing regression <../../tests/unit/alethe_lrat_tests.cpp>`
+
 The checked CLI creates a private copy of the
 file or stdin. The construction worker parses that copy once. Its query-scoped
 `AletheProblem` owns the original syntax, numbered clauses, variable bindings,
