@@ -3,6 +3,32 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-native-preprocessing-proof-pilot",
+      "date": "2026-12-13",
+      "kind": "Preprocessing integration diagnostic",
+      "code": "80f907b0cdb506572c20ee62556ba1b710016e58",
+      "um": "ed44a707d2ec4c513b3ead89d60dbc85b102bd11",
+      "jobs": {
+        "paired_native": 507925,
+        "source_prefix_regressions": 507926
+      },
+      "selection": "Gaussian row combination and two composed substitutions, each paired with removal of one necessary equality.",
+      "build": "Compare the public release executable (5f2a01812fabfdeb35891a5d5965b13f8eaab4e375c5b608e4b671b08377cfeb) with a diagnostic executable (c9d9df513399628368ebb619ec45339cf26ecf418d04cda83fe73a3c16db02a0). In checked_alethe.cpp remove only the assignment of PreprocessingMode::Off. Compile that translation unit with its release compile_commands.json entry and place the object before libprimo_cli_support.a on the release link line. CheckSatOptions then supplies Auto.",
+      "commands": [
+        "primo --export-alethe PROOF ORIGINAL (both binaries); published proofs independently checked with Carcara and standalone uM v35. Export invocation capped at 120 s. SLURM one CPU/4 GiB per job.",
+        "gaussian.py and composed_substitution.py --solver PRIMO --um UM --base AXIOMS --cadical CADICAL --reference Z3 --out OUT (scripts/qualification/source_prefix)."
+      ],
+      "results": {
+        "off_checked_unsat": 2,
+        "auto_checked_unsat": 0,
+        "sat_controls_per_mode": 2,
+        "auto_prefix_positive_fixtures_kernel_checked": 2
+      },
+      "decision": "Retain the production profile. Both preprocessed UNSAT source-prefix fixtures consumed checked facts. The composed prefix fixture declares one additional unused Boolean guard. For the same assertions the experimental native exporter terminated without publishing and reported propositionally satisfiable candidate clauses. The native AletheProblem omits the graph of selected preprocessing facts and clause uses.",
+      "receipts": "docs/evidence/data/qflra-native-preprocessing-pilot.json",
+      "artifacts": "SLURM pre-native-pilot.rLIsXbVc/{job,stages,binaries,prefix-gaussian,prefix-composed_substitution}"
+    },
+    {
       "id": "2026-12-13-native-export-recursion-recheck",
       "parent": "2026-12-12-qflra-remaining-753",
       "kind": "Native checked export on the 12 archived Python recursion failures",

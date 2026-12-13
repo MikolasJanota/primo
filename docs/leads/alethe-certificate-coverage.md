@@ -1911,6 +1911,30 @@ that cvc5 disabled QF_UF symmetry breaking in its proof configuration. A
 kernel-checked example with a measured comparison would establish what Primo
 and uM can do here. This remains an open experiment.
 
+### Preprocessing in the public native Alethe exporter
+
+The public exporter at `80f907b0` forces preprocessing off before the solve.
+SLURM job 507925 compared that release with a build using the solver's normal
+`Auto` preprocessing. With preprocessing off, Carcara and the standalone uM
+kernel accepted proofs for the Gaussian fixture and for two composed constant
+substitutions. With `Auto`, the exporter stopped on both UNSAT inputs with “candidate clauses
+are propositionally SAT”. Removing one necessary equality from each input
+produced SAT in both builds.
+
+The existing source-prefix route checked the same assertion sets with preprocessing
+in uM v35, including dependency and mutation controls (job 507926). The prefix
+fixture for composed substitution additionally declares an unused Boolean guard.
+In the composed fixture, the prefix uses the two source equalities to
+substitute first one variable, then the other, into the same inequality.
+Its `use` row links the normalized result to prepared clause 0.
+{download}`AletheProblem <../../src/smt/alethe_problem.hpp>` carries the original
+syntax, variable bindings, definitions, clauses and arithmetic lemmas.
+The selected `SourceFacts` and their clause uses currently travel through
+the prefix writer. The first integration target is to carry these dependencies
+into native replay and emit a checked Alethe derivation of that prepared unit
+from the original assertions. The Gaussian fixture also requires the exact
+row multipliers. {download}`Inputs, prefixes and paired outcomes <../evidence/data/qflra-native-preprocessing-pilot.json>`.
+
 ### Query-local preprocessing facts
 
 Primo records original assertion occurrences in command order. Side assertions

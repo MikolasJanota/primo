@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "name": "gaussian",
+      "smt2": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const guard Bool)\n(assert (= (+ x y) 3))\n(assert (= (- x y) 1))\n(assert (<= (+ x z) 5))\n(assert (> z 3))\n(check-sat)\n",
+      "off": {
+        "stdout": "unsat",
+        "stderr": "",
+        "exit": 0,
+        "kernel": "challenge proven",
+        "carcara": "valid"
+      },
+      "enabled": {
+        "stdout": "",
+        "stderr": "error: Alethe export: candidate clauses are propositionally SAT\nerror: checked proof unavailable",
+        "exit": 1
+      },
+      "auto_source_prefix": "(primo-source-prefix-v4 (bindings\n    (<= (+ z 2) 5)\n    (< 3 z))\n  (cnf\n    (clause 1)\n    (clause 2))\n  (facts\n    (source 0)\n    (source 1)\n    (source 2)\n    (linear (= x 2) (weight 1 (/ 1 2)) (weight 2 (/ 1 2)))\n    (substitute (<= z 3) 3 4)\n    (normalize (<= (+ z 2) 5) 5)\n    (use 0 6))\n  (theory\n    (lemma (clause -1 -2)\n(step lemma.0 (cl (not (<= (+ z 2) 5)) (not (< 3 z))) :rule la_generic :args (1.0 1.0))\n)))\n",
+      "auto_prefix_summary": {
+        "kernel_proof": "3336bd1df9cb79ba199425910a33b5b374d0269a7dbfca1bf9e58f190da74500",
+        "original": "ccd2d1135470ffc6685b25dd071d8f5d418d42f453e28192672cb7cc4467c3fc",
+        "prefix": "167df6ad984deb4a7d8629c726b4254df7e67d8cb551e5a6cbbf272576874b7c",
+        "boolean_proof": "f5c151a6fef7988db5937d7eb7215a69f91ff869506d4511338054a70089b55e",
+        "arithmetic_proof": "cfaaf32eb33a8bdbe885240afaa242e43038ff05a5fcf9230c305a35c42aa005"
+      },
+      "native_source_sha256": "ccd2d1135470ffc6685b25dd071d8f5d418d42f453e28192672cb7cc4467c3fc",
+      "prefix_source_smt2": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const guard Bool)\n(assert (= (+ x y) 3))\n(assert (= (- x y) 1))\n(assert (<= (+ x z) 5))\n(assert (> z 3))\n(check-sat)\n"
+    },
+    {
+      "name": "composed",
+      "smt2": "(set-logic QF_LRA)\n(declare-const x Real)(declare-const y Real)(declare-const z Real)\n(assert (= x 2))(assert (= y 3))(assert (<= (+ x y z) 6))(assert (> z 1))(check-sat)\n",
+      "off": {
+        "stdout": "unsat",
+        "stderr": "",
+        "exit": 0,
+        "kernel": "challenge proven",
+        "carcara": "valid"
+      },
+      "enabled": {
+        "stdout": "",
+        "stderr": "error: Alethe export: candidate clauses are propositionally SAT\nerror: checked proof unavailable",
+        "exit": 1
+      },
+      "auto_source_prefix": "(primo-source-prefix-v4 (bindings\n    (<= (+ z 5) 6)\n    (< 1 z))\n  (cnf\n    (clause 1)\n    (clause 2))\n  (facts\n    (source 0)\n    (source 1)\n    (source 2)\n    (substitute (<= (+ y z 2) 6) 3 1)\n    (substitute (<= z 1) 4 2)\n    (normalize (<= (+ z 5) 6) 5)\n    (use 0 6))\n  (theory\n    (lemma (clause -1 -2)\n(step lemma.0 (cl (not (<= (+ z 5) 6)) (not (< 1 z))) :rule la_generic :args (1.0 1.0))\n)))\n",
+      "auto_prefix_summary": {
+        "original": {
+          "input": "c3776ecec3fa1121e39d4f40e67bc295988c48113fea4857afc3df3513c13e29",
+          "prefix": "edb0185c2cd3ce87d948ce391872b3bdead551bfec934bd4007c19141698c8df",
+          "proof": "86a3c90c70c8d176b65bbea10ee932bb6850142fc3dbc9dcd76be256b60c6300",
+          "steps": [
+            [
+              "0",
+              "4",
+              "3",
+              "1"
+            ],
+            [
+              "0",
+              "5",
+              "4",
+              "2"
+            ]
+          ]
+        },
+        "without-x": "SAT; original prefix and proof rejected",
+        "without-y": "SAT; original prefix and proof rejected",
+        "guarded-x": "SAT; original prefix and proof rejected",
+        "guarded-y": "SAT; original prefix and proof rejected"
+      },
+      "native_source_sha256": "c4324be0e685eff6278eec8a7221c813fe0d13cbd8daf24f39142e5a2a4d59f0",
+      "prefix_source_smt2": "(set-logic QF_LRA)\n(declare-const g Bool)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(assert (= x 2))\n(assert (= y 3))\n(assert (<= (+ x y z) 6))\n(assert (> z 1))\n(check-sat)\n"
+    },
+    {
+      "name": "gaussian-removed",
+      "smt2": "(set-logic QF_LRA)\n(declare-const x Real)\n(declare-const y Real)\n(declare-const z Real)\n(declare-const guard Bool)\n(assert (= (+ x y) 3))\n\n(assert (<= (+ x z) 5))\n(assert (> z 3))\n(check-sat)\n",
+      "off": {
+        "stdout": "sat",
+        "stderr": "",
+        "exit": 0
+      },
+      "enabled": {
+        "stdout": "sat",
+        "stderr": "",
+        "exit": 0
+      },
+      "native_source_sha256": "5bdc5bf71841caf9adfc7bf1b7d5a2c608a570a6b6e2cd12b909a6167709a3d4"
+    },
+    {
+      "name": "composed-removed",
+      "smt2": "(set-logic QF_LRA)\n(declare-const x Real)(declare-const y Real)(declare-const z Real)\n(assert (= x 2))(assert (<= (+ x y z) 6))(assert (> z 1))(check-sat)\n",
+      "off": {
+        "stdout": "sat",
+        "stderr": "",
+        "exit": 0
+      },
+      "enabled": {
+        "stdout": "sat",
+        "stderr": "",
+        "exit": 0
+      },
+      "native_source_sha256": "5517dfd674771ffc2cde3ff35221a77abbd229b076cc21426362f9d82276f058"
+    }
+  ]
+}
