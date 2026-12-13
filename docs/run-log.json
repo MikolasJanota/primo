@@ -36,7 +36,7 @@
       },
       "models": {
         "job": 512548,
-        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-512548/shard",
         "count": 3000,
         "shards": 30,
         "pass_sat_dolmen": 3000,
@@ -219,7 +219,7 @@
       "controls": 510455,
       "model_fuzz": {
         "job": 510518,
-        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-510518/shard",
         "count": 3000,
         "shards": 30,
         "pass_sat_dolmen": 3000,
