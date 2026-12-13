@@ -35,6 +35,11 @@ class SourceFacts {
   };
   const auto& atom_rewrites() const { return atom_rewrites_; }
   bool native() const { return native_; }
+  struct ConditionalPivot {
+    core::TermId variable, definition;
+    std::vector<std::pair<core::TermId, util::Rational>> rows;
+  };
+  const auto& conditional_pivots() const { return conditional_pivots_; }
   struct CasePath {
     core::TermId disjunction, branch;
     std::vector<core::TermId> nodes;
@@ -79,6 +84,7 @@ class SourceFacts {
   bool native_;
   std::vector<std::pair<core::TermId, BoundSupport>> bounds_;
   std::vector<CasePath> case_paths_;
+  std::vector<ConditionalPivot> conditional_pivots_;
   std::vector<AtomRewrite> atom_rewrites_;
   std::vector<Fact> facts_;
   std::vector<std::string> paths_;

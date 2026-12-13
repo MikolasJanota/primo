@@ -183,13 +183,9 @@ void LraTableau::pivot(LraVarId basic_var, LraVarId entering_var) {
   Row old_row = std::move(rows_.at(basic_var));
 
   util::Rational entering_coeff(0);
-  Row remainder;
-  remainder.reserve(old_row.size());
   for (const auto& [var, coeff, var_slot] : old_row) {
     if (var == entering_var) {
       entering_coeff = coeff;
-    } else {
-      remainder.emplace_back(var, coeff);
     }
     // occurs_in_ removal, site 1 of 2: dissolving the leaving row.
     // basic_var stops being basic, so every variable that appeared in its
@@ -204,14 +200,12 @@ void LraTableau::pivot(LraVarId basic_var, LraVarId entering_var) {
 
   const util::Rational inv = util::Rational(1) / entering_coeff;
   Row new_entering_row;
-  new_entering_row.reserve(remainder.size() + 1);
-  // basic_var takes basic_var's old row's place, so it is a new term whose
-  // id has no relation to the remainder's -- splice it in at its ordered
-  // position rather than prepending, or the Row invariant breaks here and
-  // the affected-row merge below silently produces garbage. `remainder` is
-  // ordered already, being a filtered copy of an ordered row.
+  new_entering_row.reserve(old_row.size());
+  // The surviving terms retain their order. Insert the old basic variable at
+  // its sorted position so each affected row can use a linear ordered merge.
   bool basic_var_placed = false;
-  for (const auto& [var, coeff, var_slot] : remainder) {
+  for (const auto& [var, coeff, var_slot] : old_row) {
+    if (var == entering_var) continue;
     if (!basic_var_placed && basic_var < var) {
       new_entering_row.emplace_back(basic_var, inv);
       basic_var_placed = true;
@@ -250,6 +244,13 @@ void LraTableau::pivot(LraVarId basic_var, LraVarId entering_var) {
         std::lower_bound(other_row.begin(), other_row.end(), entering_var,
                          [](const RowEntry& term, LraVarId v) { return term.var < v; });
     const util::Rational entering_in_other = entering_pos->coeff;
+    const bool unit = entering_in_other == util::Rational(1);
+    const bool negative_unit = entering_in_other == util::Rational(-1);
+    const auto scaled = [&](const util::Rational& coeff) {
+      if (unit) return coeff;
+      if (negative_unit) return -coeff;
+      return entering_in_other * coeff;
+    };
 
     // Both inputs are ordered by var id (the Row invariant), so combining
     // them is a linear two-way merge -- heuristics-note item H8. This used to concatenate them into
@@ -280,7 +281,7 @@ void LraTableau::pivot(LraVarId basic_var, LraVarId entering_var) {
       } else if (have_entering && (!have_other || new_entering_row[j].var < other_row[i].var)) {
         // A product of two nonzero rationals, so it cannot be zero either.
         rebuilt.emplace_back(
-            new_entering_row[j].var, entering_in_other * new_entering_row[j].coeff,
+            new_entering_row[j].var, scaled(new_entering_row[j].coeff),
             static_cast<std::uint32_t>(occurs_in_[new_entering_row[j].var].size()));
         occurs_in_[new_entering_row[j].var].push_back(other_basic);
         ++j;
@@ -288,7 +289,7 @@ void LraTableau::pivot(LraVarId basic_var, LraVarId entering_var) {
         // Present on both sides. The coefficients add, and this is the only
         // place one can cancel to zero -- the Row invariant says a stored
         // coefficient never is.
-        util::Rational sum = other_row[i].coeff + entering_in_other * new_entering_row[j].coeff;
+        util::Rational sum = other_row[i].coeff + scaled(new_entering_row[j].coeff);
         const LraVarId var = other_row[i].var;
         if (sum.is_zero()) {
           // occurs_in_ removal, site 2 of 2: exact cancellation.

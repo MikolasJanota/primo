@@ -722,6 +722,24 @@ requires additional evidence for the guard.
 The [rule inventory](../leads/alethe-certificate-coverage.md#projecting-a-substitution-premise-from-an-original-conjunction)
 describes the checked prefix operation.
 
+When the collector records more than eight defining equalities for one
+arithmetic atom rewrite, native Alethe replay opens one subproof. Each defining equality is an assumption
+inside that subproof. The writer traverses the source expression once,
+replacing each variable with its definition and proving each changed parent
+by congruence. It treats replacement bodies as leaves to preserve simultaneous
+substitution. Discharging the assumptions produces a conditional clause that
+resolution can use when the definitions hold. In SLURM job 510403 the two
+MIPLIB inputs each exercised a substitution discharging 56 defining equalities. Carcara and the
+standalone kernel accepted both proofs on their original inputs.
+
+A Gaussian pivot can depend on a row whose source derivation is still
+conditional. For prepared-clause replay, the query retains the row term
+IDs and exact multipliers in `SourceFacts`. The writer prepares a clause for
+each orientation of the pivot equality. Each clause contains the negated
+row premises and a non-strict bound on the pivot. Resolution must establish
+those premises before the bound can be used unconditionally. Only selected
+clauses appear in the final proof.
+
 For the optional interval tactic, source-prefix export can now retain the
 signed Real inequalities contributing to a contradictory pair of endpoints.
 The [interval proof design](../leads/preprocessing-bound-tightening.md#source-proof-of-an-interval-conflict)

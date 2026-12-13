@@ -202,7 +202,7 @@ For entry e in rows_[b]:  occurs_in_[e.var][e.occ_slot] == b
 `occ_slot` locates the column occurrence, not the row entry. Removing an
 occurrence swaps the last column element into its place and repairs that
 element's row backlink using binary search. Thus
-{source}`unlink_occurrence <src/theory/arithmetic/lra_tableau.cpp#L2004-L2024>`
+{source}`unlink_occurrence <src/theory/arithmetic/lra_tableau.cpp#L2040-L2060>`
 avoids scanning the column, but repair is logarithmic in the moved row's
 length. It is not the constant-time unlink of a doubly linked matrix.
 
@@ -225,7 +225,11 @@ same sparse operations with different allocation and removal costs.
 
 {source}`pivot <src/theory/arithmetic/lra_tableau.cpp#L143-L315>` merges sorted
 rows, drops exact cancellations and updates occurrences only when membership
-changes. The coefficient merge is linear in the two row lengths; occurrence
+changes. To build the entering row, `pivot` scans the old basic row in order,
+skips the entering variable and inserts the old basic variable at its sorted
+position. It classifies the entering coefficient once per affected row.
+Coefficients of $+1$ and $-1$ allow copying and negation, respectively.
+Other coefficients require exact rational multiplication. The coefficient merge is linear in the two row lengths; occurrence
 repairs and arbitrary-precision arithmetic add their own costs. Updating a
 nonbasic assignment visits its dependent rows through `occurs_in_`, but the
 current {source}`update <src/theory/arithmetic/lra_tableau.cpp#L97-L141>` still

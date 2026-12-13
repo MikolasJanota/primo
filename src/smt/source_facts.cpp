@@ -67,8 +67,11 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
   for (const auto& w : witnesses) {
     // Capture the combination only when every current equation has an earlier
     // derivation. A changed term is never silently treated as a source root.
-    if (!std::ranges::all_of(w.premises, [&](const auto& p) { return by_term_.contains(p.first); }))
+    if (!std::ranges::all_of(w.premises,
+                             [&](const auto& p) { return by_term_.contains(p.first); })) {
+      if (native_) conditional_pivots_.push_back({w.variable, w.definition, w.premises});
       continue;
+    }
     Fact fact{Rule::Linear, terms.mk_eq(w.variable, w.definition), 0, {}, {}};
     for (const auto& [term, weight] : w.premises) {
       fact.premises.push_back(by_term_.at(term));
@@ -90,7 +93,7 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
       if (!seen.insert(t).second) continue;
       if (definitions.contains(t) || (guarded && replaced.contains(t))) {
         variables.push_back(t);
-        if (variables.size() > 8) complete = false;
+        if (!guarded && variables.size() > 8) complete = false;
       } else if (replaced.contains(t)) {
         complete = false;
       } else {

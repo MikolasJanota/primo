@@ -3,6 +3,85 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-unit-pivot",
+      "date": "2026-12-13",
+      "kind": "Ordinary QF_LRA exact tableau exchange",
+      "code": "a535403fed39680f3a52da523e3a5c371db59a58",
+      "binary_sha256": "1ae2ff7c078551c0b311678e0e7c4097411af0f30f7f12b59cc9a725f2a4ab95",
+      "ordinary": {
+        "command": "primo --quiet --preprocessing-mode=auto ORIGINAL, 90 s, frozen 577 input SHA-256 manifest",
+        "baseline_job": 509759,
+        "candidate_job": 510517,
+        "baseline_par2": 3.4389514627383018,
+        "candidate_par2": 3.125768642980936,
+        "unsat_each": 577,
+        "target_before": 86.957009,
+        "target_after": 74.100361,
+        "receipts": "docs/evidence/data/qflra-native-auto-509759-510517-ordinary.csv.gz"
+      },
+      "ablation": "510208 on the dirty-phase baseline: least-violated leaving took 112.2 and 111.9 s; both phase-disabled plus least-violated runs timed out at 150 s. Defaults took 83 and 90 s. Kept the default leaving policy.",
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "docs/evidence/data/qflra-native-auto-510456-generated.csv.gz, results/generated-510456/<index>/",
+        "job": 510456
+      },
+      "models": {
+        "job": 510518,
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "count": 3000,
+        "shards": 30,
+        "pass_sat_dolmen": 3000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "receipts": "docs/evidence/data/qflra-native-auto-510518-models.csv.gz"
+      },
+      "mutation": {
+        "job": 510519,
+        "command": "yinyang_fuzz.sh --seeds benchmarks/seeds/qf_lra_real --solver \"PRIMO --quiet\" --ref \"Z3 model_validate=true\" --seconds 180 --iterations 15 --solver-timeout 8 --keep-logic --hoist-declarations --random-seed 20261213",
+        "result": "14 seeds processed, 14 valid, 0 invalid; zero bug triggers. No per-mutant solver verdict table from YinYang.",
+        "artifacts": "results/mutations-510519/{output,logs,bugs}"
+      },
+      "public_qa": {
+        "code": "845f58af79b2ada2fccad1be6b079c2bd608b7d7",
+        "check": 510862,
+        "asan_test": 510863,
+        "static": 510864,
+        "results": "make check and make asan-test passed 55/55 CTests. 590 Python tests ran with 3 skips. All 164 clang-tidy scans and 164 advisory include-cleaner scans completed with exit code 0."
+      }
+    },
+    {
+      "id": "2026-12-13-native-wide-rewrites",
+      "date": "2026-12-13",
+      "kind": "Native guarded Gaussian and simultaneous substitution on previous export failures",
+      "code": "cbab5f63",
+      "jobs": {
+        "controls": 510402,
+        "cohort": 510403
+      },
+      "configuration": "Private Auto collection. Same 90-second native query limit. Original source checked with Carcara and kernel v35.",
+      "selection": "All 23 failed publications from 509758 in frozen historical manifest index order.",
+      "command": "native_rule_controls.py OUT; check_default_export.py OUT --measure-export --corpus CORPUS --manifest NARROW --shards 23 --shard I; check_corpus_case.replay on valid proofs.",
+      "controls": "16/16 original proofs and SAT side-condition controls passed.",
+      "results": "6/23 Carcara and original-challenge kernel acceptances, frozen indices 79, 98, 100, 330, 331, 343. Both MIPLIB subproofs discharge 56 assumptions. The other 17 failed during export.",
+      "evidence": "docs/evidence/data/qflra-native-auto-510403-focused.json"
+    },
+    {
       "id": "2026-12-13-native-interval-endpoints",
       "date": "2026-12-13",
       "kind": "Optional native Real interval proof qualification",

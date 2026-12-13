@@ -168,6 +168,9 @@ class Replay {
   std::vector<std::size_t> assertion_ids;
   int branch(int atom, int conditional, int child);
   void solved_atom_bridges();
+  Unit substitute_many(int atom, std::map<int, Unit> replaced, const std::string& tag,
+                       std::ostream& out, bool skip_ite);
+  void simultaneous_rewrite(int atom, const std::vector<int>& equalities, const std::string& tag);
   int guarded_rewrite(int atom, int lhs, int rhs, const std::string& tag, bool skip_ite);
   std::string selected(const std::set<std::size_t>& input_ids);
 
@@ -376,7 +379,11 @@ int Replay::guarded_rewrite(int atom, int lhs, int rhs, const std::string& tag, 
 Replay::Unit Replay::substitute(int atom, int variable, int replacement,
                                 const std::string& equality, const std::string& tag,
                                 std::ostream& out, bool skip_ite) {
-  std::map<int, std::pair<int, std::string>> replaced{{variable, {replacement, equality}}};
+  return substitute_many(atom, {{variable, {replacement, equality}}}, tag, out, skip_ite);
+}
+
+Replay::Unit Replay::substitute_many(int atom, std::map<int, Unit> replaced, const std::string& tag,
+                                     std::ostream& out, bool skip_ite) {
   std::vector<std::pair<int, bool>> stack{{atom, false}};
   while (!stack.empty()) {
     const auto [i, visited] = stack.back();
@@ -412,17 +419,48 @@ Replay::Unit Replay::substitute(int atom, int variable, int replacement,
   return replaced.at(atom);
 }
 
+// Congruence with several independently justified equations. Visit each
+// source subterm once. Replacements are simultaneous, so replacement bodies
+// are leaves in this traversal.
+void Replay::simultaneous_rewrite(int atom, const std::vector<int>& equalities,
+                                  const std::string& tag) {
+  std::ostringstream out;
+  out << "(anchor :step " << tag << ")\n";
+  std::map<int, Unit> seeds;
+  Clause clause;
+  std::string discharge;
+  for (const auto eq : equalities) {
+    const auto& args = terms.node(eq).children;
+    const auto label = tag + ".a" + std::to_string(eq);
+    if (!seeds.emplace(args.at(0), Unit{args.at(1), label}).second) return;
+    clause.push_back(-eq);
+    out << "(assume " << label << " " << terms.literal(eq) << ")\n";
+    discharge += " " + label;
+  }
+  const auto [other, ref] = substitute_many(atom, std::move(seeds), tag, out, false);
+  if (ref.empty()) return;
+  clause.push_back(terms.intern("=", {atom, other}, false));
+  out << "(step " << tag << " (cl" << lits(clause) << ") :rule subproof :discharge ("
+      << discharge.substr(1) << "))\n";
+  add(clause, "", {}, tag, out.str());
+}
+
 void Replay::solved_atom_bridges() {
   const auto& graph = problem.preprocessing;
   std::set<std::size_t> added;
   std::map<std::pair<int, int>, int> rewritten;
   for (const auto& application : graph.atom_rewrites()) {
     int atom = terms.lower(manager, application.from);
+    std::vector<int> equalities;
     for (const auto& [formula, fact] : application.equalities) {
       const int eq = terms.lower(manager, formula);
       if (fact && added.insert(*fact).second) {
         const auto label = terms.prefix() + "solved" + std::to_string(*fact);
         fact_inputs.emplace(add({eq}, "", {}, label), *fact);
+      }
+      if (application.equalities.size() > 8) {
+        equalities.push_back(eq);
+        continue;
       }
       const auto key = std::pair{atom, eq};
       auto [it, fresh] = rewritten.try_emplace(key);
@@ -433,6 +471,9 @@ void Replay::solved_atom_bridges() {
       }
       atom = it->second;
     }
+    if (!equalities.empty())
+      simultaneous_rewrite(atom, equalities,
+                           terms.prefix() + "sim" + std::to_string(clauses.size()));
     // orders() relates the exact rewritten syntax to the normalized target.
     // The application alone does not assert either endpoint.
     terms.lower(manager, application.to);
@@ -714,6 +755,28 @@ std::string Replay::build(bool prepared) {
       clause.push_back(terms.lower(manager, target));
     bound_inputs.emplace(add(clause, ""), i);
   }
+  if (prepared)
+    for (const auto& pivot : problem.preprocessing.conditional_pivots()) {
+      const int x = terms.lower(manager, pivot.variable),
+                y = terms.lower(manager, pivot.definition);
+      terms.intern("=", {x, y}, false);
+      for (int sign : {-1, 1}) {
+        Clause clause;
+        std::vector<std::string> literals;
+        std::vector<Rational> weights;
+        for (const auto& [term, multiplier] : pivot.rows) {
+          clause.push_back(-terms.lower(manager, term));
+          weights.push_back(sign < 0 ? -multiplier : multiplier);
+        }
+        clause.push_back(terms.intern("<=", sign < 0 ? Clause{x, y} : Clause{y, x}, false));
+        weights.emplace_back(1);
+        for (const int lit : clause) literals.push_back(terms.literal(lit));
+        const auto label = terms.prefix() + "pivot" + std::to_string(clauses.size());
+        std::ostringstream line;
+        write_alethe_real_clause(line, label, literals, weights);
+        add(clause, "", {}, label, line.str());
+      }
+    }
   std::set<Clause> chains;
   for (const auto& path : problem.preprocessing.case_paths()) {
     Clause chain;

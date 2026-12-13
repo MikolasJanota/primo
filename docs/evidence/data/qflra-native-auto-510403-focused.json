@@ -1,0 +1,767 @@
+{
+  "controls": {
+    "true-then": {
+      "unsat_sha256": "f8c753a79c9558bc15515f1f4e10d057daec532620c38e1c1c14a7073f7bdb1d",
+      "sat_sha256": "aead3a5153c297445b47171f9a7f10e85caf4fc0fb5d027c20d3bc4de6249c07",
+      "passed": true,
+      "proof_bytes": 1546,
+      "proof_sha256": "a838ff47b839379d48ed36a008c1dfa41d1f7f56e9dc05a5bf8357c2502f8d51",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "or_neg",
+        "or_pos",
+        "resolution",
+        "true"
+      ]
+    },
+    "true-else": {
+      "unsat_sha256": "b131576cb1aa406c9a1d1e26a2effeab2ee0f8d694c72143a1f96eb8bae37db6",
+      "sat_sha256": "1d2cdaf4b0a3014972251103545d890231cd0b407378d40d918c9aee71fee75c",
+      "passed": true,
+      "proof_bytes": 1782,
+      "proof_sha256": "2d8ac87a6cad767f7f1b434b2aca0cc7f90c248c252afb9b8ac7f4ceeeb6e728",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos2",
+        "not_not",
+        "or_neg",
+        "or_pos",
+        "resolution",
+        "true"
+      ]
+    },
+    "signed-strict": {
+      "unsat_sha256": "20fff94eee7bbaa8ee6069945a8f1501c142327fac4de5ce0480788ce1892110",
+      "sat_sha256": "7e402c3310e410712c2aa7082c9d1ea0c3f391878fbfe1e7abcc198ece4fb529",
+      "passed": true,
+      "proof_bytes": 493,
+      "proof_sha256": "fdd20ba6fea15de82c55ba1c7df3595bf7ac21a8ea88d6ddfcdb83b1f55ba5fa",
+      "rules": [
+        "la_generic",
+        "resolution"
+      ]
+    },
+    "repeated-then": {
+      "unsat_sha256": "d2d59ed88d3f975f544818a8cccb46093300899c0b693922a3f0b0a9d96f2797",
+      "sat_sha256": "32daff43d7a0d261223e83f121d05ce9ab912132cf430ba2419bfa3cab694373",
+      "passed": true,
+      "proof_bytes": 2543,
+      "proof_sha256": "544864ed4cd4a29ed711d91faaa3da8d331ecfe1732f0d1185bda73c71e97853",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "reordering",
+        "resolution"
+      ]
+    },
+    "repeated-else": {
+      "unsat_sha256": "18b9015003a1f8a965fcfe6aa9c161abc542383fa01f6aa2b2ab20223e984bb8",
+      "sat_sha256": "87007d2d35d1810fc7d42479f83bcc8b9d05192f1bf5ca28db4586bf23e4f848",
+      "passed": true,
+      "proof_bytes": 2537,
+      "proof_sha256": "cf4bd6d1f9c345353960e997334f39f3b93997b62a7e549e6ec372c791d5d92d",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "reordering",
+        "resolution"
+      ]
+    },
+    "one-sided-positive": {
+      "unsat_sha256": "02ea6f29e33ffaa6586cd029230426f80d10d80a649a1ad7faa84c7a2763a35a",
+      "sat_sha256": "2d16be7859a970d62b20be5674154610fec77553ffdec11a1bcdec9b3432f7be",
+      "passed": true,
+      "proof_bytes": 662,
+      "proof_sha256": "165e33552e98312da35402970838ef9b8190ae037d0c6c5e531e6bf8171519fd",
+      "rules": [
+        "and_pos",
+        "or_pos",
+        "resolution"
+      ]
+    },
+    "one-sided-negative": {
+      "unsat_sha256": "b878c7fb5b26d31689fcf1b37c54543769a3555306169edd74b5285ed5e2f200",
+      "sat_sha256": "da41b0086995571ca777594298c9f1202cc89f7264749a74eab17842e88e886f",
+      "passed": true,
+      "proof_bytes": 609,
+      "proof_sha256": "f11a07e770e0ff840be7a1d39751bb16ca6cb8f8822df2fdf87444e13bdc53a5",
+      "rules": [
+        "and_neg",
+        "or_neg",
+        "resolution"
+      ]
+    },
+    "nested-real": {
+      "unsat_sha256": "16175bf913883121cae8a4f96fddc514304f0cc1f9b131bbfecc2a7683aa70c0",
+      "sat_sha256": "eb9603f8fe747d1805746733192322035f1a460044507d57974f8bc10195ebe9",
+      "passed": true,
+      "proof_bytes": 3621,
+      "proof_sha256": "0000ead1979b2f5a7b000ff7de1df1711e47fe0b69bd7e79f9528cf4beaaa71f",
+      "rules": [
+        "cong",
+        "eq_transitive",
+        "equiv_neg1",
+        "equiv_neg2",
+        "equiv_pos2",
+        "false",
+        "ite_simplify",
+        "la_generic",
+        "not_not",
+        "resolution",
+        "subproof",
+        "trans",
+        "true"
+      ]
+    },
+    "negated-guard": {
+      "unsat_sha256": "85bc8c5a6dd5a8d9a77fcc2822de8dbfddc627d686aa6c2456684394e78a8a35",
+      "sat_sha256": "13ac5532484673ea6fe534930c710b6a21c0b64013c2ba76e19f98c9bd1aa2dc",
+      "passed": true,
+      "proof_bytes": 2606,
+      "proof_sha256": "e5fed0267d68690d3cbca3fe856b30b2f22b5a8c9ae5432820a3902913250a88",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "not_not",
+        "reordering",
+        "resolution"
+      ]
+    },
+    "guard-then": {
+      "unsat_sha256": "34a4a56f304b798a1354c037c30b51bfcd330e15db29a8ffbfa911ad6b40c0ec",
+      "sat_sha256": "aead3a5153c297445b47171f9a7f10e85caf4fc0fb5d027c20d3bc4de6249c07",
+      "passed": true,
+      "proof_bytes": 1487,
+      "proof_sha256": "4c0863bf54d9de56e41d7bd663fc649b7ceec1bfb26feb7e5812a8888eb8dddc",
+      "rules": [
+        "contraction",
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "or_neg",
+        "or_pos",
+        "resolution"
+      ]
+    },
+    "guard-else": {
+      "unsat_sha256": "1aa7c2e824111c1dd092465c7261d65322c771ed995a1a869001072f447d0e25",
+      "sat_sha256": "134106d9b0282d807130d3116c129184facd481a02411a4f04500056e9a07eee",
+      "passed": true,
+      "proof_bytes": 1479,
+      "proof_sha256": "33337225acf03e583c666330112456e01dc7ce96f87422358ec1187fbd155eff",
+      "rules": [
+        "and_neg",
+        "and_pos",
+        "contraction",
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "resolution"
+      ]
+    },
+    "false-then": {
+      "unsat_sha256": "e9af8cf1277fc768e533a871e467fa2f292ad2e98eaeb55b3750ff7a1651eb5c",
+      "sat_sha256": "000223bf8e08015918f8a44ab625b6fe8f344b5ef95f909f48543f21d12bb681",
+      "passed": true,
+      "proof_bytes": 1840,
+      "proof_sha256": "0d486ab76de28b97d95824b4d42b6821de8922e07ee37d9f9e2900cd297afab8",
+      "rules": [
+        "and_neg",
+        "and_pos",
+        "equiv_neg1",
+        "equiv_neg2",
+        "false",
+        "ite_neg1",
+        "ite_pos1",
+        "ite_pos2",
+        "not_not",
+        "resolution"
+      ]
+    },
+    "false-else": {
+      "unsat_sha256": "1023072325e4bb56af507f5eb009811a8cd772fcabc0611cca5ef4f2bfc76c28",
+      "sat_sha256": "134106d9b0282d807130d3116c129184facd481a02411a4f04500056e9a07eee",
+      "passed": true,
+      "proof_bytes": 1548,
+      "proof_sha256": "c1b8e28f183a895df3783e9fda14c00c0a8e5e579019907033381cad68bfa852",
+      "rules": [
+        "and_neg",
+        "and_pos",
+        "equiv_neg1",
+        "equiv_neg2",
+        "false",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "resolution"
+      ]
+    },
+    "equal-arms": {
+      "unsat_sha256": "71a29eed8c7abb6611e8d8330488802ed51fa3bfb266783f8b5eeef50fc4ccc3",
+      "sat_sha256": "7eff678bfa111897d956aa16ffa8257e97a3eed992c17853f2acc8319aaf62d9",
+      "passed": true,
+      "proof_bytes": 1309,
+      "proof_sha256": "c2f8f5f966142ae41de69091060412ed4f954d105849cbe131824d9d1ea49243",
+      "rules": [
+        "equiv_neg1",
+        "equiv_neg2",
+        "ite_neg1",
+        "ite_neg2",
+        "ite_pos1",
+        "ite_pos2",
+        "resolution"
+      ]
+    },
+    "case-equality": {
+      "unsat_sha256": "6e153da25deaa62f7f6e4a6aaf14ceaaf4be22b1fba7da9dbed05c912d8e927c",
+      "sat_sha256": "3ffdce53456f19d3622dd36011adb8804eecdaeefaa1e336def3c182dad41e63",
+      "passed": true,
+      "proof_bytes": 1749,
+      "proof_sha256": "4d984f6fc17696fc6d27de8926351152c283bf034d18cefe6b91310d35d28605",
+      "rules": [
+        "and_pos",
+        "cong",
+        "equiv_pos2",
+        "la_generic",
+        "or_pos",
+        "resolution",
+        "subproof"
+      ]
+    },
+    "case-chain": {
+      "unsat_sha256": "e5de72a15df0bd0464b9c733a17c6ce18a2ed3f240b38d5a57fe971214eb59d3",
+      "sat_sha256": "a436ef76c557579be02394e4fa76579f5d5c80b85edc55066794e87b12dc1a6b",
+      "passed": true,
+      "proof_bytes": 3401,
+      "proof_sha256": "770a4feaf1184e8f32e1a56ef9ab0c1dfb4feacd8f441298b04a0a009d44936d",
+      "rules": [
+        "and_pos",
+        "eq_transitive",
+        "la_disequality",
+        "la_generic",
+        "or",
+        "or_pos",
+        "resolution"
+      ]
+    }
+  },
+  "cohort": [
+    {
+      "index": 3,
+      "require_kernel": false,
+      "publication": {
+        "path": "2017-Heizmann-UltimateInvariantSynthesis/_gr2006.c.i_4_4_3.bpl_11.smt2",
+        "source_sha256": "c47f6e92321f75d846b9169236f50d411355e9ad365e56c75fe9b819f43bf5e2",
+        "expected": "unsat",
+        "export_seconds": 90.056289,
+        "export_peak_kib": 125844,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: native query exceeded the 90-second export limit\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 10,
+      "require_kernel": false,
+      "publication": {
+        "path": "2017-Heizmann-UltimateInvariantSynthesis/_standard_copy1_ground.i_3_2_2.bpl_11.smt2",
+        "source_sha256": "78c82bf7ba9407005b56559347771934b894ae698924eae21d6c39fb7c02fb29",
+        "expected": "unsat",
+        "export_seconds": 90.050843,
+        "export_peak_kib": 61108,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: native query exceeded the 90-second export limit\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 47,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/collatz.t2.c_Iteration3_Lasso_7-phaseTemplate.smt2",
+        "source_sha256": "b2498417bb9554d3457e94682df5bfe51150cd22cbced85def4e3f1dfafd71d4",
+        "expected": "unsat",
+        "export_seconds": 9.112936,
+        "export_peak_kib": 146396,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 64,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration5_Loop_3-pieceTemplate.smt2",
+        "source_sha256": "07ecfd34d69f9c41c5a33652b22f6871e037626b83bd5ed47c7f8ecd733e5f27",
+        "expected": "unsat",
+        "export_seconds": 4.04838,
+        "export_peak_kib": 210676,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 65,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration5_Loop_4-pieceTemplate.smt2",
+        "source_sha256": "67d958a31a53a416df9b6547c288dff4839a0534fcd87d4942ba2eb9637eeb35",
+        "expected": "unsat",
+        "export_seconds": 8.465161,
+        "export_peak_kib": 203164,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 66,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration5_Loop_7-phaseTemplate.smt2",
+        "source_sha256": "4e6018c1aeaa70bfdb8e8fc8c1e32a3e85e732a2c8af24f9d4744af9d22eb278",
+        "expected": "unsat",
+        "export_seconds": 24.524114,
+        "export_peak_kib": 211120,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 67,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration6_Loop_4-pieceTemplate.smt2",
+        "source_sha256": "3154efc76ddf2e5bcb5d7d8add9f4e151bf84409fd9d1051926821f6a9c193a1",
+        "expected": "unsat",
+        "export_seconds": 11.844373,
+        "export_peak_kib": 181868,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 68,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration6_Loop_7-phaseTemplate.smt2",
+        "source_sha256": "b94420efd1edd73241bdc961cd52812382ebfe5f26d529e66ae55d8db498062a",
+        "expected": "unsat",
+        "export_seconds": 25.816972,
+        "export_peak_kib": 200172,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 69,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration7_Loop_5-phaseTemplate.smt2",
+        "source_sha256": "fbd5eb9a3f3bc3637c3687a3382e7cf89f14cffff0368871fe0a427afc4cc479",
+        "expected": "unsat",
+        "export_seconds": 6.467459,
+        "export_peak_kib": 207280,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 71,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/SV-COMP/Ben-Amram-2010LMCS-Ex2.3_true-termination.c_Iteration1_Loop_3-pieceTemplate.smt2",
+        "source_sha256": "85fe3af00f7a8ac62ec6cca90192cb34697aadb8c517084f95937a6881e67c51",
+        "expected": "unsat",
+        "export_seconds": 40.27387,
+        "export_peak_kib": 162664,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 75,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/SV-COMP/BradleyMannaSipma-2005ICALP-Fig1_true-termination.c_Iteration1_Lasso_7-phaseTemplate.smt2",
+        "source_sha256": "d890060a4d33d372a794069ec330ea15dca9c97e0da76b13132484bd3bef92c2",
+        "expected": "unsat",
+        "export_seconds": 12.874326,
+        "export_peak_kib": 184248,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 79,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/SV-COMP/LeeJonesBen-Amram-2001POPL-Ex5_true-termination.c_Iteration2_Lasso_3-pieceTemplate.smt2",
+        "source_sha256": "4a10cb3ed23a68f5fc9c1cb99a2a9bcd61168f6a1526e2907a770b157b781c62",
+        "expected": "unsat",
+        "export_seconds": 90.008607,
+        "export_peak_kib": 136144,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "ca7809464080dd1fb0634d6f53449862ca65ac173fa0e8dff4f544a0ce74b820",
+        "proof_bytes": 4578794,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.2168
+        },
+        "challenge_sha256": "409bcbaf1b60ba8ecd681009681235739aa27395d16daec271d429bf5d9a76b1",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 71.5529
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 2.8227
+        },
+        "status": "kernel-proven"
+      }
+    },
+    {
+      "index": 86,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/SV-COMP/NoriSharma-2013FSE-Fig8_true-termination.c_Iteration1_Loop_4-pieceTemplate.smt2",
+        "source_sha256": "eded247fad7a522d102e0cb00588e6a80f3432b26123a3b5da6db51891dd1210",
+        "expected": "unsat",
+        "export_seconds": 25.070382,
+        "export_peak_kib": 218632,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 98,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/Braverman-2006CAV-Ex1-int.bpl_Iteration1_Lasso_5-phaseTemplate.smt2",
+        "source_sha256": "778667b000171332d33d67b5cff0a13146bb755a4a358f8f9fd3fa3d15416761",
+        "expected": "unsat",
+        "export_seconds": 10.528047,
+        "export_peak_kib": 24000,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "6dad2074be1b4b2d18560e5f235a50eac0b80c87c200a2d5b88af82592aff078",
+        "proof_bytes": 2453574,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.0211
+        },
+        "challenge_sha256": "c37136b85cc31580bb98f6c36656680fcfa21c455edc28d9d983723580df53c3",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 41.5001
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 1.5208
+        },
+        "status": "kernel-proven"
+      }
+    },
+    {
+      "index": 100,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/Braverman-2006CAV-Ex1-int.bpl_Iteration1_Loop_5-phaseTemplate.smt2",
+        "source_sha256": "3ec8ba3bd534ea02e20485565f75560dc21b0a4bedb9c53a49553b72728ec6fc",
+        "expected": "unsat",
+        "export_seconds": 10.538948,
+        "export_peak_kib": 24740,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "b3541e1816ca8dc033bca22b888d62383475476a541db50dd6166e39ca1a3a89",
+        "proof_bytes": 2453574,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.0212
+        },
+        "challenge_sha256": "522174db8306c9159485b3b6abb7a6645f3ac4336c13a584f3fdefa4570f05af",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 41.6002
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 1.5212
+        },
+        "status": "kernel-proven"
+      }
+    },
+    {
+      "index": 102,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/Canberra.bpl_Iteration1_Lasso_4-pieceTemplate.smt2",
+        "source_sha256": "57c8fa37d0cb2aa41f1b1409ad9e7ec0c81d3570f96f8e85c8228f3ac70f4d2e",
+        "expected": "unsat",
+        "export_seconds": 10.877871,
+        "export_peak_kib": 168400,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 104,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/Canberra.bpl_Iteration1_Loop_4-pieceTemplate.smt2",
+        "source_sha256": "ba0511a1f76d56ed3a9146f9d2e71ace4aa0e0574ce96f9d2754101ae24c89fc",
+        "expected": "unsat",
+        "export_seconds": 10.910082,
+        "export_peak_kib": 168096,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 117,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/yPositive-SIscaled50.bpl_Iteration1_Loop_3-pieceTemplate.smt2",
+        "source_sha256": "3e6b6dfbe82b73ebdfade1e5265ac84ca39b6ce6f00bb94071d98ce1540f9dc8",
+        "expected": "unsat",
+        "export_seconds": 20.18703,
+        "export_peak_kib": 442092,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 118,
+      "require_kernel": true,
+      "publication": {
+        "path": "LassoRanker/Ultimate/yPositive-SIscaled75.bpl_Iteration1_Loop_3-pieceTemplate.smt2",
+        "source_sha256": "1f503c966bda8ceb7c08e623a328ce113278cde211cb9e7fdbdf164c417677e6",
+        "expected": "unsat",
+        "export_seconds": 56.622222,
+        "export_peak_kib": 940600,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: Alethe term limit\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 330,
+      "require_kernel": true,
+      "publication": {
+        "path": "miplib/pp08a-1000.smt2",
+        "source_sha256": "167ad0fc7cd4ddd3c0235390e909fbad5d8ada2ddeb784ef9c0a93fb3b3ee4fd",
+        "expected": "unsat",
+        "export_seconds": 43.874156,
+        "export_peak_kib": 40204,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "b6a1d99aade8464b158d0481ea5b789ccd762f4b9d34582a2809e2fd33457375",
+        "proof_bytes": 5388379,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.116
+        },
+        "challenge_sha256": "1ed7f26a530cd6b05d2035d9a0515e72984386a8acd6ca5d0a8d0d680f5096f0",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 25.1661
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.969
+        },
+        "status": "kernel-proven"
+      }
+    },
+    {
+      "index": 331,
+      "require_kernel": true,
+      "publication": {
+        "path": "miplib/pp08a-2000.smt2",
+        "source_sha256": "b4febf0139e6d2e333d475251b848cb51073a438f19e33c087489fcfbe1f60be",
+        "expected": "unsat",
+        "export_seconds": 44.021476,
+        "export_peak_kib": 41180,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "2d49645190b8437ef7c9ff03a668736b7c0154e481d17f13d24894651ec3600d",
+        "proof_bytes": 5385603,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.1158
+        },
+        "challenge_sha256": "b76a2ffa7955d038394a3dad98502969eb3539f6fc79c8b54445d277e695c202",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 24.9666
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 1.0198
+        },
+        "status": "kernel-proven"
+      }
+    },
+    {
+      "index": 342,
+      "require_kernel": true,
+      "publication": {
+        "path": "sal/carpark/Carpark2-t1-2.smt2",
+        "source_sha256": "51894e59e4e6b6cc3f6e0a420240401a97b557eede54d6e5fed91570b52e60fb",
+        "expected": "unsat",
+        "export_seconds": 0.102401,
+        "export_peak_kib": 20608,
+        "rc": 1,
+        "stdout": "",
+        "stderr": "error: Alethe export: candidate clauses are propositionally SAT\nerror: checked proof unavailable\n",
+        "passed": false
+      },
+      "replay": null
+    },
+    {
+      "index": 343,
+      "require_kernel": true,
+      "publication": {
+        "path": "sal/carpark/Carpark2-t1-3.smt2",
+        "source_sha256": "424c0a4f79f6eca72e05147d526771090d8bf9ebd86b185c978e59cb08c999f2",
+        "expected": "unsat",
+        "export_seconds": 0.25136,
+        "export_peak_kib": 20608,
+        "rc": 0,
+        "stdout": "unsat",
+        "stderr": "",
+        "check": "valid",
+        "proof_sha256": "3344d7a2b42f9713dfb37d088ab770696e7b512592289e310dacfb69d7e18170",
+        "proof_bytes": 364044,
+        "passed": true
+      },
+      "replay": {
+        "challenge": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.039
+        },
+        "challenge_sha256": "2f52b60c76699c3f4ca6ad806d73eeff463fc89e752cad14304adfe63b2391e2",
+        "elaborate": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.8178
+        },
+        "kernel": {
+          "status": "ok",
+          "rc": 0,
+          "seconds": 0.067
+        },
+        "status": "kernel-proven"
+      }
+    }
+  ]
+}
