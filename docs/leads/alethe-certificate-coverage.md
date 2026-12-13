@@ -21,8 +21,8 @@ previously published proofs matched their earlier SHA-256 digests.
 
 The additional proof is for `2019-ezsmt/blending/10.smt2`. Its Boolean
 variable `|286|` and its arithmetic coefficient `286` now retain distinct
-spellings and sorts in proof construction. The independent uM challenge
-reader still rejects this file's function definition at line 19. Its Alethe
+spellings and sorts in proof construction. The uM challenge reader used for that run
+rejected this file's function definition at line 19. Its Alethe
 proof also contains a width-46 `la_generic` step outside the archived shape
 matrix. On the four remaining inputs, three MIPLIB runs reached the native
 90-second limit and the eight-clock invariant reached Python's recursion limit
@@ -1795,7 +1795,7 @@ the {download}`command parser <../../src/smtlib/parser.cpp>` and the
 {download}`term builder <../../src/smt/frontend.cpp>` with `lra_encoding_build` and `compile` in uM
 `smt/lra-encoding.c`. The table describes Primo `eeacbac8` and uM
 `434873b8`. The {download}`run ledger <../run-log.json>` identifies the archived
-v20 checkout. Arity counts exclude the operator. uM also imposes a reader
+v20 checkout. Arity counts exclude the operator. That revision imposed a reader
 depth limit of 512.
 
 | Input | Primo source export | uM original challenge |
@@ -1811,11 +1811,31 @@ depth limit of 512.
 | Products | Binary. A child must have become a rational literal in the term manager; this includes a folded scalar expression. | Accepts two or more operands when at most one lacks the constant flag. This syntactic flag propagates through products and sums of flagged children. A closed Real `ite` has no such flag. |
 | Quotients | Binary. Visits both children first, then requires a nonzero rational divisor. For a symbolic numerator it constructs reciprocal scaling. | Accepts left-associated quotients of two or more operands. The numeric flag marks a numeral or its unary negations, including a let-bound value of that shape. Each divisor must have that flag and pass the zero check. Building a quotient clears the numeric flag. |
 
+#### Source reader after v35
+
+Queue `smtlib-source-reader-v35` updates the shared uM LRA/LIA statement
+reader. It expands ordered, nonrecursive `define-fun` declarations with
+typed formal parameters. For example, in
+`(define-fun f ((|286| Real)) Bool (= |286| 286))`, applying `f` to zero
+constructs the equality between zero and 286. The second operand is a
+numeral regardless of which names are in scope. A function body can use
+earlier definitions and visible globals. A caller's local names bind only
+in its argument expressions.
+
+The reader accepts term annotations, valueless `set-info`, quoted Boolean
+operators, and CR-only comment endings. It rejects leading zeroes in
+numerals. Exact evaluation of a conditional divisor preserves the original
+conditional in the kernel challenge and rejects a selected zero divisor.
+Source parsing, term evaluation, and expression destruction use explicit
+stacks. The proof-expression parser retains its separate 512-level limit.
+The downstream reader's finite-valuation and snapshot regression suite is
+in `tests/smt/test-lra-encoding.py`. The {download}`versioned reader patch <../../contrib/patches/micromath/smtlib-source-reader-v35/0039-Compile-scoped-SMT-source-definitions-and-preserve-l.patch>` includes the implementation and tests. The {download}`run ledger <../run-log.json>` records qualification. The historical table above records
+the behavior of v20.
+
 For a diagnostic that distinguishes reader failure from arithmetic proof failure,
 declare Real `x` and assert `(not (= (/ x (/ 1 2)) (* 2 x)))`. v20 rejects this input during challenge construction. The inner
-quotient denotes exactly $1/2$. Once computed divisors are supported, replacing the denominator with
-`(- (/ 3 2) 1.5)` must fail at challenge construction because its value is
-zero. Changing the outer multiplier to 3 instead gives a satisfiable assertion
+quotient denotes exactly $1/2$. The v35 reader accepts this quotient. Replacing the denominator with
+`(- (/ 3 2) 1.5)` makes challenge construction fail because its value is zero. Changing the outer multiplier to 3 instead gives a satisfiable assertion
 (witness $x=1$) that must defeat a purported refutation. v20 also rejects both modified inputs before replay. The
 literal-divisor variant `(not (= (/ x 0.5) (* 3 x)))` keeps the same
 countermodel and passes the divisor syntax check. Existing

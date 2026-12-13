@@ -1,0 +1,148 @@
+From 9137d4519488ce96461f7de04ca840443d33ba92 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sat, 5 Dec 2026 19:58:11 +0100
+Subject: [PATCH 23/26] Replay source CNF when direct early refutation is
+ inconclusive
+
+---
+ smt/LRA.md            |  9 +++++++--
+ smt/lra-boolean.c     |  4 +++-
+ smt/prove-lra.c       | 36 +++++++++++++++++++++++++-----------
+ smt/source-prefix.inc |  5 +++--
+ 4 files changed, 38 insertions(+), 16 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index bf166f0..0b98692 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -339,8 +339,13 @@ with Primo's `--export-source-prefix` artifact and check the solution against
+ that same challenge. A v1 prefix gives one Boolean formula per positive SAT ID
+ and signed clauses in LRAT input order. The prover checks selected clauses by
+ Boolean tautology, source projection or the rational equality-to-order bridge.
+-The early-false marker bypasses SAT. The prover tries direct Boolean refutation, then refutation after checked affine normalization. Unknown bindings, missing source derivations
+-and failed Boolean proofs stop replay. On the ordinary export path Primo emits v1 when there are neither Real definitions nor retained theory clauses.
++For an early-false marker the prover first tries direct Boolean refutation,
++checked affine normalization and substitution of a source binding. If these
++leave the contradiction unproved, it clausifies the original assertion DAG
++using its existing Boolean encoding and requests LRAT from CaDiCaL.
++It checks each needed input under the original guard and replays the trace
++through the ordinary source-CNF path. This path has zero imported theory
++conflicts. A satisfiable abstraction leaves the source contradiction unproved. On the ordinary export path Primo emits v1 when there are neither Real definitions nor retained theory clauses.
+ 
+ Version 2 adds a nonempty `(theory (lemma (clause ...) (step ...)) ...)`
+ section. Each retained Alethe conclusion must agree in arity, order and sign
+diff --git a/smt/lra-boolean.c b/smt/lra-boolean.c
+index cf1d8e1..18af9b2 100644
+--- a/smt/lra-boolean.c
++++ b/smt/lra-boolean.c
+@@ -159,7 +159,9 @@ static bool *source_wanted,*source_seen;
+ static const bool *selected_clauses;
+ static unsigned char *source_needed;
+ void lra_boolean_proofs_select(const bool *needed,size_t count) {
+-  theory_require(!source_proofs && count==lra_clause_count(),"select source proofs before extraction");
++  theory_require(!selected_clauses && count==lra_clause_count(),"select source proofs once");
++  /* An earlier source projection may have prepared every proof already. */
++  if (source_proofs) return;
+   selected_clauses=needed;
+ }
+ static bool mark_source(Symbol node) {
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 4551549..98ac921 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -68,7 +68,7 @@ static bool same_file(const char *a,const char *b) {
+   struct stat x,y;
+   return !stat(a,&x) && !stat(b,&y) && x.st_dev==y.st_dev && x.st_ino==y.st_ino;
+ }
+-static void solve(const char *chosen) {
++static void solve(const char *chosen,bool early_source) {
+   char local[PATH_MAX];const char *solver=chosen?chosen:"cadical";
+   if (!chosen) {
+     ssize_t n=readlink("/proc/self/exe",local,sizeof(local)-1);
+@@ -87,6 +87,12 @@ static void solve(const char *chosen) {
+   int status;while (waitpid(child,&status,0)<0) theory_require(errno==EINTR,"wait for SAT solver");
+   if (!WIFEXITED(status) || WEXITSTATUS(status)!=20) {
+     rewind(log);char line[4096];while (fgets(line,sizeof(line),log)) fputs(line,stderr);fclose(log);
++    if (early_source) {
++      if (WIFEXITED(status) && WEXITSTATUS(status)==10)
++        fputs("Logic failure: original source does not establish a contradiction in Boolean replay (tautology check): source abstraction is SAT.\n",stderr);
++      else fputs("Could not check the source tautology: SAT solver failed.\n",stderr);
++      exit(EXIT_FAILURE);
++    }
+     fputs(LABEL " proof failed: the supplied conflicts do not yield a propositional refutation, or CaDiCaL failed.\n",stderr);exit(EXIT_FAILURE);
+   }
+   theory_require(!fclose(log),"close SAT log");
+@@ -213,6 +219,7 @@ int main(int argc,char **argv) {
+   signed_begin();signed_prepare();uint64_t library=record_proof_input_steps()-encoding_definitions-witness_definitions,after_library=record_proof_input_steps();
+   LraNormalizer *normal=arithmetic?lra_normalizer_begin(state):NULL;
+   if (arithmetic) lra_prepare_bridges(state,normal);else lra_clausify();
++  uint64_t bridges=record_proof_input_steps()-after_library;
+ #ifndef MICROMATH_LIA
+   if (source_prefix) {
+     ProofRoots live={0};
+@@ -221,22 +228,29 @@ int main(int argc,char **argv) {
+     for (size_t i=0;i<certificate.count;++i) lra_conflict_visit_symbols(certificate.conflicts+i,proof_root,&live);
+     if (prefix.clauses) for (size_t i=0;i<prefix.inputs;++i) proof_root(&live,prefix.clauses[i].body);
+     live.roots=theory_roots(live.symbols,live.count);
+-    finish_challenge(prefix_prove(&prefix,&certificate,state,normal,solver));
++    ScratchMark trial=theory_scratch_mark();
++    Theorem conclusion=prefix_prove(&prefix,&certificate,state,normal,solver);
++    if (conclusion) finish_challenge(conclusion);
+     theory_roots_end(live.roots);free(live.symbols);
+-    if (prefix.early) signed_end();
+-    theory_require(record_proof_end() && proof_file_close(&output),"finish source-prefix proof");
+-    if (prefix.clauses) for (size_t i=0;i<prefix.count;++i) free(prefix.clauses[i].lits);
+-    free(prefix.clauses);free(prefix.vars);lra_certificate_free(&certificate);
+-    lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);
+-    proof_recipes_end();proof_cache_end();lra_encoding_end();theory_scratch_reset(proof_scope);
+-    definitions_end(state);free_theorem_metadata(&metadata);return 0;
++    if (!conclusion) {
++      theory_require(prefix.early && !certificate.count,"source replay requires an early empty prefix");
++      theory_scratch_reset(trial);
++      fputs("Source prefix: reconstructing the original Boolean CNF for LRAT replay\n",stderr);
++    } else {
++      if (prefix.early) signed_end();
++      theory_require(record_proof_end() && proof_file_close(&output),"finish source-prefix proof");
++      if (prefix.clauses) for (size_t i=0;i<prefix.count;++i) free(prefix.clauses[i].lits);
++      free(prefix.clauses);free(prefix.vars);lra_certificate_free(&certificate);
++      lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);
++      proof_recipes_end();proof_cache_end();lra_encoding_end();theory_scratch_reset(proof_scope);
++      definitions_end(state);free_theorem_metadata(&metadata);return 0;
++    }
+   }
+ #endif
+-  uint64_t bridges=record_proof_input_steps()-after_library;
+   Theorem *conflicts=calloc(certificate.count?certificate.count:1,sizeof(*conflicts));Symbol *conflict_terms=calloc(certificate.count?certificate.count:1,sizeof(*conflict_terms));
+   theory_require(conflicts && conflict_terms,LABEL " conflict results");
+   open_sat_workspace();
+-  write_cnf(&certificate);solve(solver);
++  write_cnf(&certificate);solve(solver,source_prefix);
+   Symbol *variables=calloc(lra_boolean_count()?lra_boolean_count():1,sizeof(*variables));theory_require(variables!=NULL,"SAT variables");
+   for (size_t i=0;i<lra_boolean_count();++i) variables[i]=lra_boolean(i).s;
+   sat_lrat_begin(lra_assertions(),lra_boolean_count(),variables);
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index 4f13c8f..174f83e 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -141,7 +141,8 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+       bool global=false;
+       Theorem contradiction=prefix_entailment(state,normal,boolean.False,&global);
+       if (!contradiction) contradiction=prefix_ground_contradiction(state,normal);
+-      theory_require(contradiction && !global,"original source does not establish a contradiction (tautology)");
++      if (!contradiction) { free(atoms);return 0; }
++      theory_require(!global,"early contradiction requires the original source guard");
+       conclusion=proof_as_application(meet_refute_false(contradiction),boolean.Not,guard,guard);
+       fputs("Source prefix: checked early source entailment\n",stderr);
+     }
+@@ -154,7 +155,7 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+       for (size_t j=0;j<c->n;++j) fprintf(cnf,"%" PRId64 " ",c->lits[j]);
+       fputs("0\n",cnf);
+     }
+-    theory_require(!ferror(cnf) && !fclose(cnf),"write prefix CNF");solve(solver);
++    theory_require(!ferror(cnf) && !fclose(cnf),"write prefix CNF");solve(solver,false);
+     FILE *lrat=cli_fopen(lrat_path,"rb");theory_require(lrat!=NULL,"read prefix LRAT");
+     sat_lrat_begin(guard,p->variables,p->vars);
+     for (size_t i=0;i<p->count;++i) sat_lrat_declare(i+1,p->clauses[i].lits,p->clauses[i].n);
+-- 
+2.53.0
+

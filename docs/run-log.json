@@ -3,6 +3,58 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-um-source-reader-v35",
+      "date": "2026-12-12",
+      "kind": "Downstream uM SMT-LIB statement reader qualification",
+      "parent": "2026-12-12-public-native-alethe-cutover",
+      "code": "ed44a707d2ec4c513b3ead89d60dbc85b102bd11",
+      "primo_reference": "80f907b0cdb506572c20ee62556ba1b710016e58",
+      "previous_um": "2277cf22184d1e996c0f6e55f608704924303b06",
+      "queue": "contrib/patches/micromath/smtlib-source-reader-v35",
+      "jobs": {
+        "historical_reader_review": 507667,
+        "regressions": 507687,
+        "generated": 507756,
+        "sanitizers": 507755,
+        "archived_proofs": 507689
+      },
+      "commands": [
+        "make -j8 check-lra-encoding check-lra-clauses check-lra check-lia",
+        "python3 scripts/qualification/source_prefix/check_um_source_reader.py BUILD-LRA-CHALLENGE AXIOMS PRIMO Z3 failures START 50 (20 SLURM array tasks; START = 50 * task index)",
+        "Reference: primo < original.smt2 and z3 -in < control.smt2, with the closed divisor reduced for Z3. Compare SHA-256 of uM snapshots from the original and explicitly expanded source with the original divisor syntax.",
+        "GCC -O1 -g -fno-omit-frame-pointer -fno-pie -fsanitize=address,undefined; ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1. Build challenges for 100 seeds, including expanded forms.",
+        "build-lra-challenge AXIOMS ORIGINAL challenge; prove-lra challenge ARCHIVED.alethe solution --alethe --cadical /nonexistent; check-solution challenge solution"
+      ],
+      "limits": {
+        "generated_seconds_per_invocation": 20,
+        "archived_challenge_seconds": 90,
+        "archived_elaboration_seconds": 600,
+        "archived_kernel_seconds": 300,
+        "archived_memory_per_task": "6 GiB"
+      },
+      "artifacts": "SLURM ~/primo-reader-v35-final-dec12/{build-507687.log,asan-507755.log,seed-*.jsonl,failures/,corpus.tsv,results/}. Archived proofs under ~/primo-native-qual-final-80f907b0/corpus/.",
+      "generated": {
+        "seeds": "0 through 999, random.Random(seed)",
+        "pass": 1000,
+        "sat": 485,
+        "unsat": 515,
+        "challenge_mismatch": 0,
+        "reference_disagreement": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "timeout": 0
+      },
+      "binary_sha256": {
+        "build-lra-challenge": "ea0fcba2d02c82272e4445b828458faa661e86aeefcc20b4ad3d4c54b2e349d1",
+        "prove-lra": "aee4151bc3026dbc12882fef43943080f535493147f3c320a820cc8bd618356e",
+        "check-solution": "664a10be2857e33fc39b053e12457983cc0907993aa1e55c93cbaef21073b496"
+      },
+      "scope": "Source reader only. Native Primo solver and proof kernel unchanged. The seed gate compares challenge identity and reference answers. Proof acceptance is measured separately on archived Alethe files.",
+      "notes": "The initial seed driver passed the unreduced conditional divisor to Z3, which rejected its QF_LRA syntax. The corrected driver uses an exact closed numeral in Z3's control and retains the conditional for the uM challenge comparison. The initial sanitizer link lacked the cluster's GCC runtime library path; job 507755 supplies it."
+    },
+    {
       "id": "2026-12-12-public-native-alethe-cutover",
       "parent": "2026-12-12-native-alethe-checked-corpus-parity",
       "date": "2026-12-12",

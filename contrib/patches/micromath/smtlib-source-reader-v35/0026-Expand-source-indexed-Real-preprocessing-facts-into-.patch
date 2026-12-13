@@ -1,0 +1,588 @@
+From 27fe5c39c61012183268d1c1f456cfe862fe1be3 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 6 Dec 2026 00:35:02 +0100
+Subject: [PATCH 26/26] Expand source-indexed Real preprocessing facts into
+ kernel proofs
+
+---
+ Makefile                       |   2 +-
+ smt/LRA.md                     |  44 +++++++-
+ smt/lra-encoding.c             |   6 ++
+ smt/lra-encoding.h             |   1 +
+ smt/prove-lra.c                |   2 +-
+ smt/source-fact-reader.inc     | 102 ++++++++++++++++++
+ smt/source-facts.inc           | 185 +++++++++++++++++++++++++++++++++
+ smt/source-prefix.inc          |  39 +++++--
+ tests/smt/test-lra-encoding.py |   3 +-
+ tests/smt/test-lra.py          |   4 +-
+ 10 files changed, 372 insertions(+), 16 deletions(-)
+ create mode 100644 smt/source-fact-reader.inc
+ create mode 100644 smt/source-facts.inc
+
+diff --git a/Makefile b/Makefile
+index e082ffb..2025651 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,7 +178,7 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+-build/smt/prove-lra.o: smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc
++build/smt/prove-lra.o: smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 5a60801..bd020be 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -359,7 +359,7 @@ each weight vector and any weakening and reordering steps. After LRAT selects
+ its inputs, the prover constructs the required global rational theorems with
+ `lra_prove_conflict`. With four ordinary clauses the first theory theorem is
+ LRAT input 5. Both kinds of theorem feed the same replay under the original
+-source guard. The early-false form remains exclusive to v1.
++source guard. The legacy early-false form without a fact reference uses v1.
+ 
+ [Prefix reconstruction](source-prefix.inc) builds the input theorems for [LRAT replay](../sat/lrat.c). The kernel checks the resulting proof stream.
+ 
+@@ -378,7 +378,7 @@ expands Boolean conditionals, expands checked Real equality and conditional
+ bridges, and collects affine comparisons over the rationals. A positive
+ coefficient rescaling is checked in both directions. The original source
+ conjunction is available for deriving falsity when preprocessing finishes
+-early. All three versions end in the same challenge checker.
++early. These versions end in the same challenge checker.
+ 
+ 
+ When those paths leave an ordinary LRAT premise open, the [source case
+@@ -406,3 +406,43 @@ then derives both `a ≤ b` and `b ≤ a` by cases and uses the existing
+ equality-to-order theorem in reverse to obtain `a = b`. The logged source
+ clause is transported using that equality. A single bound cannot establish
+ the equation. This extends transport to one pair of variables per assertion.
++
++
++### Checked source facts in prefix v4
++
++A v4 prefix places a nonempty `facts` section after the prepared CNF and
++before optional theory lemmas. Each `source i` names a zero-based assertion
++occurrence in the original file. The statement builder stores the count.
++The proof derives the occurrence by projecting the corresponding path in the
++original conjunction. Supplying an occurrence number grants no new axiom.
++Older original challenges remain usable with v1–v3 prefixes.
++
++Every fact row receives a one-based ID. A linear row gives a binary Real
++equality, followed by `(weight id rational)` entries. The signed sum of the
++premises' left sides minus right sides must equal the corresponding difference
++in the conclusion. Writing the conclusion as $x=t$, the prover starts both
++sides at $t-\sum w_i R_i$. It adds $w_i L_i$ to one side and $w_i R_i$ to the
++other using the indicated equality proofs under the original guard. The two
++resulting sides must normalize to $x$ and $t$ respectively.
++
++A substitution row names its conclusion, the affected fact and its enabling
++equality. Its left operand must be a declared Real variable that occurs
++under a supported head in the affected fact. The specified direction is
++required. Normalization compares the claimed conclusion with one premise by
++supported affine and Boolean normalization followed by bounded Boolean
++equivalence. Closure applies this check to two conjoined facts and false. `(use input fact)` identifies the fact that must prove a
++selected prepared input, with zero-based input numbering. Forward references,
++a second use for an input, unknown rules, and a mismatch between the used
++fact and the input are rejected. The trace reports the dependencies actually
++proved for each selected input. Gaussian pivot selection and row multipliers
++belong to Primo. The v4 producer in uM expands the supplied operations into
++existing theorems. Independent acceptance still requires `check-solution` on
++the original challenge and generated proof.
++
++The grammar and inference implementation live in `source-fact-reader.inc`
++and `source-facts.inc`. The table belongs to a single prefix replay. Storage
++for dependency selection is linear in the fact count for one selected input.
++Replacement and fixed-head congruence alignment have separate budgets of
++4,096 positions and depth limits of 512. Normalization has additional costs.
++For a v4 early-false input, a use for clause zero is mandatory. The prover
++checks that fact directly without starting an LRAT search.
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 36f1adb..b456a48 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -653,6 +653,7 @@ void lra_encoding_build(FILE *in,const char *path) {
+   Symbol original=named(conjunction(assertions,assertion_count),"assertions");
+   Symbol challenge=definition_fresh(state,Not,original,original);metadata->roles.challenge=0;definition_challenge(state,challenge);identifier("challenge",0,challenge);
+   property("encoding-format",0,3);
++  if (!integers) property("original-assertion-count",0,assertion_count);
+   /* Presentation applies also to operations loaded from a prior theory, and
+    * to dependencies such as ratLe underneath ratLess. No definitions change. */
+   static const struct { const char *key,*infix; } display[]={
+@@ -708,6 +709,11 @@ static uint64_t get_property(const char *category,size_t i) {
+   if (!theorem_metadata_property(metadata,key,&value)) fail(0,"missing metadata %s",key);
+   return value;
+ }
++size_t lra_original_assertion_count(void) {
++  uint64_t count=get_property("original-assertion-count",0);
++  if (count>SIZE_MAX) fail(0,"original assertion count");
++  return (size_t)count;
++}
+ static int decode_literal(uint64_t value,size_t limit) {
+   uint64_t n=value/2;if (n>limit || n>INT_MAX || value==1) fail(0,"invalid literal metadata");
+   return value&1 ? -(int)n : (int)n;
+diff --git a/smt/lra-encoding.h b/smt/lra-encoding.h
+index 5990af3..bcce195 100644
+--- a/smt/lra-encoding.h
++++ b/smt/lra-encoding.h
+@@ -56,6 +56,7 @@ void lra_clausify(void); /* Append obligations for newly created Boolean gates.
+ size_t lra_clause_count(void);
+ LraClause lra_clause(size_t);
+ Symbol lra_assertions(void);
++size_t lra_original_assertion_count(void);
+ Symbol lra_challenge(void);
+ void lra_write_cnf(FILE *);
+ #endif
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 98ac921..02839c1 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -240,7 +240,7 @@ int main(int argc,char **argv) {
+       if (prefix.early) signed_end();
+       theory_require(record_proof_end() && proof_file_close(&output),"finish source-prefix proof");
+       if (prefix.clauses) for (size_t i=0;i<prefix.count;++i) free(prefix.clauses[i].lits);
+-      free(prefix.clauses);free(prefix.vars);lra_certificate_free(&certificate);
++      free(prefix.clauses);free(prefix.vars);free(prefix.input_facts);free_source_facts(&prefix.facts);lra_certificate_free(&certificate);
+       lra_boolean_proofs_end();if (normal) lra_normalizer_end(normal);
+       proof_recipes_end();proof_cache_end();lra_encoding_end();theory_scratch_reset(proof_scope);
+       definitions_end(state);free_theorem_metadata(&metadata);return 0;
+diff --git a/smt/source-fact-reader.inc b/smt/source-fact-reader.inc
+new file mode 100644
+index 0000000..6a6f6cf
+--- /dev/null
++++ b/smt/source-fact-reader.inc
+@@ -0,0 +1,102 @@
++/* A v4 fact ID is its one-based position among fact rows. A use names a
++ * zero-based CNF input and an earlier fact. All references are checked before
++ * proof search; producing theorems visits only selected dependencies. */
++typedef enum { FACT_ASSERT, FACT_LINEAR, FACT_SUBSTITUTE, FACT_NORMALIZE, FACT_CLOSE } FactRule;
++typedef struct {
++  size_t id;
++  Symbol weight;
++} FactPremise;
++typedef struct {
++  FactRule rule;
++  Symbol target;
++  size_t source_index, count;
++  FactPremise* premises;
++} SourceFact;
++typedef struct {
++  size_t count;
++  SourceFact* rows;
++} PrefixFacts;
++
++static size_t fact_index(const LraExpr* e, size_t limit) {
++  theory_require(e->text && !e->quoted && !e->string && *e->text, "expected decimal fact index");
++  size_t value = 0;
++  for (const char* p = e->text; *p; ++p) {
++    theory_require(*p >= '0' && *p <= '9', "invalid fact index");
++    size_t digit = (size_t)(*p - '0');
++    theory_require(value <= (SIZE_MAX - digit) / 10, "fact index overflow");
++    value = 10 * value + digit;
++  }
++  theory_require(value < limit, "fact reference out of range");
++  return value;
++}
++static size_t prior_fact(const LraExpr* e, size_t count) {
++  size_t id = fact_index(e, count + 1);
++  theory_require(id != 0, "fact IDs start at one");
++  return id;
++}
++static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t* uses) {
++  PrefixFacts g = {.rows = calloc(forms->n, sizeof(*g.rows))};
++  theory_require(g.rows != NULL, "source fact table");
++  for (size_t i = 1; i < forms->n; ++i) {
++    const LraExpr* e = forms->items[i];
++    if (lra_form(e, "use")) {
++      theory_require(e->n == 3, "source fact use");
++      size_t input = fact_index(e->items[1], inputs);
++      theory_require(!uses[input], "duplicate fact use");
++      uses[input] = prior_fact(e->items[2], g.count);
++      continue;
++    }
++    SourceFact* f = &g.rows[g.count + 1];
++    if (lra_form(e, "source")) {
++      theory_require(e->n == 2, "source assertion index");
++      f->rule = FACT_ASSERT;
++      f->source_index = fact_index(e->items[1], lra_original_assertion_count());
++    } else {
++      if (lra_form(e, "linear")) {
++        theory_require(e->n >= 3, "linear equality requires premises");
++        f->rule = FACT_LINEAR;
++      } else if (lra_form(e, "substitute")) {
++        theory_require(e->n == 4, "substitution requires a source and equality");
++        f->rule = FACT_SUBSTITUTE;
++      } else if (lra_form(e, "normalize")) {
++        theory_require(e->n == 3, "normalization requires one premise");
++        f->rule = FACT_NORMALIZE;
++      } else {
++        theory_require(lra_form(e, "close") && e->n == 4, "unknown fact rule or malformed closure");
++        f->rule = FACT_CLOSE;
++      }
++      LraValue target = lra_compile(e->items[1]);
++      theory_require(target.sort == LRA_BOOL, "Boolean fact conclusion");
++      if (f->rule == FACT_LINEAR) {
++        const LraExpr* eq = e->items[1];
++        theory_require(lra_form(eq, "=") && eq->n == 3 &&
++                           lra_compile(eq->items[1]).sort == LRA_REAL &&
++                           lra_compile(eq->items[2]).sort == LRA_REAL,
++                       "linear fact must conclude a binary Real equality");
++      }
++      f->target = target.s;
++      f->count = e->n - 2;
++      if (f->rule == FACT_CLOSE)
++        theory_require(f->target == boolean.False, "close must derive false");
++      f->premises = calloc(f->count, sizeof(*f->premises));
++      theory_require(f->premises != NULL, "fact premises");
++      for (size_t j = 0; j < f->count; ++j) {
++        const LraExpr* p = e->items[j + 2];
++        if (f->rule == FACT_LINEAR) {
++          theory_require(lra_form(p, "weight") && p->n == 3, "expected weighted equality premise");
++          LraValue k = lra_compile(p->items[2]);
++          theory_require(k.sort == LRA_REAL && k.constant, "expected rational weight");
++          f->premises[j].weight = k.s;
++          p = p->items[1];
++        }
++        f->premises[j].id = prior_fact(p, g.count);
++      }
++    }
++    ++g.count;
++  }
++  return g;
++}
++static void free_source_facts(PrefixFacts* facts) {
++  for (size_t i = 1; i <= facts->count; ++i) free(facts->rows[i].premises);
++  free(facts->rows);
++}
+diff --git a/smt/source-facts.inc b/smt/source-facts.inc
+new file mode 100644
+index 0000000..009e8fe
+--- /dev/null
++++ b/smt/source-facts.inc
+@@ -0,0 +1,185 @@
++/* Each local result proves And(guard, conclusion) = guard in uM's meet
++ * representation. CPC sections 3.4 and 3.5 describe the corresponding
++ * congruence and arithmetic obligations. The table stores kernel theorems. */
++static ThmBody fact_head(Symbol s, Symbol head) {
++  Theorem d = theory_node(s).definition;
++  theory_require(d && get_thm(d)->f == head, "source fact has the wrong operator");
++  return *get_thm(d);
++}
++static Theorem assertion_projection(size_t index) {
++  size_t lo = 0, hi = lra_original_assertion_count();
++  Symbol guard = lra_assertions();
++  Theorem root =
++      proof_as_application(proof_symm(bool_and_idempotent(guard)), boolean.And, guard, guard);
++  root = meet_rewrite(root, proof_equation(theory_node(guard).definition));
++  MeetDescent descent = meet_prepare_descent();
++  while (hi - lo > 1) {
++    size_t mid = lo + (hi - lo) / 2;
++    Symbol node = get_thm(root)->y;
++    fact_head(node, boolean.And);
++    root = meet_descend_one(&descent, root, theory_node(node).definition, index >= mid);
++    if (index >= mid)
++      lo = mid;
++    else
++      hi = mid;
++  }
++  return root;
++}
++static Theorem same_value(Symbol a) {
++  return meet_from_truth(lra_assertions(), proof_equation(eq_reflexive(a)));
++}
++static Theorem under_argument(Theorem eq, Symbol op, Symbol other, bool second) {
++  ThmBody h = fact_head(get_thm(eq)->y, equality_axioms.Eq);
++  if (h.x == h.y) return same_value(second ? term(op, other, h.x) : term(op, h.x, other));
++  return meet_chain(eq, meet_from_implication(rational_argument_law(op, h.x, h.y, other, second)));
++}
++static Theorem sum_equal(Theorem first, Theorem second, Symbol plus) {
++  ThmBody a = fact_head(get_thm(first)->y, equality_axioms.Eq);
++  ThmBody b = fact_head(get_thm(second)->y, equality_axioms.Eq);
++  if (a.x == a.y) return under_argument(second, plus, a.x, true);
++  if (b.x == b.y) return under_argument(first, plus, b.x, false);
++  Theorem left = under_argument(first, plus, b.x, false),
++          right = under_argument(second, plus, a.y, true);
++  Theorem compose =
++      eq_transitivity(term(plus, a.x, b.x), term(plus, a.y, b.x), term(plus, a.y, b.y));
++  return meet_chain(meet_conjoin(left, right), meet_from_implication(compose));
++}
++static Theorem affine_identity(LraNormalizer* normal, Symbol from, Symbol to) {
++  RationalNumber k;
++  Theorem lhs = lra_affine_form(normal, from, &k);
++  Theorem rhs = lra_affine_form(normal, to, &k);
++  theory_require(get_thm(lhs)->f == get_thm(rhs)->f, "inexact weighted equality conclusion");
++  return proof_trans(lhs, proof_symm(rhs));
++}
++static Theorem weighted_row(const SourceFact* row, const Theorem* known, DefinitionState* state,
++                            LraNormalizer* normal) {
++  theory_require(normal != NULL, "linear fact needs arithmetic");
++  ThmBody target = fact_head(row->target, equality_axioms.Eq);
++  Symbol plus = require_rational_add(state), times = require_rational_mul(state);
++  Symbol minus = unary(require_integer_neg(state), boolean.True);
++  Symbol start = target.y;
++  for (size_t j = 0; j < row->count; ++j) {
++    FactPremise p = row->premises[j];
++    ThmBody eq = fact_head(get_thm(known[p.id])->y, equality_axioms.Eq);
++    start = term(plus, start, term(times, minus, term(times, p.weight, eq.y)));
++  }
++  Theorem acc = same_value(start);
++  for (size_t j = 0; j < row->count; ++j) {
++    FactPremise p = row->premises[j];
++    Theorem weighted = under_argument(known[p.id], times, p.weight, true);
++    acc = sum_equal(acc, weighted, plus);
++  }
++  ThmBody eq = fact_head(get_thm(acc)->y, equality_axioms.Eq);
++  Theorem left = affine_identity(normal, eq.x, target.x),
++          right = affine_identity(normal, eq.y, target.y);
++  return meet_rewrite(acc, proof_congruence(equality_axioms.Eq, left, right));
++}
++/* Rebuild only expression operators admitted for substitution. A source
++ * declaration may have a library definition; it remains a leaf here. */
++static Symbol fact_replace(const PrefixRewrite* r, Symbol s, unsigned depth, unsigned* remaining) {
++  theory_require(depth < 512 && *remaining, "source fact substitution budget");
++  --*remaining;
++  if (s == r->from) return r->to;
++  if (prefix_real_variable(s)) return s;
++  Theorem def = theory_node(s).definition;
++  if (!def) return s;
++  ThmBody h = *get_thm(def);
++  bool allowed = false;
++  for (size_t i = 0; i < sizeof(r->ops) / sizeof(*r->ops); ++i)
++    if (r->ops[i] == h.f) {
++      allowed = true;
++      break;
++    }
++  if (!allowed) return s;
++  Symbol a = fact_replace(r, h.x, depth + 1, remaining);
++  Symbol b = h.x == h.y ? a : fact_replace(r, h.y, depth + 1, remaining);
++  return a == h.x && b == h.y ? s : term(h.f, a, b);
++}
++static Theorem normalize_fact(Theorem source, Symbol target, DefinitionState* state,
++                              LraNormalizer* normal) {
++  Symbol from = get_thm(source)->y;
++  if (from == target) return source;
++  PrefixFormula f = {.state = state,
++                     .normal = normal,
++                     .remaining = 4096,
++                     .less = require_rational_less(state),
++                     .le = require_rational_le(state)};
++  Theorem lhs = prefix_formula(&f, from, 0);
++  f.remaining = 4096;
++  Theorem rhs = prefix_formula(&f, target, 0), same = 0;
++  bool matched = boolean_equal(get_thm(lhs)->f, get_thm(rhs)->f, f.count, f.atoms,
++                               BOOLEAN_DEFAULT_BUDGET, &same) == BOOLEAN_PROVED;
++  free(f.atoms);
++  theory_require(matched, "source fact normalization disagrees with conclusion");
++  return meet_rewrite(source, prefix_chain(prefix_chain(lhs, same), proof_symm(rhs)));
++}
++static Theorem fact_for_input(const SourcePrefix* p, size_t input, DefinitionState* state,
++                              LraNormalizer* normal, Symbol claimed) {
++  size_t selected = p->input_facts[input];
++  theory_require(selected && selected <= p->facts.count, "missing fact for selected input");
++  bool* needed = calloc(selected + 1, sizeof(*needed));
++  Theorem* known = calloc(selected + 1, sizeof(*known));
++  theory_require(needed && known, "selected fact workspace");
++  needed[selected] = true;
++  for (size_t i = selected; i; i--)
++    if (needed[i]) {
++      const SourceFact* f = p->facts.rows + i;
++      for (size_t j = 0; j < f->count; ++j) needed[f->premises[j].id] = true;
++    }
++  for (size_t i = 1; i <= selected; ++i)
++    if (needed[i]) {
++      const SourceFact* f = p->facts.rows + i;
++      ScratchMark mark = theory_scratch_mark();
++      Theorem t = 0;
++      switch (f->rule) {
++        case FACT_ASSERT:
++          t = assertion_projection(f->source_index);
++          break;
++        case FACT_LINEAR:
++          t = weighted_row(f, known, state, normal);
++          break;
++        case FACT_NORMALIZE:
++          t = normalize_fact(known[f->premises[0].id], f->target, state, normal);
++          break;
++        case FACT_CLOSE:
++          t = normalize_fact(meet_conjoin(known[f->premises[0].id], known[f->premises[1].id]),
++                             boolean.False, state, normal);
++          break;
++        case FACT_SUBSTITUTE: {
++          Theorem base = known[f->premises[0].id], equality = known[f->premises[1].id];
++          PrefixRewrite r = prefix_rewrite_heads(state);
++          ThmBody h = fact_head(get_thm(equality)->y, equality_axioms.Eq);
++          r.from = h.x;
++          r.to = h.y;
++          r.equality = equality;
++          theory_require(prefix_real_variable(r.from), "source substitution needs a Real variable");
++          unsigned budget = 4096;
++          Symbol from = get_thm(base)->y, changed = fact_replace(&r, from, 0, &budget);
++          theory_require(from != changed, "source substitution changed no occurrence");
++          Theorem lifted = 0;
++          budget = 4096;
++          theory_require(prefix_align(&r, from, changed, 0, &budget, &lifted),
++                         "source substitution congruence");
++          t = normalize_fact(meet_eq_rewrite(base, lifted), f->target, state, normal);
++          break;
++        }
++      }
++      theory_require(t && get_thm(t)->x == lra_assertions() &&
++                         (f->rule == FACT_ASSERT || get_thm(t)->y == f->target),
++                     "derived fact conclusion");
++      known[i] = theory_scratch_return(mark, t);
++      static const char* const names[] = {"source", "linear", "substitute", "normalize", "close"};
++      fprintf(stderr, "Source prefix input.%zu checked fact %zu (%s)", input, i, names[f->rule]);
++      if (f->rule == FACT_ASSERT)
++        fprintf(stderr, " assertion %zu", f->source_index);
++      else
++        for (size_t j = 0; j < f->count; ++j)
++          fprintf(stderr, "%s%zu", j ? "," : " from ", f->premises[j].id);
++      fputc('\n', stderr);
++    }
++  Theorem result = known[selected];
++  free(known);
++  free(needed);
++  theory_require(get_thm(result)->y == claimed, "selected fact differs from LRAT input");
++  return result;
++}
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index 174f83e..419e82d 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -1,15 +1,18 @@
+-/* QF_LRA source-prefix versions 1 through 3. The input describes proof obligations. Only
++/* QF_LRA source-prefix versions 1 through 4. The input describes proof obligations. Only
+  * kernel theorems under lra_assertions(), or global Boolean/arithmetic theorems, enter LRAT.
+  * See Primo's source-prefix checklist and Reynolds et al., CPC section 3.2. */
+ #include "prover/logic/boolean-prover.h"
+ #include "prover/logic/meet-equality.h"
+ #include "definitions/rationals.h"
+ 
++#include "source-fact-reader.inc"
+ typedef struct { size_t n;int64_t *lits;Symbol body; } PrefixClause;
+ typedef struct {
+   Symbol *vars;size_t variables;
+   PrefixClause *clauses;size_t inputs,count;
+   bool early;
++  PrefixFacts facts;
++  size_t *input_facts;
+ } SourcePrefix;
+ 
+ static int64_t prefix_literal(const LraExpr *e,size_t variables) {
+@@ -33,10 +36,11 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+   LraExpr *file=lra_read(in,path);
+   theory_require(file->n==1,"one source-prefix document");
+   LraExpr *root=file->items[0];
++  bool graph=lra_form(root,"primo-source-prefix-v4") && (root->n==4 || root->n==5);
+   bool extended=lra_form(root,"primo-source-prefix-v3") && (root->n==3 || root->n==4);
+-  bool mixed=(lra_form(root,"primo-source-prefix-v2") || extended) && root->n==4;
+-  theory_require(extended || mixed || (lra_form(root,"primo-source-prefix-v1") && root->n==3),"source-prefix header");
+-  LraExpr *theory=mixed?root->items[3]:NULL;
++  bool mixed=(graph && root->n==5) || ((lra_form(root,"primo-source-prefix-v2") || extended) && root->n==4);
++  theory_require(graph || extended || mixed || (lra_form(root,"primo-source-prefix-v1") && root->n==3),"source-prefix header");
++  LraExpr *theory=mixed?root->items[graph?4:3]:NULL;
+   if (mixed) {
+     theory_require(lra_form(theory,"theory") && theory->n>1,"expected nonempty prefix theory");
+     certificate->count=theory->n-1;
+@@ -46,17 +50,24 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+   LraExpr *bindings=root->items[1],*cnf=root->items[2];
+   theory_require(lra_form(bindings,"bindings") && lra_form(cnf,"cnf"),"prefix bindings and clauses");
+   size_t first=1;
+-  if (extended) {
++  if (extended || graph) {
+     while (first<bindings->n && lra_form(bindings->items[first],":define-real"))
+       lra_define_real_ite(bindings->items[first++]);
+-    theory_require(first>1,"version 3 requires a Real ite definition");
++    theory_require(graph || first>1,"version 3 requires a Real ite definition");
+   }
+   SourcePrefix p={.variables=bindings->n-first,.inputs=cnf->n-1};
++  if (graph) {
++    LraExpr *forms=root->items[3];
++    theory_require(lra_form(forms,"facts") && forms->n>1,"expected nonempty source facts");
++    p.input_facts=calloc(p.inputs?p.inputs:1,sizeof(*p.input_facts));
++    theory_require(p.input_facts!=NULL,"source fact uses");
++    p.facts=read_source_facts(forms,p.inputs,p.input_facts);
++  }
+   theory_require(p.inputs<=SIZE_MAX-certificate->count,"prefix clause count");
+   p.count=p.inputs+certificate->count;
+-  p.early=!extended && p.variables==1 && lra_form(bindings->items[1],":early-false");
++  p.early=!extended && p.variables==1 && lra_form(bindings->items[first],":early-false");
+   if (p.early) {
+-    theory_require(!mixed && bindings->items[1]->n==1 && p.count==1 && lra_form(cnf->items[1],"clause") &&
++    theory_require(!mixed && bindings->items[first]->n==1 && p.count==1 && lra_form(cnf->items[1],"clause") &&
+                    cnf->items[1]->n==1,"early-false shape");
+     p.variables=0;
+   } else {
+@@ -93,7 +104,8 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+       } else c->body=prefix_disjunction(&p,c->lits,c->n);
+     }
+   }
+-  lra_expr_free(file);return p;
++  lra_expr_free(file);
++  return p;
+ }
+ /* Project an existing source clause. A rational equality alias is an actual
+  * recorded eq-order equation whose RHS has the two checked order bounds. */
+@@ -121,6 +133,7 @@ static Theorem prefix_projection(Symbol target,const Symbol *atoms,size_t count)
+ #include "source-substitution.inc"
+ #include "source-formula.inc"
+ #include "source-cases.inc"
++#include "source-facts.inc"
+ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,DefinitionState *state,
+                             LraNormalizer *normal,const char *solver) {
+   size_t atom_count=0;Symbol *atoms=calloc(lra_boolean_count()+1,sizeof(*atoms));
+@@ -129,7 +142,11 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+     LraBoolean b=lra_boolean(i);if (b.kind==LRA_LEAF) atoms[atom_count++]=b.s;
+   }
+   Symbol guard=lra_assertions();Theorem conclusion;
+-  if (p->early) {
++  if (p->early && p->facts.rows) {
++    Theorem contradiction=fact_for_input(p,0,state,normal,boolean.False);
++    theory_require(contradiction,"an early v4 prefix requires a derived contradiction");
++    conclusion=proof_as_application(meet_refute_false(contradiction),boolean.Not,guard,guard);
++  } else if (p->early) {
+     Theorem expanded=proof_equation(theory_node(guard).definition);
+     Symbol body=get_thm(expanded)->f;
+     Theorem truth=0;
+@@ -168,6 +185,8 @@ static Theorem prefix_prove(SourcePrefix *p,const LraCertificate *certificate,De
+         size_t index=i-p->inputs;
+         proof=lra_prove_conflict(state,normal,certificate->conflicts+index,&body);
+         fprintf(stderr,"Source prefix lemma.%zu: arithmetic theorem at LRAT input %zu\n",index,i+1);
++      } else if (p->facts.rows && p->input_facts[i]) {
++        global=false;proof=fact_for_input(p,i,state,normal,body);
+       } else {
+         global=boolean_prove(body,atom_count,atoms,BOOLEAN_DEFAULT_BUDGET,&proof)==BOOLEAN_PROVED;
+         if (!global) proof=prefix_projection(body,atoms,atom_count);
+diff --git a/tests/smt/test-lra-encoding.py b/tests/smt/test-lra-encoding.py
+index fdc41a9..1c5050b 100644
+--- a/tests/smt/test-lra-encoding.py
++++ b/tests/smt/test-lra-encoding.py
+@@ -122,7 +122,8 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as tmp:
+         evaluate = evaluator(snap)
+         variables = [snap.ids[f'smt.lra.1.input.{name}'] for name in names]
+         # No SAT encoding internals or default printing syntax in the snapshot.
+-        assert {k for k in snap.properties if k.startswith('smt.')} == {'smt.lra.1.encoding-format.0'}
++        assert {k for k in snap.properties if k.startswith('smt.')} == {'smt.lra.1.encoding-format.0', 'smt.lra.1.original-assertion-count.0'}
++        assert snap.properties['smt.lra.1.original-assertion-count.0'] == body.count('(assert ')
+         assert all('.input.' in k or '.challenge.' in k for k in snap.ids if k.startswith('smt.'))
+         assert 'cnf' not in snap.names
+         assert not any(k.startswith('cl') and k[2:].isdigit() for k in snap.names)
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index 2a98520..e7ac097 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -117,7 +117,9 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+     initial, developed = (Snapshot(p.read_bytes()) for p in (wide_challenge, wide_saved))
+     for snapshot in (initial, developed):
+         assert all('.input.' in k or '.challenge.' in k for k in snapshot.ids if k.startswith('smt.'))
+-        assert all('.encoding-format.' in k for k in snapshot.properties if k.startswith('smt.'))
++        assert {k for k in snapshot.properties if k.startswith('smt.')} == {
++            'smt.lra.1.encoding-format.0', 'smt.lra.1.original-assertion-count.0'}
++        assert snapshot.properties['smt.lra.1.original-assertion-count.0'] == len(names) + 1
+     # No ceil-balanced copy of the floor-balanced source clause is needed,
+     # either during construction or in the saved theory.
+     inputs = [initial.ids['smt.lra.1.input.' + n] for n in names]
+-- 
+2.53.0
+

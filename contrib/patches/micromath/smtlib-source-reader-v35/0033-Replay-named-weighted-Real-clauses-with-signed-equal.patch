@@ -1,0 +1,324 @@
+From 5b433e55b57585a11f2bfe75927a75807ef6e355 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 08:22:42 -0500
+Subject: [PATCH] Replay named weighted Real clauses with signed equality
+ projections
+
+---
+ smt/alethe-body.inc    | 32 +++++++++++++++++++++++-------
+ smt/linear-normalize.c |  7 ++++++-
+ smt/lra-alethe.inc     | 19 +++++++++++-------
+ smt/lra-certificate.c  | 45 +++++++++++++++++++++++++++++++++++-------
+ smt/lra-certificate.h  |  4 ++--
+ smt/lra-conflicts.c    | 30 ++++++++++++++++++----------
+ 6 files changed, 103 insertions(+), 34 deletions(-)
+
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 34826f8..610ce6c 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -32,6 +32,12 @@ static Symbol body_formula(LraExpr *e,const char *path,const char *id) {
+   if (v.sort!=LRA_BOOL) body_error(path,e,id,"expected a Boolean formula");
+   return v.s;
+ }
++static Symbol written_clause(LraExpr *cl,size_t lo,size_t hi,const char *path,const char *id) {
++  if (hi-lo==1) return body_formula(cl->items[lo],path,id);
++  size_t mid=lo+(hi-lo+1)/2;
++  Symbol a=written_clause(cl,lo,mid,path,id),b=written_clause(cl,mid,hi,path,id);
++  return term(boolean.Or,a,b);
++}
+ static Theorem implication(Theorem containment) {
+   ThmBody h=*get_thm(containment);
+   return bool_implies_intro(h.x,h.y,proof_symm(proof_equation(containment)));
+@@ -207,20 +213,32 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+         c.body=clause_three(literals[0],literals[1],literals[2]);
+         if (a->n!=1 || a->body!=c.body) body_error(path,e,id,"or premise differs from written clause");
+         c.proof=a->proof;
+-      } else if (lra_atom(rule,"la_generic") && e->n==7 && c.n==1 && lra_atom(e->items[5],":args")) {
++      } else if (lra_atom(rule,"la_generic") && e->n==7 && c.n && lra_atom(e->items[5],":args")) {
+         LraCertificate row={.count=1,.conflicts=calloc(1,sizeof(*row.conflicts))};
+-        theory_require(row.conflicts!=NULL,"named arithmetic unit");
+-        c.body=body_formula(cl->items[1],path,id);
+-        lra_read_named_unit(row.conflicts,cert,i,path);
++        theory_require(row.conflicts!=NULL,"named arithmetic clause");
++        c.body=written_clause(cl,1,cl->n,path,id);
++        lra_read_named_clause(row.conflicts,cert,i,path);
+         Symbol proved;Theorem t=lra_prove_conflict(state,normal,row.conflicts,&proved);
+-        if (proved!=c.body) body_error(path,e,id,"weighted unit differs from written conclusion");
++        if (proved!=c.body) body_error(path,e,id,"weighted clause differs from written conclusion");
+         c.proof=meet_from_truth(guard,t);lra_certificate_free(&row);
+       } else if (lra_atom(rule,"resolution") && e->n==7 && lra_atom(e->items[5],":premises") && e->items[6]->n==2) {
+         CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
+         CheckedClause *b=prior_clause(table,count,e->items[6]->items[1]);
+         if (!a || !b) body_error(path,e,id,"unknown or forward resolution premise");
+-        if (a->n==1 && b->n==3) { CheckedClause *swap=a;a=b;b=swap; }
+-        if (a->n==3 && b->n==1 && c.n==1) {
++        if (a->n==1 && b->n>1) { CheckedClause *swap=a;a=b;b=swap; }
++        if (a->n==2 && b->n==1 && c.n==1) {
++          c.body=body_formula(cl->items[1],path,id);
++          ThmBody d=fact_head(a->body,boolean.Or);
++          bool first=d.y==c.body;
++          Symbol pivot=first?d.x:d.y;
++          bool positive=b->body==term(boolean.Not,pivot,pivot);
++          if ((first?d.y:d.x)!=c.body || (!positive && pivot!=term(boolean.Not,b->body,b->body)))
++            body_error(path,e,id,"resolution pivot or residual differs");
++          Theorem x=bool_and_projection(guard,pivot,true),y=logic_under(pivot,implication(b->proof));
++          Theorem absurd=logic_contradiction(positive?x:y,positive?y:x,c.body);
++          Theorem keep=bool_and_projection(guard,c.body,true);
++          c.proof=meet_from_implication(logic_or_cases(implication(a->proof),first?absurd:keep,first?keep:absurd));
++        } else if (a->n==3 && b->n==1 && c.n==1) {
+           c.body=body_formula(cl->items[1],path,id);
+           c.proof=resolve_duplicate(guard,a,b,c.body,path,e,id);
+         } else {
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index d3b1fcb..b4104d5 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -281,7 +281,12 @@ static bool constant_input(LinearNormalizer *n,Symbol value) {
+   return true;
+ }
+ static Normal normalize_scalar(LinearNormalizer *n,Symbol value) {
+-  bool saved=n->defer_constants;n->defer_constants=false;Normal result=normalize(n,value);n->defer_constants=saved;return result;
++  /* A monomial and its negation must retain the same reduced magnitude,
++   * including decimal inputs such as 20/10. */
++  bool saved=n->defer_constants,reduce=n->reduce_fractions;
++  n->defer_constants=false;n->reduce_fractions=true;
++  Normal result=normalize(n,value);
++  n->defer_constants=saved;n->reduce_fractions=reduce;return result;
+ }
+ static Normal normalize(LinearNormalizer *n,Symbol value) {
+   size_t variable=variable_index(n,value);
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+index 915488a..7ebfe2e 100644
+--- a/smt/lra-alethe.inc
++++ b/smt/lra-alethe.inc
+@@ -77,7 +77,7 @@ void lra_proof_numbers(LraExpr *e) {
+   }
+   free(s);e->text=NULL;
+ }
+-static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index,const ProofNames *names,bool named_unit) {
++static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index,const ProofNames *names,bool named_clause) {
+   char name[64],sum[72],weak[72];
+   snprintf(name,sizeof(name),"lemma.%zu",index);
+   snprintf(sum,sizeof(sum),"%s.sum",name);
+@@ -86,10 +86,15 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+   LraExpr *used=arithmetic->items[2],*args=arithmetic->items[6],*extended=used,*final=used;
+   if (!args->n || args->n!=used->n-1) error(used->line,"weight count differs from clause arity");
+   mpq_t q;mpq_init(q);
+-  for (size_t i=0;i<args->n;++i)
+-    if (!alethe_weight(args->items[i],q) || mpq_sgn(q)<=0) error(args->line,"expected positive Real weight");
++  bool used_weight=false;step_id=arithmetic->items[1]->text;
++  for (size_t i=0;i<args->n;++i) {
++    if (!(named_clause ? named_weight(args->items[i],q) : alethe_weight(args->items[i],q)) ||
++        (!named_clause && mpq_sgn(q)<=0)) error(args->line,"expected positive Real weight or signed named coefficient");
++    used_weight|=mpq_sgn(q)!=0;
++  }
++  if (!used_weight) error(args->line,"expected positive Real weight magnitude");
+   mpq_clear(q);
+-  if (!named_unit && lra_atom(arithmetic->items[1],sum)) {
++  if (!named_clause && lra_atom(arithmetic->items[1],sum)) {
+     LraExpr *w=take_step(root,cursor,"weakening",":premises");
+     check_reference(w,weak,sum);extended=w->items[2];
+     if (extended->n<=used->n) error(w->line,"missing weakened literals");
+@@ -98,7 +103,7 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+     LraExpr *r=take_step(root,cursor,"reordering",":premises");
+     check_reference(r,name,weak);final=r->items[2];
+     if (final->n!=extended->n) error(r->line,"reordering changed clause length");
+-  } else if (!named_unit && !lra_atom(arithmetic->items[1],name)) error(arithmetic->line,"unexpected lemma name");
++  } else if (!named_clause && !lra_atom(arithmetic->items[1],name)) error(arithmetic->line,"unexpected lemma name");
+ 
+   /* Shallow scratch views feed the shared Farkas checker. The parsed proof
+    * owns the literal trees. Only the added 'not' wrappers and pairs are ours. */
+@@ -131,12 +136,12 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+     record.items[i+1]=p;
+   }
+   step_id=arithmetic->items[1]->text;
+-  read_weighted_conflict(out,&record,true);
++  read_weighted_conflict(out,&record,true,named_clause);
+   for (size_t i=0;i<n;++i) { free(pairs[i].items);free(negations[i].items); }
+   free(record.items);free(pairs);free(negations);free(seen);
+   while (views) { TermView *next=views->next;free(views->term.items);free(views);views=next; }
+ }
+-void lra_read_named_unit(LraConflict *out,LraCertificate *cert,size_t index,const char *file) {
++void lra_read_named_clause(LraConflict *out,LraCertificate *cert,size_t index,const char *file) {
+   path=file;
+   ProofNames names={cert->body,lra_variable_count()-cert->first_step,cert->first_step};
+   read_real_lemma(out,cert->body,&index,0,&names,true);
+diff --git a/smt/lra-certificate.c b/smt/lra-certificate.c
+index 68de913..f1b40f9 100644
+--- a/smt/lra-certificate.c
++++ b/smt/lra-certificate.c
+@@ -34,13 +34,16 @@ static bool weight(const LraExpr *e,mpq_t q) {
+   if (ok) mpq_div(q,a,b);
+   mpq_clears(a,b,NULL);return ok;
+ }
+-static Polynomial premise(const LraExpr *e,LraPremise *out) {
++static Polynomial premise(const LraExpr *e,LraPremise *out,bool named,int sign) {
+   LraValue v=lra_compile(e);if (v.sort!=LRA_BOOL) error(e->line,"conflict premise must be Boolean");out->literal=v.lit;
+   bool negative=false;
+   while (lra_form(e,"not")) { if (e->n!=2) error(e->line,"not arity");negative=!negative;e=e->items[1]; }
+   bool lt=lra_form(e,"<"),le=lra_form(e,"<="),gt=lra_form(e,">"),ge=lra_form(e,">=");
+-  if (e->n!=3 || (!lt && !le && !gt && !ge)) error(e->line,"conflict premise must be a binary signed inequality");
++  out->equality=named && !negative && e->n==3 && lra_form(e,"=") &&
++    lra_compile(e->items[1]).sort==LRA_REAL && lra_compile(e->items[2]).sort==LRA_REAL;
++  if (e->n!=3 || (!out->equality && !lt && !le && !gt && !ge)) error(e->line,"conflict premise must be a binary signed inequality");
+   bool swap=(gt || ge)!=negative;out->strict=(lt || gt)!=negative;
++  if (out->equality) swap=out->reverse=sign>0;
+   const LraExpr *a=e->items[swap?2:1],*b=e->items[swap?1:2];
+   out->left=lra_compile(a).s;out->right=lra_compile(b).s;
+   Polynomial left=polynomial(a),right=polynomial(b);mpq_t minus;mpq_init(minus);mpq_set_si(minus,-1,1);
+@@ -59,12 +62,30 @@ static bool alethe_weight(const LraExpr *e, mpq_t q) {
+   if (mpq_set_str(q,s,10)) return false;
+   mpq_canonicalize(q);return true;
+ }
+-static void read_weighted_conflict(LraConflict *c,const LraExpr *e,bool exact) {
++static bool named_weight(const LraExpr *e,mpq_t q) {
++  bool negative=lra_form(e,"-") && e->n==2;
++  if (negative) e=e->items[1];
++  if (!e->text || e->quoted || e->string) return false;
++  LraExpr magnitude=*e;
++  if (magnitude.text[0]=='-') {
++    if (negative) return false;
++    negative=true;++magnitude.text;
++  }
++  size_t digits=strspn(magnitude.text,"0123456789");
++  if (!digits || (digits>1 && magnitude.text[0]=='0')) return false;
++  const char *tail=magnitude.text+digits;
++  if (tail[0]=='.' && tail[1] && !tail[1+strspn(tail+1,"0123456789")]) {
++    if (!numeric(&magnitude,q)) return false;
++  } else if (!alethe_weight(&magnitude,q)) return false;
++  if (negative) mpq_neg(q,q);
++  return true;
++}
++static void read_weighted_conflict(LraConflict *c,const LraExpr *e,bool exact,bool named) {
+     c->count=e->n-1;c->line=e->line;c->premises=alloc(c->count,sizeof(*c->premises));mpq_init(c->constant);
+     mpq_t *weights=alloc(c->count,sizeof(*weights));mpz_t common;mpz_init_set_ui(common,1);
+     for (size_t j=0;j<c->count;++j) {
+       const LraExpr *item=e->items[j+1];if (item->text || item->n!=2) error(item->line,"expected (inequality weight)");
+-      mpq_init(weights[j]);if (!(exact ? alethe_weight(item->items[1],weights[j]) : weight(item->items[1],weights[j]))) error(item->line,"expected nonnegative rational weight with positive denominator");
++      mpq_init(weights[j]);if (!(named ? named_weight(item->items[1],weights[j]) : exact ? alethe_weight(item->items[1],weights[j]) : weight(item->items[1],weights[j]))) error(item->line,"expected nonnegative rational weight with positive denominator");
+       mpz_lcm(common,common,mpq_denref(weights[j]));
+     }
+     /* Positive common scaling of a Farkas witness does not change its
+@@ -74,12 +95,15 @@ static void read_weighted_conflict(LraConflict *c,const LraExpr *e,bool exact) {
+       mpz_divexact(integer_weight,common,mpq_denref(weights[j]));mpz_mul(integer_weight,integer_weight,mpq_numref(weights[j]));
+       mpz_gcd(divisor,divisor,integer_weight);
+     }
+-    Polynomial combined={0};SumOrder *order=alloc(c->count,sizeof(*order));size_t order_count=c->count,nonzero=0;
++    bool only_equalities=true;Polynomial combined={0};SumOrder *order=alloc(c->count,sizeof(*order));size_t order_count=c->count,nonzero=0;
+     for (size_t j=0;j<c->count;++j) {
+       LraPremise *p=c->premises+j;mpz_init(p->weight);
+       mpz_divexact(p->weight,common,mpq_denref(weights[j]));mpz_mul(p->weight,p->weight,mpq_numref(weights[j]));
+       if (mpz_cmp_ui(divisor,1)>0) mpz_divexact(p->weight,p->weight,divisor);
+-      Polynomial next=premise(e->items[j+1]->items[0],p);mpq_set_z(weights[j],p->weight);next=scale(next,weights[j]);
++      Polynomial next=premise(e->items[j+1]->items[0],p,named,mpz_sgn(p->weight));
++      mpz_abs(p->weight,p->weight);
++      if (mpz_sgn(p->weight) && !p->equality) only_equalities=false;
++      mpq_set_z(weights[j],p->weight);next=scale(next,weights[j]);
+       mpz_init_set_ui(order[j].denominator,1);order[j].used=mpz_sgn(p->weight)!=0;order[j].index=nonzero;nonzero+=order[j].used;
+       for (size_t k=0;k<next.count;++k) mpz_lcm(order[j].denominator,order[j].denominator,mpq_denref(next.terms[k].coefficient));
+       combined=sum(combined,next);
+@@ -111,6 +135,13 @@ static void read_weighted_conflict(LraConflict *c,const LraExpr *e,bool exact) {
+     if (combined.count>1 || (combined.count && combined.terms[0].variable!=SIZE_MAX)) error(e->line,"weighted variables do not cancel");
+     if (combined.count) mpq_set(c->constant,combined.terms[0].coefficient);
+     poly_free(combined);
++    if (named && only_equalities && mpq_sgn(c->constant)<0) {
++      mpq_neg(c->constant,c->constant);
++      for (size_t j=0;j<c->count;++j) if (c->premises[j].equality) {
++        LraPremise *p=c->premises+j;Symbol tmp=p->left;p->left=p->right;p->right=tmp;
++        p->reverse=!p->reverse;
++      }
++    }
+     if (mpq_sgn(c->constant)<0 || (!mpq_sgn(c->constant) && !c->strict)) error(e->line,"weighted sum is not a contradiction (strictness requires positive weight)");
+ }
+ #include "lra-alethe.inc"
+@@ -136,7 +167,7 @@ LraCertificate lra_certificate_read(FILE *in,const char *file) {
+   LraCertificate result={.count=conflicts->n-1,.conflicts=alloc(conflicts->n-1,sizeof(*result.conflicts))};
+   for (size_t i=0;i<result.count;++i) {
+     const LraExpr *e=conflicts->items[i+1];if (!lra_form(e,"conflict-lra") || e->n<2) error(e->line,"expected nonempty conflict-lra");
+-    read_weighted_conflict(result.conflicts+i,e,false);
++    read_weighted_conflict(result.conflicts+i,e,false,false);
+   }
+   lra_expr_free(root);return result;
+ }
+diff --git a/smt/lra-certificate.h b/smt/lra-certificate.h
+index 42dbe65..5f2b01b 100644
+--- a/smt/lra-certificate.h
++++ b/smt/lra-certificate.h
+@@ -7,7 +7,7 @@
+ typedef struct {
+   int literal;
+   Symbol left,right; /* normalized orientation left <= right, or left < right */
+-  bool strict;
++  bool strict,equality,reverse;
+   mpz_t weight;      /* common denominators cleared, nonnegative integer */
+ } LraPremise;
+ typedef struct { mpz_t factor;size_t *members,count; } LraFactorGroup;
+@@ -22,7 +22,7 @@ typedef struct { LraConflict *conflicts;size_t count; LraExpr *body; size_t firs
+ /* Parse all Alethe steps following the signed clause in a prefix lemma.
+  * The caller separately checks the clause numbers against its SAT bindings. */
+ void lra_prefix_lemma_read(LraConflict *,LraExpr *lemma,size_t index,const char *path);
+-void lra_read_named_unit(LraConflict *,LraCertificate *,size_t,const char *);
++void lra_read_named_clause(LraConflict *,LraCertificate *,size_t,const char *);
+ void lra_proof_numbers(LraExpr *);
+ LraCertificate lra_alethe_read(FILE *,const char *path);
+ LraCertificate lra_certificate_read(FILE *,const char *path);
+diff --git a/smt/lra-conflicts.c b/smt/lra-conflicts.c
+index e739ca6..e6367b4 100644
+--- a/smt/lra-conflicts.c
++++ b/smt/lra-conflicts.c
+@@ -6,7 +6,7 @@
+ #include "prover/logic/fol.h"
+ #include <stdlib.h>
+ typedef struct { Symbol value;bool strict;Theorem proof; } Bound;
+-typedef struct { DefinitionState *s;RationalCalculator *numbers;Symbol guard,le,less,add,mul,sub,pos; } Proof;
++typedef struct { DefinitionState *s;LraNormalizer *normal;RationalCalculator *numbers;Symbol guard,le,less,add,mul,sub,pos; } Proof;
+ static Theorem chain(Theorem a,Theorem b) {
+   if (get_thm(a)->f!=get_thm(b)->out) a=proof_trans(a,fol_equal(get_thm(a)->f,get_thm(b)->out));
+   return proof_trans(a,b);
+@@ -49,15 +49,25 @@ static Bound scale(Proof *p,Bound a,Symbol factor) {
+ }
+ static Bound premise(Proof *p,const LraPremise *hint,mpz_srcptr coefficient,Theorem assumption) {
+   Symbol compare=hint->strict?p->less:p->le,literal=lra_literal(hint->literal),target=term(compare,hint->left,hint->right);
+-  Theorem orientation;
+-  if (hint->literal>0) orientation=fol_equal(literal,target);
+-  else if (hint->strict) orientation=proof_symm(rational_open(p->s,p->less,hint->left,hint->right));
+-  else {
+-    Theorem inner=rational_open(p->s,p->less,hint->right,hint->left);
+-    orientation=proof_diagonal_congruence(boolean.Not,inner);
+-    orientation=chain(orientation,proof_equation_symm(proof_instantiate(boolean.involution,target,Y)));
++  Theorem orientation,proof;
++  if (hint->equality) {
++    Symbol a=hint->reverse?hint->right:hint->left,b=hint->reverse?hint->left:hint->right;
++    Theorem typed=proof_congruence(equality_axioms.Eq,proof_symm(lra_rational_identity(p->normal,a)),
++                                   proof_symm(lra_rational_identity(p->normal,b)));
++    Theorem order=chain(typed,rational_equation(p->s,"rat-eq-order",a,b));
++    Symbol both=term(boolean.And,term(p->le,a,b),term(p->le,b,a));
++    Theorem bounds=rewrite(assumption,chain(order,fol_equal(get_thm(order)->f,both)));
++    proof=hint->reverse?logic_and_right(bounds):logic_and_left(bounds);
++  } else {
++    if (hint->literal>0) orientation=fol_equal(literal,target);
++    else if (hint->strict) orientation=proof_symm(rational_open(p->s,p->less,hint->left,hint->right));
++    else {
++      Theorem inner=rational_open(p->s,p->less,hint->right,hint->left);
++      orientation=proof_diagonal_congruence(boolean.Not,inner);
++      orientation=chain(orientation,proof_equation_symm(proof_instantiate(boolean.involution,target,Y)));
++    }
++    proof=rewrite(assumption,orientation);
+   }
+-  Theorem proof=rewrite(assumption,orientation);
+   proof=rewrite(proof,rational_equation(p->s,hint->strict?"rat-less-difference":"rat-le-difference",hint->left,hint->right));
+   char *text=mpz_get_str(NULL,10,coefficient);theory_require(text!=NULL,"integer Farkas coefficient");
+   Symbol weight=definition_numeral(p->s,text);free(text);
+@@ -102,7 +112,7 @@ static Bound factored_sum(Proof *p,LraNormalizer *normal,const LraConflict *c,co
+ }
+ Theorem lra_prove_conflict(DefinitionState *s,LraNormalizer *normal,const LraConflict *c,Symbol *clause) {
+   ScratchMark mark=theory_scratch_mark();
+-  Proof p={.s=s,.numbers=lra_normalizer_calculator(normal),.guard=smt_conflict_guard(c->premises,c->count,premise_literal)};
++  Proof p={.s=s,.normal=normal,.numbers=lra_normalizer_calculator(normal),.guard=smt_conflict_guard(c->premises,c->count,premise_literal)};
+   p.le=require_rational_le(s);p.less=require_rational_less(s);p.add=require_rational_add(s);p.mul=require_rational_mul(s);p.sub=require_rational_sub(s);p.pos=require_rational_pos(s);
+   theory_require(c->count<SIZE_MAX/sizeof(size_t),"conflict assumption count");
+   size_t *prefix=calloc(c->count+1,sizeof(*prefix));theory_require(prefix!=NULL,"conflict assumption selection");
+-- 
+2.53.0
+
