@@ -3,6 +3,65 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-auto-historical-509758",
+      "date": "2026-12-13",
+      "kind": "Historical Auto native proof qualification",
+      "code": "fb6febdea6bed5951a534844f8600774aeee5bab",
+      "binary_sha256": "8e255886474d4a6efa5696544ca6c99774b01fc630d903776ae82673d2a441c9",
+      "corpus_job": 509758,
+      "ordinary_job": 509759,
+      "manifest_sha256": "8421bdf910745ccdd894cfe371b71602baaf9358056cf0ab82eaadec748ec79c",
+      "command": "check_default_export.py OUT --measure-export --corpus CORPUS --manifest MANIFEST --shards 144 --shard I; check_corpus_case.replay on every Carcara-valid proof. The same binary ran --quiet --preprocessing-mode=auto on all originals with a 90 s timeout.",
+      "limits": "90 s for native solve/collection/reduction/certificates, 20 s per CaDiCaL proof query, 30 s per publication checker. v35 original uM challenge, 600 s elaboration (1800 s for tta_startup), 300 s kernel. SLURM 1 core, 12 GiB requested for the corpus array, 8 GiB for ordinary.",
+      "counts": {
+        "challenges": 554,
+        "checked": 554,
+        "inputs": 577,
+        "kernel": 527,
+        "missing_export": 0,
+        "required_kernel_pass": 522
+      },
+      "export_failures": {
+        "error: native query exceeded the 90-second export limit": 3,
+        "error: Alethe export: Alethe term limit": 14,
+        "error: Alethe export: candidate clauses are propositionally SAT": 6
+      },
+      "replay": {
+        "kernel-proven": 527,
+        "elaborate-exit": 7,
+        "elaborate-timeout": 20
+      },
+      "required_replay": {
+        "kernel-proven": 522,
+        "no-proof": 21,
+        "elaborate-exit": 1
+      },
+      "ordinary": {
+        "unsat": 577,
+        "par2_seconds": 3.4389514627383018,
+        "lassoranker_row_79_seconds": 86.957009
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-509757/<index>/, docs/evidence/data/qflra-native-auto-509757-generated.csv.gz",
+        "job": 509757
+      },
+      "receipts": "docs/evidence/data/qflra-native-auto-509758.csv.gz",
+      "release": "Auto public promotion blocked on 577 original Carcara and 544 required kernel acceptances."
+    },
+    {
       "id": "2026-12-13-qflra-unit-pivot",
       "date": "2026-12-13",
       "kind": "Ordinary QF_LRA exact tableau exchange",

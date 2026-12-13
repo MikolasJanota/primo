@@ -26,6 +26,8 @@ def main():
                 "sha256",
                 "require_kernel",
                 "ordinary",
+                "ordinary_seconds",
+                "ordinary_peak_kib",
                 "export",
                 "export_rc",
                 "export_seconds",
@@ -39,6 +41,9 @@ def main():
                 "elaborate_seconds",
                 "kernel_seconds",
                 "diagnostic",
+                "elaborate_rc",
+                "kernel_rc",
+                "replay_diagnostic",
             ),
             lineterminator="\n",
         )
@@ -67,6 +72,11 @@ def main():
             ]
             row.update(
                 ordinary=ordinary.get("answer", "missing"),
+                ordinary_seconds=ordinary.get("export_seconds", ""),
+                ordinary_peak_kib=ordinary.get("export_peak_kib", ""),
+                elaborate_rc=kernel.get("elaborate", {}).get("rc", ""),
+                kernel_rc=kernel.get("kernel", {}).get("rc", ""),
+                replay_diagnostic=kernel.get("diagnostic", ""),
                 export=(
                     "missing"
                     if not publication
