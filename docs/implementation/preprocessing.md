@@ -844,3 +844,26 @@ case. The car-park refutation at index 342 used conditional pivot implications
 retained when prepared replay switched to source replay.
 Carcara and the standalone kernel checked both original statements.
 [Focused original-input receipts](../evidence/data/qflra-native-auto-511674-closure.json)
+
+### Wide disjunctions of conjunctions
+
+An original assertion can contain a disjunction of many conjunctions. A
+prepared clause may list the corresponding simplified conjunctions. To
+derive the prepared disjunction, it suffices to establish, for every original
+alternative, an implication to a prepared alternative or a contradiction
+from the other premises. For example,
+from $B\Rightarrow u$ and $B\Rightarrow v$ the writer can derive
+$B\Rightarrow (u\land v)$ using the Boolean clause for conjunction.
+
+The writer descends through top-level conjunctions in the original assertions.
+At a disjunction of at least eight children, it considers each immediate
+conjunctive child as a possible source. Targets are positive conjunctions
+in a selected prepared input clause containing at least eight literals. The
+writer searches for implications using the query’s clauses and proven units.
+If all but two literals of a clause are false under those units, the two
+remaining literals supply binary implications. Starting from an original
+conjunction, the writer traverses these edges and records one predecessor
+per reached literal. It builds a target conjunction only when it can account
+for every child and can identify the corresponding conjunction clause. The
+emitted resolution steps cite the parent clauses and units used on each
+selected path. The final refutation selects the implications it consumes.

@@ -1,0 +1,72 @@
+[
+  {
+    "path": "LassoRanker/CooperatingT2/collatz.t2.c_Iteration3_Lasso_7-phaseTemplate.smt2",
+    "source_sha256": "b2498417bb9554d3457e94682df5bfe51150cd22cbced85def4e3f1dfafd71d4",
+    "expected": "unsat",
+    "export_seconds": 42.067282,
+    "export_peak_kib": 404044,
+    "rc": 0,
+    "stdout": "unsat",
+    "stderr": "",
+    "check": "valid",
+    "proof_sha256": "ec1f1c6484c008e560d7288eb06e07199bbda33d5ba70c896a1cd39d0279df31",
+    "proof_bytes": 37518032,
+    "passed": true
+  },
+  {
+    "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration5_Loop_7-phaseTemplate.smt2",
+    "source_sha256": "4e6018c1aeaa70bfdb8e8fc8c1e32a3e85e732a2c8af24f9d4744af9d22eb278",
+    "expected": "unsat",
+    "export_seconds": 45.47228,
+    "export_peak_kib": 321256,
+    "rc": 0,
+    "stdout": "unsat",
+    "stderr": "",
+    "check": "valid",
+    "proof_sha256": "37255d9f7eec66dfdb80c2c5a2b4e03274dd759548481203b3a1bcbfcc572796",
+    "proof_bytes": 15877997,
+    "passed": true
+  },
+  {
+    "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration6_Loop_7-phaseTemplate.smt2",
+    "source_sha256": "b94420efd1edd73241bdc961cd52812382ebfe5f26d529e66ae55d8db498062a",
+    "expected": "unsat",
+    "export_seconds": 42.025575,
+    "export_peak_kib": 347504,
+    "rc": 0,
+    "stdout": "unsat",
+    "stderr": "",
+    "check": "valid",
+    "proof_sha256": "45c0d688ac1786192cc2e939d66271031d8f232299e8434be8d6d1ce9cb26e24",
+    "proof_bytes": 16583025,
+    "passed": true
+  },
+  {
+    "path": "LassoRanker/CooperatingT2/sas2.t2.c_Iteration7_Loop_5-phaseTemplate.smt2",
+    "source_sha256": "fbd5eb9a3f3bc3637c3687a3382e7cf89f14cffff0368871fe0a427afc4cc479",
+    "expected": "unsat",
+    "export_seconds": 18.143411,
+    "export_peak_kib": 272852,
+    "rc": 0,
+    "stdout": "unsat",
+    "stderr": "",
+    "check": "valid",
+    "proof_sha256": "505b20e92475d5ea48bfb9bbcaa64e519fd754129d5dbbd62e6b8c6f3d335dfc",
+    "proof_bytes": 3556416,
+    "passed": true
+  },
+  {
+    "path": "LassoRanker/Ultimate/yPositive-SIscaled75.bpl_Iteration1_Loop_3-pieceTemplate.smt2",
+    "source_sha256": "1f503c966bda8ceb7c08e623a328ce113278cde211cb9e7fdbdf164c417677e6",
+    "expected": "unsat",
+    "export_seconds": 217.821988,
+    "export_peak_kib": 926600,
+    "rc": 0,
+    "stdout": "unsat",
+    "stderr": "",
+    "check": "valid",
+    "proof_sha256": "4595a75b6c8d492835c9da1dc9d656f219dffba1b667020eb1e5bef14b13742d",
+    "proof_bytes": 9563103,
+    "passed": true
+  }
+]

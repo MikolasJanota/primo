@@ -3,6 +3,30 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-native-branch-implications",
+      "date": "2026-12-13",
+      "kind": "Selected conjunctions in wide disjunctions",
+      "code": "393afee6382a5c0d971e590086debebf6f516cec",
+      "jobs": {
+        "controls": 512928,
+        "focused": 512929,
+        "qualification_build": 512934,
+        "qualification": 512937,
+        "ordinary": 512938
+      },
+      "indices": [
+        47,
+        66,
+        68,
+        69,
+        118
+      ],
+      "command": "check_default_export.py OUT --corpus CORPUS --manifest qualification/manifest.csv --measure-export. Rebuild the original uM challenge and replay every published proof.",
+      "focused_original_carcara_valid": 5,
+      "receipts": "docs/evidence/data/qflra-native-auto-512929-focused.json",
+      "release": "Focused export measurement only. The automatic public switch remains gated by the full qualification."
+    },
+    {
       "id": "2026-12-13-qflra-auto-historical-511716",
       "date": "2026-12-13",
       "kind": "Historical Auto native proof qualification",
