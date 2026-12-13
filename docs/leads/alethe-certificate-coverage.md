@@ -1929,11 +1929,60 @@ substitute first one variable, then the other, into the same inequality.
 Its `use` row links the normalized result to prepared clause 0.
 {download}`AletheProblem <../../src/smt/alethe_problem.hpp>` carries the original
 syntax, variable bindings, definitions, clauses and arithmetic lemmas.
-The selected `SourceFacts` and their clause uses currently travel through
-the prefix writer. The first integration target is to carry these dependencies
-into native replay and emit a checked Alethe derivation of that prepared unit
+At the pilot revision, selected `SourceFacts` and their clause uses traveled through
+the prefix writer. The native writer needs these dependencies to derive the prepared unit
 from the original assertions. The Gaussian fixture also requires the exact
 row multipliers. {download}`Inputs, prefixes and paired outcomes <../evidence/data/qflra-native-preprocessing-pilot.json>`.
+
+#### Strategy guards for the native Auto development configuration
+
+The query uses rebuild mode. In
+{download}`prepare_and_execute_preprocessing_strategy <../../src/smt/preprocessing_strategy.cpp>`,
+the declared QF_LRA logic activates one-sided Real elimination for Auto.
+Collection disables symmetry breaking before strategy selection. The following
+guards explain which transformations need witnesses. A configured phase can
+return its input without producing a single proof obligation.
+
+| Stage | Guard in the native Auto configuration | Obligation when the result is used |
+|---|---|---|
+| Source and conditionals | Boolean normalization and extended-term lowering run before profile selection. The default also enables constant-ITE and extended-term simplification, including distribution of equality over an ITE. | Project from the original occurrence. Justify the distributed branches and preserve the guard and source term of each surviving Real definition. |
+| Profile selection | The default legacy selector uses assertion count and term limits. The optional structural selector counts implicit conjunct occurrences and inspects clause shape and finite-domain choices. Its symmetry-dependent finite-domain basic path cannot fire during export. | Select witnesses from the strategy actually executed. |
+| Ordinary rounds | The active profile controls round count. The stages include equality bridging, Boolean and forced-atom propagation, solved constants with Gaussian elimination, and unit equality propagation. | Keep the original premises or earlier facts for each rewrite, including a consequence reused in a later round. |
+| Large input | Above the limit on assertions (legacy) or implicit conjunct occurrences (structural), the strategy skips the loop. With solved-constant substitution enabled it still invokes `large-input-solve-eqs`, using the same Gaussian option and witness collector. | Certify the pivot and each substitution consumed by a prepared unit. |
+| Finite-domain constraints | Single-assertion and strong profiles enable at-most-one generation when choices have proven distinct values. Auto equality definitions require an additional switch that defaults to off. Integer numeral distinctness does not apply to Real terms. | Retain distinctness premises for a used clause. The post-AMO generator can also consume previously forced equalities and disequalities from model reconstruction. |
+| Catch-up and final rewriting | Catch-up normalization lowers Real equalities. The strategy then performs enabled monotone elimination, mixed purification and final Boolean normalization. The arithmetic signature check admits only constants, so UF application purification has no input. | Derive each surviving bound or clause at its actual polarity. Dropped bounds require separate SAT model-extension checks. |
+| Optional tactics | Interval tightening, proportional-atom canonicalization, guarded Real equality lowering, both ordinary and guarded ground-unit substitution, and ground-congruence definitions default to off. The integer strategy requires a different declared logic. | Qualify enabled optional arithmetic rewrites separately. |
+
+Generate the promotion cohort with
+`python3 scripts/qualification/source_prefix/native_auto_manifest.py`. The
+script joins the first 1,000 native results, the 753-input ledger and the later
+recheck receipts by original path. Its 577 rows identify previously published
+Carcara-checked proofs. The `require_kernel` column marks the 544 originals
+with a standalone kernel acceptance. Each row includes the source SHA-256.
+
+#### Native replay implementation checklist
+
+Barbosa, Fleury, Fontaine and Schurr, *The Alethe Proof Format*,
+§5.2 specifies the arithmetic, congruence and equivalence rules used here.
+Primo maps a prepared arithmetic unit to those rules as follows.
+
+- Keep the assertion occurrence in the source syntax DAG. The original
+  operand order can differ from the term manager's canonical order.
+- Subtract one from each prepared LRAT input clause ID to look up its clause use.
+  Follow predecessors with an explicit stack and visit each shared fact once.
+  The traversal target is linear in reached facts and premise edges, excluding
+  syntax processing. For a substitution, replace
+  occurrences of the equality's left side in its predecessor. A congruence
+  step at each changed application lifts the equality to the formula.
+  Boolean equivalence transfers its truth. Arithmetic implication must still
+  justify any difference between the resulting syntax and the prepared unit.
+- For a Gaussian equality, rule 11 accepts a negated equation in its conclusion clause.
+  The corresponding premise is the positive equation. Prove each direction of the pivot bound with the recorded
+  row weights, reversing their signs for the opposite direction. Recover
+  equality with the existing disequality split.
+- Check the composed pilot with each defining premise removed or guarded.
+  Mutating a necessary Gaussian coefficient must invalidate its arithmetic
+  proof. The standalone kernel and Carcara must both accept the originals.
 
 ### Query-local preprocessing facts
 
@@ -1941,8 +1990,8 @@ Primo records original assertion occurrences in command order. Side assertions
 introduced by the frontend do not consume an occurrence number. The query's
 {download}`SourceFacts <../../src/smt/source_facts.cpp>` owns a graph of term IDs,
 predecessors and rational coefficients. Occurrence numbers start at zero.
-Repeated occurrences keep their positions in the source challenge. When a
-single fact suffices for identical terms, Primo uses the first occurrence.
+Repeated occurrences keep their positions in the source challenge. Each new direct occurrence becomes the lookup result for that
+term. Earlier graph nodes retain their original occurrence numbers.
 
 Primo chooses format v4 before LRAT selection, when a prepared unit matches
 a recorded derived fact or the early empty clause has a recorded justification. Earlier versions describe inputs that uM reconstructs without
