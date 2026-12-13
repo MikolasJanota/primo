@@ -131,7 +131,6 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
   data << stream.rdbuf();
   if (stream.bad()) throw std::runtime_error("cannot read Alethe input snapshot");
   smt::CheckSatOptions options;
-  options.preprocessing_mode = smt::PreprocessingMode::Off;
   options.export_source_prefix = true;
   options.export_cnf_reduction = smt::ExportCnfReduction::Core;
   std::string common_body;

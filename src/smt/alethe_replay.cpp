@@ -111,6 +111,7 @@ class Replay {
 
   std::map<std::size_t, std::vector<std::size_t>> shared_parents;
   void derive_common_units();
+  void derive_branch_implications(const std::set<int>& targets);
   std::map<std::size_t, std::size_t> bound_inputs;
   std::string render_bound(std::size_t index, const std::string& label) {
     const auto& [target, support] = problem.preprocessing.bounds().at(index);
@@ -846,6 +847,117 @@ void Replay::derive_common_units() {
   }
 }
 
+// Search the existing binary implications before discharging a wide disjunction.
+// For each source case, share exactly the paths needed by a target conjunction.
+void Replay::derive_branch_implications(const std::set<int>& targets) {
+  if (targets.empty()) return;
+  std::set<int> sources;
+  std::vector<int> pending = assertions;
+  std::set<int> visited;
+  while (!pending.empty()) {
+    const int term = pending.back();
+    pending.pop_back();
+    if (!visited.insert(term).second) continue;
+    const auto& node = terms.node(term);
+    if (node.op == "and") pending.insert(pending.end(), node.children.begin(), node.children.end());
+    if (node.op == "or" && node.children.size() >= 8)
+      for (const int child : node.children)
+        if (terms.node(child).op == "and") sources.insert(child);
+  }
+  if (sources.empty()) return;
+  std::map<int, std::size_t> units_by_literal, conjunction;
+  std::map<int, std::vector<std::pair<int, std::size_t>>> arcs;
+  const auto base = clauses.size();
+  for (std::size_t i = 0; i < base; ++i)
+    if (clauses[i].size() == 1) units_by_literal.try_emplace(clauses[i][0], i);
+  for (std::size_t i = 0; i < base; ++i) {
+    const auto& clause = clauses[i];
+    if (clause.size() >= 2 && targets.contains(clause.front())) {
+      const auto& children = terms.node(clause.front()).children;
+      if (clause.size() == children.size() + 1 &&
+          std::equal(children.begin(), children.end(), clause.begin() + 1,
+                     [&](int child, int lit) { return -terms.variable(child) == lit; }))
+        conjunction.try_emplace(clause.front(), i);
+    }
+    Clause live;
+    for (const int lit : clause) {
+      if (units_by_literal.contains(lit)) {
+        live.clear();
+        break;
+      }
+      if (!units_by_literal.contains(-lit)) {
+        live.push_back(lit);
+        if (live.size() > 2) break;
+      }
+    }
+    if (live.size() == 2 && live[0] != live[1] && live[0] != -live[1]) {
+      arcs[-live[0]].emplace_back(live[1], i);
+      arcs[-live[1]].emplace_back(live[0], i);
+    }
+  }
+  const auto resolve = [&](Clause result, std::vector<std::size_t> parents) {
+    if (parents.size() == 1) return parents.front();
+    std::string refs;
+    for (const auto parent : parents) {
+      if (!refs.empty()) refs += " ";
+      refs += labels[parent];
+    }
+    const auto id = add(std::move(result), "resolution", " :premises (" + refs + ")");
+    shared_parents.emplace(id, std::move(parents));
+    return id;
+  };
+  for (const int source : sources) {
+    std::map<int, std::pair<int, std::size_t>> reason;
+    std::vector<int> queue{source};
+    for (std::size_t k = 0; k < queue.size(); ++k) {
+      const int pred = queue[k];
+      const auto outgoing = arcs.find(pred);
+      if (outgoing == arcs.end()) continue;
+      for (const auto& [child, origin] : outgoing->second) {
+        if (child != source && child != -source && reason.try_emplace(child, pred, origin).second)
+          queue.push_back(child);
+      }
+    }
+    std::map<int, std::size_t> proven;
+    for (const auto& [target, axiom] : conjunction) {
+      if (source == target || reason.contains(target) || units_by_literal.contains(target))
+        continue;
+      const auto& children = terms.node(target).children;
+      if (!std::ranges::all_of(children, [&](int child) {
+            const int lit = terms.variable(child);
+            return lit == source || units_by_literal.contains(lit) || reason.contains(lit);
+          }))
+        continue;
+      if (std::ranges::all_of(children, [&](int child) {
+            return units_by_literal.contains(terms.variable(child));
+          }))
+        continue;
+      std::vector<std::size_t> parents{axiom};
+      for (int child : children) {
+        child = terms.variable(child);
+        if (child == source) continue;
+        if (const auto u = units_by_literal.find(child); u != units_by_literal.end()) {
+          parents.push_back(u->second);
+          continue;
+        }
+        std::vector<int> path;
+        for (int lit = child; lit != source && !proven.contains(lit); lit = reason.at(lit).first)
+          path.push_back(lit);
+        for (const int lit : path | std::views::reverse) {
+          const auto [pred, edge] = reason.at(lit);
+          std::vector<std::size_t> deps{edge};
+          for (const int term : clauses[edge])
+            if (term != lit && term != -pred) deps.push_back(units_by_literal.at(-term));
+          if (pred != source) deps.push_back(proven.at(pred));
+          proven.emplace(lit, resolve({-source, lit}, std::move(deps)));
+        }
+        parents.push_back(proven.at(child));
+      }
+      resolve({-source, target}, std::move(parents));
+    }
+  }
+}
+
 std::string Replay::selected(const std::set<std::size_t>& ids) {
   std::string head, body;
   auto sources = ids;
@@ -1110,6 +1222,18 @@ std::string Replay::build(bool prepared, bool compact) {
   } else {
     bool started = false;
     derive_common_units();
+    std::set<int> conjunctions;
+    for (const auto number : closing.input_ids) {
+      if (number > problem.clauses.size()) continue;
+      const auto& clause = problem.clauses[number - 1];
+      if (clause.size() < 8) continue;
+      for (int literal : clause) {
+        if (literal <= 0) continue;
+        const int term = bindings.at(static_cast<std::size_t>(literal - 1));
+        if (term > 0 && terms.node(term).op == "and") conjunctions.insert(term);
+      }
+    }
+    derive_branch_implications(conjunctions);
     std::map<Clause, std::size_t> available;
     for (std::size_t i = 0; i < clauses.size(); ++i) {
       auto key = clauses[i];
