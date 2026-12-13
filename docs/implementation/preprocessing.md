@@ -770,3 +770,31 @@ weight of the lower bound on `y` invalidated the proof of the surviving upper
 bound on `x`. Job 510215 checked the padded two-equation fixture with the
 structural selector and interval tightening enabled. The interval pass closed
 the contradiction before Gaussian elimination.
+
+### Real at-most-one clauses in native Alethe
+
+Suppose a domain term $x$ can equal either $a$ or $b$. When preprocessing
+adds the clause $x\ne a\lor x\ne b$, the two negated equality literals
+identify the path $a,x,b$. The query stores these three Real term IDs in
+`SourceFacts`. The native writer can use equality transitivity to prove
+$x\ne a\lor x\ne b\lor a=b$. To use that implication as an
+at-most-one clause, the refutation must also establish $a\ne b$. The
+same path construction applies to an equality-definition clause with a
+positive endpoint equality. Native collection records paths at the tactic
+that adds the clause, and deduplication precedes recording for at-most-one
+clauses.
+
+The one-assertion fixture exercised one domain and one added at-most-one
+clause. Its proof consumed a transitivity step. Removing the source
+disequality made the input satisfiable, and deleting that step invalidated
+the original proof. With the conjuncts asserted separately, the selector
+added zero at-most-one clauses and both checkers validated a different proof.
+[Qualification fixtures](../../scripts/qualification/source_prefix/native_rule_controls.py)
+
+With Auto equality definitions enabled, both two-value fixtures generated six
+equality-definition clauses. One proof transported the choice $y=b$ through
+$x=y$ to obtain $x=b$. The other derived $x=y$ from $x=a$ and $a=y$.
+In each case Carcara and the standalone kernel accepted the proof on the
+original input. Deleting the selected transitivity step made Carcara and the
+uM elaborator reject the proof.
+[Equality-definition receipts](../evidence/data/qflra-native-auto-511135-eqdefs.json)

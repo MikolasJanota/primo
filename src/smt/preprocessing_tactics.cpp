@@ -464,6 +464,8 @@ Tactic make_finite_domain_preprocess(FiniteDomainPreprocessOptions options,
               for (const core::TermId clause : clauses) {
                 if (emitted.insert(clause).second) {
                   assertions.push_back(clause);
+                  if (context.source_facts)
+                    context.source_facts->record_domain_clause(context.terms(), clause);
                   ++added;
                 } else {
                   ++deduped;
@@ -492,6 +494,9 @@ Tactic make_finite_domain_preprocess(FiniteDomainPreprocessOptions options,
                 assertions, FiniteDomainEqualityDefinitionsOptions{
                                 .max_domain_size = options.equality_definition_max_domain_size,
                                 .max_clauses = options.equality_definition_max_clauses});
+            if (context.source_facts)
+              for (const auto clause : result.clauses)
+                context.source_facts->record_domain_clause(context.terms(), clause);
             assertions.insert(assertions.end(), result.clauses.begin(), result.clauses.end());
             statistics.increment(util::StatKey::EqualityDefinitions, result.clauses.size());
             statistics.increment(util::StatKey::EqualityDefinitionCandidatePairs,

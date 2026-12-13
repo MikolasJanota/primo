@@ -778,6 +778,14 @@ std::string Replay::build(bool prepared) {
       }
     }
   std::set<Clause> chains;
+  for (const auto& path : problem.preprocessing.domain_paths()) {
+    const int x = terms.lower(manager, path[0]);
+    const int y = terms.lower(manager, path[1]);
+    const int z = terms.lower(manager, path[2]);
+    Clause implication{-terms.intern("=", {x, y}, false), -terms.intern("=", {y, z}, false),
+                       terms.intern("=", {x, z}, false)};
+    if (chains.insert(implication).second) add(implication, "eq_transitive");
+  }
   for (const auto& path : problem.preprocessing.case_paths()) {
     Clause chain;
     const int first = terms.lower(manager, path.nodes.front());

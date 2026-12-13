@@ -60,6 +60,53 @@ def cases():
         yield name, mixed, original, changed
 
 
+def domain_cases():
+    declarations = "".join(f"(declare-const {x} Real)\n" for x in "xab") + "".join(
+        f"(declare-const {x} Bool)\n" for x in "pq"
+    )
+    rows = [
+        "(not (= a b))",
+        "(or (= x a) (= x b))",
+        "(or p (= x a))",
+        "(or (not p) (= x a))",
+        "(or q (= x b))",
+        "(or (not q) (= x b))",
+    ]
+    yield (
+        "domain-one",
+        declarations,
+        ["(and " + " ".join(rows) + ")"],
+        ["(and " + " ".join(rows[1:]) + ")"],
+    )
+    yield "domain-separate", declarations, rows, rows[1:]
+
+
+def definition_cases():
+    declarations = "".join(f"(declare-const {x} Real)\n" for x in "xyab") + "".join(
+        f"(declare-const {x} Bool)\n" for x in "pqr"
+    )
+
+    def asserted_by_cases(atom, guard):
+        return [f"(or {guard} {atom})", f"(or (not {guard}) {atom})"]
+
+    domains = ["(not (= a b))", "(or (= x a) (= x b))", "(or (= y a) (= y b))"]
+    for name, equal, choice in [
+        ("domain-different", "(= x y)", "(= y b)"),
+        ("domain-same", "(not (= x y))", "(= y a)"),
+    ]:
+        rows = (
+            domains + asserted_by_cases(equal, "p") + asserted_by_cases("(= x a)", "q")
+        )
+        rows += asserted_by_cases(choice, "r")
+        changed = rows[1:] if name == "domain-different" else rows[:-2]
+        yield (
+            name,
+            declarations,
+            ["(and " + " ".join(rows) + ")"],
+            ["(and " + " ".join(changed) + ")"],
+        )
+
+
 def interval_cases():
     declarations = "(declare-const g Bool)" + "".join(
         f"(declare-const {x} Real)" for x in "xyz"
@@ -189,11 +236,13 @@ def check_case(path, declarations, original, changed):
                 path / "weight.elaborator",
                 False,
             )
-        if path.name == "case-chain":
+        if path.name in {"case-chain", "domain-one", "domain-different", "domain-same"}:
             lines = proof.read_text().splitlines(keepends=True)
-            edge = next(
+            # The different-values proof also has an AMO step. Its final
+            # transitivity step transports a choice along x = y.
+            edge = [
                 i for i, line in enumerate(lines) if ":rule eq_transitive)" in line
-            )
+            ][-1]
             del lines[edge]
             corrupted = path / "missing-transitivity.alethe"
             corrupted.write_text("".join(lines))
@@ -222,17 +271,31 @@ def check_case(path, declarations, original, changed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--domain", action="store_true", help="exercise native finite-domain AMO"
+    )
+    modes.add_argument(
         "--interval",
         action="store_true",
         help="exercise an interval-enabled native exporter",
     )
+    modes.add_argument(
+        "--definitions",
+        action="store_true",
+        help="exercise opt-in equality definitions",
+    )
     args = parser.parse_args()
     args.out.mkdir(parents=True)
     failures = 0
-    for name, declarations, original, changed in (
-        interval_cases() if args.interval else cases()
-    ):
+    selected = cases()
+    if args.definitions:
+        selected = definition_cases()
+    elif args.domain:
+        selected = domain_cases()
+    elif args.interval:
+        selected = interval_cases()
+    for name, declarations, original, changed in selected:
         directory = args.out / name
         directory.mkdir()
         try:

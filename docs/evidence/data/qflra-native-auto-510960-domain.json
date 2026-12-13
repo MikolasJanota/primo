@@ -1,0 +1,32 @@
+{
+  "domain-separate": {
+    "unsat_sha256": "321b6ea45b689effa9c140f065785f157f333cf3fc8438ca87fa20d3a7ac0ae9",
+    "sat_sha256": "135d4d0e7cd6482e1ab9ebd972a770c096d2140012d1897ee9ef3f8fbd49baaf",
+    "passed": true,
+    "proof_bytes": 3208,
+    "proof_sha256": "3c5c068d47697d0ad58766630746763fdd629964c32dca4b8611a63617be0a3d",
+    "rules": [
+      "la_disequality",
+      "la_generic",
+      "or",
+      "or_pos",
+      "resolution"
+    ]
+  },
+  "domain-one": {
+    "unsat_sha256": "ffe2e6ee6075548142cc2276321839673311808b5e78907bcaf0940ad170a8f9",
+    "sat_sha256": "16d122d68fa62bae25684f197206261f772eac0364463a4dcd993376dfd3caae",
+    "passed": true,
+    "proof_bytes": 3041,
+    "proof_sha256": "de515541e5117333738459c9ba585eb011099ec1fff7546ecc46fe131bf98e9e",
+    "rules": [
+      "and_pos",
+      "eq_transitive",
+      "la_disequality",
+      "la_generic",
+      "or",
+      "or_pos",
+      "resolution"
+    ]
+  }
+}

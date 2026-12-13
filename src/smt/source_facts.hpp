@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <iosfwd>
 #include <optional>
@@ -40,6 +41,8 @@ class SourceFacts {
     std::vector<std::pair<core::TermId, util::Rational>> rows;
   };
   const auto& conditional_pivots() const { return conditional_pivots_; }
+  void record_domain_clause(const core::TermManager& terms, core::TermId clause);
+  const auto& domain_paths() const { return domain_paths_; }
   struct CasePath {
     core::TermId disjunction, branch;
     std::vector<core::TermId> nodes;
@@ -83,6 +86,7 @@ class SourceFacts {
   std::size_t add(Fact fact);
   bool native_;
   std::vector<std::pair<core::TermId, BoundSupport>> bounds_;
+  std::vector<std::array<core::TermId, 3>> domain_paths_;
   std::vector<CasePath> case_paths_;
   std::vector<ConditionalPivot> conditional_pivots_;
   std::vector<AtomRewrite> atom_rewrites_;

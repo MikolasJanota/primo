@@ -55,6 +55,35 @@ void SourceFacts::add_projection(TermId term, std::size_t root, std::string path
   paths_.push_back(std::move(path));
 }
 
+// Both AMO and equality definitions forbid choosing two edges of a
+// triangle while denying the third. Record only the transitive implication;
+// replay must discharge the missing endpoint disequality from source.
+void SourceFacts::record_domain_clause(const core::TermManager& terms, TermId clause) {
+  if (!native_) return;
+  const auto& node = terms.get(clause);
+  if (node.kind != TermKind::Or) return;
+  std::vector<TermId> edges;
+  for (const auto literal : node.children) {
+    const auto& sign = terms.get(literal);
+    if (sign.kind != TermKind::Not) continue;
+    const auto edge = sign.children.at(0);
+    const auto& eq = terms.get(edge);
+    if (eq.kind != TermKind::Equality ||
+        terms.get(eq.children.at(0)).sort != terms.symbols().real_sort())
+      return;
+    edges.push_back(edge);
+  }
+  if (edges.size() != 2) return;
+  const auto& first = terms.get(edges[0]).children;
+  const auto& second = terms.get(edges[1]).children;
+  for (std::size_t i = 0; i != 2; ++i)
+    for (std::size_t j = 0; j != 2; ++j)
+      if (first[i] == second[j]) {
+        domain_paths_.push_back({first[1 - i], first[i], second[1 - j]});
+        return;
+      }
+}
+
 void SourceFacts::record_solved(core::TermManager& terms, const std::vector<TermId>& before,
                                 const SolvedConstantSubstitutionResult& after,
                                 const std::vector<SolvedRealEquality>& witnesses) {

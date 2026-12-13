@@ -3,6 +3,52 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-native-domain",
+      "date": "2026-12-13",
+      "kind": "Source-guarded Real finite-domain clauses in native proof collection",
+      "code": "baa9d5c365760b4b32750712725b38f81a9e92be",
+      "binary_sha256": "f34b7f9f615e7eb5bdc9956a8411d162737b8020bfe14847f61ce00a6bd30be0",
+      "optional_code": "b2f28a1c49f0ea4f29e7b33598a1f27a958e3f05",
+      "optional_binary_sha256": "c6e3eea7ec1d6fff78847cca242cbffa43e29bc1f68355d9f228b5b17f458fc3",
+      "jobs": {
+        "amo_stats": 510927,
+        "amo_controls": 510960,
+        "definitions_stats": 511128,
+        "definitions_controls": 511135
+      },
+      "commands": [
+        "native_rule_controls.py --domain OUT",
+        "native_rule_controls.py --definitions OUT (private Auto diagnostic with auto_finite_domain_equality_definitions enabled)",
+        "primo --stats --quiet --no-uf-symmetry-breaking [--finite-domain-equality-definitions] original.smt2"
+      ],
+      "amo": "Single conjunction: one raw and one post AMO, one emitted after deduplication. Required transitivity; missing source disequality makes the query SAT. Separate assertions: no AMO, different proof. docs/evidence/data/qflra-native-auto-510960-domain.json",
+      "definitions": "Both inputs: six generated definitions. The different-values proof transports y=b via x=y, the same-value proof derives x=y via the common value. Each positive passed both original checkers; changed inputs were SAT in Primo and Z3, and removing the selected transitivity step was rejected by Carcara and uM elaboration. docs/evidence/data/qflra-native-auto-511135-eqdefs.json",
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-510961/<index>/, docs/evidence/data/qflra-native-auto-510961-generated.csv.gz",
+        "job": 510961
+      },
+      "public_qa": {
+        "snapshot": "1ede68795999fe969de6d029abffff1d3249e58d",
+        "check": 511065,
+        "asan_test": 511066,
+        "static": 511067,
+        "results": "Both builds passed 55/55 CTests. Python ran 590 tests with three skips. All 164 clang-tidy and 164 include-cleaner invocations exited successfully."
+      }
+    },
+    {
       "id": "2026-12-13-qflra-auto-historical-509758",
       "date": "2026-12-13",
       "kind": "Historical Auto native proof qualification",
