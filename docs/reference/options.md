@@ -74,7 +74,8 @@ primo --export-alethe proof.alethe problem.smt2
 ```
 
 Pass a file or standard input with an explicit QF_LRA logic and one `check-sat`.
-Choose a new output path. SAT prints `sat` and creates no proof. For UNSAT,
+Choose a new output path. The query uses Auto preprocessing. SAT prints `sat`
+and creates no proof. It skips proof construction and external tool calls. For UNSAT,
 Primo checks a candidate against a private snapshot of the input and publishes
 the proof atomically once Carcara reports `valid`. If neither route produces a
 checked refutation, the command returns an error and leaves the path uncreated.
@@ -86,15 +87,18 @@ The Linux executable constructs the proof in C++. Put CaDiCaL and Carcara on
 Primo parses the snapshot once. The query owns the declarations and the
 original assertion trees, preserving simultaneous `let` bindings and the
 distinction between the symbol `|286|` and the numeral `286`. It keeps the
-prepared input CNF fixed, selects an UNSAT core of the arithmetic conflicts,
-and reconstructs witnesses for that core.
+prepared input CNF fixed. After UNSAT, the optional core reduction checks a
+five-second budget at solver interruption points. If the budget interrupts
+reduction and the query is still active, reconstruction uses all captured
+arithmetic conflicts. Cancellation ends the export.
 
 The first proof route combines clauses from the original assertions with the
 retained arithmetic witnesses. If that route is unsupported or Carcara rejects
 its proof, the second route derives the cited prepared CNF clauses from the
 original assertions and replays the final refutation. Both routes render the
 cited lemma bridges and include their transitive proof-local definitions.
-Carcara reads the same snapshot when it checks each candidate.
+Both routes use the same Auto query and its recorded source facts. Carcara
+reads the original snapshot when it checks each candidate.
 
 The initial query has a 90-second limit. Each CaDiCaL call has 20 seconds and
 each Carcara call has 30 seconds. An export can require several calls. Use

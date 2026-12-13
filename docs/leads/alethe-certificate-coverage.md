@@ -1927,7 +1927,9 @@ and uM can do here. This remains an open experiment.
 
 ### Preprocessing in the public native Alethe exporter
 
-The public exporter at `80f907b0` forces preprocessing off before the solve.
+The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`
+records the promotion evidence. At the pilot revision `80f907b0`, the public
+exporter forced preprocessing off before the solve.
 SLURM job 507925 compared that release with a build using the solver's normal
 `Auto` preprocessing. With preprocessing off, Carcara and the standalone uM
 kernel accepted proofs for the Gaussian fixture and for two composed constant
@@ -2036,9 +2038,9 @@ prepared syntax. Changing the first weight pair to (1, 1) invalidated the proof.
 {download}`Original control verdicts and proof hashes <../evidence/data/qflra-native-auto-508677-controls.json>`.
 
 An early closure can bypass LRAT when the graph supplies a root. Some early
-contradictions still have no recorded root, and some selected mixed clauses
-lack premises for their rewritten atoms. The public exporter continues to use
-its qualified Off configuration.
+contradictions at this pilot revision had no recorded root, and some selected
+mixed clauses lacked premises for their rewritten atoms. The pilot retained
+Off for public export until the later Auto qualification.
 
 ### Query-local preprocessing facts
 
@@ -2776,3 +2778,48 @@ original. Job 509188 exercised large-input solve-eqs with 10,001 extra
 Boolean assertions, two Gaussian candidates and one large-input solve-eqs invocation
 under the legacy selector.
 The original challenge passed both checkers.
+
+(native-auto-frozen-replay)=
+### Replaying multi-premise resolution on the frozen QF_LRA cohort
+
+In job 512937, Carcara checked all 577 native Auto proofs against their original
+assertions. The v35 standalone kernel accepted 541 of the 544 previously
+accepted inputs. Two LassoRanker elaborations reached the time limit and one
+UART elaboration exited on a signal. These cases motivated a change in the
+downstream uM elaborator. Both replays used the same archived Primo proofs.
+
+For a chain of at least three named resolution premises, the elaborator tries unit propagation
+in reverse premise order under the complements of the claimed conclusion. A
+conflict permits one signed RUP derivation using the named premises. The
+elaborator still infers a unique complementary pivot at each step in the written
+premise order. It checks that every residual literal occurs in the conclusion
+and that the conclusion demands no extra copies. Folded constants and unsupported orders follow the existing
+binary derivation. A regression supplies premises sufficient for a conflict
+and an intervening premise with no complementary pivot. The elaborator rejects the step. This propagation
+test uses the ordered hints described in §3, figure 3 of Cruz-Filipe et al.,
+*Efficient Certified RAT Verification*. The standalone
+kernel and original-statement challenge builder are the qualified v35 binaries.
+The {download}`v36 queue <../../contrib/patches/micromath/named-resolution-v36/README.md>`
+records the two commits and offline recovery procedure.
+
+With the original challenge builder and kernel pinned by digest, job 513986
+elaborated the two LassoRanker proofs (rows 66 and 68) in 102 and 103 seconds.
+Both kernel checks took under three seconds. The UART proof (row 561) took
+36 seconds to elaborate and two seconds to check. All three use the same
+per-input limits as the v35 run.
+
+Job 514563 compared ordinary solving with checked export on six SAT controls
+using the same binary. Both commands returned SAT on every input. Executable
+traps for CaDiCaL and Carcara remained untouched and export created no proof.
+The job also matched the original file hashes for all 539 previously validated
+Dolmen models. Separately, Dolmen validated 3,000 newly generated SAT models
+in job 512940. {download}`SAT control timings <../evidence/data/qflra-native-auto-514563-sat.json>`.
+
+The pinned replay built all 577 original challenges and the standalone kernel
+accepted 562 solutions, including all 544 required by the promotion cohort.
+Among the other 33 inputs, 18 passed, nine timed out during elaboration, and
+six stopped when uM could not find a complementary resolution pivot. All 545
+v35 successes on these same Auto proofs were preserved. Each per-input
+receipt identifies the original, proof and challenge by SHA-256, along with
+the stage outcomes, times and peak memory measurements.
+{download}`Frozen Auto qualification, job 513986 <../evidence/data/qflra-native-auto-513986.csv.gz>`.

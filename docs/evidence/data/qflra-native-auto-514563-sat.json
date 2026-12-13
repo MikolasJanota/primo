@@ -1,0 +1,41 @@
+{
+  "historical_dolmen_source_hashes": 539,
+  "sat": [
+    {
+      "case": "gaussian-removed",
+      "sha256": "2fb2952889e3754dad18544810c2eddc485f6c074aa63986793ce2e449306cab",
+      "ordinary_seconds": 0.006363,
+      "export_seconds": 0.007062
+    },
+    {
+      "case": "guarded-x",
+      "sha256": "df42f66f6eb4599217efb9cd97a70320966231f26897c78cc66c4f1e943b33af",
+      "ordinary_seconds": 0.006529,
+      "export_seconds": 0.007123
+    },
+    {
+      "case": "guarded-y",
+      "sha256": "70f139bda0c748bb2dbdc9e348c3df4139203543f12086dbfafe3dcdef8d26db",
+      "ordinary_seconds": 0.006475,
+      "export_seconds": 0.007516
+    },
+    {
+      "case": "side-guarded",
+      "sha256": "ffb6784356837384927589a19c008318ea58571b9a72604a7d5a04e4de35a139",
+      "ordinary_seconds": 0.006577,
+      "export_seconds": 0.007327
+    },
+    {
+      "case": "without-x",
+      "sha256": "9a955b1f378fc34ca6c1bc088fe2cfde4cc284c0be01bcfd21178477b2092247",
+      "ordinary_seconds": 0.006398,
+      "export_seconds": 0.007191
+    },
+    {
+      "case": "without-y",
+      "sha256": "95248674cf4b5b384cc82e3938835bb915b4581d0d58d0587576bb6318c3e07d",
+      "ordinary_seconds": 0.006317,
+      "export_seconds": 0.00714
+    }
+  ]
+}

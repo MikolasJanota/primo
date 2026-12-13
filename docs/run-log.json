@@ -3,6 +3,113 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-auto-public-513986",
+      "date": "2026-12-13",
+      "kind": "Public Auto checked export qualification",
+      "code": "451cc2815d2a292156b38e561b7526af7ff37d4a",
+      "binary_sha256": "e5de2144c5a7da85d60ef1d68c6dbadbd93d027ee064186b7e0e26d2741a8259",
+      "manifest_sha256": "8421bdf910745ccdd894cfe371b71602baaf9358056cf0ab82eaadec748ec79c",
+      "build_job": 512934,
+      "corpus_job": 512937,
+      "ordinary_job": 512938,
+      "replay_job": 513986,
+      "environment": "SLURM, one CPU and 12 GiB per pinned replay task. SLURM batch MaxRSS in KiB includes challenge, elaboration and checking. Native export and ordinary measurements are independent.",
+      "native_command": "check_default_export.py OUT --measure-export --corpus CORPUS --manifest MANIFEST --shards 144 --shard I; check_corpus_case.replay on every Carcara-valid proof. The same binary ran --quiet --preprocessing-mode=auto on all originals with a 90 s timeout.",
+      "replay_command": "For each frozen row verify the original SMT-LIB and publication hashes and call check_corpus_case.replay on the 512937 proof with the pinned UM tools. Original challenge 60 s, elaboration 600 s (tta_startup 1800 s), standalone kernel 300 s.",
+      "queue": "contrib/patches/micromath/named-resolution-v36",
+      "elaborator_source": "caf9ccf4c1dd7ace675872739f35fcf945d2d867",
+      "queue_tip": "9a01e5683813f65c99ebd8e8b0c608f22a0b7e94",
+      "counts": {
+        "inputs": 577,
+        "ordinary_unsat": 577,
+        "carcara_valid": 577,
+        "original_challenges": 577,
+        "required_kernel": 544,
+        "required_kernel_pass": 544,
+        "replay": {
+          "kernel-proven": 562,
+          "elaborate-exit": 6,
+          "elaborate-timeout": 9
+        }
+      },
+      "transitions_from_v35": {
+        "kernel-proven to kernel-proven": 545,
+        "elaborate-timeout to kernel-proven": 16,
+        "elaborate-exit to elaborate-exit": 6,
+        "elaborate-timeout to elaborate-timeout": 9,
+        "elaborate-exit to kernel-proven": 1
+      },
+      "receipts": "docs/evidence/data/qflra-native-auto-513986.csv.gz",
+      "ordinary": {
+        "unsat": 577,
+        "par2_seconds": 3.1848192911611783,
+        "lassoranker_row_79_seconds": 73.850432
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-512936/<index>/, docs/evidence/data/qflra-native-auto-512936-generated.csv.gz",
+        "job": 512936
+      },
+      "models": {
+        "job": 512940,
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-512940/shard",
+        "count": 3000,
+        "shards": 30,
+        "pass_sat_dolmen": 3000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "receipts": "docs/evidence/data/qflra-native-auto-512940-models.csv.gz"
+      },
+      "mutation": {
+        "job": 512941,
+        "command": "yinyang_fuzz.sh --seeds benchmarks/seeds/qf_lra_real --solver \"PRIMO --quiet\" --ref \"Z3 model_validate=true\" --seconds 180 --iterations 15 --solver-timeout 8 --keep-logic --hoist-declarations --random-seed 20261213",
+        "result": "14 seeds processed, 14 valid, 0 invalid; zero bug triggers. No per-mutant solver verdict table from YinYang.",
+        "artifacts": "results/mutations-512941/{output,logs,bugs}"
+      },
+      "rules": {
+        "side_gate": 512935,
+        "matrix": 512939,
+        "v36_controls": 513407,
+        "focused_replay": 513400,
+        "checker_regression": 513963,
+        "receipts": "docs/evidence/data/qflra-native-auto-513407-controls.json"
+      },
+      "checks": {
+        "512942": "make check, 55 CTests passed, 590 Python tests run with 3 skips",
+        "512943": "make asan-test, 55 CTests passed",
+        "512944": "clang-tidy and misc-include-cleaner across 164 translation units each, zero nonzero exits. Include-cleaner findings are advisory."
+      },
+      "artifacts": {
+        "native": "primo-native-branchfinal-taooPYmP-pilot/results",
+        "replay": "primo-native-ordered-rup-caf9ccf/results/513986/<index>/receipt.json"
+      },
+      "release": "Public checked export uses Auto on the qualified source tree. The release merge includes the measured native commit as a parent.",
+      "historical_sat": {
+        "job": 514563,
+        "matched_original_hashes": 539,
+        "dolmen_receipts": "docs/evidence/data/qflra-native-alethe-8770aeb8-models.csv.gz",
+        "command": "SHA-256 each original against its prior passing Dolmen receipt. Time ordinary --quiet and --quiet --export-alethe on the six SAT controls using trap executables for CADICAL and CARCARA. Require sat, exit 0, no proof or tool invocation.",
+        "receipts": "docs/evidence/data/qflra-native-auto-514563-sat.json"
+      },
+      "replay_failures": "Nine nonrequired elaborations reached the time limit. Six nonrequired elaborations reported a missing complementary pivot. All 577 original challenges were built, all 545 v35 successes on the Auto proofs were retained, and every elaboration that produced a solution passed the kernel."
+    },
+    {
       "id": "2026-12-13-qflra-auto-historical-512937",
       "date": "2026-12-13",
       "kind": "Historical Auto native proof qualification",
