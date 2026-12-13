@@ -240,6 +240,13 @@ void CnfConflictCollector::bind(const BooleanClausifier& clausifier) {
         throw UnsupportedInput("unmapped SAT variable in Alethe export");
       proof_->bindings.push_back(variables[i]);
     }
+    for (std::size_t i = 0; i < proof_->clauses.size(); ++i) {
+      const auto& clause = proof_->clauses[i];
+      if (clause.size() != 1) continue;
+      const auto lit = clause.front();
+      const auto term = variables.at(static_cast<std::size_t>(std::abs(lit)));
+      source_facts_.use_unit(lit < 0 ? terms_.mk_not(term) : term, i);
+    }
     finish();
     return;
   }
@@ -361,8 +368,12 @@ void CnfConflictCollector::record_preprocessing_unsat() {
       bound_ = true;
       return;
     }
-    if (source_facts_.close(terms_))
-      document_.prefix_facts([&](std::ostream& out) { return source_facts_.write(out, terms_); });
+    if (source_facts_.close(terms_)) {
+      if (proof_)
+        proof_->closing_fact = source_facts_.uses().back().second;
+      else
+        document_.prefix_facts([&](std::ostream& out) { return source_facts_.write(out, terms_); });
+    }
     document_.declaration("(:early-false)");
     document_.clause([](std::ostream&) {}, 0);
     record_input_clause({});
@@ -942,6 +953,10 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       document.seal();
       if (consume) {
         proof.definitions = std::move(collector.source_ite_definitions());
+        if (options.preprocessing_mode == PreprocessingMode::Off)
+          proof.closing_fact.reset();
+        else
+          proof.preprocessing = std::move(collector.source_facts());
         consume(proof, frontend.terms());
       } else if (options.export_alethe) {
         document.publish_alethe(options.export_cnf);

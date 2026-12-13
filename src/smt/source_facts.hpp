@@ -36,7 +36,6 @@ class SourceFacts {
   bool used() const { return !uses_.empty(); }
   bool write(std::ostream& out, const core::TermManager& terms) const;
 
- private:
   enum class Rule { Source, Linear, Substitute, Normalize, Close, Project };
   struct Fact {
     Rule rule;
@@ -45,6 +44,13 @@ class SourceFacts {
     std::vector<std::size_t> premises;
     std::vector<util::Rational> weights;
   };
+  const Fact& fact(std::size_t id) const { return facts_.at(id); }
+  const auto& uses() const { return uses_; }
+  const std::string& projection_path(const Fact& fact) const {
+    return paths_.at(fact.source_index);
+  }
+
+ private:
   std::size_t add(Fact fact);
   std::vector<Fact> facts_;
   std::vector<std::string> paths_;

@@ -1,0 +1,34 @@
+{
+  "composed": {
+    "source_sha256": "2275382755ce641685ad7549d0311f82a2d854e990acddf6a9c80dd679d165d3",
+    "verdict": "unsat",
+    "proof_sha256": "74771f71737eee68a76a58ed2b82fcf25b5faf3a558496bc49c10d5501b7d1a2",
+    "proof_bytes": 3272
+  },
+  "gaussian": {
+    "source_sha256": "ccd2d1135470ffc6685b25dd071d8f5d418d42f453e28192672cb7cc4467c3fc",
+    "verdict": "unsat",
+    "proof_sha256": "45c549d81c0958ff03beb5163c4c54a42719af470b3aa31594a0b43fb9672fe8",
+    "proof_bytes": 3457
+  },
+  "without-x": {
+    "source_sha256": "9a955b1f378fc34ca6c1bc088fe2cfde4cc284c0be01bcfd21178477b2092247",
+    "verdict": "sat"
+  },
+  "guarded-x": {
+    "source_sha256": "df42f66f6eb4599217efb9cd97a70320966231f26897c78cc66c4f1e943b33af",
+    "verdict": "sat"
+  },
+  "without-y": {
+    "source_sha256": "95248674cf4b5b384cc82e3938835bb915b4581d0d58d0587576bb6318c3e07d",
+    "verdict": "sat"
+  },
+  "guarded-y": {
+    "source_sha256": "70f139bda0c748bb2dbdc9e348c3df4139203543f12086dbfafe3dcdef8d26db",
+    "verdict": "sat"
+  },
+  "gaussian-removed": {
+    "source_sha256": "2fb2952889e3754dad18544810c2eddc485f6c074aa63986793ce2e449306cab",
+    "verdict": "sat"
+  }
+}

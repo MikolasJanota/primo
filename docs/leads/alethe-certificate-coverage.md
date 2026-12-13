@@ -1984,6 +1984,29 @@ Primo maps a prepared arithmetic unit to those rules as follows.
   Mutating a necessary Gaussian coefficient must invalidate its arithmetic
   proof. The standalone kernel and Carcara must both accept the originals.
 
+#### Native replay of selected preprocessing facts
+
+For an UNSAT query, the CNF collector transfers its typed `SourceFacts` graph
+into `AletheProblem`. The terms remain owned by the frontend. Prepared replay
+starts at a selected unit or the recorded closing fact. Its explicit stack visits
+predecessors before users and its step cache lets later units cite existing
+derivations. A source leaf refers to its original assertion occurrence. Projection
+walks the original conjunction, preserving the sign of the selected formula.
+
+The composed pilot uses congruence and Boolean equivalence to transport the
+asserted inequality through both equalities. The Gaussian pilot uses signed
+half-weights in opposite directions to derive the pivot equality before
+substitution. Carcara checked both proofs against the original inputs in job 508156.
+The standalone uM kernel accepted both challenge solutions. Carcara and the uM
+elaborator rejected proofs with a corrupted substitution step or pivot weight. All five satisfiable premise controls returned SAT.
+{download}`Pilot hashes and proof sizes <../evidence/data/qflra-native-auto-508156-pilots.json>`.
+
+These cases cover selected unit derivations with unit-scale arithmetic transport.
+An early closure can bypass LRAT when the graph supplies a root. Some early
+contradictions still have no recorded root, and some selected mixed clauses
+lack premises for their rewritten atoms. The public exporter continues to use
+its qualified Off configuration.
+
 ### Query-local preprocessing facts
 
 Primo records original assertion occurrences in command order. Side assertions

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <ostream>
 #include <ranges>
 #include <set>
 #include <sstream>
@@ -16,6 +17,7 @@
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_terms.hpp"
+#include "smt/solver_error.hpp"
 #include "smtlib/ast.hpp"
 #include "util/rational.hpp"
 
@@ -108,6 +110,14 @@ class Replay {
   void real_ite(int id, const Clause& args);
   void orders();
   void conditionals();
+  using Unit = std::pair<int, std::string>;
+  Unit substitute(int atom, int variable, int replacement, const std::string& equality,
+                  const std::string& tag, std::ostream& out, bool skip_ite);
+  Unit derive(std::size_t id, const std::string& tag, std::ostream& out,
+              std::set<std::size_t>& used);
+  Unit fact_unit(std::size_t root, std::ostream& out, std::set<std::size_t>& used);
+  std::map<std::size_t, Unit> units;
+  std::vector<std::size_t> assertion_ids;
   int branch(int atom, int conditional, int child);
   std::string selected(const std::set<std::size_t>& input_ids);
 
@@ -300,14 +310,25 @@ int Replay::branch(int atom, int conditional, int arm) {
   const auto tag = terms.prefix() + "branch" + std::to_string(atom) + "_" + std::to_string(arm);
   std::ostringstream out;
   out << "(anchor :step " << tag << ")\n(assume " << tag << ".a " << terms.literal(eq) << ")\n";
-  std::map<int, std::pair<int, std::string>> replaced{{conditional, {arm, tag + ".a"}}};
+  const auto other = substitute(atom, conditional, arm, tag + ".a", tag, out, true).first;
+  const int equiv = terms.intern("=", {atom, other}, false);
+  out << "(step " << tag << " (cl (not " << terms.literal(eq) << ") " << terms.literal(equiv)
+      << ") :rule subproof :discharge (" << tag << ".a))\n";
+  add({-eq, equiv}, "", {}, tag, out.str());
+  return other;
+}
+
+Replay::Unit Replay::substitute(int atom, int variable, int replacement,
+                                const std::string& equality, const std::string& tag,
+                                std::ostream& out, bool skip_ite) {
+  std::map<int, std::pair<int, std::string>> replaced{{variable, {replacement, equality}}};
   std::vector<std::pair<int, bool>> stack{{atom, false}};
   while (!stack.empty()) {
     const auto [i, visited] = stack.back();
     stack.pop_back();
     if (replaced.contains(i)) continue;
     const auto n = terms.node(i);
-    if (n.op == "ite" || n.children.empty()) {
+    if ((skip_ite && n.op == "ite") || n.children.empty()) {
       replaced[i] = {i, {}};
       continue;
     }
@@ -333,12 +354,7 @@ int Replay::branch(int atom, int conditional, int arm) {
         << ")) :rule cong :premises (" << parents.substr(1) << "))\n";
     replaced[i] = {value, label};
   }
-  const auto other = replaced.at(atom).first;
-  const int equiv = terms.intern("=", {atom, other}, false);
-  out << "(step " << tag << " (cl (not " << terms.literal(eq) << ") " << terms.literal(equiv)
-      << ") :rule subproof :discharge (" << tag << ".a))\n";
-  add({-eq, equiv}, "", {}, tag, out.str());
-  return other;
+  return replaced.at(atom);
 }
 
 void Replay::conditionals() {
@@ -389,6 +405,144 @@ void Replay::conditionals() {
   }
 }
 
+Replay::Unit Replay::derive(std::size_t id, const std::string& tag, std::ostream& out,
+                            std::set<std::size_t>& used) {
+  const auto& graph = problem.preprocessing;
+  const auto& f = graph.fact(id);
+  using Rule = SourceFacts::Rule;
+  if (f.rule == Rule::Source) {
+    const auto index = assertion_ids.at(f.source_index);
+    used.insert(index);
+    return {assertions.at(f.source_index), labels.at(index)};
+  }
+  auto [source, premise] = units.at(f.premises.at(0));
+  if (f.rule == Rule::Project) {
+    const auto& path = graph.projection_path(f);
+    std::size_t k = 0;
+    while (k < path.size()) {
+      const auto& node = terms.node(source);
+      if (node.op != "and" || node.children.size() < 2)
+        throw UnsupportedInput("invalid source projection");
+      std::size_t lo = 0, hi = node.children.size();
+      while (hi - lo > 1) {
+        const auto mid = lo + (hi - lo) / 2;
+        if (k == path.size()) throw UnsupportedInput("incomplete source projection");
+        if (path[k++] == 'L')
+          hi = mid;
+        else
+          lo = mid;
+      }
+      const int child = node.children.at(lo);
+      const auto next = tag + ".p" + std::to_string(k);
+      out << "(step " << next << ".gate (cl" << lits({-source, child}) << ") :rule and_pos :args ("
+          << lo << "))\n"
+          << "(step " << next << " (cl " << terms.literal(child) << ") :rule resolution :premises ("
+          << next << ".gate " << premise << "))\n";
+      source = child;
+      premise = next;
+    }
+    return {source, premise};
+  }
+  const int target = terms.lower(manager, f.conclusion);
+  if (f.rule == Rule::Linear) {
+    const auto eq = terms.node(target);
+    if (eq.op != "=" || eq.children.size() != 2 || f.weights.size() != f.premises.size())
+      throw UnsupportedInput("invalid linear equality");
+    int bounds[2];
+    for (std::size_t direction = 0; direction < 2; ++direction) {
+      const int bound =
+          terms.intern("<=", {eq.children[direction], eq.children[1 - direction]}, false);
+      bounds[direction] = bound;
+      std::vector<std::string> literals;
+      std::vector<Rational> weights;
+      std::string refs;
+      for (std::size_t i = 0; i < f.premises.size(); ++i) {
+        const auto& [row, ref] = units.at(f.premises[i]);
+        literals.push_back(terms.literal(-row));
+        weights.push_back(direction == 0 ? -f.weights[i] : f.weights[i]);
+        refs += " " + ref;
+      }
+      literals.push_back(terms.literal(bound));
+      weights.emplace_back(1);
+      const auto name = tag + ".b" + std::to_string(direction);
+      write_alethe_real_clause(out, name + ".row", literals, weights);
+      out << "(step " << name << " (cl " << terms.literal(bound) << ") :rule resolution :premises ("
+          << name << ".row" << refs << "))\n";
+    }
+    const Clause split{target, -bounds[0], -bounds[1]};
+    out << "(step " << tag << ".d (cl (or" << lits(split) << ")) :rule la_disequality)\n"
+        << "(step " << tag << ".o (cl" << lits(split) << ") :rule or :premises (" << tag << ".d))\n"
+        << "(step " << tag << " (cl " << terms.literal(target) << ") :rule resolution :premises ("
+        << tag << ".o " << tag << ".b0 " << tag << ".b1))\n";
+    return {target, tag};
+  }
+  if (f.rule == Rule::Close) {
+    const auto& [other, ref] = units.at(f.premises.at(1));
+    if (terms.variable(source) == -terms.variable(other))
+      out << "(step " << tag << ".empty (cl) :rule resolution :premises (" << premise << " " << ref
+          << "))\n";
+    else
+      out << "(step " << tag << ".n (cl" << lits({-source, -other})
+          << ") :rule la_generic :args (1.0 1.0))\n"
+          << "(step " << tag << ".empty (cl) :rule resolution :premises (" << tag << ".n "
+          << premise << " " << ref << "))\n";
+    out << "(step " << tag << " (cl false) :rule weakening :premises (" << tag << ".empty))\n";
+    return {target, tag};
+  }
+  if (f.rule == Rule::Substitute) {
+    const auto& [eq_id, ref] = units.at(f.premises.at(1));
+    const auto eq = terms.node(eq_id);
+    if (eq.op != "=" || eq.children.size() != 2)
+      throw UnsupportedInput("missing defining equality");
+    auto [rewritten, congruence] =
+        substitute(source, eq.children[0], eq.children[1], ref, tag, out, false);
+    if (congruence.empty()) throw UnsupportedInput("substitution did not rewrite its premise");
+    const int equivalence = terms.intern("=", {source, rewritten}, false);
+    out << "(step " << tag << ".e (cl" << lits({-equivalence, -source, rewritten})
+        << ") :rule equiv_pos2)\n"
+        << "(step " << tag << ".r (cl " << terms.literal(rewritten)
+        << ") :rule resolution :premises (" << tag << ".e " << congruence << " " << premise
+        << "))\n";
+    source = rewritten;
+    premise = tag + ".r";
+  } else if (f.rule != Rule::Normalize) {
+    throw UnsupportedInput("unsupported native preprocessing fact");
+  }
+  if (source == target) return {target, premise};
+  if (terms.node(target).op == "false") {
+    out << "(step " << tag << ".n (cl " << terms.literal(-terms.variable(source))
+        << ") :rule la_generic :args (1.0))\n"
+        << "(step " << tag << ".empty (cl) :rule resolution :premises (" << tag << ".n " << premise
+        << "))\n"
+        << "(step " << tag << " (cl false) :rule weakening :premises (" << tag << ".empty))\n";
+    return {target, tag};
+  }
+  out << "(step " << tag << ".n (cl " << terms.literal(-terms.variable(source)) << " "
+      << terms.literal(target) << ") :rule la_generic :args (1.0 1.0))\n"
+      << "(step " << tag << " (cl " << terms.literal(target) << ") :rule resolution :premises ("
+      << tag << ".n " << premise << "))\n";
+  return {target, tag};
+}
+
+Replay::Unit Replay::fact_unit(std::size_t root, std::ostream& out, std::set<std::size_t>& used) {
+  std::vector<std::pair<std::size_t, bool>> stack{{root, false}};
+  while (!stack.empty()) {
+    const auto [id, expanded] = stack.back();
+    stack.pop_back();
+    if (units.contains(id)) continue;
+    if (expanded) {
+      units.emplace(id, derive(id, terms.prefix() + "fact" + std::to_string(id), out, used));
+    } else {
+      stack.emplace_back(id, true);
+      for (const auto p : problem.preprocessing.fact(id).premises) {
+        if (p >= id) throw UnsupportedInput("invalid preprocessing predecessor");
+        stack.emplace_back(p, false);
+      }
+    }
+  }
+  return units.at(root);
+}
+
 std::string Replay::selected(const std::set<std::size_t>& ids) {
   std::string head, body;
   for (auto id : ids) {
@@ -407,7 +561,7 @@ std::string Replay::build(bool prepared) {
   Clause bindings;
   std::vector<std::string> prepared_atoms, prepared_labels;
   AletheLratSlice closing;
-  if (prepared) {
+  if (prepared && !problem.closing_fact) {
     for (auto term : problem.bindings) {
       const int id = terms.lower(manager, term);
       bindings.push_back(id);
@@ -425,8 +579,20 @@ std::string Replay::build(bool prepared) {
   }
   for (int assertion : assertions) {
     const auto label = terms.prefix() + "a" + std::to_string(assumptions.size());
+    assertion_ids.push_back(clauses.size());
     assumptions.insert(add({assertion}, "", {}, label,
                            "(assume " + label + " " + terms.literal(assertion) + ")\n"));
+  }
+  if (prepared && problem.closing_fact) {
+    std::ostringstream out;
+    std::set<std::size_t> used;
+    const auto [term, ref] = fact_unit(*problem.closing_fact, out, used);
+    if (terms.node(term).op != "false")
+      throw UnsupportedInput("invalid preprocessing closing fact");
+    out << "(step early.false (cl (not false)) :rule false)\n"
+        << "(step early.close (cl) :rule resolution :premises (" << ref << " early.false))\n";
+    auto proof = selected(used) + out.str();
+    return terms.definitions(proof) + proof;
   }
   if (!prepared) {
     for (std::size_t i = 0; i < problem.lemmas.size(); ++i) {
@@ -445,9 +611,22 @@ std::string Replay::build(bool prepared) {
   } else {
     bool started = false;
     const auto common = clauses.size();
+    const auto& uses = problem.preprocessing.uses();
+    const std::map<std::size_t, std::size_t> roots(uses.begin(), uses.end());
     for (auto id : closing.input_ids) {
       if (id > problem.clauses.size()) continue;
       if (counts_) ++counts_->justified_prepared_clauses;
+      if (const auto root = roots.find(id - 1); root != roots.end()) {
+        const auto [term, ref] = fact_unit(root->second, suffix, used);
+        const auto& clause = problem.clauses.at(id - 1);
+        if (clause.size() != 1) throw UnsupportedInput("expected a prepared unit");
+        const int lit = clause.front();
+        const auto binding = bindings.at(static_cast<std::size_t>(std::abs(lit) - 1));
+        if (terms.variable(term) != terms.variable(lit < 0 ? -binding : binding))
+          throw UnsupportedInput("preprocessing fact does not match prepared unit");
+        prepared_labels.at(id - 1) = ref;
+        continue;
+      }
       if (!started) {
         suffix << "(step prepared.false (cl (not false)) :rule false)\n";
         started = true;
