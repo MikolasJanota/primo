@@ -337,7 +337,10 @@ class LraTableau {
   // (returns nullopt -- satisfiable, see assignment()) or some basic
   // variable is out of bounds with no repairing pivot available (returns
   // its Farkas-style conflict certificate, Section 3.2).
-  std::optional<std::vector<sat::Lit>> check(const std::function<bool()>& cancelled = {});
+  // When requested, append the updated variable and its basic column members
+  // for every repair, including repairs before a conflict. IDs can repeat.
+  std::optional<std::vector<sat::Lit>> check(const std::function<bool()>& cancelled = {},
+                                             std::vector<LraVarId>* changed_assignments = nullptr);
 
   enum class BoundedCheckStatus { Feasible, Infeasible, LimitReached };
   // Optional scratch solves only: limit repair steps (including SOI updates).
@@ -770,9 +773,10 @@ class LraTableau {
   bool occurs_in_index_matches_full_rebuild() const;
 
  private:
-  std::optional<std::vector<sat::Lit>> check_impl(std::optional<std::size_t> max_steps,
-                                                  bool& limit_reached,
-                                                  const std::function<bool()>& cancelled = {});
+  std::optional<std::vector<sat::Lit>> check_impl(
+      std::optional<std::size_t> max_steps, bool& limit_reached,
+      const std::function<bool()>& cancelled = {},
+      std::vector<LraVarId>* changed_assignments = nullptr);
 
   struct Bound {
     DeltaRational value;

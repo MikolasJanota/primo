@@ -2734,3 +2734,31 @@ requires a fixture in which that rule's evidence is emitted and consumed,
 and a negative control. Direct default explanations for four early
 contradictions, evidence for nonconflicting optional interval bounds, and
 the remaining entries in the per-rule audit are separate implementation work.
+
+### Nested conditionals and equality by cases
+
+An empty input clause can be the only surviving clause after preprocessing.
+When that clause has no recorded closing fact, the native writer reconstructs
+the conditional obligations from the original assertions. It follows intermediate
+equalities into nested Real ITEs. The inner guard can differ from the outer guard.
+
+The equality bridge skips disjunctions with over 64 branches or over 200,000
+branch/pair checks. For each Real equality it emits, it records a
+path through the direct equations in each branch that needs transitivity.
+During native collection, each branch owns an adjacency list alongside its
+union-find. A breadth-first search recovers one witness per shared pair in that
+branch. The query owns the resulting term IDs in `SourceFacts`. Each
+`eq_transitive` clause contains the negated path equations and the positive
+endpoint equality. SAT resolution combines those clauses with the original
+Boolean facts. The final proof emits
+only clauses reached by the refutation.
+
+On SLURM, job 509190 checked 16 original UNSAT fixtures with Carcara and the
+standalone uM kernel. Each changed input was SAT in Primo and Z3. Carcara
+rejected each original proof on its changed input, and the kernel rejected its
+solution on the changed challenge. Reversing the nested definitions or removing
+a necessary transitivity step also failed Carcara and uM elaboration on the
+original. Job 509188 exercised large-input solve-eqs with 10,001 extra
+Boolean assertions, two Gaussian candidates and one large-input solve-eqs invocation
+under the legacy selector.
+The original challenge passed both checkers.

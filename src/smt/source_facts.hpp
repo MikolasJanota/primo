@@ -34,6 +34,13 @@ class SourceFacts {
     std::vector<RewriteEquality> equalities;
   };
   const auto& atom_rewrites() const { return atom_rewrites_; }
+  bool native() const { return native_; }
+  struct CasePath {
+    core::TermId disjunction, branch;
+    std::vector<core::TermId> nodes;
+  };
+  void add_case_path(CasePath path) { case_paths_.push_back(std::move(path)); }
+  const auto& case_paths() const { return case_paths_; }
   std::size_t add_source(core::TermId term);
   void add_projection(core::TermId term, std::size_t root, std::string path);
   void record_solved(core::TermManager& terms, const std::vector<core::TermId>& before,
@@ -65,6 +72,7 @@ class SourceFacts {
  private:
   std::size_t add(Fact fact);
   bool native_;
+  std::vector<CasePath> case_paths_;
   std::vector<AtomRewrite> atom_rewrites_;
   std::vector<Fact> facts_;
   std::vector<std::string> paths_;

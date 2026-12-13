@@ -85,7 +85,7 @@ Goal run_phase(TacticContext& context, const Goal& goal, const PreprocessingRoun
   switch (phase) {
     case RoundPhase::EqualityBridge: {
       EqualityBridge bridge(terms);
-      EqualityBridgeResult result = bridge.bridge(goal.assertions());
+      EqualityBridgeResult result = bridge.bridge(goal.assertions(), context.source_facts);
       statistics.increment(util::StatKey::EqBridgeEqualities, result.equalities.size());
       statistics.increment(util::StatKey::EqBridgeSkippedOrNodes, result.skipped_or_nodes);
       if (result.equalities.empty()) {

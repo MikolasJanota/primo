@@ -1712,9 +1712,10 @@ LraTableau::ModelMutationResult LraTableau::diversify_shared_model(
   return result;
 }
 
-std::optional<std::vector<sat::Lit>> LraTableau::check(const std::function<bool()>& cancelled) {
+std::optional<std::vector<sat::Lit>> LraTableau::check(const std::function<bool()>& cancelled,
+                                                       std::vector<LraVarId>* changed_assignments) {
   bool limit_reached = false;
-  return check_impl(std::nullopt, limit_reached, cancelled);
+  return check_impl(std::nullopt, limit_reached, cancelled, changed_assignments);
 }
 
 LraTableau::BoundedCheckStatus LraTableau::check_bounded(std::size_t max_steps) {
@@ -1726,7 +1727,7 @@ LraTableau::BoundedCheckStatus LraTableau::check_bounded(std::size_t max_steps) 
 
 std::optional<std::vector<sat::Lit>> LraTableau::check_impl(
     std::optional<std::size_t> max_steps, bool& limit_reached,
-    const std::function<bool()>& cancelled) {
+    const std::function<bool()>& cancelled, std::vector<LraVarId>* changed_assignments) {
   // Anti-cycling fallback for every non-Bland rule (see the PivotingRule class
   // comment): once more than this many pivots have happened within
   // this call, switch to Bland's-rule selection (both loops below) for
@@ -1740,6 +1741,15 @@ std::optional<std::vector<sat::Lit>> LraTableau::check_impl(
       tuning_.bland_fallback_factor * vars_.size() + tuning_.bland_fallback_offset;
   std::size_t pivot_count = 0;
   bool fallback_counted = false;
+
+  const auto update_assignment = [&](LraVarId var, const DeltaRational& target) {
+    if (changed_assignments) {
+      changed_assignments->push_back(var);
+      const auto& column = occurs_in_.at(var);
+      changed_assignments->insert(changed_assignments->end(), column.begin(), column.end());
+    }
+    update(var, target);
+  };
 
   if (rule_ == PivotingRule::Soi) {
     // SOICHECK (Fig 5): note the nonbasic-in-error fixup (SOICHECK line 1)
@@ -1779,7 +1789,8 @@ std::optional<std::vector<sat::Lit>> LraTableau::check_impl(
         // j reaches its own bound directly -- UPDATE without a pivot
         // (PRIMAL's own footnote: k==j collapses UPDATEANDPIVOT to a
         // plain update).
-        update(selection->entering, vars_.at(selection->entering).assignment + selection->delta);
+        update_assignment(selection->entering,
+                          vars_.at(selection->entering).assignment + selection->delta);
       } else {
         // Capture the leaving row's coefficient for `entering` before
         // pivot() rewrites it, to compute the leaving variable's exact
@@ -1797,7 +1808,7 @@ std::optional<std::vector<sat::Lit>> LraTableau::check_impl(
         const DeltaRational target =
             vars_.at(selection->leaving).assignment + selection->delta.scaled(coeff);
         pivot(selection->leaving, selection->entering);
-        update(selection->leaving, target);
+        update_assignment(selection->leaving, target);
       }
       ++pivot_count;
     }
@@ -1912,7 +1923,7 @@ std::optional<std::vector<sat::Lit>> LraTableau::check_impl(
     const DeltaRational target =
         too_low ? vars_.at(violated).lower->value : vars_.at(violated).upper->value;
     pivot(violated, entering);
-    update(violated, target);
+    update_assignment(violated, target);
     ++pivot_count;
   }
 }

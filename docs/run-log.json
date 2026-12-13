@@ -3,6 +3,103 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-phase-repair",
+      "date": "2026-12-13",
+      "kind": "Ordinary QF_LRA search on the frozen native-export cohort",
+      "code": "b38f51a6c35411d46cc079fe538ce6f05b0678bc",
+      "binary_sha256": "45c78186453562c278c25a657827287faaeeba9ec7f6b7830de2c5b4b2638e85",
+      "ordinary": {
+        "command": "primo --quiet --preprocessing-mode=auto ORIGINAL; 90 s; 577 originals in the frozen native Auto manifest",
+        "baseline": "508601: 576 unsat, 1 timeout, PAR2 3.872671 seconds",
+        "candidate": "508967: 577 unsat, 0 timeouts, PAR2 3.454346 seconds",
+        "receipts": "docs/evidence/data/qflra-native-auto-phase-508601-508967.csv.gz"
+      },
+      "target": {
+        "sha256": "4a10cb3ed23a68f5fc9c1cb99a2a9bcd61168f6a1526e2907a770b157b781c62",
+        "job": 508937,
+        "ordinary_seconds": 85.962396,
+        "baseline": "508282: 113.144557 s ordinary; 508387: default 115.833805 s, phase disabled 92.337188 s, least-violated leaving 85.809754 s. 508671: cached bounds alone 101.074428 s.",
+        "export": "Passed 90 s native collection. Candidate clauses propositionally satisfiable during proof reconstruction."
+      },
+      "affine": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-508966/<index>/, docs/evidence/data/qflra-native-auto-508966-generated.csv.gz",
+        "job": 508966
+      },
+      "models": {
+        "job": 509087,
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "count": 3000,
+        "shards": 30,
+        "pass_sat_dolmen": 3000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "receipts": "docs/evidence/data/qflra-native-auto-phase-509087-models.csv.gz"
+      },
+      "mutation": {
+        "job": 509259,
+        "command": "yinyang_fuzz.sh --seeds benchmarks/seeds/qf_lra_real --solver \"PRIMO --quiet\" --ref \"Z3 model_validate=true\" --seconds 180 --iterations 15 --solver-timeout 8 --keep-logic --hoist-declarations --random-seed 20261213",
+        "result": "14 seeds processed, 14 valid, 0 invalid; zero bug triggers. No per-mutant solver verdict table from YinYang.",
+        "artifacts": "results/mutations-509259/{output,logs,bugs}"
+      }
+    },
+    {
+      "id": "2026-12-13-qflra-native-conditional-cases",
+      "date": "2026-12-13",
+      "kind": "Native conditional proof qualification",
+      "public_qa": {
+        "snapshot": "25c9c6e2924a734774d30900871977a2a357b36e",
+        "check": 509406,
+        "asan_test": 509407,
+        "static": 509408,
+        "result": "55/55 CTest in both builds, 590 Python tests with 3 skips. The repair-before-conflict test was added to this snapshot before both SLURM suites. All 164 regular and 164 advisory include-cleaner scans exited successfully."
+      },
+      "code": "11c40b8fe1b4560edda17c4897e18018cc3b8f38",
+      "binary_sha256": "262146ae4dc8bad7e980e9245afeb17d4ae2d7577bc0ef370c4ffd3298ed1396",
+      "controls": {
+        "job": 509190,
+        "command": "native_rule_controls.py OUT; PRIMO=private Auto diagnostic, Z3, CARCARA, UM=v35, AXIOMS=original Real base",
+        "pass_original_carcara_and_kernel": 16,
+        "pass_changed_sat": 16,
+        "original_proofs_rejected_on_altered_challenges": 16,
+        "mutations": [
+          "reverse nested ITE definitions",
+          "remove eq_transitive step"
+        ],
+        "receipts": "docs/evidence/data/qflra-native-auto-509190-controls.json"
+      },
+      "large_input": {
+        "job": 509188,
+        "fixture": "gaussian.SOURCE plus 10001 fresh asserted Boolean constants before check-sat",
+        "source_sha256": "05679ba3735c9261cfb6492fb7cd4e5adbcdb4844cef4b92a9682dc3e708653e",
+        "proof_sha256": "df8c65bf4e4757bf4dadb662b2c83bac0c829c8b3518a91291f9064b986e34db",
+        "challenge_sha256": "af426569250377a76d2f0f4affcfbce2c2e13df38dc81970657fb49e33ac3564",
+        "solution_sha256": "08fc0819ee77e323a8bb42654c22c52bab8e985071ea4b53f3a3d85cff4a5baf",
+        "mode": "legacy Auto; large-input solve-eqs invocation 1, Gaussian candidates 2",
+        "ordinary": "unsat",
+        "reference": "unsat",
+        "carcara": "valid",
+        "kernel": "challenge proven",
+        "artifacts": "results/large-509188/"
+      }
+    },
+    {
       "id": "2026-12-13-native-auto-conditional-congruence",
       "date": "2026-12-13",
       "kind": "Native preprocessing proof qualification",
@@ -47,7 +144,23 @@
         },
         "controls": "native_preprocessing.py --solver PRIMO --reference Z3 --carcara CARCARA --um UM --base AXIOMS --out OUT; 4 positive and 6 SAT cases, altered proofs rejected by Carcara and elaborator. See docs/evidence/data/qflra-native-auto-508677-controls.json.",
         "focused": "Precursor 508673 (ad743fb9cd17f9af7b634d8a64846c91d56f30f0) guarded substitution hypotheses: 17/17 selected originals passed both original-input Carcara and kernel checks, including the five distinct targeted losses. Precursor 508672 (7dab8f8d146bedc2a2ebec5e3c4e8a7e0c0aeb70) scaled unit proof passed both.",
-        "qa": "make check: 55/55 CTest, 590 Python tests with 3 skips. make asan-test: 55/55 CTest. 508886: 164 regular clang-tidy and 164 advisory include-cleaner scans completed."
+        "qa": "make check: 55/55 CTest, 590 Python tests with 3 skips. make asan-test: 55/55 CTest. 508886: 164 regular clang-tidy and 164 advisory include-cleaner scans completed.",
+        "generated": {
+          "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+          "reference": "z3 original.smt2, 30 seconds",
+          "generator": "seeded affine pair; seed 20261210 + index",
+          "count": 3000,
+          "pass_sat": 1500,
+          "pass_unsat_carcara": 1500,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "failures": 0,
+          "artifacts": "results/generated-508678/<index>/, docs/evidence/data/qflra-native-auto-508678-generated.csv.gz"
+        }
       }
     },
     {

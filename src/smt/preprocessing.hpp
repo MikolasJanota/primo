@@ -131,7 +131,8 @@ class EqualityBridge {
  public:
   explicit EqualityBridge(core::TermManager& terms);
 
-  EqualityBridgeResult bridge(const std::vector<core::TermId>& assertions);
+  EqualityBridgeResult bridge(const std::vector<core::TermId>& assertions,
+                              SourceFacts* facts = nullptr);
 
  private:
   core::TermManager& terms_;

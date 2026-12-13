@@ -236,6 +236,22 @@ struct BranchEqualityClosure {
   std::unordered_map<core::TermId, core::TermId> parent;
   std::unordered_set<core::TermId> nodes;
 
+  std::unordered_map<core::TermId, std::vector<core::TermId>> edges;
+
+  std::vector<core::TermId> path(core::TermId lhs, core::TermId rhs) const {
+    std::vector<core::TermId> pending{lhs};
+    std::unordered_map<core::TermId, core::TermId> predecessor{{lhs, lhs}};
+    for (std::size_t i = 0; i < pending.size() && !predecessor.contains(rhs); ++i) {
+      const auto current = pending[i];
+      for (auto next : edges.at(current))
+        if (predecessor.try_emplace(next, current).second) pending.push_back(next);
+    }
+    std::vector<core::TermId> result{rhs};
+    while (result.back() != lhs) result.push_back(predecessor.at(result.back()));
+    std::ranges::reverse(result);
+    return result;
+  }
+
   core::TermId find(core::TermId term) {
     core::TermId root = term;
     while (true) {
@@ -1325,14 +1341,19 @@ void collect_applications(const core::TermManager& terms, core::TermId root,
 }
 
 void collect_branch_equalities(const core::TermManager& terms, core::TermId branch,
-                               BranchEqualityClosure& closure) {
+                               BranchEqualityClosure& closure, bool record_edges) {
   std::vector<core::TermId> work{branch};
   while (!work.empty()) {
     const core::TermId term = work.back();
     work.pop_back();
     const core::Term& node = terms.get(term);
     if (node.kind == core::TermKind::Equality) {
-      closure.unite(node.children.at(0), node.children.at(1));
+      const auto lhs = node.children.at(0), rhs = node.children.at(1);
+      closure.unite(lhs, rhs);
+      if (record_edges) {
+        closure.edges[lhs].push_back(rhs);
+        closure.edges[rhs].push_back(lhs);
+      }
       continue;
     }
     if (node.kind == core::TermKind::And) {
@@ -1371,7 +1392,8 @@ void collect_or_literals(const core::TermManager& terms, core::TermId term,
   }
 }
 
-void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeResult& result) {
+void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeResult& result,
+                    SourceFacts* facts) {
   std::vector<core::TermId> branches;
   collect_or_branches(terms, term, branches);
   if (branches.size() < 2) {
@@ -1384,7 +1406,7 @@ void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeR
 
   std::vector<BranchEqualityClosure> closures(branches.size());
   for (std::size_t i = 0; i < branches.size(); ++i) {
-    collect_branch_equalities(terms, branches[i], closures[i]);
+    collect_branch_equalities(terms, branches[i], closures[i], facts != nullptr);
   }
 
   std::unordered_set<core::TermId> shared = closures.front().nodes;
@@ -1422,20 +1444,26 @@ void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeR
       }
       if (common && emitted.insert(ordered_pair(lhs, rhs)).second) {
         result.equalities.push_back(terms.mk_eq(lhs, rhs));
+        if (facts && terms.get(lhs).sort == terms.symbols().real_sort()) {
+          for (std::size_t b = 0; b < branches.size(); ++b) {
+            auto path = closures[b].path(lhs, rhs);
+            if (path.size() > 2) facts->add_case_path({term, branches[b], std::move(path)});
+          }
+        }
       }
     }
   }
 }
 
 void collect_equality_bridges(core::TermManager& terms, core::TermId assertion,
-                              EqualityBridgeResult& result) {
+                              EqualityBridgeResult& result, SourceFacts* facts) {
   std::vector<core::TermId> work{assertion};
   while (!work.empty()) {
     const core::TermId term = work.back();
     work.pop_back();
     const core::Term& node = terms.get(term);
     if (node.kind == core::TermKind::Or) {
-      bridge_or_node(terms, term, result);
+      bridge_or_node(terms, term, result, facts);
       continue;
     }
     if (node.kind == core::TermKind::And) {
@@ -3623,10 +3651,11 @@ BooleanFlatteningResult flatten_associative_booleans(core::TermManager& terms,
 
 EqualityBridge::EqualityBridge(core::TermManager& terms) : terms_(terms) {}
 
-EqualityBridgeResult EqualityBridge::bridge(const std::vector<core::TermId>& assertions) {
+EqualityBridgeResult EqualityBridge::bridge(const std::vector<core::TermId>& assertions,
+                                            SourceFacts* facts) {
   EqualityBridgeResult result;
   for (const core::TermId assertion : assertions) {
-    collect_equality_bridges(terms_, assertion, result);
+    collect_equality_bridges(terms_, assertion, result, facts && facts->native() ? facts : nullptr);
   }
   return result;
 }

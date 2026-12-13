@@ -142,6 +142,24 @@ void satisfiable_system_via_a_slack_row() {
   assert(tableau.assignment(y) >= rat(1));
 }
 
+void repair_reports_the_changed_column() {
+  LraTableau tableau;
+  const auto x = tableau.add_variable();
+  const auto s = tableau.add_variable();
+  const auto t = tableau.add_variable();
+  const auto unrelated = tableau.add_variable();
+  tableau.add_row(s, {{x, Rational(1)}});
+  tableau.add_row(t, {{x, Rational(-2)}});
+  assert(!tableau.assert_lower(s, rat(3), Lit{1}));
+  std::vector<LraVarId> changed;
+  assert(!tableau.check({}, &changed));
+  std::ranges::sort(changed);
+  const std::vector<LraVarId> expected{x, s, t};
+  assert(changed == expected);
+  assert(tableau.assignment(t) == rat(-6));
+  assert(tableau.assignment(unrelated) == rat(0));
+}
+
 void infeasible_system_requires_a_pivot_to_discover() {
   // s1 = x + y <= 1, s2 = x + y >= 3, x >= 0, y >= 0.
   // s1/s2 both start at assignment 0 (x=y=0), so the conflict between them
@@ -163,8 +181,13 @@ void infeasible_system_requires_a_pivot_to_discover() {
   assert(!tableau.assert_lower(x, rat(0), Lit{3}).has_value());
   assert(!tableau.assert_lower(y, rat(0), Lit{4}).has_value());
 
-  const auto conflict = tableau.check();
+  std::vector<LraVarId> changed;
+  const auto conflict = tableau.check({}, &changed);
   assert(conflict.has_value());
+  assert(!changed.empty());
+  for (const auto var : {x, y, s1, s2}) {
+    if (tableau.assignment(var) != rat(0)) assert(std::ranges::find(changed, var) != changed.end());
+  }
   // The x>=0/y>=0 bounds are never needed: s1<=1 and s2<=3 with s1==s2==x+y
   // are directly contradictory regardless of x, y's own bounds -- a valid
   // solver should find this minimal 2-literal certificate, not drag in the
@@ -2729,6 +2752,7 @@ void soi_minimization_is_deterministic() {
 }
 
 int main() {
+  repair_reports_the_changed_column();
   direct_bound_conflict_on_a_single_variable();
   weaker_bound_is_a_silent_no_op();
   satisfiable_system_via_a_slack_row();

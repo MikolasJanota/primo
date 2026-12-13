@@ -7399,6 +7399,13 @@ class OnlineLraPropagator final : public sat::ExternalPropagator {
       observed_vars_[static_cast<std::size_t>(var)] = 1;
       atom_index_by_var_[static_cast<std::size_t>(var)] = i;
     }
+    if (model_phase_enabled_) {
+      phase_bounds_.reserve(prepared_.atoms.size());
+      for (const auto& atom : prepared_.atoms) {
+        phase_bounds_.push_back(bound_assertion(
+            atom.relation, atom.rhs, atom.asserts_lower_when_true, true, atom.integer_rounding));
+      }
+    }
     refresh_model_phases();
   }
 
@@ -7861,7 +7868,10 @@ class OnlineLraPropagator final : public sat::ExternalPropagator {
     const std::size_t row_updates_before = tableau_.row_update_count();
     const std::size_t term_ops_before = tableau_.row_term_op_count();
     statistics_.increment(kStatLraOnlineCheckCalls);
-    conflict_ = tableau_.check();
+    const bool track_assignments = model_phase_enabled_ && !model_phase_backtrack_may_change_beta_;
+    phase_repair_vars_.clear();
+    conflict_ = tableau_.check({}, track_assignments ? &phase_repair_vars_ : nullptr);
+    for (const auto var : phase_repair_vars_) mark_model_phase_bound_var_dirty(var);
     if (conflict_) record_query_conflict();
     const std::size_t pivot_delta = tableau_.pivot_count() - pivots_before;
     statistics_.increment(kStatLraBlandFallbacks,
@@ -7878,7 +7888,7 @@ class OnlineLraPropagator final : public sat::ExternalPropagator {
     statistics_.increment(kStatLraPivotRowUpdates,
                           tableau_.row_update_count() - row_updates_before);
     statistics_.increment(kStatLraPivotTermOps, tableau_.row_term_op_count() - term_ops_before);
-    if (!conflict_.has_value() && pivot_delta != 0) {
+    if (!track_assignments && !conflict_.has_value() && pivot_delta != 0) {
       mark_all_model_phases_dirty();
     }
   }
@@ -7889,9 +7899,7 @@ class OnlineLraPropagator final : public sat::ExternalPropagator {
         prepared_atom.relation == theory::arithmetic::LraRelation::Eq) {
       return std::nullopt;
     }
-    const BoundAssertion true_assertion = bound_assertion(
-        prepared_atom.relation, prepared_atom.rhs, prepared_atom.asserts_lower_when_true,
-        /*atom_value=*/true, prepared_atom.integer_rounding);
+    const BoundAssertion& true_assertion = phase_bounds_[atom_index];
     const theory::arithmetic::DeltaRational& beta = tableau_.assignment(prepared_atom.bound_var);
     const bool atom_holds =
         true_assertion.is_upper ? beta <= true_assertion.value : beta >= true_assertion.value;
@@ -8346,6 +8354,8 @@ class OnlineLraPropagator final : public sat::ExternalPropagator {
   CnfConflictCollector* collector_ = nullptr;
   bool external_clause_pending_ = false;
   std::vector<char> observed_vars_;
+  std::vector<theory::arithmetic::LraVarId> phase_repair_vars_;
+  std::vector<BoundAssertion> phase_bounds_;
   std::vector<int> model_phase_by_var_;
   std::vector<char> model_phase_dirty_bound_vars_;
   std::vector<theory::arithmetic::LraVarId> model_phase_dirty_bound_var_list_;

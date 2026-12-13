@@ -376,17 +376,24 @@ the positive literal for $x\leq3$ and the negative literal for $x<1$.
 This is a search preference: the current assignment is not a proof that either
 literal follows from the asserted constraints.
 
-{source}`model_phase_literal <src/smt/solver_engines.cpp#L7415-L7430>` tests
+{source}`model_phase_literal <src/smt/solver_engines.cpp#L7896-L7910>` tests
 the prepared bound, including its strict/integer normalization, against the
 `DeltaRational` assignment. Equality relations are skipped. The selected
 literal is passed to the SAT backend's phase interface; SAT still selects its
 decision variable and may choose a different search path.
 
-The online propagator tracks which tableau assignments may have changed, so
-local updates need refresh only their affected atoms; a pivot can require a
-full refresh.
+The online QF_LRA propagator caches each atom’s normalized positive bound when
+phase advice is enabled. Under bounds-only backtracking, a change of basis
+preserves the assignment. The update that follows can move the updated
+variable and the basic variables in its new column. When phase advice and bounds-only backtracking are both active, the tableau
+appends those candidate IDs to the caller’s scratch vector during repair. IDs
+can repeat, and an update can leave a candidate’s assignment unchanged.
+This includes repairs preceding a conflict. The propagator marks each affected
+bound variable once and visits its atom occurrences at the next refresh.
+Backtracking modes that restore assignments retain the full refresh after a
+successful pivoting check.
 Refresh waits for a conflict-free state, and
-{source}`refresh_model_phase_atom <src/smt/solver_engines.cpp#L7459-L7473>`
+{source}`refresh_model_phase_atom <src/smt/solver_engines.cpp#L7941-L7956>`
 avoids resending an unchanged hint. Hints may become stale between refresh and
 the later SAT decision; no theory lemma is justified by their value.
 

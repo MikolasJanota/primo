@@ -426,8 +426,7 @@ void Replay::conditionals() {
     pending.push_back(branch(atom, cond, args.at(1)));
     if (args[1] != args.at(2)) pending.push_back(branch(atom, cond, args[2]));
   }
-  const int last = terms.size();
-  for (int i = 1; i < last; ++i) {
+  for (int i = 1; i < terms.size(); ++i) {
     const auto n = terms.node(i);
     if (n.op != "=" || n.children.size() != 2) continue;
     const int x = n.children[0], cond = n.children[1];
@@ -608,6 +607,13 @@ std::string Replay::build(bool prepared) {
   Clause bindings;
   std::vector<std::string> prepared_atoms, prepared_labels;
   AletheLratSlice closing;
+  const bool early = problem.clauses.size() == 1 && problem.clauses.front().empty();
+  if (prepared && early && !problem.closing_fact) {
+    // No SAT derivation exists for an input already containing false. Rebuild
+    // the conditional obligations from source before attempting a Boolean close.
+    conditionals();
+    prepared = false;
+  }
   if (prepared && !problem.closing_fact) {
     for (auto term : problem.bindings) {
       const int id = terms.lower(manager, term);
@@ -650,7 +656,19 @@ std::string Replay::build(bool prepared) {
     fact_inputs.emplace(add({term}, "", {}, terms.prefix() + "input_fact" + std::to_string(index)),
                         fact);
   }
-  const bool early = problem.clauses.size() == 1 && problem.clauses.front().empty();
+  std::set<Clause> chains;
+  for (const auto& path : problem.preprocessing.case_paths()) {
+    Clause chain;
+    const int first = terms.lower(manager, path.nodes.front());
+    int previous = first;
+    for (std::size_t k = 1; k < path.nodes.size(); ++k) {
+      const int next = terms.lower(manager, path.nodes[k]);
+      chain.push_back(-terms.intern("=", {previous, next}, false));
+      previous = next;
+    }
+    chain.push_back(terms.intern("=", {first, previous}, false));
+    if (chains.insert(chain).second) add(chain, "eq_transitive");
+  }
   if (prepared || early) solved_atom_bridges();
   if (!prepared) {
     for (std::size_t i = 0; i < problem.lemmas.size(); ++i) {
