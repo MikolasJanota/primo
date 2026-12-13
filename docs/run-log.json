@@ -66,7 +66,8 @@
         "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
         "kernel": "664a10be2857e33fc39b053e12457983cc0907993aa1e55c93cbaef21073b496",
         "elaborator": "aee4151bc3026dbc12882fef43943080f535493147f3c320a820cc8bd618356e"
-      }
+      },
+      "corrected_cohort": "508179: 374/577 publications, all 374 original challenges built; 372/544 prior kernel acceptances, two non-required elaboration timeouts. All 577 rows are in docs/evidence/data/qflra-native-auto-508179.csv.gz. Ordinary column from 508115."
     },
     {
       "id": "2026-12-13-native-preprocessing-proof-pilot",
