@@ -199,6 +199,12 @@ below. The {download}`753-input result ledger <../../benchmarks/checker-regressi
 records the public verdict, proof digest, model outcome and uM stage for
 each original.
 
+SLURM job 507811 replayed the {download}`three depth failures <../../benchmarks/checker-regressions/qf-lra-remaining/um-v35-depth-replay.csv>`
+with the v35 reader and the archived proofs. All three original challenges
+built. The kernel accepted LassoRanker index 550. UART indices 719 and 721
+reached the 600-second elaboration limit. This raises standalone kernel
+coverage for the remaining batch from 93 to **94 of 111** checked proofs.
+
 Six Heizmann proofs expose the same uM replay issue (diagnostic job 506003).
 For example, step `r6736` at index 38 resolves
 $(\lnot R \lor P \lor Q)$ against $\lnot P$ and $\lnot Q$ to derive

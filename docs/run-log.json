@@ -3,6 +3,29 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-12-um-v35-remaining-depth-replay",
+      "parent": "2026-12-12-qflra-remaining-753",
+      "date": "2026-12-12",
+      "kind": "Targeted standalone uM replay",
+      "code": "ed44a707d2ec4c513b3ead89d60dbc85b102bd11",
+      "job": 507811,
+      "selection": "The three challenge-nesting-limit rows from the remaining 753. Reused archived Alethe proofs. No solver, proof export or SAT model validation reruns.",
+      "provenance": "Checked the SHA-256 of each original, archived proof, axiom snapshot and all three executable files before replay. Binary hashes in the 2026-12-12-um-source-reader-v35 entry.",
+      "resources": "One SLURM CPU and 12 GiB per case; time limits of 60 s for challenge construction, 600 s for elaboration and 300 s for the standalone kernel.",
+      "commands": [
+        "smt/build-lra-challenge AXIOMS ORIGINAL CHALLENGE",
+        "smt/prove-lra CHALLENGE ARCHIVED.alethe SOLUTION --alethe --cadical /nonexistent",
+        "check-solution CHALLENGE SOLUTION"
+      ],
+      "challenges_built": 3,
+      "outcomes": {
+        "kernel-proven": 1,
+        "elaboration-timeout": 2
+      },
+      "receipts": "benchmarks/checker-regressions/qf-lra-remaining/um-v35-depth-replay.csv",
+      "artifacts": "SLURM um-v35-rest-depth.VX7eZOA2/results/<index> (stage logs, exit codes, elapsed seconds and challenge digest)."
+    },
+    {
       "id": "2026-12-12-um-source-reader-v35",
       "date": "2026-12-12",
       "kind": "Downstream uM SMT-LIB statement reader qualification",
