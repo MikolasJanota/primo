@@ -22,17 +22,18 @@ using core::TermKind;
 
 // A one-variable order atom has a readable endpoint. Its equivalence to the
 // actual prepared literal is checked separately by the proof consumer.
-TermId isolated_bound(core::TermManager& terms, TermId bound) {
+std::pair<TermId, util::Rational> isolated_bound(core::TermManager& terms, TermId bound) {
   const auto kind = terms.get(bound).kind;
-  if (kind != TermKind::Le && kind != TermKind::Lt) return bound;
+  if (kind != TermKind::Le && kind != TermKind::Lt) return {bound, util::Rational(1)};
   const auto atom = theory::arithmetic::normalize_atom(terms, bound);
   const auto& coeffs = atom.polynomial.terms();
-  if (coeffs.size() != 1) return bound;
+  if (coeffs.size() != 1) return {bound, util::Rational(1)};
   const auto& [variable, weight] = *coeffs.begin();
   const auto endpoint = terms.mk_rational(atom.rhs / weight);
   const auto [left, right] =
       weight.sign() > 0 ? std::pair{variable, endpoint} : std::pair{endpoint, variable};
-  return kind == TermKind::Le ? terms.mk_le(left, right) : terms.mk_lt(left, right);
+  return {kind == TermKind::Le ? terms.mk_le(left, right) : terms.mk_lt(left, right),
+          weight.sign() > 0 ? weight : -weight};
 }
 }  // namespace
 
@@ -57,7 +58,7 @@ void SourceFacts::add_projection(TermId term, std::size_t root, std::string path
 void SourceFacts::record_solved(core::TermManager& terms, const std::vector<TermId>& before,
                                 const SolvedConstantSubstitutionResult& after,
                                 const std::vector<SolvedRealEquality>& witnesses) {
-  if (witnesses.empty()) return;
+  if (witnesses.empty() && (!native_ || after.substitutions.empty())) return;
   struct Definition {
     std::size_t fact;
     TermId replacement;
@@ -75,9 +76,56 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
     }
     definitions.emplace(w.variable, Definition{add(std::move(fact)), w.definition});
   }
-  if (definitions.empty()) return;
+  if (definitions.empty() && !native_) return;
   std::unordered_set<TermId> replaced;
   for (const auto& substitution : after.substitutions) replaced.insert(substitution.first);
+  const auto selected_variables = [&](TermId original, bool guarded) {
+    std::vector<TermId> todo{original};
+    std::unordered_set<TermId> seen;
+    std::vector<TermId> variables;
+    bool complete = true;
+    while (!todo.empty() && complete) {
+      const auto t = todo.back();
+      todo.pop_back();
+      if (!seen.insert(t).second) continue;
+      if (definitions.contains(t) || (guarded && replaced.contains(t))) {
+        variables.push_back(t);
+        if (variables.size() > 8) complete = false;
+      } else if (replaced.contains(t)) {
+        complete = false;
+      } else {
+        const auto& children = terms.get(t).children;
+        todo.insert(todo.end(), children.begin(), children.end());
+      }
+    }
+    if (!complete) variables.clear();
+    std::ranges::sort(variables);
+    return variables;
+  };
+  if (native_) {
+    std::vector<TermId> changed_atoms;
+    for (const auto& [from, to] : after.proof_rewrites) {
+      if (from == to) continue;
+      const auto& node = terms.get(from);
+      if (node.kind == TermKind::Le || node.kind == TermKind::Lt ||
+          (node.kind == TermKind::Equality &&
+           terms.get(node.children.front()).sort == terms.symbols().real_sort()))
+        changed_atoms.push_back(from);
+    }
+    std::ranges::sort(changed_atoms);
+    const std::unordered_map<TermId, TermId> replacements(after.substitutions.begin(),
+                                                          after.substitutions.end());
+    for (auto from : changed_atoms) {
+      AtomRewrite rewrite{from, after.proof_rewrites.at(from), {}};
+      for (const auto var : selected_variables(from, true)) {
+        const auto eq = terms.mk_eq(var, replacements.at(var));
+        const auto it = definitions.find(var);
+        rewrite.equalities.push_back(
+            {eq, it == definitions.end() ? std::nullopt : std::optional{it->second.fact}});
+      }
+      if (!rewrite.equalities.empty()) atom_rewrites_.push_back(std::move(rewrite));
+    }
+  }
   std::vector<TermId> pending(before.rbegin(), before.rend());
   std::unordered_set<TermId> visited;
   while (!pending.empty()) {
@@ -100,26 +148,8 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
         kind == TermKind::Not ? terms.get(terms.get(changed).children[0]).kind : kind;
     if (atom_kind != TermKind::Le && atom_kind != TermKind::Lt && !contradiction) continue;
     const auto source_id = source->second;
-    std::vector<TermId> todo{original};
-    std::unordered_set<TermId> seen;
-    std::vector<TermId> variables;
-    bool complete = true;
-    while (!todo.empty() && complete) {
-      const auto t = todo.back();
-      todo.pop_back();
-      if (!seen.insert(t).second) continue;
-      if (definitions.contains(t)) {
-        variables.push_back(t);
-        if (variables.size() > 8) complete = false;
-      } else if (replaced.contains(t)) {
-        complete = false;
-      } else {
-        const auto& children = terms.get(t).children;
-        todo.insert(todo.end(), children.begin(), children.end());
-      }
-    }
-    if (variables.empty() || !complete) continue;
-    std::ranges::sort(variables);
+    const auto variables = selected_variables(original, false);
+    if (variables.empty()) continue;
     std::vector<std::pair<TermId, std::size_t>> steps;
     TermId intermediate = original;
     for (const auto variable : variables) {
@@ -132,12 +162,16 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
       intermediate = next;
     }
     if (steps.empty() || intermediate != changed) continue;
-    const auto isolated = isolated_bound(terms, changed);
+    const auto [isolated, scale] = isolated_bound(terms, changed);
     steps.back().first = isolated;
     auto id = source_id;
-    for (const auto& [target, equality] : steps)
-      id = add({Rule::Substitute, target, 0, {id, equality}, {}});
-    if (isolated != changed) add({Rule::Normalize, changed, 0, {id}, {}});
+    for (const auto& [target, equality] : steps) {
+      Fact step{Rule::Substitute, target, 0, {id, equality}, {}};
+      if (target == isolated && scale != util::Rational(1))
+        step.weights = {util::Rational(1), scale};
+      id = add(std::move(step));
+    }
+    if (isolated != changed) add({Rule::Normalize, changed, 0, {id}, {scale, util::Rational(1)}});
   }
 }
 

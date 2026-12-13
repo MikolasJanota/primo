@@ -3,6 +3,54 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-native-auto-conditional-congruence",
+      "date": "2026-12-13",
+      "kind": "Native preprocessing proof qualification",
+      "code": "5bcaca7ffbecb69b8f05f0459ef0482702f7ed27",
+      "jobs": {
+        "build": 508344,
+        "focused": 508396,
+        "generated": 508397,
+        "corpus": 508398,
+        "ordinary": 508601,
+        "side_control": 508669
+      },
+      "configuration": "Checked QF_LRA Auto diagnostic, public checkout still Off. Historical manifest SHA256 8421bdf910745ccdd894cfe371b71602baaf9358056cf0ab82eaadec748ec79c.",
+      "corpus": "431/577 Carcara, all 431 original challenges built, 429/544 prior kernel acceptances. Two non-required elaboration timeouts. 57 additional checked proofs compared with 508179. Per-original receipts in docs/evidence/data/qflra-native-auto-508398.csv.gz. check_default_export.py OUT --measure-export --corpus CORPUS --manifest MANIFEST --shards 144 --shard I, original challenge replay through check_corpus_case.replay, elaboration 1800 s for tta_startup and 600 s otherwise, kernel 300 s. Same binary ordinary --quiet --preprocessing-mode=auto at 90 s.",
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-508397/<index>/, docs/evidence/data/qflra-native-auto-508397-generated.csv.gz"
+      },
+      "combined": {
+        "code": "edfcb8bb2411c3a4b39f5805822ccfb1f1541d75",
+        "jobs": {
+          "build": 508675,
+          "controls": 508677,
+          "seeded": 508678,
+          "corpus": 508679,
+          "public_build": 508676,
+          "check": 508884,
+          "asan": 508885,
+          "static": 508886
+        },
+        "controls": "native_preprocessing.py --solver PRIMO --reference Z3 --carcara CARCARA --um UM --base AXIOMS --out OUT; 4 positive and 6 SAT cases, altered proofs rejected by Carcara and elaborator. See docs/evidence/data/qflra-native-auto-508677-controls.json.",
+        "focused": "Precursor 508673 (ad743fb9cd17f9af7b634d8a64846c91d56f30f0) guarded substitution hypotheses: 17/17 selected originals passed both original-input Carcara and kernel checks, including the five distinct targeted losses. Precursor 508672 (7dab8f8d146bedc2a2ebec5e3c4e8a7e0c0aeb70) scaled unit proof passed both.",
+        "qa": "make check: 55/55 CTest, 590 Python tests with 3 skips. make asan-test: 55/55 CTest. 508886: 164 regular clang-tidy and 164 advisory include-cleaner scans completed."
+      }
+    },
+    {
       "id": "2026-12-13-native-auto-selected-preprocessing-facts",
       "date": "2026-12-13",
       "kind": "Experimental native Auto proof construction",

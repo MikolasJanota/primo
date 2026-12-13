@@ -4807,8 +4807,7 @@ SolvedConstantSubstitutionResult substitute_solved_constants(
     result.assertions.push_back(
         rewrite_with_solved_constants(terms, assertion, replacements, memo, result.rewrites));
   }
-  if (accepted_real_equalities && !accepted_real_equalities->empty())
-    result.proof_rewrites = std::move(memo);
+  if (accepted_real_equalities) result.proof_rewrites = std::move(memo);
   return result;
 }
 

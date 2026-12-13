@@ -115,10 +115,15 @@ class Replay {
                   const std::string& tag, std::ostream& out, bool skip_ite);
   Unit derive(std::size_t id, const std::string& tag, std::ostream& out,
               std::set<std::size_t>& used);
-  Unit fact_unit(std::size_t root, std::ostream& out, std::set<std::size_t>& used);
+  Unit fact_unit(std::size_t root);
+  std::ostringstream fact_steps;
+  std::set<std::size_t> fact_assumptions;
+  std::map<std::size_t, std::size_t> fact_inputs;
   std::map<std::size_t, Unit> units;
   std::vector<std::size_t> assertion_ids;
   int branch(int atom, int conditional, int child);
+  void solved_atom_bridges();
+  int guarded_rewrite(int atom, int lhs, int rhs, const std::string& tag, bool skip_ite);
   std::string selected(const std::set<std::size_t>& input_ids);
 
   AletheTerms terms;
@@ -306,11 +311,16 @@ void Replay::orders() {
 }
 
 int Replay::branch(int atom, int conditional, int arm) {
-  const int eq = terms.intern("=", {conditional, arm}, false);
   const auto tag = terms.prefix() + "branch" + std::to_string(atom) + "_" + std::to_string(arm);
+  return guarded_rewrite(atom, conditional, arm, tag, true);
+}
+
+int Replay::guarded_rewrite(int atom, int lhs, int rhs, const std::string& tag, bool skip_ite) {
+  const int eq = terms.intern("=", {lhs, rhs}, false);
   std::ostringstream out;
   out << "(anchor :step " << tag << ")\n(assume " << tag << ".a " << terms.literal(eq) << ")\n";
-  const auto other = substitute(atom, conditional, arm, tag + ".a", tag, out, true).first;
+  const auto [other, congruence] = substitute(atom, lhs, rhs, tag + ".a", tag, out, skip_ite);
+  if (congruence.empty()) return atom;
   const int equiv = terms.intern("=", {atom, other}, false);
   out << "(step " << tag << " (cl (not " << terms.literal(eq) << ") " << terms.literal(equiv)
       << ") :rule subproof :discharge (" << tag << ".a))\n";
@@ -355,6 +365,33 @@ Replay::Unit Replay::substitute(int atom, int variable, int replacement,
     replaced[i] = {value, label};
   }
   return replaced.at(atom);
+}
+
+void Replay::solved_atom_bridges() {
+  const auto& graph = problem.preprocessing;
+  std::set<std::size_t> added;
+  std::map<std::pair<int, int>, int> rewritten;
+  for (const auto& application : graph.atom_rewrites()) {
+    int atom = terms.lower(manager, application.from);
+    for (const auto& [formula, fact] : application.equalities) {
+      const int eq = terms.lower(manager, formula);
+      if (fact && added.insert(*fact).second) {
+        const auto label = terms.prefix() + "solved" + std::to_string(*fact);
+        fact_inputs.emplace(add({eq}, "", {}, label), *fact);
+      }
+      const auto key = std::pair{atom, eq};
+      auto [it, fresh] = rewritten.try_emplace(key);
+      if (fresh) {
+        const auto children = terms.node(eq).children;
+        const auto tag = terms.prefix() + "subst" + std::to_string(atom) + "_" + std::to_string(eq);
+        it->second = guarded_rewrite(atom, children.at(0), children.at(1), tag, false);
+      }
+      atom = it->second;
+    }
+    // orders() relates the exact rewritten syntax to the normalized target.
+    // The application alone does not assert either endpoint.
+    terms.lower(manager, application.to);
+  }
 }
 
 void Replay::conditionals() {
@@ -518,20 +555,23 @@ Replay::Unit Replay::derive(std::size_t id, const std::string& tag, std::ostream
     return {target, tag};
   }
   out << "(step " << tag << ".n (cl " << terms.literal(-terms.variable(source)) << " "
-      << terms.literal(target) << ") :rule la_generic :args (1.0 1.0))\n"
+      << terms.literal(target) << ") :rule la_generic :args ("
+      << (f.weights.empty() ? "1.0 1.0" : weight(f.weights.at(0)) + " " + weight(f.weights.at(1)))
+      << "))\n"
       << "(step " << tag << " (cl " << terms.literal(target) << ") :rule resolution :premises ("
       << tag << ".n " << premise << "))\n";
   return {target, tag};
 }
 
-Replay::Unit Replay::fact_unit(std::size_t root, std::ostream& out, std::set<std::size_t>& used) {
+Replay::Unit Replay::fact_unit(std::size_t root) {
   std::vector<std::pair<std::size_t, bool>> stack{{root, false}};
   while (!stack.empty()) {
     const auto [id, expanded] = stack.back();
     stack.pop_back();
     if (units.contains(id)) continue;
     if (expanded) {
-      units.emplace(id, derive(id, terms.prefix() + "fact" + std::to_string(id), out, used));
+      units.emplace(id, derive(id, terms.prefix() + "fact" + std::to_string(id), fact_steps,
+                               fact_assumptions));
     } else {
       stack.emplace_back(id, true);
       for (const auto p : problem.preprocessing.fact(id).premises) {
@@ -545,15 +585,22 @@ Replay::Unit Replay::fact_unit(std::size_t root, std::ostream& out, std::set<std
 
 std::string Replay::selected(const std::set<std::size_t>& ids) {
   std::string head, body;
+  auto sources = ids;
   for (auto id : ids) {
-    if (assumptions.contains(id))
-      head += lines.at(id);
-    else if (native.contains(id))
+    if (const auto input = fact_inputs.find(id); input != fact_inputs.end()) {
+      const auto [term, ref] = fact_unit(input->second);
+      body += "(step " + labels.at(id) + " (cl " + terms.literal(term) +
+              ") :rule reordering :premises (" + ref + "))\n";
+    } else if (native.contains(id)) {
       body += render_native(native.at(id), labels.at(id));
-    else
+    } else if (!assumptions.contains(id)) {
       body += lines.at(id);
+    }
   }
-  return head + body;
+  sources.insert(fact_assumptions.begin(), fact_assumptions.end());
+  for (const auto id : sources)
+    if (assumptions.contains(id)) head += lines.at(id);
+  return head + fact_steps.str() + body;
 }
 
 std::string Replay::build(bool prepared) {
@@ -586,7 +633,7 @@ std::string Replay::build(bool prepared) {
   if (prepared && problem.closing_fact) {
     std::ostringstream out;
     std::set<std::size_t> used;
-    const auto [term, ref] = fact_unit(*problem.closing_fact, out, used);
+    const auto [term, ref] = fact_unit(*problem.closing_fact);
     if (terms.node(term).op != "false")
       throw UnsupportedInput("invalid preprocessing closing fact");
     out << "(step early.false (cl (not false)) :rule false)\n"
@@ -594,6 +641,17 @@ std::string Replay::build(bool prepared) {
     auto proof = selected(used) + out.str();
     return terms.definitions(proof) + proof;
   }
+  // Local RUP obligations can use a derived unit even when its input clause
+  // is absent from the final slice. Replay its source graph only if selected.
+  for (const auto& [index, fact] : problem.preprocessing.uses()) {
+    const auto& clause = problem.clauses.at(index);
+    if (clause.size() != 1) continue;
+    const int term = terms.lower(manager, problem.preprocessing.fact(fact).conclusion);
+    fact_inputs.emplace(add({term}, "", {}, terms.prefix() + "input_fact" + std::to_string(index)),
+                        fact);
+  }
+  const bool early = problem.clauses.size() == 1 && problem.clauses.front().empty();
+  if (prepared || early) solved_atom_bridges();
   if (!prepared) {
     for (std::size_t i = 0; i < problem.lemmas.size(); ++i) {
       const auto clause = native_literals(i);
@@ -617,7 +675,7 @@ std::string Replay::build(bool prepared) {
       if (id > problem.clauses.size()) continue;
       if (counts_) ++counts_->justified_prepared_clauses;
       if (const auto root = roots.find(id - 1); root != roots.end()) {
-        const auto [term, ref] = fact_unit(root->second, suffix, used);
+        const auto [term, ref] = fact_unit(root->second);
         const auto& clause = problem.clauses.at(id - 1);
         if (clause.size() != 1) throw UnsupportedInput("expected a prepared unit");
         const int lit = clause.front();

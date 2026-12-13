@@ -23,7 +23,25 @@ def main():
         .replace("(<= (+ x z) 5)", "(<= (+ x y z) 6)")
         .replace("(> z 3)", "(> z 1)")
     )
-    cases = {"composed": composed, "gaussian": SOURCE}
+    side = """(set-logic QF_LRA)
+(declare-const x Real)(declare-const z Real)(declare-const p Bool)(declare-const g Bool)
+(assert (= x 2))
+(assert (or p (<= (+ x z) 5)))
+(assert (or (not p) (<= (+ x z) 5)))
+(assert (> z 3))
+(check-sat)
+"""
+    scaled = composed.replace("(<= (+ x y z) 6)", "(<= (+ x y (* 2 z)) 7)")
+    positives = {
+        "composed": composed,
+        "gaussian": SOURCE,
+        "side": side,
+        "scaled": scaled,
+    }
+    cases = {
+        **positives,
+        "side-guarded": side.replace("(assert (= x 2))", "(assert (=> g (= x 2)))"),
+    }
     for variable, value in (("x", 2), ("y", 3)):
         equality = f"(= {variable} {value})"
         cases[f"without-{variable}"] = composed.replace(equality, "true")
@@ -44,7 +62,7 @@ def main():
             for path in ("input.smt2", "proof", "challenge", "solution")
         )
         src.write_text(query)
-        sat = name not in ("composed", "gaussian")
+        sat = name not in positives
         verdict = "sat" if sat else "unsat"
         assert (
             invoke([args.reference, "-smt2", src], directory / "reference").strip()
@@ -73,7 +91,9 @@ def main():
             [args.um / "smt/build-lra-challenge", args.base, src, challenge],
             directory / "build.log",
         )
-        family = "gaussian" if name.startswith("gaussian") else "composed"
+        family = (
+            name.split("-")[0] if name.startswith(("gaussian", "side")) else "composed"
+        )
         original = args.out / family
         check = [
             args.carcara,
@@ -119,10 +139,22 @@ def main():
             # A missing transport or altered pivot coefficient must break replay.
             text = proof.read_text()
             transports = re.findall(r"\(step (\S*fact\d+\.r) ", text)
-            assert len(transports) == (2 if name == "composed" else 1), transports
+            if name != "side":
+                assert len(transports) == (1 if name == "gaussian" else 2), transports
             if name == "composed":
                 bad, count = re.subn(
                     r"(?m)^\(step " + re.escape(transports[0]) + r" .*\n", "", text
+                )
+            elif name == "scaled":
+                bad, count = re.subn(
+                    r"(:rule la_generic :args \(1\.0 )2\.0(\)\))",
+                    r"\g<1>1.0\2",
+                    text,
+                    count=1,
+                )
+            elif name == "side":
+                bad, count = re.subn(
+                    r"(?m)^\(step \S*subst\d+_\d+ \(cl .*\n", "", text, count=1
                 )
             else:
                 bad, count = re.subn(

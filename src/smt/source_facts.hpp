@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <iosfwd>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -22,6 +23,17 @@ struct SolvedRealEquality;
 // ordinals are zero-based. Only facts reachable from a clause use are written.
 class SourceFacts {
  public:
+  explicit SourceFacts(bool native = false) : native_(native) {}
+  struct RewriteEquality {
+    core::TermId formula;
+    std::optional<std::size_t> fact;
+  };
+  struct AtomRewrite {
+    core::TermId from;
+    core::TermId to;
+    std::vector<RewriteEquality> equalities;
+  };
+  const auto& atom_rewrites() const { return atom_rewrites_; }
   std::size_t add_source(core::TermId term);
   void add_projection(core::TermId term, std::size_t root, std::string path);
   void record_solved(core::TermManager& terms, const std::vector<core::TermId>& before,
@@ -52,6 +64,8 @@ class SourceFacts {
 
  private:
   std::size_t add(Fact fact);
+  bool native_;
+  std::vector<AtomRewrite> atom_rewrites_;
   std::vector<Fact> facts_;
   std::vector<std::string> paths_;
   std::vector<std::pair<core::TermId, bool>> bound_conflict_;

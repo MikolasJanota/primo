@@ -725,7 +725,7 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
     }
     Frontend frontend;
     std::vector<core::TermId> assertions;
-    SourceFacts original_facts;
+    SourceFacts original_facts(consume && options.preprocessing_mode != PreprocessingMode::Off);
     bool checked = false;
     bool exited = false;
     bool logic = false;

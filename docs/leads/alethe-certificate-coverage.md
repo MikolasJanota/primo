@@ -2001,7 +2001,26 @@ The standalone uM kernel accepted both challenge solutions. Carcara and the uM
 elaborator rejected proofs with a corrupted substitution step or pivot weight. All five satisfiable premise controls returned SAT.
 {download}`Pilot hashes and proof sizes <../evidence/data/qflra-native-auto-508156-pilots.json>`.
 
-These cases cover selected unit derivations with unit-scale arithmetic transport.
+A solved equality can also rewrite an arithmetic atom inside a disjunction.
+For native Auto collection, `SourceFacts::AtomRewrite` keeps the old and new
+term IDs and the ordered defining equalities for that substitution. An equality
+with a recorded derivation can be cited directly. Other equalities remain
+conditions that the Boolean proof must establish. The Alethe
+writer temporarily assumes each equality, applies congruence to the atom,
+and discharges the assumption. A selected Boolean proof can use this
+implication once it derives the equality. In job 508669, both disjunctions
+contained `x + z ≤ 5`, with opposite signs for their other literal. With
+`x = 2` and `z > 3`, Carcara checked the refutation and the kernel accepted
+its solution. Guarding `x = 2` made the input satisfiable. Deleting the
+discharged congruence step invalidated the original proof.
+
+When a substitution leaves a single variable with nonzero coefficient, the
+collector keeps the absolute coefficient used to isolate its bound. Job 508677
+checked the two transports for `x + y + 2z ≤ 7` with `x = 2` and `y = 3`.
+The proof uses weights (1, 2) to isolate `z ≤ 1` and (2, 1) to recover the
+prepared syntax. Changing the first weight pair to (1, 1) invalidated the proof.
+{download}`Original control verdicts and proof hashes <../evidence/data/qflra-native-auto-508677-controls.json>`.
+
 An early closure can bypass LRAT when the graph supplies a root. Some early
 contradictions still have no recorded root, and some selected mixed clauses
 lack premises for their rewritten atoms. The public exporter continues to use
