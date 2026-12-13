@@ -3,6 +3,87 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-13-qflra-auto-historical-510457",
+      "date": "2026-12-13",
+      "kind": "Historical Auto native proof qualification",
+      "code": "a535403fed39680f3a52da523e3a5c371db59a58",
+      "binary_sha256": "1ae2ff7c078551c0b311678e0e7c4097411af0f30f7f12b59cc9a725f2a4ab95",
+      "corpus_job": 510457,
+      "ordinary_job": 510517,
+      "manifest_sha256": "8421bdf910745ccdd894cfe371b71602baaf9358056cf0ab82eaadec748ec79c",
+      "command": "check_default_export.py OUT --measure-export --corpus CORPUS --manifest MANIFEST --shards 144 --shard I; check_corpus_case.replay on every Carcara-valid proof. The same binary ran --quiet --preprocessing-mode=auto on all originals with a 90 s timeout.",
+      "limits": "90 s for native solve/collection/reduction/certificates, 20 s per CaDiCaL proof query, 30 s per publication checker. v35 original uM challenge, 600 s elaboration (1800 s for tta_startup), 300 s kernel. SLURM 1 core, 12 GiB requested for the corpus array, 8 GiB for ordinary.",
+      "counts": {
+        "challenges": 560,
+        "checked": 560,
+        "inputs": 577,
+        "kernel": 531,
+        "missing_export": 0,
+        "required_kernel_pass": 527
+      },
+      "export_failures": {
+        "error: native query exceeded the 90-second export limit": 2,
+        "error: Alethe export: Alethe term limit": 14,
+        "error: Alethe export: candidate clauses are propositionally SAT": 1
+      },
+      "replay": {
+        "kernel-proven": 531,
+        "elaborate-exit": 8,
+        "elaborate-timeout": 21
+      },
+      "required_replay": {
+        "kernel-proven": 527,
+        "no-proof": 15,
+        "elaborate-exit": 1,
+        "elaborate-timeout": 1
+      },
+      "ordinary": {
+        "unsat": 577,
+        "par2_seconds": 3.125768642980936,
+        "lassoranker_row_79_seconds": 74.100361
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "reference": "z3 original.smt2, 30 seconds",
+        "generator": "seeded affine pair; seed 20261210 + index",
+        "count": 3000,
+        "pass_sat": 1500,
+        "pass_unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "results/generated-510456/<index>/, docs/evidence/data/qflra-native-auto-510456-generated.csv.gz",
+        "job": 510456
+      },
+      "receipts": "docs/evidence/data/qflra-native-auto-510457.csv.gz",
+      "release": "Auto public promotion blocked on 577 original Carcara and 544 required kernel acceptances.",
+      "controls": 510455,
+      "model_fuzz": {
+        "job": 510518,
+        "command": "qf_lra_boolean_arithmetic_fuzz.py --solver PRIMO --solver-arg=--quiet --z3 Z3 --dolmen DOLMEN --count 100 --seed (2026121300 + shard) --timeout 5 --dolmen-timeout 10 --out results/phase-fuzz-509087/shard",
+        "count": 3000,
+        "shards": 30,
+        "pass_sat_dolmen": 3000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "receipts": "docs/evidence/data/qflra-native-auto-510518-models.csv.gz"
+      },
+      "mutation": {
+        "job": 510519,
+        "command": "yinyang_fuzz.sh --seeds benchmarks/seeds/qf_lra_real --solver \"PRIMO --quiet\" --ref \"Z3 model_validate=true\" --seconds 180 --iterations 15 --solver-timeout 8 --keep-logic --hoist-declarations --random-seed 20261213",
+        "result": "14 seeds processed, 14 valid, 0 invalid; zero bug triggers. No per-mutant solver verdict table from YinYang.",
+        "artifacts": "results/mutations-510519/{output,logs,bugs}"
+      }
+    },
+    {
       "id": "2026-12-13-qflra-native-domain",
       "date": "2026-12-13",
       "kind": "Source-guarded Real finite-domain clauses in native proof collection",
