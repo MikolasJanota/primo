@@ -142,6 +142,7 @@
           "asan": 508885,
           "static": 508886
         },
+        "historical": "510/577 passed Carcara. Original challenges built for 510/510. 479/544 historical uM successes preserved; 480 kernel-proven in total. docs/evidence/data/qflra-native-auto-508679.csv.gz; ordinary column is precursor 508601. 67 export failures including 18 term ceilings and 1 query timeout.",
         "controls": "native_preprocessing.py --solver PRIMO --reference Z3 --carcara CARCARA --um UM --base AXIOMS --out OUT; 4 positive and 6 SAT cases, altered proofs rejected by Carcara and elaborator. See docs/evidence/data/qflra-native-auto-508677-controls.json.",
         "focused": "Precursor 508673 (ad743fb9cd17f9af7b634d8a64846c91d56f30f0) guarded substitution hypotheses: 17/17 selected originals passed both original-input Carcara and kernel checks, including the five distinct targeted losses. Precursor 508672 (7dab8f8d146bedc2a2ebec5e3c4e8a7e0c0aeb70) scaled unit proof passed both.",
         "qa": "make check: 55/55 CTest, 590 Python tests with 3 skips. make asan-test: 55/55 CTest. 508886: 164 regular clang-tidy and 164 advisory include-cleaner scans completed.",
