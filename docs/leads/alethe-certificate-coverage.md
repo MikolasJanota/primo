@@ -2874,3 +2874,85 @@ successes, median elaboration time went from 1.319 to 1.293 seconds and the
 SLURM batch MaxRSS rose from 2,375 to 2,454 MiB. This sampled measure covers
 challenge construction, elaboration and kernel checking together.
 {download}`Paired results <../evidence/data/qflra-written-resolution-514626.csv.gz>`.
+
+### Full QF_LRA evaluation with Auto preprocessing
+
+The 577-input qualification selected files with a prior Carcara acceptance.
+To measure coverage of ordinary solving, the
+{download}`full-corpus driver <../../scripts/qualification/source_prefix/full_auto.py>`
+instead starts with all 1,753 paths. It concatenates the original 1,000-row
+ledger and the complementary 753-row ledger, retaining their SHA-256 digests
+and any expected answers. The driver checks each file before solving.
+A successful zero-exit answer determines the second stage, including on
+inputs without an expected answer. A contradiction with an expected answer
+stops selection.
+
+Ordinary solving uses `--quiet --preprocessing-mode=auto` with 120 seconds
+per original. Checked export reruns each UNSAT input using the same binary,
+with its own 90-second initial query limit and a 480-second outer limit.
+A separate Carcara invocation checks each published proof against the
+original file. The uM v37 elaborator receives that proof and a fresh
+original challenge. Challenge construction has 60 seconds. Elaboration has
+600 seconds, extended to 1,800 for `tta_startup`. Each proof task has a
+48-minute SLURM allocation. The standalone kernel has 300 seconds.
+A separate model run
+uses the same Auto profile and requests a model on each SAT input, with
+300 seconds for Primo and 120 for Dolmen. Neither validation stage enters
+the ordinary run's elapsed time or PAR2.
+
+SLURM jobs 515474 and 516077 solved 1,653 of the 1,753 originals.
+Of the 100 timeouts, 43 had an UNSAT reference, 38 had a SAT reference
+and 19 had no reference answer. Every returned answer agreed with its
+reference. Dolmen accepted all 991 models in job 516232.
+
+| Ordinary run (120 seconds) | SAT | UNSAT | Timeout | Mean PAR2 (s) |
+|---|---:|---:|---:|---:|
+| November uniform120, Primo | 983 | 659 | 111 | 21.130 |
+| December Auto | 991 | 662 | 100 | 19.516 |
+
+PAR2 charges 240 seconds per timeout. On the same input hashes, Auto
+solved 16 former timeouts (10 SAT and six UNSAT) and timed out on five
+former successes (two SAT and three UNSAT). The runs were collected at
+different times, so the comparison does not isolate a preprocessing effect.
+
+Job 516231 produced 619 Carcara acceptances out of 662 ordinary UNSAT
+answers (93.5%). All 577 earlier proofs had identical SHA-256 digests.
+Of the 85 remaining UNSAT answers, 42 yielded additional checked proofs.
+The other 43 stopped before publication.
+
+| Export diagnostic | Inputs | Families |
+|---|---:|---|
+| Alethe term limit | 24 | LassoRanker |
+| Initial query exceeded 90 seconds | 15 | LassoRanker (8), Heizmann (5), miplib (1), tta_startup (1) |
+| Propositional candidate clauses satisfiable | 3 | LassoRanker (2), latendresse (1) |
+| Arithmetic witness reconstruction interrupted | 1 | miplib |
+
+The propositional diagnostic concerns the clauses selected for proof
+construction. It gives no SAT verdict on the original arithmetic problem.
+The 43 export failures and the 43 reference UNSAT timeouts are disjoint.
+
+Job 517298 rebuilt all 619 challenges from the originals. The standalone
+uM kernel accepted all 42 additional proofs and reproduced the 568 prior
+acceptances. The same nine `2019-ezsmt/blending` inputs reached the
+600-second elaboration limit before kernel checking. No kernel invocation
+rejected a solution. Overall, 610 of 662 ordinary UNSAT answers (92.1%)
+have standalone kernel evidence in this run.
+
+| Ordinary UNSAT cohort | Inputs | Carcara valid | Kernel proven | Export failed | Elaboration timed out |
+|---|---:|---:|---:|---:|---:|
+| Previously checked | 577 | 577 | 568 | 0 | 9 |
+| Outside that cohort | 85 | 42 | 42 | 43 | 0 |
+| Total | 662 | 619 | 610 | 43 | 9 |
+
+The {download}`per-input ledger <../evidence/data/qflra-full-auto-515474.csv.gz>`
+links each original to the November answer, the earlier proof cohort,
+ordinary timing, model validation, export and replay. Empty fields denote
+unreached stages or unavailable measurements. Ordinary and export peaks
+come from Linux `wait4`. Replay memory is sampled SLURM batch MaxRSS
+across the three replay stages. Sampling can miss peaks on short tasks.
+For 12 tasks, SLURM reported more than the requested 12 GiB, with a
+maximum of 19.9 GiB on task 517298_488. Eight of these tasks reached
+kernel acceptance and four timed out during elaboration.
+
+The {download}`family table <../evidence/data/qflra-full-auto-515474-families.csv.gz>`
+breaks down the gaps by diagnostic.

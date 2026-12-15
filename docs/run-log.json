@@ -3,6 +3,177 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-15-full-qflra-auto-515474",
+      "date": "2026-12-15",
+      "kind": "Full ordinary Auto, independent checked export, uM v37 replay and Dolmen validation",
+      "commit": "0e35af4d3d98396d9118eb6bf4fbbb18fc73c69f",
+      "binary_revision": "451cc2815d2a292156b38e561b7526af7ff37d4a",
+      "binary_sha256": "e5de2144c5a7da85d60ef1d68c6dbadbd93d027ee064186b7e0e26d2741a8259",
+      "build": "SLURM 512934, release. Verified identical src, scripts and tests in the evaluation checkout before adding the driver.",
+      "corpus": "QF_LRA division, 1753 SHA-256 matched originals from the two historical ledgers. 705 expected UNSAT, 1029 expected SAT and 19 unclassified.",
+      "manifest_sha256": "6b294bc9b5050c8d249ca14d7a623afb8863daff608ab0cd604a7d46dc8ec81d",
+      "sat_manifest_sha256": "051ec1e97aff69ef809ca92d512c086956bc14ace4a80d3e5fe2d9c798f70de6",
+      "unsat_manifest_sha256": "44f4169652a32f78c1d40aa23e0619cc17d00c29222d78f43f2a6559704ee67e",
+      "commands": "scripts/qualification/source_prefix/full_auto.py stages manifest, ordinary (600 zero-based shards), select, proof (750 slots), models (300 shards). No random seed. The portable driver consolidates the separate submitted stage scripts. Generated manifests verified byte-for-byte.",
+      "jobs": {
+        "ordinary": [
+          515474,
+          516077
+        ],
+        "selection": 516230,
+        "checked_export": 516231,
+        "models": 516232,
+        "kernel": 517298,
+        "driver_smoke": 517961
+      },
+      "resources": "SLURM --cpus-per-task=1 (accounting shows 2 allocated CPUs). Wall limits 20 min ordinary, 48 min proof and replay, 35 min models. Ordinary 8 GiB and 120 s per original, --quiet --preprocessing-mode=auto. Proof 12 GiB, --export-alethe FILE ORIGINAL, 90 s native, 480 s overall, independent Carcara 30 s. Fresh challenge 60 s, elaboration 600 s (1800 s tta_startup), kernel 300 s. Models 12 GiB, same Auto solver profile, 300 s solver and 120 s Dolmen, --strict=false --check-model=true, direct passes required.",
+      "tools": {
+        "dolmen": "0.10 08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "carcara": "1.1.0 819f309 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "3.0.0 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "um": "contrib/patches/micromath/written-resolution-v37/tools.sha256"
+      },
+      "harness": "The stage filename select.py shadowed Python select on tasks 447-599 of 515474 before solver launch. Renamed it and ran the missing tasks with the original 600-way stride in 516077. Cancelled unused dependencies 516074-76. Relative proof names in 516231 failed under the replay working directory. Kept checked publications and reran all replays with absolute proof paths in 517298. Only those replays count.",
+      "ordinary": {
+        "sat": 991,
+        "unsat": 662,
+        "timeout": 100,
+        "errors": 0,
+        "unsupported": 0,
+        "disagreements": 0,
+        "par2_seconds": 19.51589,
+        "solved_seconds": {
+          "count": 1653,
+          "mean": 6.17747,
+          "median": 0.12356,
+          "p95": 35.745704,
+          "maximum": 119.810659
+        }
+      },
+      "baseline": {
+        "archive": "benchmarks/uniform120-20261109/report/timing.csv.gz",
+        "profile": "primo",
+        "sat": 983,
+        "unsat": 659,
+        "timeout": 111,
+        "par2_seconds": 21.12951,
+        "gained_sat": 10,
+        "gained_unsat": 6,
+        "lost_sat": 2,
+        "lost_unsat": 3
+      },
+      "model_outcomes": {
+        "pass": 991
+      },
+      "publication": {
+        "checked": 619,
+        "failed": 43
+      },
+      "replay": {
+        "kernel-proven": 610,
+        "elaborate-timeout": 9
+      },
+      "published_bytes": 3247009824,
+      "prior_577": {
+        "checked": 577
+      },
+      "new_85": {
+        "failed": 43,
+        "checked": 42
+      },
+      "failures": {
+        "error: native query exceeded the 90-second export limit": 15,
+        "error: Alethe export: candidate clauses are propositionally SAT | error: checked proof unavailable": 3,
+        "error: Alethe export: Alethe term limit | error: checked proof unavailable": 24,
+        "error: Alethe export: arithmetic witness reconstruction interrupted; no artifact written | error: checked proof unavailable": 1
+      },
+      "receipts": [
+        "docs/evidence/data/qflra-full-auto-515474.csv.gz",
+        "docs/evidence/data/qflra-full-auto-515474-families.csv.gz"
+      ],
+      "artifacts": "SLURM primo-lra-full-dec15/{ordinary,proof,rechecked,models}. Each proof index refers to the UNSAT selection, each ordinary index to the original manifest.",
+      "memory_note": "SLURM batch MaxRSS exceeded the requested 12 GiB on 12 replay tasks, including eight kernel successes and four elaboration timeouts. The maximum was 20896136 KiB on 517298_488. Short tasks may fall between samples.",
+      "driver_verification": "Separate job 517961 ran ordinary, selection, proof and models on one SAT and one UNSAT original. Direct Dolmen pass and standalone kernel acceptance.",
+      "stages": {
+        "model_solver_seconds": {
+          "count": 991,
+          "mean": 4.77122,
+          "median": 0.119,
+          "p95": 26.24,
+          "maximum": 127.558
+        },
+        "model_validation_seconds": {
+          "count": 991,
+          "mean": 0.47495,
+          "median": 0.035,
+          "p95": 2.458,
+          "maximum": 16.742
+        },
+        "export_seconds": {
+          "count": 662,
+          "mean": 14.2353,
+          "median": 0.95807,
+          "p95": 84.169268,
+          "maximum": 199.29737
+        },
+        "export_kib": {
+          "count": 662,
+          "mean": 93913.14804,
+          "median": 23460.0,
+          "p95": 334584.0,
+          "maximum": 3118676.0
+        },
+        "proof_bytes": {
+          "count": 619,
+          "mean": 5245573.22132,
+          "median": 662999.0,
+          "p95": 41214702.0,
+          "maximum": 97290591.0
+        },
+        "challenge_seconds": {
+          "count": 619,
+          "mean": 0.12636,
+          "median": 0.0593,
+          "p95": 0.4711,
+          "maximum": 2.7254
+        },
+        "elaborate_seconds": {
+          "count": 619,
+          "mean": 30.74804,
+          "median": 2.0709,
+          "p95": 150.8889,
+          "maximum": 600.4229
+        },
+        "kernel_seconds": {
+          "count": 610,
+          "mean": 0.78375,
+          "median": 0.1165,
+          "p95": 4.2753,
+          "maximum": 15.0913
+        },
+        "replay_job_peak_kib": {
+          "count": 619,
+          "mean": 989764.0517,
+          "median": 700.0,
+          "p95": 7614908.0,
+          "maximum": 20896136.0
+        }
+      },
+      "prior_577_replay": {
+        "kernel-proven": 568,
+        "elaborate-timeout": 9
+      },
+      "new_42_replay": {
+        "kernel-proven": 42
+      },
+      "timeout_expected": {
+        "sat": 38,
+        "unsat": 43,
+        "": 19
+      },
+      "metrics": "Nearest-rank p95. Export times include unsuccessful calls. Stage timings cover recorded attempts, including timeouts. Replay peak KiB is sampled SLURM batch MaxRSS, including all replay stages. Blank values indicate missing measurements or unreached stages."
+    },
+    {
       "id": "2026-12-14-qflra-written-resolution-514626",
       "date": "2026-12-14",
       "kind": "Downstream uM Alethe resolution replay",
