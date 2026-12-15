@@ -1,0 +1,40 @@
+From 434873b85f916634db974cabd1d0b593eb05f3a7 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sat, 5 Dec 2026 19:59:08 +0100
+Subject: [PATCH 24/26] Clarify the preparation and proof scopes of early
+ source replay
+
+---
+ smt/LRA.md | 16 +++++++++-------
+ 1 file changed, 9 insertions(+), 7 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 0b98692..057a756 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -339,13 +339,15 @@ with Primo's `--export-source-prefix` artifact and check the solution against
+ that same challenge. A v1 prefix gives one Boolean formula per positive SAT ID
+ and signed clauses in LRAT input order. The prover checks selected clauses by
+ Boolean tautology, source projection or the rational equality-to-order bridge.
+-For an early-false marker the prover first tries direct Boolean refutation,
+-checked affine normalization and substitution of a source binding. If these
+-leave the contradiction unproved, it clausifies the original assertion DAG
+-using its existing Boolean encoding and requests LRAT from CaDiCaL.
+-It checks each needed input under the original guard and replays the trace
+-through the ordinary source-CNF path. This path has zero imported theory
+-conflicts. A satisfiable abstraction leaves the source contradiction unproved. On the ordinary export path Primo emits v1 when there are neither Real definitions nor retained theory clauses.
++The producer prepares the Boolean encoding of the original assertions before
++attempting the prefix proof. For an early-false marker it tries direct Boolean
++refutation, checked affine normalization and substitution of a source binding.
++If these leave the contradiction unproved, it writes the source encoding as CNF
++and requests LRAT from CaDiCaL. It proves needed source clauses under the
++original guard and gate clauses as Boolean theorems, then replays the trace.
++The early-false prefix supplies no theory conflicts. A satisfiable abstraction
++leaves the source contradiction unproved. On the ordinary export path Primo
++emits v1 when there are neither Real definitions nor retained theory clauses.
+ 
+ Version 2 adds a nonempty `(theory (lemma (clause ...) (step ...)) ...)`
+ section. Each retained Alethe conclusion must agree in arity, order and sign
+-- 
+2.53.0
+

@@ -2823,3 +2823,54 @@ v35 successes on these same Auto proofs were preserved. Each per-input
 receipt identifies the original, proof and challenge by SHA-256, along with
 the stage outcomes, times and peak memory measurements.
 {download}`Frozen Auto qualification, job 513986 <../evidence/data/qflra-native-auto-513986.csv.gz>`.
+
+### Written pivots and translated clauses
+
+Alethe rules 6 and 7 (the Alethe specification, pp. 30–31) justify a clause by
+successive resolution of its named premises. The downstream reader supports
+a unique complementary pivot at each link. It expands proof-local nullary
+definitions and compares leading negations by parity. The rest of the atom
+retains its written operators, operands, token kinds and order. The reader
+checks the final residual against the written conclusion, allowing reordering
+and contraction under its existing multiplicity policy.
+
+For example, let `A` denote `(< x y)` and `B` denote `(> y x)`. Primo
+can take `(cl A B)`, resolve with `(cl (not A))` to obtain `(cl B)`, then
+resolve with `(cl (not B))` to obtain the empty clause. Repeating the first
+unit at the second link makes the written chain invalid. uM translates both
+comparisons to one symbol, so the two versions have identical translated
+premises. Job 514623 traced this collision in six archived proofs where both
+operands were zero. The v36 elaborator removed both written atoms at the
+first link.
+
+The checker must answer two questions at each rule boundary. Does the written
+step satisfy the rule, and is there a theorem of its translated conclusion
+under the current guard? The following inventory covers the affected boundary
+in the LRA Alethe reader.
+
+| Operation | Representation and check |
+|---|---|
+| Resolution and theory resolution | Match the signed written atoms of the current residual and the next named premise. Remove every occurrence of the signed pivot from the residual and every occurrence of its complement from the next premise. Preserve distinct written atoms even if they translate alike, then validate the conclusion. For binary theorem construction, carry the corresponding translated literals alongside those occurrences. Grouped RUP uses only the named guarded theorems after the chain validates. |
+| Weakening, reordering and contraction | The structural reader checks written operands and their multiplicities before deriving the translated implication. |
+| Boolean gate rules and disjunction expansion | The Boolean reader checks the written gate and operand positions before building the translated clause. |
+| Anchor discharge and lookup | The scope reader checks the named assumptions in order and the written final literal. Local theorem handles expire when the frame closes. |
+| Original assumptions and arithmetic | The original challenge supplies the asserted theorem. Lookup can use translated terms and checked rational spelling transport. Arithmetic inference proves the translated clause with the supplied weights. |
+| Equality and congruence | Some side conditions use compiled equality endpoints and operation trees. Their kernel derivations establish translated equalities. This resolution change does not establish exact written-step validation for those rules. |
+
+Each resolution link borrows literal syntax owned by the parsed proof. Its
+temporary occurrence arrays live only until the successor residual is ready.
+The final residual and matching buffers expire before the next proof command.
+A named clause retains its conclusion and guarded theorem while it remains
+in scope, and the parser owns the proof syntax until replay ends. Thus
+finishing one inference releases its working storage without invalidating
+references from later steps.
+
+SLURM job 514626 replayed the same 577 proofs with the
+{download}`v37 elaborator <../../contrib/patches/micromath/written-resolution-v37/README.md>`.
+The standalone kernel accepted 568, including all 562 v36 successes and all
+six repaired proofs. The same nine elaborations timed out. On the 562 shared
+successes, median elaboration time went from 1.319 to 1.293 seconds and the
+95th percentile from 61.623 to 66.594 seconds. The 95th percentile of
+SLURM batch MaxRSS rose from 2,375 to 2,454 MiB. This sampled measure covers
+challenge construction, elaboration and kernel checking together.
+{download}`Paired results <../evidence/data/qflra-written-resolution-514626.csv.gz>`.

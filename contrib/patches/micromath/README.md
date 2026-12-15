@@ -4,6 +4,8 @@ The [QF_LRA responsibility ledger](QF_LRA-ledger.md) records the source-proof ch
 
 The [v35 source reader](smtlib-source-reader-v35/README.md) builds challenges for original SMT-LIB definitions and lexical scopes. The [v36 named-resolution queue](named-resolution-v36/README.md) groups eligible multi-premise resolution steps in the elaborator and retains the v35 standalone kernel and challenge builder for qualification.
 
+The [v37 resolution queue](written-resolution-v37/README.md) preserves distinct written pivot identities through resolution even when the uM encoding merges their symbols.
+
 The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
 sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays

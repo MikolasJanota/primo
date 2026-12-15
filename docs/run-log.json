@@ -3,6 +3,73 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-14-qflra-written-resolution-514626",
+      "date": "2026-12-14",
+      "kind": "Downstream uM Alethe resolution replay",
+      "commit": "19d695780c5b1377be6dea15dec1baafcd6f4e58",
+      "downstream": "87d9d7f275e6f7e3531b8006852f93122e41e147",
+      "queue": "contrib/patches/micromath/written-resolution-v37",
+      "tools": "contrib/patches/micromath/written-resolution-v37/tools.sha256",
+      "receipts": "docs/evidence/data/qflra-written-resolution-514626.csv.gz",
+      "jobs": {
+        "trace": 514623,
+        "build": 514624,
+        "tests": 514625,
+        "replay": 514626,
+        "controls": 515204
+      },
+      "comparison": "SLURM arrays 513986 and 514626, one CPU and 12 GiB per task. Identical SHA-256 for each original, archived Auto proof from 512937 and original challenge. Pinned v35 challenge builder and kernel.",
+      "command": "check_corpus_case.replay for rows 0 through 576 with --alethe --cadical /nonexistent. Challenge 60 s, elaboration 600 s (tta_startup 1800 s), kernel 300 s.",
+      "results": {
+        "inputs": 577,
+        "previous_kernel": 562,
+        "current_kernel": 568,
+        "preserved": 562,
+        "recovered": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "elaborate_timeout": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "elaborate_exit": 0,
+        "kernel_rejection": 0
+      },
+      "shared_562": {
+        "median_elaboration_seconds": [
+          1.319,
+          1.293
+        ],
+        "p95_elaboration_seconds": [
+          61.623,
+          66.594
+        ],
+        "p95_batch_maxrss_mib": [
+          2374.543,
+          2453.863
+        ],
+        "max_batch_maxrss_mib": [
+          15460.672,
+          18023.191
+        ],
+        "note": "Nearest-rank p95. SLURM sampled batch MaxRSS spans all stages and can miss short-lived processes."
+      },
+      "tests": "make check-lra check-lra-encoding check-lra-clauses passed. The valid collision chain and split residual reached the kernel. A repeated wrong unit in either form and a substituted residual failed elaboration. Pilot, matrix and domain controls passed.",
+      "sanitizer": "515205 and 515206 lacked the system ASan runtime. 515208 linked with GCCcore 11.3.0 and encountered two address-space limit tests incompatible with shadow memory. 515440 passed python3.11 tests/smt/test-lra.py under ASan with leak detection disabled."
+    },
+    {
       "id": "2026-12-13-qflra-auto-public-513986",
       "date": "2026-12-13",
       "kind": "Public Auto checked export qualification",

@@ -1,0 +1,178 @@
+From caf9ccf4c1dd7ace675872739f35fcf945d2d867 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 13 Dec 2026 10:56:35 -0500
+Subject: [PATCH] Probe ordered guarded RUP for multi-premise Alethe resolution
+
+---
+ sat/lrat.c                | 22 ++++++++----
+ sat/lrat.h                |  4 +++
+ smt/alethe-resolution.inc | 76 ++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 91 insertions(+), 11 deletions(-)
+
+diff --git a/sat/lrat.c b/sat/lrat.c
+index 85811ae..53fbbe8 100644
+--- a/sat/lrat.c
++++ b/sat/lrat.c
+@@ -419,22 +419,25 @@ void sat_lrat_end(void) {
+   end_session();signed_end();
+ }
+ 
+-Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
+-                     const SatRupClause parents[2],SatRupClause goal) {
++Theorem sat_rup_ordered(Symbol guard,size_t count,const Symbol *atoms,
++                     const SatRupClause *parents,size_t n,SatRupClause goal) {
+   ScratchMark mark=theory_scratch_mark();
+   begin(guard,count,atoms,true);
+-  for (size_t j=0;j<2;++j) {
++  theory_require(n>=2 && n<INT64_MAX,"named resolution premise count");
++  int64_t *ids=alloc(n,sizeof(*ids));
++  for (size_t j=0;j<n;++j) {
++    ids[j]=(int64_t)(j+1);
+     const SatRupClause *p=parents+j;
+     add(j+1,p->literals,p->count,p->body,p->proof,false,false);
+   }
+   Numbers list={.n=goal.count,.v=alloc(goal.count,sizeof(int64_t))};
+   if (list.n) memcpy(list.v,goal.literals,list.n*sizeof(int64_t));
+-  Clause *c=lrat_signed_new(3,list,goal.body);
+-  int64_t ids[]={1,2};
++  Clause *c=lrat_signed_new(n+1,list,goal.body);
+   Reader r={.path="named resolution"};
+-  /* Whole-file LRAT owns its symbol roots. This two-hint call borrows
++  /* Whole-file LRAT owns its symbol roots. This named-premise call borrows
+    * the outer proof reader's vocabulary; collection belongs to that owner. */
+-  Theorem t=lrat_signed_derive(&r,c,(Numbers){.v=ids,.n=2},false);
++  Theorem t=lrat_signed_derive(&r,c,(Numbers){.v=ids,.n=n},false);
++  free(ids);
+   if (!list.n) t=proof_rewrite_arguments(sat_not(boolean.False),t,t);
+   else if (c->proof->nodes[c->proof->root].negative) {
+     t=proof_trans(proof_equation(t),proof_expand(signed_filter(true),guard,c->proof->symbol));
+@@ -443,3 +446,8 @@ Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
+   end_session();
+   return theory_scratch_return(mark,t);
+ }
++
++Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
++                     const SatRupClause parents[2],SatRupClause goal) {
++  return sat_rup_ordered(guard,count,atoms,parents,2,goal);
++}
+diff --git a/sat/lrat.h b/sat/lrat.h
+index bd7caee..bfa733d 100644
+--- a/sat/lrat.h
++++ b/sat/lrat.h
+@@ -42,6 +42,10 @@ typedef struct {
+  * Returns a scratch containment, or True=Not(guard,guard) for an empty goal. */
+ Theorem sat_rup_pair(Symbol guard,size_t count,const Symbol *atoms,
+                      const SatRupClause parents[2],SatRupClause goal);
++/* Prove the exact goal by signed propagation through the supplied, guarded
++ * theorems in the specified order. No unnamed premise can enter the proof. */
++Theorem sat_rup_ordered(Symbol guard,size_t count,const Symbol *atoms,
++                        const SatRupClause *parents,size_t n,SatRupClause goal);
+ void sat_lrat_begin(Symbol cnf,size_t count,const Symbol *variables);
+ /* Optional two-phase input: declare all clauses without constructing proofs,
+  * plan on the LRAT file, then add proofs only for needed initial clauses.
+diff --git a/smt/alethe-resolution.inc b/smt/alethe-resolution.inc
+index 6c42d84..896930e 100644
+--- a/smt/alethe-resolution.inc
++++ b/smt/alethe-resolution.inc
+@@ -96,6 +96,69 @@ static Theorem resolve_pair(Symbol guard, CheckedClause left, CheckedClause righ
+   free(atoms);
+   return result;
+ }
++/* A sequence of binary resolutions sometimes has a single ordered RUP proof.
++ * Under the negated target, visit the named premises from right to left.
++ * This inexpensive check only selects an elaboration strategy. The signed
++ * prover constructs a theorem and the caller still checks every named pivot
++ * and residual. Keep folded constants on their existing spelling-aware path. */
++static Theorem grouped_resolution(Symbol guard,ClauseIndex *ids,CheckedClause goal,
++                                  LraExpr *refs) {
++  if (refs->n<3) return 0;
++  size_t cap=goal.n;
++  for (size_t i=0;i<refs->n;++i) {
++    CheckedClause *cl=prior_clause(ids,refs->items[i]);
++    if (!cl || cl->n>SIZE_MAX-cap) return 0;
++    cap+=cl->n;
++  }
++  if (!cap || cap>INT64_MAX) return 0;
++  SatRupClause *parents=calloc(refs->n,sizeof(*parents));
++  Symbol *atoms=calloc(cap,sizeof(*atoms));
++  int64_t *numbers=calloc(cap,sizeof(*numbers));
++  signed char *values=calloc(cap+1,sizeof(*values));
++  theory_require(parents && atoms && numbers && values,"ordered resolution storage");
++  size_t count=0,offset=goal.n;
++  SatRupClause target=sat_view(&goal,atoms,&count,numbers);
++  for (size_t i=0;i<refs->n;++i) {
++    CheckedClause *cl=prior_clause(ids,refs->items[refs->n-1-i]);
++    parents[i]=sat_view(cl,atoms,&count,numbers+offset);
++    offset+=cl->n;
++  }
++  bool usable=true,conflict=false;
++  for (size_t i=0;i<count;++i)
++    if (atoms[i]==boolean.True || atoms[i]==boolean.False) usable=false;
++  for (size_t i=0;i<target.count;++i) {
++    int64_t lit=target.literals[i];
++    size_t var=(size_t)(lit>0?lit:-lit);
++    signed char val=lit>0?-1:1;
++    if (values[var] && values[var]!=val) usable=false;
++    values[var]=val;
++  }
++  for (size_t i=0;i<refs->n && usable && !conflict;++i) {
++    int64_t unit=0;
++    bool satisfied=false,multiple=false;
++    for (size_t j=0;j<parents[i].count;++j) {
++      int64_t lit=parents[i].literals[j];
++      signed char val=values[lit>0?lit:-lit];
++      if (val==(lit>0?1:-1)) { satisfied=true;break; }
++      if (!val) {
++        if (unit && lit!=unit) multiple=true;
++        unit=lit;
++      }
++    }
++    if (satisfied) continue;
++    if (multiple) usable=false;
++    else if (!unit) conflict=true;
++    else values[unit>0?unit:-unit]=unit>0?1:-1;
++  }
++  Theorem result=0;
++  if (usable && conflict) {
++    for (size_t i=0;i<refs->n;++i)
++      parents[i].proof=lift_clause(guard,prior_clause(ids,refs->items[refs->n-1-i]));
++    result=sat_rup_ordered(guard,count,atoms,parents,refs->n,target);
++  }
++  free(values);free(numbers);free(atoms);free(parents);
++  return result;
++}
+ static Theorem resolution_chain(Symbol guard, ClauseIndex *ids,
+                                 CheckedClause goal, LraExpr* e, const char* path) {
+   LraExpr* refs = e->items[6];
+@@ -104,6 +167,7 @@ static Theorem resolution_chain(Symbol guard, ClauseIndex *ids,
+   CheckedClause left = *first;
+   left.proof=lift_clause(guard,first);
+   ScratchMark mark = theory_scratch_mark();
++  Theorem grouped=grouped_resolution(guard,ids,goal,refs);
+   Symbol* owned = NULL;
+   unsigned char *owned_spelling=NULL;
+   for (size_t j = 1; j < refs->n; ++j) {
+@@ -159,12 +223,16 @@ static Theorem resolution_chain(Symbol guard, ClauseIndex *ids,
+       }
+       free(used);
+       next = goal;
+-    } else if (n)
+-      next.body = literal_disjunction(v, n);
++    } else if (n) {
++      if (!grouped) next.body = literal_disjunction(v, n);
++    }
+     else
+       body_error(path, e, goal.id, "resolution chain continues after empty clause");
+-    CheckedClause lifted=*right;lifted.proof=lift_clause(guard,right);
+-    next.proof = resolve_pair(guard, left, lifted, next);
++    if (grouped) next.proof=grouped;
++    else {
++      CheckedClause lifted=*right;lifted.proof=lift_clause(guard,right);
++      next.proof=resolve_pair(guard,left,lifted,next);
++    }
+     free(owned);
+     free(owned_spelling);owned_spelling=spelling;
+     owned = v;
+-- 
+2.53.0
+
