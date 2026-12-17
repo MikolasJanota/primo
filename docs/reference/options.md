@@ -98,7 +98,17 @@ its proof, the second route derives the cited prepared CNF clauses from the
 original assertions and replays the final refutation. Both routes render the
 cited lemma bridges and include their transitive proof-local definitions.
 Both routes use the same Auto query and its recorded source facts. Carcara
-reads the original snapshot when it checks each candidate.
+reads the original snapshot when it checks each candidate. To recheck a
+published proof with the same parser settings, run
+
+```sh
+carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs proof.alethe problem.smt2
+```
+
+Primo expands supported nullary `define-fun` bodies in their declaration
+scope. Parameterized applications remain unsupported by native proof
+replay. A `let` shadowing a free name in a definition can cause Carcara
+1.1.0 to reject an assumption. Primo then withholds the proof.
 
 The initial query has a 90-second limit. Each CaDiCaL call has 20 seconds and
 each Carcara call has 30 seconds. An export can require several calls. Use

@@ -125,7 +125,8 @@ In compact replay, a selected equality rewrite can start from an equation
 whose coefficients are spelled differently in the original assertion.
 `Replay::solved_atom_bridges` adds the unordered operand pair of the
 starting equality to `compared`. This costs one set insertion attempt per
-retained rewrite starting from an equality. It preserves both order bounds even when the term budget
+retained rewrite starting from an equality. It preserves both order bounds
+even when the term budget
 restricts equality splitting. The existing `orders` pass derives those
 bounds from the source equation by exact scaling. The disequality rule
 then recovers the equation needed for congruence. The rewrite still needs
@@ -3017,3 +3018,33 @@ checks capture avoidance, scope restoration and reuse of the cached body.
 With Carcara 1.1.0 (819f309), a `let` shadowing a free name in a
 definition can still cause an assumption mismatch (job 526388). In
 that case export fails without publishing the proof.
+
+Job 526392 checked all three originals with Auto and the existing term
+and time limits. Carcara independently accepted each published proof.
+The uM v37 elaborator reconstructed all three solutions and the
+standalone kernel accepted each against a fresh original challenge.
+
+| Input | Proof bytes | Export (s) | Elaboration (s) | Kernel (s) |
+|---|---:|---:|---:|---:|
+| `disj_nightmare` iteration 1 | 279,595 | 26.198 | 13.999 | 0.120 |
+| `disj_nightmare` iteration 2 | 354,065 | 28.354 | 13.894 | 0.118 |
+| `shewanella-compact2` | 2,344,758 | 57.786 | 34.341 | 1.471 |
+
+Changing just the objective coefficient in the definition of `obj`
+from 1,000 to 999 made Carcara reject the original proof at the assumption
+using that definition (job 526704).
+
+Job 526395 also regenerated and checked the 619 previously published
+proofs. For 618, both original and proof hashes matched the earlier
+ledger, so we retained their 609 kernel acceptances and nine elaboration
+timeouts. The proof of LassoRanker `sas2`, iteration 6, loop 7, changed.
+Job 526462 rebuilt its original challenge and the kernel accepted the new
+proof. Counting the three repairs gives 622 Carcara acceptances and 613
+kernel acceptances among the 662 ordinary UNSAT results from December 15.
+The other 40 export failures were outside this rerun.
+
+The {download}`622 proof records <../evidence/data/qflra-prepared-526392.csv.gz>`
+distinguish new checks from earlier replay results by job ID.
+The {download}`generated controls <../evidence/data/qflra-generated-526394.csv.gz>`
+record 1,500 SAT cases without publication and 1,500 UNSAT cases with
+Carcara acceptance, all matching Z3.

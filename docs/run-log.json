@@ -3,6 +3,111 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-prepared-clause-justifications-526392",
+      "date": "2026-12-18",
+      "kind": "Native QF_LRA Auto replay of three satisfiable local obligations and regression checks",
+      "commit": "f80a3ec04decf25ff25cb573d253835f522494e3",
+      "binary_sha256": "da0e9f9f3995821531bc33524b05d6253d53205aa72a87207ed8d1fa69ad6748",
+      "baseline": "2026-12-15-full-qflra-auto-515474",
+      "tools": {
+        "z3": "5.1.0 54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "carcara": "1.1.0 819f309 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "3.0.0 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "um": "contrib/patches/micromath/written-resolution-v37/tools.sha256"
+      },
+      "diagnostic": {
+        "root": "primo-lra-gap-dec18",
+        "jobs": {
+          "capture": 526058,
+          "diagnostic_build": 526061,
+          "failed_labels": 526062,
+          "assignments": 526065,
+          "compact_build": 526068,
+          "compact_trial": 526069
+        },
+        "method": "Capture DIMACS immediately before each external CaDiCaL call. Recheck the last query with cadical -q --no-factor and evaluate every clause under the returned model. The instrumented replay prints the target label and common clause count before rethrowing. Prepared CNF plus retained lemmas UNSAT on each original.",
+        "labels": [
+          "prepared.83566",
+          "prepared.53111",
+          "prepared.3266"
+        ],
+        "local_cnf_sha256": [
+          "2e37a59e83550a03a0ba93f30c669a835c7a5f5e696caaa67e6b872eadf4efda",
+          "ccc8a3756215c5c743217f682340d60894a243bc1ab101ce75f2e0ac6de1efe6",
+          "13cd5b6897fda2c5f68d7272c972f3f754fffca71d6d17783c256f7439429910"
+        ],
+        "initial_harness": "526055 read the expected answer into the hash field and stopped before running Primo. 526058 read all three fields."
+      },
+      "pilot": {
+        "commit": "e5007d59e0cc0eede96b26e96213a7b320d6b843",
+        "root": "primo-lra-gap-code-dec18",
+        "build": 526071,
+        "asan": 526072,
+        "static": 526073,
+        "generated": 526139,
+        "regression": 526140,
+        "results": "Job 526137 passed both LassoRanker inputs through the kernel. Carcara rejected the expanded obj assumption. The shadowing CLI test failed in 526138 and make check 526141. Job 526384 added --apply-function-defs and passed all three targets through the kernel. In 526383 and 526388 a let shadowing a free name in a definition still caused an assumption mismatch. The direct C++ test checks that case independently. The final CLI test uses a non-shadowing binding."
+      },
+      "jobs": {
+        "stage": 526389,
+        "build": 526391,
+        "verify_files": 526463,
+        "tool_digests": 526705,
+        "targets": 526392,
+        "cli": 526393,
+        "generated": 526394,
+        "regression": 526395,
+        "check": 526396,
+        "asan": 526397,
+        "static": 526398,
+        "changed_replay": 526462
+      },
+      "corpus": "Three original hashes in benchmarks/checker-regressions/qf-lra-remaining/prepared-justifications.csv and 619 previously accepted proofs selected in order from qflra-full-auto-515474.csv.gz where carcara=valid. No new ordinary timing run.",
+      "commands": "slurm_prepare_benchmark_workspace.py --build-via-slurm --no-sync --reuse-dependencies --jobs 8 after staging tracked changes over the pilot tree. check_default_export.py OUT --measure-export --corpus QF_LRA --manifest CSV --shards N --shard I with N=3 for targets and 180 for regressions. Independent carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs PROOF ORIGINAL. check_corpus_case.replay for each new or changed proof, with --alethe --cadical /nonexistent.",
+      "resources": "SLURM export arrays requested one CPU and 12 GiB per task, 48 min. Native query 90 s, outer export 480 s, independent Carcara 30 s. uM challenge 60 s, elaboration 600 s, kernel 300 s.",
+      "results": {
+        "previous_valid": 619,
+        "previous_identical": 618,
+        "new_valid": 3,
+        "carcara": 622,
+        "kernel_proven": 613,
+        "carried_kernel_proven": 609,
+        "new_kernel_proven": 3,
+        "changed_kernel_proven": 1,
+        "carried_elaboration_timeout": 9,
+        "remaining_export_gaps": 40,
+        "ordinary_unsat_denominator": 662
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "generator": "Seeded affine pair, random.Random(20261210 + index)",
+        "reference": "z3 original.smt2, 30 s",
+        "count": 3000,
+        "sat": 1500,
+        "unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "primo-lra-gap-final-dec18/results/generated-526394/<index>"
+      },
+      "receipts": [
+        "docs/evidence/data/qflra-prepared-526392.csv.gz",
+        "docs/evidence/data/qflra-generated-526394.csv.gz"
+      ],
+      "artifacts": "primo-lra-gap-final-dec18/results/{target-526392,previous-526395,generated-526394,static-526398}. Rerun 526462 recorded replay.json in previous-526395/517. Earlier kernel receipts from job 517298 require identical source and proof hashes.",
+      "negative_control": {
+        "job": 526704,
+        "change": "Replace coefficient 1000 by 999 only in the definition of obj in shewanella-compact2. Check the original proof with the same Carcara flags.",
+        "outcome": "Rejected at the changed assumption",
+        "artifacts": "primo-lra-gap-final-dec18/results/neg-526704"
+      },
+      "checks": "make check passed 55/55 CTests and ran 591 Python tests with 3 skips. make asan-test passed 55/55. All six external CLI tests passed in 526393. Make warned about cluster clock skew. Both clean builds compiled the new C++ regression and job 526463 matched all 1166 tracked source, test, script and build-file digests. Clang-tidy and advisory misc-include-cleaner completed across 164 translation units each with zero nonzero exits. Existing advisory warnings remain."
+    },
+    {
       "id": "2026-12-15-full-qflra-auto-515474",
       "date": "2026-12-15",
       "kind": "Full ordinary Auto, independent checked export, uM v37 replay and Dolmen validation",
