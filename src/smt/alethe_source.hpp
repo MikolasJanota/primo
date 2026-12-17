@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -13,6 +14,7 @@ namespace primo::smt {
 struct AletheDeclaration {
   std::string name;
   std::string sort;
+  std::optional<smtlib::SExpr> nullary_body;
 };
 
 struct AletheSource {

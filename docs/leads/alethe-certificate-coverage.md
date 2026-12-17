@@ -112,6 +112,25 @@ walks, conditional substitution, dependency selection and definition emission
 use explicit work stacks or topological ID order. The term limit is 100,000
 distinct proof expressions per route.
 
+For a nullary `define-fun`, `AletheDeclaration` owns the original body.
+`AletheTerms` borrows it from the immutable query and expands it on first
+use. A local `let` binding takes precedence over a definition. Expanding
+a definition pushes a fresh scope so that free names in the body retain
+their declaration meanings. A stack frame restores the caller's scope and
+caches the expanded ID for that replay. The frontend checks definitions
+before capture. This mechanism covers ground Real and Boolean definitions
+in the supported syntax. It does not expand parameterized applications.
+
+In compact replay, a selected equality rewrite can start from an equation
+whose coefficients are spelled differently in the original assertion.
+`Replay::solved_atom_bridges` adds the unordered operand pair of the
+starting equality to `compared`. This costs one set insertion per selected
+equality rewrite. It preserves both order bounds even when the term budget
+restricts equality splitting. The existing `orders` pass derives those
+bounds from the source equation by exact scaling. The disequality rule
+then recovers the equation needed for congruence. The rewrite still needs
+its equality premises. The term cap and independent checker remain in force.
+
 The first route builds Boolean clauses from source assertions and arithmetic
 clauses from the retained witnesses. If this clause set is propositionally SAT,
 the source route is unsupported, or Carcara rejects its candidate, the second

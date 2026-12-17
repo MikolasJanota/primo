@@ -29,6 +29,10 @@ AletheTerms::AletheTerms(const AletheSource& source) {
     if (const auto* decl = std::get_if<AletheDeclaration>(&record)) {
       avoid(decl->name);
       names_[decl->name] = decl->sort == "Real";
+      if (decl->nullary_body) {
+        bodies_.emplace(decl->name, &*decl->nullary_body);
+        todo.push_back(&*decl->nullary_body);
+      }
     } else {
       todo.push_back(&std::get<smtlib::SExpr>(record));
     }
@@ -82,7 +86,7 @@ std::string AletheTerms::literal(int id) const {
 }
 
 int AletheTerms::lower(const smtlib::SExpr& root) {
-  enum class Action { Visit, Apply, Bind, Leave };
+  enum class Action { Visit, Apply, Bind, Leave, CacheDefinition };
   struct Frame {
     Action action;
     const smtlib::SExpr* expr;
@@ -90,11 +94,18 @@ int AletheTerms::lower(const smtlib::SExpr& root) {
   };
   std::vector<Frame> stack{{Action::Visit, &root, 0}};
   std::vector<int> results;
-  std::map<std::string, std::vector<int>> scope;
+  using Scope = std::map<std::string, std::vector<int>>;
+  std::vector<Scope> scopes(1);
   while (!stack.empty()) {
     const auto [action, ptr, base] = stack.back();
     stack.pop_back();
     const auto& expr = *ptr;
+    if (action == Action::CacheDefinition) {
+      expanded_.emplace(expr.atom, results.back());
+      scopes.pop_back();
+      continue;
+    }
+    auto& scope = scopes.back();
     if (action == Action::Leave) {
       for (const auto& pair : expr.list[1].list) scope.at(pair.list.front().atom).pop_back();
       continue;
@@ -135,7 +146,15 @@ int AletheTerms::lower(const smtlib::SExpr& root) {
         results.push_back(it->second.back());
       else if (expr.atom == "true" || expr.atom == "false")
         results.push_back(intern(expr.atom, {}, false));
-      else if (const auto found = names_.find(expr.atom); found != names_.end())
+      else if (const auto cached = expanded_.find(expr.atom); cached != expanded_.end())
+        results.push_back(cached->second);
+      else if (const auto body = bodies_.find(expr.atom); body != bodies_.end()) {
+        // Definitions see their declaration environment, never the caller's let.
+        // The frontend has already rejected forward references and recursion.
+        scopes.emplace_back();
+        stack.push_back({Action::CacheDefinition, ptr, 0});
+        stack.push_back({Action::Visit, body->second, 0});
+      } else if (const auto found = names_.find(expr.atom); found != names_.end())
         results.push_back(intern(smtlib::symbol_text(expr.atom), {}, found->second));
       else
         throw UnsupportedInput("unbound Alethe symbol " + expr.atom);

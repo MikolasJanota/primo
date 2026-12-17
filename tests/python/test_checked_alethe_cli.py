@@ -133,6 +133,28 @@ class NativeCheckedAletheCli(unittest.TestCase):
         tool.chmod(0o700)
         return str(tool)
 
+    def test_nullary_definition_scope(self):
+        # The first use of outer is under a binding that shadows global x.
+        # Its nested definition must still refer to the declared variable.
+        prefix = (
+            "(set-logic QF_LRA)(declare-const x Real)"
+            "(define-fun |inner value| () Real (+ x 1.0))"
+            "(define-fun outer () Real (* 2.0 |inner value|))"
+            "(assert (let ((x 12.0)) (> outer 4.0)))"
+        )
+        result = self.run_export(stdin=prefix + "(assert (<= x 1.0))(check-sat)")
+        self.assertEqual(
+            (result.returncode, result.stdout.strip()), (0, "unsat"), result.stderr
+        )
+        self.proof.unlink()
+        result = self.run_export(
+            stdin=prefix + "(assert (let ((outer 0.0)) (= outer 0.0)))(check-sat)"
+        )
+        self.assertEqual(
+            (result.returncode, result.stdout.strip()), (0, "sat"), result.stderr
+        )
+        self.assertFalse(self.proof.exists())
+
     def test_scoped_source_and_prepared_fallback(self):
         result = self.run_export(stdin=self.original.read_text())
         self.assertEqual(

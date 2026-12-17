@@ -572,6 +572,13 @@ void Replay::solved_atom_bridges(const std::set<core::TermId>& selected) {
     const bool affine = compact_replay && affine_bridge(application);
     if (compact_replay && !affine && !selected.contains(application.to)) continue;
     int atom = terms.lower(manager, application.from);
+    // A selected congruence starts with the solver spelling of the equality.
+    // Keep both bounds so orders() can derive it from a differently written
+    // source equation even when compact replay restricts equality splitting.
+    if (compact_replay && terms.node(atom).op == "=") {
+      const auto& args = terms.node(atom).children;
+      compared.emplace(std::minmax(args.at(0), args.at(1)));
+    }
     std::vector<int> equalities;
     for (const auto& [formula, fact] : application.equalities) {
       const int eq = terms.lower(manager, formula);
@@ -1291,7 +1298,13 @@ std::string Replay::build(bool prepared, bool compact) {
         tags += (tags.empty() ? "" : " ") + tag;
         complements += " (not " + assumption + ")";
       }
-      const auto local = solve_(clauses, terms.atoms().size(), common);
+      AletheLratSlice local;
+      try {
+        local = solve_(clauses, terms.atoms().size(), common);
+      } catch (const UnsupportedInput& error) {
+        throw UnsupportedInput(std::string(compact ? "compact " : "") + label +
+                               " justification failed: " + error.what());
+      }
       for (auto dep : local.input_ids)
         if (dep <= common) used.insert(dep - 1);
       local.write(suffix, labels, terms.atoms(), label + ".r", &outside);

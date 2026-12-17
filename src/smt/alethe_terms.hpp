@@ -49,6 +49,9 @@ class AletheTerms {
   std::vector<std::string> refs_;
   std::vector<int> variables_{0};
   std::map<std::string, bool> names_;
+  // Borrowed from the immutable query for the lifetime of this replay.
+  std::map<std::string, const smtlib::SExpr*> bodies_;
+  std::map<std::string, int> expanded_;
   std::map<core::TermId, int> solver_ids_;
   std::map<int, util::Rational> numbers_;
   std::string prefix_ = "primo!e2e!";

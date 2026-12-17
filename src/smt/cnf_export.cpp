@@ -776,8 +776,11 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
                                track && theory == ExportCnfTheory::Lra ? &conjuncts : nullptr);
       if (consume) {
         if (command.kind == Kind::DeclareFun || command.kind == Kind::DefineFun) {
-          proof.source.records.emplace_back(
-              AletheDeclaration{std::move(command.name), std::move(command.result_sort)});
+          AletheDeclaration declaration{std::move(command.name), std::move(command.result_sort),
+                                        std::nullopt};
+          if (command.kind == Kind::DefineFun && command.parameters.empty())
+            declaration.nullary_body.emplace(std::move(command.body));
+          proof.source.records.emplace_back(std::move(declaration));
         } else if (command.kind == Kind::Assert) {
           proof.source.records.emplace_back(std::move(command.assertion));
         }
