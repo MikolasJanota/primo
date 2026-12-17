@@ -50,6 +50,7 @@ class CheckedAletheCli(unittest.TestCase):
                 "check",
                 "--allow-int-real-subtyping",
                 "--expand-let-bindings",
+                "--apply-function-defs",
                 proof,
                 original,
             ]
@@ -134,13 +135,13 @@ class NativeCheckedAletheCli(unittest.TestCase):
         return str(tool)
 
     def test_nullary_definition_scope(self):
-        # The first use of outer is under a binding that shadows global x.
-        # Its nested definition must still refer to the declared variable.
+        # Exercise nested definitions and a local binding in the original.
+        # The C++ test checks capture avoidance independently of the checker.
         prefix = (
             "(set-logic QF_LRA)(declare-const x Real)"
             "(define-fun |inner value| () Real (+ x 1.0))"
             "(define-fun outer () Real (* 2.0 |inner value|))"
-            "(assert (let ((x 12.0)) (> outer 4.0)))"
+            "(assert (let ((limit 4.0)) (> outer limit)))"
         )
         result = self.run_export(stdin=prefix + "(assert (<= x 1.0))(check-sat)")
         self.assertEqual(
@@ -170,7 +171,7 @@ class NativeCheckedAletheCli(unittest.TestCase):
         # must accept the prepared candidate against the unmodified input.
         checker = self.tool(
             "checker",
-            'if /bin/grep -q "prepared.r" "$4"; then exec "$REAL_CARCARA" "$@"; fi\n'
+            'if /bin/grep -q "prepared.r" "$5"; then exec "$REAL_CARCARA" "$@"; fi\n'
             "echo invalid\n",
         )
         result = self.run_export(

@@ -100,6 +100,7 @@ def main():
             "check",
             "--allow-int-real-subtyping",
             "--expand-let-bindings",
+            "--apply-function-defs",
         ]
         if sat:
             assert not proof.exists() and not marker.exists()

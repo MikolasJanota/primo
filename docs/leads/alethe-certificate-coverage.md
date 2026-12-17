@@ -124,8 +124,8 @@ in the supported syntax. It does not expand parameterized applications.
 In compact replay, a selected equality rewrite can start from an equation
 whose coefficients are spelled differently in the original assertion.
 `Replay::solved_atom_bridges` adds the unordered operand pair of the
-starting equality to `compared`. This costs one set insertion per selected
-equality rewrite. It preserves both order bounds even when the term budget
+starting equality to `compared`. This costs one set insertion attempt per
+retained rewrite starting from an equality. It preserves both order bounds even when the term budget
 restricts equality splitting. The existing `orders` pass derives those
 bounds from the source equation by exact scaling. The disequality rule
 then recovers the equation needed for congruence. The rewrite still needs
@@ -2975,3 +2975,45 @@ kernel acceptance and four timed out during elaboration.
 
 The {download}`family table <../evidence/data/qflra-full-auto-515474-families.csv.gz>`
 breaks down the gaps by diagnostic.
+
+### Three satisfiable local proof obligations
+
+In job 526058 CaDiCaL refuted the prepared clauses and retained arithmetic
+lemmas for each of the three December failures. Job 526062 identified the
+first failed local query on each original. The IDs below are the zero-based
+prepared input labels in that build. Each query consisted of the common
+replay clauses plus the complement of each target literal. Job 526065
+produced a satisfying Boolean assignment for each query. Checking these
+assignments against the saved DIMACS files confirmed every clause.
+
+| Original | Prepared input | Variables | Clauses | Target |
+|---|---|---:|---:|---|
+| LassoRanker `disj_nightmare`, iteration 1, loop 7 | `prepared.83566` | 93,834 | 169,890 | Disjunction of two conjunctions |
+| LassoRanker `disj_nightmare`, iteration 2, loop 7 | `prepared.53111` | 93,568 | 167,512 | Disjunction of two conjunctions |
+| latendresse `shewanella-compact2` | `prepared.3266` | 14,862 | 35,331 | Strict lower bound on the expanded objective |
+
+In the first instance the Boolean assignment made source equation 45402
+true and its normalized form 84246 false. The equation needed by the
+substitution was missing both order bounds under compact replay. Keeping
+the operand pairs of equality rewrites restored both LassoRanker proofs
+in isolation in job 526069. In the third instance the original assertion
+used the defined name `obj`. Replay treated it as a fresh Real constant.
+The expanded bound had no occurrence in the common clauses, so assuming
+its negation introduced no contradiction. The native reader now expands
+that definition in its declaration scope. Public and independent Carcara
+checks use `--apply-function-defs` alongside `--expand-let-bindings` and
+`--allow-int-real-subtyping` to match expanded assumptions to the original. A failed local SAT call reports
+the prepared label and whether compact replay was active.
+
+To reproduce these regressions on SLURM, place the
+{download}`three originals manifest <../../benchmarks/checker-regressions/qf-lra-remaining/prepared-justifications.csv>`
+as `unsat.csv` in a fresh results directory and run the full-corpus
+driver's `proof` stage as array 0–2. Require three independent Carcara
+acceptances followed by three `kernel-proven` receipts. The
+{download}`CLI scope test <../../tests/python/test_checked_alethe_cli.py>`
+checks nested definitions and a SAT input on which no file should appear.
+The {download}`term regression <../../tests/unit/alethe_lrat_tests.cpp>`
+checks capture avoidance, scope restoration and reuse of the cached body.
+With Carcara 1.1.0 (819f309), a `let` shadowing a free name in a
+definition can still cause an assumption mismatch (job 526388). In
+that case export fails without publishing the proof.

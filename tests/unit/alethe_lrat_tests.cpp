@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstddef>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -12,12 +13,37 @@
 
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_replay.hpp"
+#include "smt/alethe_source.hpp"
+#include "smt/alethe_terms.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
+#include "smtlib/parser.hpp"
 #include "util/statistics.hpp"
 
 int main(int argc, char** argv) {
   assert(argc == 2);
+  {
+    // The global x in f must survive both an intervening definition and a
+    // use under let. After expansion the caller's local x must be restored.
+    primo::smtlib::Parser parser(
+        "(define-fun f () Real (+ x 1.0))(define-fun g () Real f)"
+        "(assert (let ((x 12.0)) (= g x)))(assert (= (+ x 1.0) 12.0))"
+        "(assert (let ((g 12.0)) (= g 12.0)))(assert (= 12.0 12.0))"
+        "(assert (= g 12.0))");
+    const auto commands = parser.parse_commands();
+    primo::smt::AletheSource source;
+    source.records.emplace_back(primo::smt::AletheDeclaration{"x", "Real", std::nullopt});
+    for (std::size_t i = 0; i < 2; ++i)
+      source.records.emplace_back(
+          primo::smt::AletheDeclaration{commands[i].name, "Real", commands[i].body});
+    primo::smt::AletheTerms terms(source);
+    const int first = terms.lower(commands[2].assertion);
+    assert(first == terms.lower(commands[3].assertion));
+    const int shadowed = terms.lower(commands[4].assertion);
+    assert(shadowed != first);
+    assert(shadowed == terms.lower(commands[5].assertion));
+    assert(first == terms.lower(commands[6].assertion));
+  }
   std::ifstream fixture(argv[1]);
   assert(fixture);
   std::ostringstream query;

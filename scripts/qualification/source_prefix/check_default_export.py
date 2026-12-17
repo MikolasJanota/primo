@@ -158,6 +158,7 @@ def main():
                         "check",
                         "--allow-int-real-subtyping",
                         "--expand-let-bindings",
+                        "--apply-function-defs",
                     ],
                     proof,
                     original,

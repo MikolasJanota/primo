@@ -57,6 +57,7 @@ def publish(directory, source):
             "check",
             "--allow-int-real-subtyping",
             "--expand-let-bindings",
+            "--apply-function-defs",
         ]
         verdict = check(checker, proof, source, directory, "independent")
         result.update(

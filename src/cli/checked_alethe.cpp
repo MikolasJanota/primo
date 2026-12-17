@@ -103,10 +103,10 @@ std::string executable(const char* variable, const char* fallback) {
 
 bool checked(const fs::path& work, const fs::path& candidate, const fs::path& original) {
   const auto log = work / "checker.out";
-  const auto status =
-      run_tool({executable("CARCARA", "carcara"), "check", "--allow-int-real-subtyping",
-                "--expand-let-bindings", candidate.string(), original.string()},
-               log, 30);
+  const auto status = run_tool(
+      {executable("CARCARA", "carcara"), "check", "--allow-int-real-subtyping",
+       "--expand-let-bindings", "--apply-function-defs", candidate.string(), original.string()},
+      log, 30);
   std::ifstream in(log);
   std::string line;
   unsigned verdicts = 0;

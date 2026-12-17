@@ -131,6 +131,7 @@ def check_case(path, declarations, original, changed):
         "check",
         "--allow-int-real-subtyping",
         "--expand-let-bindings",
+        "--apply-function-defs",
     ]
     proof = path / "proof"
     solution = path / "solution"
