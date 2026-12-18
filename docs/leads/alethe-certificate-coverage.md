@@ -3237,3 +3237,144 @@ distinguish fresh and retained checks by job ID. In the
 {download}`3,000 generated controls <../evidence/data/qflra-generated-527762.csv.gz>`,
 all answers matched Z3. All 1,500 SAT cases left the proof path empty
 and all 1,500 UNSAT proofs passed independent Carcara checks.
+
+### Sharing arithmetic proofs during elaboration
+
+The strongest candidate for the nine blending inputs is to reuse proofs
+of exact rational products. In job 528453 this alone saved a median
+26.4% of process CPU time at the same point in each proof. Adding a
+cache for sums raised the median saving to 29.3%. On `vpm2-10` the two
+caches together saved only 4.2%.
+
+We linked measurement wrappers into copies of the v37 elaborator.
+The original calculator still handles misses, including its existing
+cache for small numbers in `prover/rationals/calculation.inc`. The
+wrappers see calls across object files. A hit can duplicate a hit in
+that small cache, so the hit rate alone cannot predict time saved.
+
+For each input we stopped the clock for comparison at the last
+checkpoint reached by all four variants within 65 seconds. We counted
+completed calls to `lra_prove_conflict` at call one and every hundred
+calls thereafter. These counts include arithmetic obligations beyond
+the native lemma count. All four variants for each input in job
+528453 ran on the same node. The nine blending checkpoints ranged from
+1,000 to 1,200 calls.
+
+| Extra proofs reused | CPU seconds summed over nine checkpoints | Median saving per input |
+|---|---:|---:|
+| None | 560.23 | 0% |
+| Sums | 546.41 | 2.6% |
+| Products | 408.32 | 26.4% |
+| Both | 392.54 | 29.3% |
+
+With both caches, 645,793 of 665,485 products and 447,889 of 460,577
+sums hit. The nine processes retained a combined 32,378 entries at the
+comparison points. Individual CPU savings ranged from 27.7% to 34.2%.
+For `vpm2-10`, 2,800 calls took 60.93 seconds without extra caching
+and 58.37 seconds with both operations cached.
+
+The calculation table belongs to a single `RationalCalculator`. Each
+of its 32,768 slots identifies an operation and two **ordered** pairs
+of numerator and denominator symbols. A hit returns the retained
+theorem and the result pair. A second experiment cached theorems
+returned by `rational_equation` and `rational_implication` inside
+`lra_prove_conflict`. That table belongs to one `DefinitionState`
+and compares the kind, full rule name and both argument symbols.
+The tables probe at most eight slots, bypass a full probe sequence
+and never evict a live entry. The wrappers register symbol arrays
+with `theory_roots` and release retained theorems and roots at
+calculator teardown. They assume one proof in one thread with stable
+definitions. The experiment shares the law itself. Each application
+to a clause still uses that clause's assumptions and guard.
+
+With both calculations already cached, reusing both kinds of law
+saved another 9.9% to 15.7% on three same-node comparisons
+(`blending/9`, `6` and `16`) and 11.0% on `vpm2-10` in job 528504.
+The larger 27.6% saving on `blending/5` spans different nodes.
+These percentages use a new baseline and different checkpoints.
+
+In job 528532, each 100-second profile yielded 574 stacks with both
+calculations cached. On `blending/5` and `vpm2-10` respectively,
+31 and 29 stacks contained `rational_calculation`, 266 and 277
+contained `collect_constant`, and 154 and 202 contained `fol_equal`.
+These frames overlap. In `smt/linear-normalize.c`, `collect_constant`
+normalizes the sum and repeatedly extracts the least remaining
+variable to prove cancellation. Its temporary nodes are freed at the
+end of the call. A future experiment could count repeated subexpressions
+there before retaining any additional equality proofs.
+
+The standalone kernel accepted all 16 solutions for the two controls,
+`uart-15` and `sc-37`, across the two four-way experiments. Each control produced the same
+solution SHA-256 in all eight runs (jobs 528652 and 528653). In job
+528544 we changed the weights at step `primo!e2e!s7629` in `uart-15`
+from (1, 1) to (2, 1). After 1,000 calls the calculation cache had
+served 999 sums and 293 products. The baseline and both combined
+variants rejected the changed step because the weighted variables
+did not cancel. This tests certificate validation with warm caches.
+The invalid step stops before proof construction.
+
+The law table filled on all ten inputs in job 528534. In a separate 180-second
+trial (528550), increasing its capacity from 65,536 to 262,144 slots
+saved 5.5% and 8.2% on the two same-node pairs, `blending/6` and
+`blending/9`. At 4,200 calls the larger tables added 19.9 and 17.5 MiB
+of peak resident memory respectively. Across all five pairs, including
+three that spanned nodes, CPU savings ranged from 3.5% to 8.2%.
+Even the larger table had already filled at least 92% of its slots
+at the comparison points. These measurements do not establish an
+optimal size.
+
+#### Results at the 600-second limit
+
+In job 528493 with only sums and products cached, `blending/8`
+completed elaboration in 582.54 seconds. The standalone kernel accepted
+its 1,556,039,995-byte solution. The other nine inputs reached the
+600-second elaboration limit. On `blending/5`, `16` and `4` the log
+already showed the rational spelling summary. In `smt/alethe-body.inc`
+this message follows the check for a final empty clause and precedes
+copying the final theorem and finishing the proof file. An interrupted
+run at that point still lacks an independently checked solution.
+
+The benefit of sharing laws declined as the blending proofs progressed.
+The table compares jobs 528493 and 528534. Each pair ran on different
+nodes, so the timings are indicative. The hit rates pool calls across
+all nine inputs. The last column gives the median per-input CPU saving
+from adding the law table to the calculation table in each interval.
+
+| Completed calls | Equation hits | Implication hits | CPU saved |
+|---|---:|---:|---:|
+| First 1,500 | 77.7% | 67.3% | 10.4% |
+| Next 7,500 | 51.4% | 24.1% | 2.8% |
+
+For `vpm2-10` the law table saved 7.2% through call 9,000. The first
+1,500 calls accounted for just 1,576 of 601,589 implication requests.
+The phase of the proof matters when comparing short runs.
+
+With both calculations and laws cached (528534), **all nine blending
+proofs reached the final empty clause**. At 12,400 calls the law
+table saved a median 3.7% across those inputs. Three solutions finished
+within the limit and passed the independent kernel.
+
+| Input | Elaboration wall seconds | Solution bytes |
+|---|---:|---:|
+| `blending/4` | 582.48 | 1,640,037,006 |
+| `blending/5` | 583.25 | 1,673,482,825 |
+| `blending/8` | 540.20 | 1,556,039,995 |
+
+The two solutions for `blending/8` had the same SHA-256 (528668 and
+528669). The other six blending runs timed out after the empty clause
+check. The logs do not distinguish how much of that time went to
+cleanup, proof recording or file output. Both variants timed out on
+`vpm2-10` without a recorded empty clause check.
+
+For implementation, start with a bounded table of exact products
+owned by the calculator. Retain the theorem and its symbols together,
+and release them when the calculator closes. Keep the law table
+experimental until a replacement policy can preserve every outstanding
+theorem reference and show sustained benefit on long proofs. Profile
+the time between the empty clause and closing the output separately.
+
+The {download}`114 measurements <../evidence/data/qflra-sharing-528436.csv>`
+include repeats and controls. The
+{download}`measurement drivers and checkpoints <../evidence/data/qflra-sharing-pilots-528436.zip>`
+reproduce the comparisons. These experiments leave the qualified
+v37 tools and the release count of 637 kernel acceptances unchanged.

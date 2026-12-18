@@ -3,6 +3,62 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-arithmetic-sharing-528436",
+      "date": "2026-12-18",
+      "kind": "Diagnostic uM proof sharing on existing Alethe proofs",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "baseline": "2026-12-18-native-adjacent-witness-527759",
+      "manifest": "docs/evidence/data/qflra-witness-527759.csv.gz at 2866fef9db559fee2a3c1855325d8d287385411b",
+      "tools": {
+        "um": "contrib/patches/micromath/written-resolution-v37/tools.sha256",
+        "um_commit": "87d9d7f275e6f7e3531b8006852f93122e41e147"
+      },
+      "builds": {
+        "528436": "mbuild.sbatch measure.c d12e3d220993d5f27feb3f3cd32aab1e9016116e60b1fe9e66ee299d1e64f4c6",
+        "528503": "lbuild.sbatch laws.c 00ec29f708d70226f065a0799ca62c414d7f5880ab1264532127155572cc68a8",
+        "528549": "large.sbatch large.c 2813aa9f7a43feffe3f3d824a4ca76769dac2dc9d79ed0e2e8318a03ca727bca",
+        "discarded": "528547 duplicated the smaller capacity. Cancelled dependent array 528548 and checked the capacity before resubmission."
+      },
+      "execution": "SLURM primo-vpm18-final, release build 527692. Link wrappers against copies of the unchanged v37 objects, 4 CPUs, 8 GiB, 8 min. Each proof task requests one CPU. Rebuild challenge within 60 s and match source, proof and challenge hashes. MICROMATH_SLOT_STATS=1 TRIAL=mode prove-lra challenge proof solution --alethe --cadical /nonexistent then qualified/check-solution challenge solution on success. See README.md in archive for sbatch commands and paths.",
+      "measurement": "Process CPU and RSS on return from lra_prove_conflict at 1 and multiples of 100. Last checkpoint common to all variants in each group. Elaboration limits in wall seconds. Separate kernel limit of 120 s for short runs and 300 s for full. Nodes and final peak child RSS before kernel in CSV.",
+      "short": "528437 and 528453 sums/products with and without sharing. 528504 equations and implications with calculation sharing. Each 65 s, 12 GiB, 7 min job. In 528453 nine blending inputs saved median 2.646%, 26.356%, 29.316% for sums, products and both. In 528504 four blending inputs saved median 13.481% more with both law types. One quartet spanned nodes.",
+      "profile": "528532 tasks 3 and 7. GDB/MI 0.17 s interval, 100 s deadline, 14 GiB, 4 min job. Both tasks exited nonzero on the sampling deadline as expected. Among 574 stacks each on blending/5 and vpm2-10, 266 and 277 contained collect_constant, 31 and 29 contained rational_calculation.",
+      "controls": "Jobs 528652 and 528653 confirmed one solution SHA-256 per input across all variants. 16/16 standalone kernel acceptances on manifest rows 444 and 612. Job 528544 changed weights (1,1) to (2,1) at primo!e2e!s7629 in uart-15. All modes tested (0,3,15) rejected at the mutated step, rc 1, weighted variables do not cancel. 65 s, 8 GiB, 3 min job.",
+      "trials": {
+        "528550": {
+          "limits": "180 s 18 GiB 7 min, 65536 vs 262144 law slots",
+          "timeout": 10,
+          "kernel_proven": [],
+          "max_peak_kib": 9774236
+        },
+        "528493": {
+          "limits": "600 s 36 GiB 19 min, calculations",
+          "timeout": 9,
+          "kernel_proven": [
+            "2019-ezsmt/blending/8.smt2"
+          ],
+          "max_peak_kib": 24603700
+        },
+        "528534": {
+          "limits": "600 s 36 GiB 19 min, calculations and 65536 laws",
+          "timeout": 7,
+          "kernel_proven": [
+            "2019-ezsmt/blending/5.smt2",
+            "2019-ezsmt/blending/4.smt2",
+            "2019-ezsmt/blending/8.smt2"
+          ],
+          "max_peak_kib": 26204876
+        }
+      },
+      "intervals": "Through 1500 calls, blending law hits were 77.68% equations and 67.30% implications. During the next 7500 calls the same measures fell to 51.38% and 24.14%. Cross-node median additional CPU saving fell from 10.36% to 2.8%. See hits.py. Job 528550 saw 5.47% and 8.17% savings in the two same-node pairs with four times as many slots.",
+      "artifacts": "primo-vpm18-final/results/{share-BUILD,measured-JOB/TASK,sized-528550/TASK,share-profile-528532/TASK/stacks,negative-528544/TASK}. Each task in the CSV joins to the zero-based manifest row by case.",
+      "receipts": {
+        "docs/evidence/data/qflra-sharing-528436.csv": "f5de34722d0804d2ee7d8c8e0f13f035f85c3077879b039cf00fbcfd7a2d9168",
+        "docs/evidence/data/qflra-sharing-pilots-528436.zip": "2eccfe85a8f3c2963ecdc63e8c24b30afe92ecc083d5184c62787e6593155d11"
+      },
+      "decision": "The combined calculation and law trial reached the empty clause on all nine blending proofs. Three reached kernel acceptance, including the sole calculation-only acceptance. Jobs 528668 and 528669 confirmed identical solutions on blending/8. Prioritize exact products, measure finalization separately, retain law caching as experimental. No change to release coverage or v37."
+    },
+    {
       "id": "2026-12-18-native-adjacent-witness-527759",
       "date": "2026-12-18",
       "kind": "Native Auto witness reuse and prepared replay on miplib/vpm2-10, investigation of nine uM blending elaboration timeouts",
