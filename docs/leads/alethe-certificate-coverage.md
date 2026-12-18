@@ -3677,3 +3677,133 @@ The {download}`scripts, measurements and receipts <../evidence/data/qflra-vpm-52
 include `report39.py` to reconstruct the checkpoints and progress tables.
 The queue in `contrib/patches/micromath/linear-sharing-v39` preserves
 the opt-in implementation and offline recovery material.
+
+### Retrying the 15 missing QF_LRA exports
+
+**Carcara accepted all 15 proofs.** Together with the 647 proofs above,
+this covers all 662 UNSAT answers from the ordinary Auto run. This is
+cumulative coverage across jobs with different limits. The ordinary
+run also returned 991 SAT models accepted by Dolmen and timed out on
+100 other inputs.
+
+Job 530404 paired ordinary solving with proof export on `amd-1` using
+one CPU per input and alternating which run went first. It used the
+release at `56ed5dcd` for ordinary solving. The export diagnostic
+build added timestamps and statistics and raised the initial query
+limit from 90 to 300 seconds. A separate Carcara process checked each
+published proof against the original input. The ordinary and export
+runs matched in SAT conflicts and arithmetic pivots on every input.
+
+The unmodified release in job 530454 produced **14 of 15** proofs on
+the same node with the original 90-second limit. Each matched the
+diagnostic proof by SHA-256. Only Heizmann's `_avg60.i_5_5_4.bpl_5.smt2`
+reached that limit. The earlier 15 timeouts in 516231 all ran in the
+compute partition with binary `451cc281`. Both revision and execution
+environment changed between those runs.
+
+#### What the 90-second limit covers
+
+The {download}`CLI worker <../../src/cli/checked_alethe.cpp>` sets the alarm before
+reading the snapshot. It clears the alarm when `export_cnf_once` calls
+the consumer with the prepared problem. The timed interval includes
+solving, recording conflicts, selecting the core and reconstructing
+arithmetic witnesses. Alethe assembly, writing and Carcara follow.
+A successful public export can therefore take longer than 90 seconds.
+
+| Stage in job 530404 | Median seconds | Maximum seconds | Sum over 15 (s) |
+|---|---:|---:|---:|
+| Ordinary run for comparison | 40.64 | 62.54 | 645.95 |
+| Read and prepare frontend for export | 0.04 | 1.99 | 3.84 |
+| Solve and collect, including preprocessing | 41.17 | 61.44 | 649.07 |
+| Core reduction | 2.82 | 5.00 | 39.71 |
+| Arithmetic witnesses | 2.42 | 54.48 | 100.12 |
+| **Timed query subtotal** | **50.49** | **97.41** | **792.74** |
+| Alethe assembly | 7.07 | 161.15 | 410.23 |
+| Write candidate | 0.10 | 0.35 | 2.04 |
+| Built-in Carcara | 1.88 | 4.14 | 32.84 |
+| **Entire public export** | **59.54** | **229.13** | **1,241.09** |
+| Separate Carcara check | 1.62 | 4.02 | 29.87 |
+
+The public export total includes worker startup and cleanup. The sums
+are elapsed seconds across inputs. Medians need not add. In the case
+with the slowest preprocessing, `yPositive-SIscaled100`, the export
+run spent 13.03 seconds preprocessing versus 3.59 in ordinary solving.
+The equality bridge alone took 9.29 seconds during export.
+
+On `_avg60`, solving and collecting took 37.88 seconds. Core reduction
+used its five-second budget, leaving all 18,517 conflicts. Reconstructing
+their witnesses took 54.48 seconds and 923,870 pivots. In a separate
+GDB sample (530483), 256 of 291 stacks inside
+`reconstruct_lra_certificate` included `LraTableau::pivot`. The timed
+query ended at 97.41 seconds. Assembly took just 5.17 seconds. This
+case calls for measuring how to reduce the number or cost of witnesses.
+
+#### Why some successful exports still take minutes
+
+The {download}`prepared replay code <../../src/smt/alethe_replay.cpp>` justifies a clause
+locally when it cannot reuse a suitable source derivation. It adds
+complementary assumptions to a common clause set. For each such
+query the CLI writes a CNF, starts CaDiCaL and reads an LRAT proof.
+Job 530495 timed those calls on five inputs. All five outputs matched
+the corresponding proofs from 530404 by SHA-256.
+
+| Input index and short name | Local calls | Seconds in local CaDiCaL calls | Assembly seconds |
+|---|---:|---:|---:|
+| 1374 Kroening | 35 | 1.29 | 3.49 |
+| 1540 yPositive-SIscaled100 | 623 | 142.32 | 159.81 |
+| 1546 yPositive-SIscaled50 | 454 | 81.22 | 93.94 |
+| 1622 pp08a-4000 | 714 | 8.63 | 13.06 |
+| 1696 simple_startup | 388 | 61.44 | 89.15 |
+
+The local call interval includes process creation, CaDiCaL work and
+waiting for exit. CNF writing and LRAT reading are outside it.
+On index 1540, calls reused a common prefix of 199,287 clauses.
+The next experiment should separate parsing and startup from search
+and test whether local obligations can share work while preserving
+an independently checkable derivation under each set of assumptions.
+That optimization would address total export time after the alarm
+has already been cleared.
+
+#### Reproducing the deadline on the compute nodes
+
+Job 530508 ran the same diagnostic binary on compute nodes and stopped
+each run after 91 seconds. At the 90-second mark **none of the 15 had
+reached Alethe assembly**. The latest phase marker identifies what
+the worker was doing.
+
+| Phase at 90 seconds | Cases | Full ledger indices |
+|---|---:|---|
+| Solving and collecting, including preprocessing | 9 | 1046, 1237, 1362, 1374, 1389, 1438, 1540, 1546, 1696 |
+| Selecting the core | 3 | 1030, 1045, 1437 |
+| Reconstructing arithmetic witnesses | 3 | 1000, 1004, 1622 |
+
+The three core cases reached UNSAT at 87.99, 87.20 and 88.74 seconds
+respectively. On `pp08a-4000`, the worker reached UNSAT at 62.56
+seconds and began witness reconstruction at 64.10 seconds. Thus a
+deadline raised only for SAT search would leave several gaps.
+These phase assignments describe the repeat. Job 516231 did not
+record the separate stages. The fixed wall deadline makes coverage
+sensitive to the machine and its load.
+
+#### Independent kernel results
+
+Jobs 530444, 530471 and 530516 rebuilt the 15 challenges from the
+original inputs and elaborated the proofs with uM v38. The standalone
+kernel accepted every solution. Elaboration took 16.12 to 653.24
+seconds, with a median of 165.32 seconds. Only `_avg60` exceeded
+600 seconds. Its 2,988,716,093-byte solution took 14.07 seconds to
+check. The median independent kernel time was 5.24 seconds.
+
+Across the recorded runs, **662 of 662 ordinary UNSAT results** have
+both a Carcara check and kernel acceptance with extended allowances.
+Of these, 661 have a checked export under the original 90-second query
+limit. For 651 the export also has a kernel-accepted solution with
+elaboration under 600 seconds. These totals combine matching hashes
+from several runs. They do not predict the result of a single run
+on another machine. Including the 991 accepted SAT models, this covers
+all 1,653 solved originals out of 1,753.
+
+The {download}`per-input timings and hashes <../evidence/data/qflra-retry-530404.csv>`
+link each new proof to its kernel job. The
+{download}`SLURM scripts, samples and receipts <../evidence/data/qflra-retry-530404.zip>`
+include `report15.py` to reconstruct the table.

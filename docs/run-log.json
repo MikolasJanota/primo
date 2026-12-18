@@ -3,6 +3,120 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-qflra-retry-530404",
+      "date": "2026-12-18",
+      "kind": "15 QF_LRA export deadlines, paired ordinary and proof timings, Carcara and v38 kernel",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "baseline": "2026-12-18-vpm-linear-sharing-529686",
+      "inputs": "All 15 ordinary UNSAT paths in qflra-full-auto-515474.csv.gz absent from qflra-witness-527759.csv.gz. Historical 516231 at 0e35af4d3d98396d9118eb6bf4fbbb18fc73c69f with binary 451cc2815d2a292156b38e561b7526af7ff37d4a on compute nodes. Job and per-file hashes in the archive and CSV. Compare the same revision and node for the paired trial.",
+      "build": "SLURM primo-vpm18-final, release 527692 and CaDiCaL 3.0.0-7b99c07. Diagnostic builds 530402 and 530482 recompile two files against release objects with 300 s alarm and timing markers, 1 CPU 8 GiB 7 min each. No tracked solver change. SHA-256 in archive tools.sha256. Scripts and archive README give commands and site dependencies. All jobs CPU only.",
+      "paired": "530404 array 0-14 amd-1. One CPU, 24 GiB, 20 min per task. Release primo --stats INPUT (330 s) and probe --export-alethe PROOF INPUT (540 s outer) sequential in alternating order. Release control 530454 same export with stock 90 s native limit and 540 s outer on amd-1. Built-in Carcara 30 s, independent Carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs PROOF INPUT 120 s. Original 60 s witness and 5 s optional core limits retained.",
+      "controls": "530508 array 0-14, compute partition, same diagnostic, 8 GiB 20 min per task, 91 s outer cutoff to locate phase at 90 s. 530495 array 7,11-14 on amd-1, 24 GiB 20 min, detailed CNF, CaDiCaL and LRAT timestamps. All five independently valid, identical proof digests to 530404.",
+      "samples": "GDB/MI 530439 array 0,5,12,13,14 and 530483 array 1 on amd-1. 16 GiB 4 min per task, 100 s sampling limit, jittered 180 ms interval. Diagnostic prefix only. In _avg60, 256 of 291 witness reconstruction samples included LraTableau::pivot. See report15.py and retained stacks.",
+      "discarded": "530399 source match assertion, 530419 empty sample logs and 530424 missing shell argument. All superseded by successful repeats.",
+      "kernel": "530444 cases 0,2-6,8-10,13, 530471 cases 1,7,12,14 and 530516 case 11. v38 build 528794, pinned builder and independent kernel. One CPU 48 GiB 36 min. Hash input and proof. Rebuild challenge in 60 s. prove-lra challenge proof solution --alethe --cadical /nonexistent in 1200 s. check-solution challenge solution in 600 s.",
+      "results": {
+        "ordinary_unsat": 15,
+        "ordinary_timeout": 0,
+        "diagnostic_unsat": 15,
+        "diagnostic_timeout": 0,
+        "independent_valid": 15,
+        "wrong_answers": 0,
+        "errors": 0,
+        "unsupported": 0,
+        "release_valid": 14,
+        "release_query_timeout": 1,
+        "release_timeout_index": 1004,
+        "compute_phase_at_90": {
+          "Reconstruct": 3,
+          "Core": 3,
+          "Solve": 9
+        },
+        "kernel_proven": 15,
+        "elaboration_under_600": 14
+      },
+      "min_median_max_sum_s": {
+        "ordinary_s": [
+          27.168,
+          40.6358,
+          62.5433,
+          645.9526
+        ],
+        "solver_s": [
+          27.2948,
+          40.9249,
+          53.3248,
+          627.0779
+        ],
+        "solve_collect_s": [
+          27.3062,
+          41.1715,
+          61.4379,
+          649.0729
+        ],
+        "core_s": [
+          0.1215,
+          2.8237,
+          5.0029,
+          39.7074
+        ],
+        "witness_s": [
+          0.0299,
+          2.4184,
+          54.4756,
+          100.1196
+        ],
+        "timed_query_s": [
+          40.0944,
+          50.4944,
+          97.406,
+          792.7433
+        ],
+        "assembly_s": [
+          0.768,
+          7.0651,
+          161.1492,
+          410.2272
+        ],
+        "builtin_check_s": [
+          0.6603,
+          1.8839,
+          4.1405,
+          32.8393
+        ],
+        "export_s": [
+          42.7454,
+          59.5411,
+          229.1257,
+          1241.0884
+        ],
+        "independent_check_s": [
+          0.6159,
+          1.6174,
+          4.0198,
+          29.8705
+        ],
+        "elab_s": [
+          16.1209,
+          165.3244,
+          653.2442,
+          3231.2267
+        ],
+        "kernel_s": [
+          0.2319,
+          5.2373,
+          16.5969,
+          97.028
+        ]
+      },
+      "artifacts": "primo-vpm18-final/results/{pair-530404,strict15-530454,compute-530508,detail-530495,kernel-530444,kernel-530471,kernel-530516,sample-530439,sample-530483,timed-530402,timed-530482}. nodes lists all placements.",
+      "receipts": {
+        "docs/evidence/data/qflra-retry-530404.csv": "0c6469adcef51dab618211965bb26457b87f9461b6379528ae2bc799c8b47efb",
+        "docs/evidence/data/qflra-retry-530404.zip": "262c1fa31b7750ce17d7e914f028c3fb1c9719ce222dbc64d1e243639584c913"
+      },
+      "decision": "Cumulative Carcara and kernel acceptance for all 662 ordinary UNSAT inputs under extended limits. SAT conflicts and arithmetic pivot counts match in all pairs. Separate budgets for solving, core and witness reconstruction deserve investigation. Local CaDiCaL calls dominate three long assemblies after the alarm. No default changes or cross-host speedup claim."
+    },
+    {
       "id": "2026-12-18-vpm-linear-sharing-529686",
       "date": "2026-12-18",
       "kind": "Last QF_LRA kernel timeout, extended replay and isolated linear tree reuse",
