@@ -3938,3 +3938,105 @@ includes CPU time, memory, proof sizes and hashes. The
 also cover 3,072 incremental SAT queries checked against Z3 with forward
 propagation checks on all 1,976 refutations, and 3,000 generated QF_LRA
 exports checked against Z3 with Carcara validation on all 1,500 proofs.
+
+### Full QF_LRA comparison of incremental local replay
+
+**Both modes returned the same outcome on all 1,753 inputs.** Using
+one CaDiCaL session per prepared replay cut total export time by 39.2%
+on the 281 proofs that used it. The other 364 proofs were byte-identical.
+The change shortened proof construction after solving. It left the
+number of answers within the native query budget unchanged.
+
+Job 531290 ran the Release binary from `02f24fa7` twice on each original,
+alternating which mode ran first. Each pair shared a node. Both modes
+used the same 90-second native query alarm, 540-second outer limit
+and built-in Carcara check. The separate Carcara check took place
+outside the timings. Elapsed times below are sums across inputs.
+The incremental mode also uses plain CaDiCaL with inprocessing disabled,
+so this comparison measures the combined effect of those choices.
+
+| Primary run | Fresh processes | Incremental |
+| --- | ---: | ---: |
+| SAT | 984 | 984 |
+| UNSAT with independent Carcara acceptance | 645 | 645 |
+| Native query timeouts | 124 | 124 |
+| Other failures or answer disagreements | 0 | 0 |
+| Proof exports completed within 90 s end to end | 627 | 642 |
+| All inputs, seconds | 22,982.39 | 20,614.59 |
+| Solved inputs, seconds | 11,811.06 | 9,442.95 |
+| UNSAT inputs, seconds | 7,720.76 | 5,354.18 |
+| SAT inputs, seconds | 4,090.30 | 4,088.77 |
+| Total proof bytes | 3,371,506,754 | 3,089,128,639 |
+| Highest child RSS, GiB | 3.00 | 3.00 |
+
+The native alarm ends before proof assembly. Thus a successful proof
+export can take longer than 90 seconds. Counting completed exports
+at that point is a separate measurement from counting native timeouts.
+
+#### Where reuse helped
+
+The 281 sessions handled 19,330 local queries. Loading the base once
+per session required 12,252,218 clause occurrences. Multiplying each
+base size by its query count gives 1,012,270,762 occurrences for fresh
+processes. Only the local refutations use these sessions.
+
+| Local queries per proof | Proofs | Fresh, s | Incremental, s |
+| --- | ---: | ---: | ---: |
+| 1 to 10 | 81 | 530.34 | 490.73 |
+| 11 to 100 | 155 | 2,513.35 | 2,010.84 |
+| Over 100 | 45 | 2,993.22 | 1,171.76 |
+| All affected proofs | 281 | 6,036.90 | 3,673.33 |
+
+The 45 proofs in the last range account for 77% of the reduction on
+affected inputs. All ten families with local queries had lower
+aggregate times. The largest saving was in `uart`, from 1,815.51 to
+642.17 seconds. Of the 281 pairs, 270 finished sooner and 162 saved
+more than a second. Only one slowed by more than a second.
+
+The two slowdowns above half a second were LassoRanker inputs 1376
+and 1375. Four more pairs each on node-03 gave median times of
+21.98 versus 22.05 seconds and 10.16 versus 10.08 seconds respectively
+(jobs 532099 and 532100). Input 1375 originally ran on node-09.
+The repeats do not establish that small differences are reproducible.
+
+#### Timeouts and independent checks
+
+The 124 timeouts include all 100 timeouts from the earlier ordinary
+Auto run plus seven historical SAT and 17 historical UNSAT inputs.
+These 24 additional timeouts occurred on node-06 and node-07. Job
+531588 retried just these 24 on amd-1 with the same binary and limits.
+Both modes recovered seven SAT answers and 16 Carcara-verified proofs.
+Only `_avg60` again reached the native alarm. The repeat changes the
+host and load, so it cannot isolate the cause. The primary table keeps
+the original outcomes.
+
+The export command prints only the answer for SAT. Separate ordinary
+Auto replays requested a model and enabled Primo's model check.
+Dolmen 0.10 accepted all 984 primary and seven retry models in each
+mode (jobs 531549 and 532149). That is 1,982 checks on 991 distinct
+inputs. These are models from fresh solves. The checks do not recover
+the exact internal assignments from the export processes.
+
+Every incremental proof has an independent kernel verdict against its
+original input. The primary run supplied 281 changed proofs for fresh
+v38 checks. The other 364 matched previously accepted source and proof
+hashes. The retry added two fresh checks and 14 matching receipts.
+The longest fresh elaboration was `vpm2-10` in job 531587. It took
+879.16 seconds to produce a 5,612,288,361-byte solution and another
+26.50 seconds for the standalone kernel to accept it.
+
+Across the two placements, this binary therefore has certificates for
+661 of the 662 earlier ordinary UNSAT answers and checked models for
+all 991 earlier SAT answers. The earlier extended-budget certificate
+for `_avg60` remains separate. These results support using incremental
+replay for QF_LRA builds with the matching tracer. The measured revision
+keeps it opt-in. The comparison does not cover other logics.
+
+The {download}`paired rows <../evidence/data/qflra-whole-531290.csv.gz>`
+cover the primary run. The
+{download}`family totals <../evidence/data/qflra-whole-531290-families.csv>`
+include a separate aggregate row for the 24 retries. Their individual
+results are in `repeat.csv` in the
+{download}`reproduction archive <../evidence/data/qflra-whole-531290.zip>`
+alongside the manifests, commands, model summaries, kernel receipts
+and a script to regenerate the tables.
