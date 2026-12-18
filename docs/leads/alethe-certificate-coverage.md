@@ -3807,3 +3807,50 @@ The {download}`per-input timings and hashes <../evidence/data/qflra-retry-530404
 link each new proof to its kernel job. The
 {download}`SLURM scripts, samples and receipts <../evidence/data/qflra-retry-530404.zip>`
 include `report15.py` to reconstruct the table.
+
+### How much of the exported lemmas can share a prefix?
+
+Jobs 530994 and 531027 measured the 15 proofs from 530404. We built
+separate prefix trees for each proof. Each edge represents one token.
+We count the difference between the number of token occurrences and
+the number of edges. For example, paths `a b` and `a c` take three
+edges for four occurrences, saving one. The frequency test orders the
+tokens within each path by decreasing frequency in that proof, with
+ties broken by first assigned token ID. It leaves the proof unchanged.
+
+| Tokens in each path | Paths | Occurrences | Edges in written order | Shared | Shared after frequency ordering |
+|---|---:|---:|---:|---:|---:|
+| Signed assumptions for one local clause | 2,356 | 4,787 | 4,669 | 2.47% | 14.98% |
+| Signed literals of a native arithmetic step | 109,165 | 2,071,961 | 1,700,139 | 17.95% | 47.26% |
+| Same arithmetic literals paired with exact weights | 109,165 | 2,071,961 | 1,973,084 | 4.77% | 23.29% |
+
+The local paths are the complementary assumptions inside each
+`prepared.*.sub` anchor. We checked their lengths and order against
+the sequence of local query sizes on all five inputs traced in 530495.
+No two adjacent local queries shared a first assumption. With a tree,
+only `simple_startup` shared any assumption prefixes in written order.
+Frequency ordering also helped `pp08a-4000`, which shared 561 of
+1,428 occurrences. No local paths were identical even after sorting.
+
+For `yPositive-SIscaled100`, all 654 assumptions in 623 queries were
+distinct. The same held for the 515 assumptions in 454 queries on
+`yPositive-SIscaled50`. However, each call in the first case shared
+a base of 199,287 clauses. Loading that base once could avoid sending
+123,956,514 repeated clause occurrences to external processes. The
+exporter already caches the serialized base. The opportunity is to
+reuse it inside the SAT backend while keeping assumptions and their
+proofs scoped to each query.
+
+The arithmetic paths use the nonzero terms of native `lemma.*`
+steps justified by `la_generic`, including the sum before weakening.
+They exclude preprocessing steps and conflicts omitted from the final
+proof. A weighted token pairs a signed literal with the printed
+coefficient. On `_avg60`, frequency ordering shared 34.29% of weighted
+occurrences. This measures potential reuse of partial sums after
+weights are known. It does not measure reuse during witness search.
+None of these structural savings establishes a runtime improvement.
+
+The {download}`per-input counts <../evidence/data/qflra-prefix-531027.csv>`
+include adjacent prefix lengths, node counts and duplicates. The
+{download}`extraction scripts, token sequences and checks <../evidence/data/qflra-prefix-531027.zip>`
+retain proof-local IDs for reproducing the measurements.

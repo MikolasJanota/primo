@@ -3,6 +3,30 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-qflra-prefix-531027",
+      "date": "2026-12-18",
+      "kind": "Prefix sharing in the 15 retried QF_LRA proofs",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "baseline": "2026-12-18-qflra-retry-530404",
+      "inputs": "All 15 Carcara and kernel checked proofs from 530404. SHA-256 and full ledger indices in qflra-retry-530404.csv. Five local call sequences checked against 530495. No solver changes or new solves.",
+      "execution": "SLURM primo-vpm18-final. Discarded 530979 before parsing due to digest object vs string comparison. Corrected 530994 extract.sbatch 7 min, 531027 measure.sbatch 5 min, 531042 replay.sbatch 5 min from extracted archive. Each sbatch --partition=compute,gpu --array=0-14, one CPU and 8 GiB per task. Python 3.11. See archive README and nodes for placement.",
+      "artifacts": "primo-vpm18-final/results/{trie-530994,prefix-531027,test-531027}. Raw compressed token sequences include labels and proof-local IDs.",
+      "summary": [
+        "local {'paths': 2356, 'units': 1106, 'occurrences': 4787, 'distinct': 4034, 'adjacent': 0, 'nodes': 4669, 'frequency_nodes': 4070, 'duplicate_paths': 0, 'duplicate_bags': 0}",
+        "[0.0, 2.465, 14.978, 15.73]",
+        "arithmetic {'paths': 109165, 'units': 0, 'occurrences': 2071961, 'distinct': 32909, 'adjacent': 35126, 'nodes': 1700139, 'frequency_nodes': 1092796, 'duplicate_paths': 0, 'duplicate_bags': 0}",
+        "[1.695, 17.945, 47.258, 98.412]",
+        "weighted {'paths': 109165, 'units': 0, 'occurrences': 2071961, 'distinct': 522916, 'adjacent': 6951, 'nodes': 1973084, 'frequency_nodes': 1589325, 'duplicate_paths': 0, 'duplicate_bags': 0}",
+        "[0.335, 4.772, 23.294, 74.762]"
+      ],
+      "columns": "Three pairs of lines for local assumptions, arithmetic literals and weighted arithmetic literals. Percentages give adjacent prefix overlap, written order trie saving, frequency ordered trie saving, and an upper bound from distinct token counts. All savings relative to occurrences, aggregated after building each tree independently.",
+      "receipts": {
+        "docs/evidence/data/qflra-prefix-531027.csv": "4da20a8eb592f8e99261836ac3c2f4f892325e1d80cccaa748b3e8f513968d6e",
+        "docs/evidence/data/qflra-prefix-531027.zip": "e37120b3017d05322218dc47b10eca9913c7fa005dddbdff6bd0c0e63ee9aaed"
+      },
+      "decision": "No assumption prefix reuse on indices 1540 or 1546 even after ordering. Prioritize SAT base sharing for those local checks. Across the five traced inputs a persistent base could avoid 292114853 repeated clause submissions. Weighted arithmetic frequency ordering shares 23.29% of edges relative to independent paths. Structural estimates only."
+    },
+    {
       "id": "2026-12-18-qflra-retry-530404",
       "date": "2026-12-18",
       "kind": "15 QF_LRA export deadlines, paired ordinary and proof timings, Carcara and v38 kernel",
