@@ -98,8 +98,16 @@ its proof, the second route derives the cited prepared CNF clauses from the
 original assertions and replays the final refutation. Both routes render the
 cited lemma bridges and include their transitive proof-local definitions.
 Both routes use the same Auto query and its recorded source facts. Carcara
-reads the original snapshot when it checks each candidate. To recheck a
-published proof with the same parser settings, run
+reads the original snapshot when it checks each candidate.
+
+If compact prepared replay reaches its 100,000-node syntax limit, Primo
+can [select source assertions](../leads/alethe-certificate-coverage.md#selecting-source-assertions-after-the-compact-term-limit)
+using the final LRAT dependencies and retry within the same limit. This
+requires a prepared refutation. Direct preprocessing contradictions have
+no such slice. If the selected assertions cannot justify a required
+clause, export fails.
+
+To recheck a published proof with the same parser settings, run
 
 ```sh
 carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs proof.alethe problem.smt2

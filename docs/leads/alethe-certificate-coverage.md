@@ -3073,12 +3073,75 @@ and Boolean rules. It makes no claim to find a minimal set of assertions.
   recorded rewrites in order. Only build relevant rewrite, pivot, unit
   and equality path candidates. The marking passes take linear time
   in manager nodes, child edges and assertion occurrences with linear
-  scratch storage. The existing ordered term set adds logarithmic
-  insertion cost per selected term. This does not bound SAT or rendering
-  time.
+  scratch storage. Recovering the roots scans all source facts. The
+  ordered term set costs a logarithmic lookup for each recorded rewrite
+  and a logarithmic insertion for each retained subterm or matching
+  rewrite result. These estimates exclude SAT solving and rendering.
 * A retained assertion contributes its original syntax. An omitted
   source cannot justify any step. Reject a selected derivation that
   requests an omitted source. Each local clause still needs its usual
   proof, and Carcara checks the result against the complete original.
   Failure to find sufficient support or to fit the budget withholds the
   proof. Direct preprocessing closures have no prepared slice to select.
+
+### LassoRanker term-limit qualification, December 18
+
+In job 527193, 20 of the 24 failures reached the cap before replay
+finished lowering the original assertions. Of the remaining four, one
+reached the conditional processing stage and three reached the rewrite
+stage. The size of the full input can obscure how little of it a proof
+needs. On proof index 543 the combined pilot lowered only five of
+19,597 assertions.
+
+| Pilot selection | SLURM job | Carcara accepted | Insufficient local premises |
+| --- | ---: | ---: | ---: |
+| Private constant reached or no private constant | 527220 | 5 | 19 |
+| Boolean overlap alone | 527279 | 20 | 4 |
+| Both criteria with forward rewrites | 527254 | 24 | 0 |
+
+The combined pilot kept 479 of 80,979 assertion occurrences. The pilots
+also varied rewrite retention, so these counts do not measure each
+criterion's contribution in isolation. In the
+{download}`pilot records <../evidence/data/qflra-slice-pilots-527254.csv.gz>`,
+a SAT label identifies the prepared clause whose local justification
+lacked sufficient premises. All 24 original queries are UNSAT.
+
+The release build of `881c4c0a` exported all 24 proofs in job 527305.
+Independent Carcara checks against the complete inputs accepted all 24.
+Replacing the first assumption of target 21 with `false` made Carcara
+reject the altered proof at that step (job 527395). The C++ regression
+also checks the budget by duplicating a source root, which makes the
+previously private constant shared and forces the oversized occurrence
+back into replay.
+
+| Measure across 24 exports | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Public export time (s) | 6.96 | 28.22 | 86.99 |
+| Peak memory (KiB) | 215,452 | 465,234 | 3,145,328 |
+| Proof size (bytes) | 50,988 | 204,040.5 | 23,163,019 |
+
+Export time includes the built-in proof check. Independent checking and
+uM replay ran separately. The 90-second limit applies to the initial
+query. No ordinary solver timings were repeated.
+
+The standalone uM v37 kernel verified all 24 original challenges. The
+longest elaboration took 169.66 seconds. In job 527398, all 622 earlier
+proofs passed Carcara again. Each original input and corresponding proof
+matched the previous SHA-256 digests, so we retained 613 kernel successes
+and nine elaboration timeouts from the earlier runs.
+
+| Coverage among 662 ordinary UNSAT results | Before | After |
+| --- | ---: | ---: |
+| Accepted by Carcara | 622 | 646 |
+| Verified by the uM kernel | 613 | 637 |
+| Export failed | 40 | 16 |
+
+The {download}`646 proof records <../evidence/data/qflra-sliced-527305.csv.gz>`
+give the replay job for each result. The 16 outstanding cases were outside
+this rerun. Fifteen reached the native query deadline and one stopped
+during arithmetic witness reconstruction. The nine elaboration timeouts
+are separate from those export failures.
+
+All {download}`3,000 generated controls <../evidence/data/qflra-generated-527397.csv.gz>`
+matched Z3. All 1,500 SAT inputs produced no proof and all 1,500 UNSAT
+proofs passed independent Carcara checks.

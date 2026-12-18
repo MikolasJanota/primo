@@ -3,6 +3,99 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-source-slice-527305",
+      "date": "2026-12-18",
+      "kind": "Native QF_LRA Auto checked export on 24 LassoRanker term-limit failures",
+      "commit": "881c4c0a8701892db4f491b491ce86bc163f6ec0",
+      "binary_sha256": "1aec0f9953791a8312b6b6a6fd3a1a89d62f241187cac764fed9bf5815883c6c",
+      "baseline": "2026-12-18-prepared-clause-justifications-526392",
+      "tools": {
+        "z3": "5.1.0 54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "carcara": "1.1.0 819f309 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "3.0.0 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "um": "contrib/patches/micromath/written-resolution-v37/tools.sha256"
+      },
+      "diagnostic": {
+        "root": "primo-term18",
+        "base": "835c3c6d",
+        "jobs": {
+          "instrument": [
+            527192,
+            527193
+          ],
+          "private": [
+            527219,
+            527220
+          ],
+          "inspect": [
+            527244,
+            527245
+          ],
+          "combined": [
+            527253,
+            527254
+          ],
+          "boolean": [
+            527278,
+            527279
+          ]
+        },
+        "method": "Instrument replay stage boundaries in a standalone rebuild of alethe_replay.cpp. On 20 inputs lowering the original assertions never completed. Index 526 reached conditionals and 529, 538, 540 reached rewrites. Try compact replay with source filters. The private-symbol trial passed 5 of 24. Boolean overlap alone without forward rewrite retention passed 20 of 24. The combined trial with forward rewrite retention passed 24, lowering 479 of 80979 source occurrences. These counts describe the instrumented pilots only."
+      },
+      "jobs": {
+        "stage": 527303,
+        "build": 527304,
+        "verify_files": 527371,
+        "targets": 527305,
+        "cli": 527396,
+        "generated": 527397,
+        "regression": 527398,
+        "check": 527399,
+        "asan": 527306,
+        "static": 527307,
+        "negative": 527395
+      },
+      "corpus": "In file order, 24 rows where export_error contains term limit in qflra-full-auto-515474.csv.gz and all 622 rows of qflra-prepared-526392.csv.gz. Manifests use path,sha256,expected with source digests and unsat. No new ordinary timing run.",
+      "commands": "slurm_prepare_benchmark_workspace.py --build-via-slurm --no-sync --reuse-dependencies --jobs 8 after staging tracked changes over the pilot tree. check_default_export.py OUT --measure-export --corpus QF_LRA --manifest CSV --shards N --shard I with N=24 for targets and 180 for regressions. Independent carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs PROOF ORIGINAL. check_corpus_case.replay for each new or changed proof, with --alethe --cadical /nonexistent.",
+      "resources": "SLURM export arrays requested one CPU and 18 GiB per target or 12 GiB per regression and generated task, 48 min. Native query 90 s, outer export 480 s, independent Carcara 30 s. uM challenge 60 s, elaboration 600 s, kernel 300 s.",
+      "results": {
+        "previous_valid": 622,
+        "previous_identical": 622,
+        "new_valid": 24,
+        "carcara": 646,
+        "kernel_proven": 637,
+        "carried_kernel_proven": 613,
+        "new_kernel_proven": 24,
+        "carried_elaboration_timeout": 9,
+        "remaining_export_gaps": 16,
+        "ordinary_unsat_denominator": 662
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "generator": "Seeded affine pair, random.Random(20261210 + index)",
+        "reference": "z3 original.smt2, 30 s",
+        "count": 3000,
+        "sat": 1500,
+        "unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "primo-term18-final/results/generated-527397/<index>"
+      },
+      "receipts": [
+        "docs/evidence/data/qflra-sliced-527305.csv.gz",
+        "docs/evidence/data/qflra-generated-527397.csv.gz",
+        "docs/evidence/data/qflra-slice-pilots-527254.csv.gz"
+      ],
+      "artifacts": "primo-term18-final/results/{target-527305,previous-527398,generated-527397,static-527307,neg-527395}. Carried kernel outcomes require identical source and proof hashes and retain their original job IDs.",
+      "negative_control": "Replace the first assumption formula in target 21 with false. Carcara rejected the altered proof against the original input.",
+      "checks": "make check passed 55/55 CTests and ran 591 Python tests with 3 skips. make asan-test passed 55/55. All six external CLI tests passed in 527396. Make warned about cluster clock skew. Both builds compiled the new C++ regression and job 527371 matched all 1166 tracked source, test, script and build-file digests. Clang-tidy and advisory misc-include-cleaner completed across 164 translation units each with zero nonzero exits. Existing advisory warnings remain."
+    },
+    {
       "id": "2026-12-18-prepared-clause-justifications-526392",
       "date": "2026-12-18",
       "kind": "Native QF_LRA Auto replay of three satisfiable local obligations and regression checks",
