@@ -3145,3 +3145,95 @@ are separate from those export failures.
 All {download}`3,000 generated controls <../evidence/data/qflra-generated-527397.csv.gz>`
 matched Z3. All 1,500 SAT inputs produced no proof and all 1,500 UNSAT
 proofs passed independent Carcara checks.
+
+### Arithmetic witness reconstruction on vpm2-10, December 18
+
+On `miplib/vpm2-10.smt2`, ordinary Auto solving had reported UNSAT
+in 16.68 seconds. Export stopped during witness reconstruction after
+82.81 seconds. The release repeat in job 527639 took 82.00 seconds
+and stopped at the same stage. Core selection exhausted its five-second
+budget and left 54,365 conflicts, including 52,403 with 85 premises.
+In a GDB sample of the construction worker, 279 of the 434 stacks
+after 25 seconds included a private tableau pivot.
+
+The [adjacent-witness check](lra-conflict-certificates.md#rechecking-an-adjacent-witness-in-native-auto-export)
+addresses this cost. The pilot accepted 51,903 hints by checking exact
+weighted contradictions on the new premises. Full source replay then
+exceeded the 20-second CaDiCaL limit. With prepared replay first,
+CaDiCaL needed 4.78 seconds in an isolated repeat on 6,133 prepared
+clauses and 54,365 arithmetic clauses. Its LRAT dependencies selected
+20,188 arithmetic clauses. The resulting Alethe proof passed Carcara
+on the original input. See the
+{download}`diagnostic variants and jobs <../evidence/data/qflra-witness-pilots-527669.zip>`
+for the profiling and route experiments. The pilot counters for pivot
+and matrix sizes are stale on a hit. Release code counts each new
+matrix and records zero pivots on a hit.
+
+### Why the nine blending proofs time out during elaboration
+
+Every `2019-ezsmt/blending` proof in the timeout group has between
+12,302 and 12,312 native arithmetic lemmas. Job 527649 reproduced the
+original challenge hashes, then traced uM for 65 seconds on each proof.
+All nine were processing arithmetic lemmas when interrupted. The default
+setting had passed 8,720 of the 110,759 lemma rows in total. Turning off
+factor grouping reached 8,663, with gains on four inputs and losses on
+five. These partial runs measure progress only. The original 600-second
+timeouts still stand.
+
+In 891 sampled stacks for `blending/5.smt2`, 606 included
+`lra_prove_conflict`, 412 included `normalize` and 298 included
+`rational_calculation`. Frames overlap and some stacks were truncated.
+Seven changes to Primo's search settings produced between 12,302 and
+12,315 arithmetic lemmas on that input. None materially reduced the
+number of obligations.
+
+The {download}`per-input counts <../evidence/data/qflra-blending-527649.csv.gz>`
+suggest a more specific experiment. Clear denominators in each row and
+divide the weights by their greatest common divisor, as uM does before
+factoring. Counting distinct pairs of signed atom and primitive integer
+weight **within each proof** gives 76,491 pairs for 4,738,935 occurrences.
+All 110,759 rows are distinct within their respective proofs. Investigate
+sharing proofs of arithmetic identities used in scaling and normalization.
+A cached result may depend on the exact expression, definitions and
+arithmetic context. A guarded consequence cannot be transferred between
+clauses on the strength of a matching coefficient. The counts measure
+repetition before factoring, not cache hits or expected speedup.
+
+### Qualification of adjacent witness reuse
+
+The release build of `56ed5dcd` produced a 161,843,354-byte proof of
+`miplib/vpm2-10.smt2` in 114.74 seconds with a peak of 871,760 KiB
+(job 527759). That time includes proof generation and the built-in
+Carcara check. The initial query still had a 90-second limit. A second
+Carcara check also accepted the proof. Replacing the first of 85
+weights in `lemma.1461` with 5/9 instead of 4/9 left a nonzero variable
+coefficient. Carcara rejected the changed step (job 528049).
+
+In job 527690 uM reached the 600-second elaboration deadline at
+`lemma.31451` in the byte-identical pilot proof. That label indexes a
+captured conflict. The proof contained 10,373 native arithmetic rows
+before the interrupted command, out of 20,188 in total. Of those
+20,188 rows, 19,623 use equal weights. The 1,676,837 weighted literal
+occurrences reduce to 4,245 distinct pairs by the same count used for
+blending. Grouping large factors alone cannot help the equal-weight
+rows because their primitive weights are all one.
+
+Carcara accepted all 646 earlier proofs in job 527763. Of those,
+601 matched their earlier proof hashes. The other 45 differed only in
+19,625 arithmetic steps. Job 528050 used exact cross multiplication
+to verify that the weights in each affected row had changed by a
+common factor. All other lines were identical.
+
+The standalone kernel accepted all 45 changed proofs against fresh
+challenges. For the other 601, matching source and proof hashes let us
+retain 592 earlier kernel acceptances and nine elaboration timeouts.
+The release replay of `vpm2-10` also exhausted 600 seconds in elaboration,
+before kernel checking. Among the 662 ordinary UNSAT results from the
+December 15 run, Carcara now accepts 647 and the kernel has verified 637.
+The 15 remaining export timeouts were outside this rerun.
+
+The {download}`647 proof records <../evidence/data/qflra-witness-527759.csv.gz>`
+distinguish fresh and retained checks by job ID. In the
+{download}`3,000 generated controls <../evidence/data/qflra-generated-527762.csv.gz>`,
+all answers matched Z3. All 1,500 SAT cases left the proof path empty
+and all 1,500 UNSAT proofs passed independent Carcara checks.

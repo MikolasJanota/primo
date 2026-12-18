@@ -396,8 +396,8 @@ above are our proposal, not CPC
 syntax or a claim that CPC's whole arithmetic calculus is implemented.
 The existing QF_UF/version-1 export retains its format. The version-2 producer,
 arithmetic validator and selected witness export are implemented with bounded
-qualification. Primo has no proof-language emitter; the external Micromath
-workflow and its bounded coverage are documented separately. Motzkin's theorem is a
+qualification. Primo emits native Alethe. The external Micromath workflow
+constructs its own kernel proofs and has separate coverage records. Motzkin's theorem is a
 mathematical basis for witness reconstruction, not a claim to implement
 Leike–Heizmann's synthesis procedure or an optimized LP algorithm from that paper.
 

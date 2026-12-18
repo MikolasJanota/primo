@@ -92,10 +92,14 @@ five-second budget at solver interruption points. If the budget interrupts
 reduction and the query is still active, reconstruction uses all captured
 arithmetic conflicts. Cancellation ends the export.
 
-The first proof route combines clauses from the original assertions with the
-retained arithmetic witnesses. If that route is unsupported or Carcara rejects
-its proof, the second route derives the cited prepared CNF clauses from the
-original assertions and replays the final refutation. Both routes render the
+The source route combines clauses from the original assertions with the
+retained arithmetic witnesses. The prepared route derives the cited prepared
+CNF clauses from the original assertions and replays the final refutation.
+Normally Primo tries the source route first. If core reduction exhausts its
+budget, Primo tests the preceding arithmetic witness against each new
+conflict. When a strict majority of conflicts pass that exact check,
+Primo tries the prepared route first. If the first route is unsupported
+or Carcara rejects its proof, Primo tries the other route. Both routes render the
 cited lemma bridges and include their transitive proof-local definitions.
 Both routes use the same Auto query and its recorded source facts. Carcara
 reads the original snapshot when it checks each candidate.

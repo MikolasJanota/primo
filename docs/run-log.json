@@ -3,6 +3,214 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-native-adjacent-witness-527759",
+      "date": "2026-12-18",
+      "kind": "Native Auto witness reuse and prepared replay on miplib/vpm2-10, investigation of nine uM blending elaboration timeouts",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "binary_sha256": "2d455b6914ffab6d245c4af09e20eb94c73732e8d7d9b290a3132256dd472618",
+      "baseline": "2026-12-18-source-slice-527305",
+      "tools": {
+        "z3": "5.1.0 54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "carcara": "1.1.0 819f309 281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "cadical": "3.0.0 ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "um": "contrib/patches/micromath/written-resolution-v37/tools.sha256"
+      },
+      "diagnostic": {
+        "base": "881c4c0a8701892db4f491b491ce86bc163f6ec0",
+        "workspace": "primo-term18-final",
+        "scratch": "primo-term18",
+        "target": "miplib/vpm2-10.smt2",
+        "source_sha256": "9f03757b8f1555d585f538b61b96912400e9f43fe962fdf4ba87416c56899ef2",
+        "original": "Job 515474 index 621, failed reconstruction at 82.809442 s. Job 527639_1 repeated public export with Auto on the 881c4c0a release and failed reconstruction in 81.996 s, no artifact. Outer timeout 480 s, native 90 s, reconstruction 60 s.",
+        "profiling": "GDB/MI scripts/profile_gdb_samples.py --interval 0.13 --timeout 105 -- PRIMO --export-alethe proof ORIGINAL. Diagnostic build runs construct directly to sample the worker. Job 527647 sampled 619 stacks. All 434 after 25 seconds contained CnfConflictCollector::reconstruct, 381 contained reconstruct_lra_certificate and 279 LraTableau::pivot. Job 527639_0 sampled the waiting parent. Follow-fork trials 527642, 527644 and 527646 captured no usable worker profile. Job 527643 instrumentation failed strict compilation before running.",
+        "shape": "Job 527645 recorded lengths before reconstruction. All 54365 conflicts were retained after Core exhausted five seconds, including 52403 with 85 premises. The last completed position was 45884 (zero-based). The extra build helper sourced a missing redundant environment header, then compiled using the enclosing job environment. No pilot timing inference.",
+        "reuse": "Job 527648 verified 51903 previous weight vectors on the new premises. Source-first reconstruction reached the 20 s CaDiCaL timeout, no proof. Job 527668 built the prepared-first diagnostic and job 527669_0 verified the same 51903 hints and published a Carcara-checked 161843354-byte proof in 107.306 s. Job 527690 independently checked the original with Carcara in 7.848 s, then replayed with MICROMATH_ALETHE_TRACE=1. These diagnostic binaries carry stale statistics on hits. The shipped code counts current columns and zero pivots on a hit.",
+        "sat": {
+          "job": 527686,
+          "command": "cadical -q -n --lrat --no-binary --no-factor [option] input.cnf output.lrat",
+          "input_sha256": "e8b6c49ff68c9249a3c724e1febf48a6b4d2d81bd1a7aef299205bc067af6f8d",
+          "limit_s": 120,
+          "source": "527668/0/first.cnf, 6133 prepared clauses plus 54365 arithmetic clauses. All four calls returned 20. Counts use transitive positive hints before any replay trimming.",
+          "columns": [
+            "option",
+            "seconds",
+            "arithmetic_inputs",
+            "additions"
+          ],
+          "results": [
+            [
+              "default",
+              4.776,
+              20188,
+              306279
+            ],
+            [
+              "--plain",
+              4.921,
+              20639,
+              370932
+            ],
+            [
+              "--sat",
+              4.603,
+              19366,
+              569299
+            ],
+            [
+              "--unsat",
+              4.439,
+              19602,
+              338061
+            ]
+          ]
+        },
+        "variants": {
+          "job": 527669,
+          "baseline": "Adjacent rechecking diagnostic, no case promoted. 480 s outer export, 90 s native, 20 s per CaDiCaL call, 30 s per Carcara call. Methods and paths in the diagnostic archive. Each pair uses miplib/vpm2-10 and 2019-ezsmt/blending/5.",
+          "columns": [
+            "option",
+            "vpm_status",
+            "vpm_seconds",
+            "blending_seconds",
+            "blending_carcara_valid_arithmetic_rows"
+          ],
+          "rows": [
+            [
+              "phase off",
+              "native timeout",
+              90.05,
+              35.227,
+              12306
+            ],
+            [
+              "theory decisions",
+              "native timeout",
+              90.024,
+              35.091,
+              12315
+            ],
+            [
+              "row",
+              "CaDiCaL timeout",
+              77.059,
+              36.266,
+              12307
+            ],
+            [
+              "bidirectional",
+              "native timeout",
+              90.047,
+              37.528,
+              12308
+            ],
+            [
+              "fixed",
+              "native timeout",
+              90.037,
+              36.583,
+              12302
+            ],
+            [
+              "least violated",
+              "native timeout",
+              90.039,
+              34.529,
+              12303
+            ],
+            [
+              "sparse leaving off",
+              "native timeout",
+              90.036,
+              51.961,
+              12307
+            ]
+          ]
+        },
+        "trace_result": "Job 527690 reached the 600 s uM elaboration timeout at line 39718, lemma.31451. There were 10373 native arithmetic rows before it out of 20188. Peak job RSS 25059256 KiB. No kernel verdict."
+      },
+      "blending": {
+        "proofs": "2019-ezsmt/blending, job 527398 tasks 422 through 430, same input and proof digests as the 600 s elaboration timeouts in 517298.",
+        "profile": "527639_2, blending/5.smt2. scripts/profile_gdb_samples.py --interval 0.18 --timeout 165 -- prove-lra challenge proof solution --alethe --cadical /nonexistent. Bounded diagnostic, stopped by sampler. Of 891 stacks (depth up to 41), 606 included lra_prove_conflict, 412 normalize, 394 collect_constant, 298 rational_calculation. Frames overlap.",
+        "trace": "Job 527649 on the same nine proofs with MICROMATH_ALETHE_TRACE=1, timeout 65 s. Tasks 422-430 default, 431-439 also MICROMATH_LRA_FACTORS=0. All 18 rebuilt the original challenge hashes, timed out during lemma processing and left no verified result. Count native lemma.* la_generic rows strictly before the last traced command. Job 527667 sampled unfinished logs, superseded by 527670 and 527685 after completion.",
+        "results": "Default 8720 rows, factors disabled 8663. Default ahead on five inputs. Job 527685 counted 110759 native rows across nine proofs, 4738935 signed literal and weight occurrences. After scaling rational weights per row by denominator LCM and dividing by GCD there are 76491 distinct pairs summed per proof. These are potential shared operations, not interchangeable assumptions. No uM change.",
+        "artifacts": "primo-term18-final/results/{profile-527639,blend-527649,sat-527686,vpm-527690}, primo-term18/{527645,527647,527648,527668}, primo-term18-final/slurm-527685.out"
+      },
+      "jobs": {
+        "stage": 527691,
+        "build": 527692,
+        "verify_files": 527758,
+        "targets": 527759,
+        "cli": 527761,
+        "generated": 527762,
+        "regression": 527763,
+        "check": 527764,
+        "asan": 527693,
+        "static": 527694,
+        "negative": 528049,
+        "changed_replay": [
+          528003,
+          528025,
+          528033,
+          528039,
+          528041,
+          528044,
+          528046,
+          528047
+        ]
+      },
+      "published_shape": "vcounts.py read the hash-verified proof offline. Of 20188 native arithmetic rows, 19266 had 85 premises, 19623 had equal weights. There were 4245 distinct pairs of signed atom and primitive integer weight in 1676837 occurrences.",
+      "target_job_status": "SLURM task 527759_0 exited nonzero because its final assertion requires kernel-proven. Export and independent checking passed. The original challenge matched the pilot. Elaboration timed out after 600.8817 s before kernel checking. Peak whole job 24781540 KiB.",
+      "comparison": {
+        "job": 528050,
+        "method": "Verify both file hashes, compare corresponding lines and check exact ratios of all changed la_generic arguments by cross multiplication. Original and new proof directories indexed by their respective CSV receipts.",
+        "changed_proofs": 45,
+        "rescaled_rows": 19625,
+        "nonproportional_rows": 0,
+        "other_changed_lines": 0
+      },
+      "corpus": "miplib/vpm2-10.smt2, proof index 621 from qflra-full-auto-515474.csv.gz, and all 646 rows of qflra-sliced-527305.csv.gz in file order. Manifests use path,sha256,expected with source digests and unsat. No ordinary timing rerun.",
+      "commands": "slurm_prepare_benchmark_workspace.py --build-via-slurm --no-sync --reuse-dependencies --jobs 8 after staging tracked changes over the 881c4c0a tree. check_default_export.py OUT --measure-export --corpus QF_LRA --manifest CSV --shards N --shard I with N=1 for the target and 180 for regressions. Independent carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs PROOF ORIGINAL. check_corpus_case.replay for each new or changed proof, with --alethe --cadical /nonexistent.",
+      "resources": "One CPU per export, 24 GiB target and changed replays, 12 GiB regressions and generated tasks, 48 min for export tasks and 40 min for separate replay. Native query 90 s, core reduction 5 s, witness reconstruction 60 s, CaDiCaL 20 s per call, outer export 480 s, independent Carcara 30 s. uM challenge 60 s, elaboration 600 s (1800 s on tta_startup), kernel 300 s.",
+      "results": {
+        "previous_valid": 646,
+        "previous_identical": 601,
+        "changed_kernel_proven": 45,
+        "carried_kernel_proven": 592,
+        "carried_elaboration_timeout": 9,
+        "new_valid": 1,
+        "new_replay": "elaborate-timeout",
+        "carcara": 647,
+        "kernel_proven": 637,
+        "remaining_export_gaps": 15,
+        "ordinary_unsat_denominator": 662
+      },
+      "generated": {
+        "command": "check_default_export.py OUT --generated 3000 --measure-export --shards 60 --shard I",
+        "generator": "Seeded affine pair, random.Random(20261210 + index)",
+        "reference": "z3 original.smt2, 30 s",
+        "count": 3000,
+        "sat": 1500,
+        "unsat_carcara": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failures": 0,
+        "artifacts": "primo-vpm18-final/results/generated-527762/<index>"
+      },
+      "receipts": [
+        "docs/evidence/data/qflra-witness-527759.csv.gz",
+        "docs/evidence/data/qflra-generated-527762.csv.gz",
+        "docs/evidence/data/qflra-blending-527649.csv.gz",
+        "docs/evidence/data/qflra-witness-pilots-527669.zip"
+      ],
+      "artifacts": "primo-vpm18-final/results/{target-527759,previous-527763,generated-527762,static-527694,negative-528049}. Changed replays stored alongside previous-527763/<index>/result.json. Unchanged outcomes require both source and proof hashes to match, retaining the earlier replay job IDs.",
+      "negative_control": "At step lemma.1461 replace the first of 85 weights 4/9 by 5/9. Carcara rejected this la_generic step on the original input.",
+      "checks": "make check passed 55/55 CTests and ran 591 Python tests with 3 skips. make asan-test passed 55/55. All six external CLI tests passed in 527761. Make warned about cluster clock skew. Both builds compiled the new C++ regression and job 527758 matched all 1166 tracked source, test, script and build-file digests. Clang-tidy and advisory misc-include-cleaner completed across 164 translation units each with zero nonzero exits. Existing advisory warnings remain."
+    },
+    {
       "id": "2026-12-18-source-slice-527305",
       "date": "2026-12-18",
       "kind": "Native QF_LRA Auto checked export on 24 LassoRanker term-limit failures",
