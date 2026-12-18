@@ -1,0 +1,326 @@
+{
+  "all": {
+    "inputs": 652,
+    "matched": 646,
+    "initial_thresholds_per_term": {
+      "1-9": 309781,
+      "10-17": 0,
+      "18-51": 0,
+      "52+": 0
+    },
+    "off": {
+      "status": {
+        "unsat": 490,
+        "sat": 806,
+        "timeout": 8
+      },
+      "solved_every_repeat": 648,
+      "mean_par2_s": 1.7934671022185582,
+      "total_matched_s": 1378.681101293,
+      "completed_peak_kib": 64408,
+      "gains": 0,
+      "losses": 0,
+      "vs_off": {
+        "complete_inputs": 648,
+        "geomean": 1.0,
+        "median": 1.0,
+        "faster": 0
+      },
+      "common_seconds": 1206.528886467,
+      "common_geomean": 1.0,
+      "inputs_with_skips": 0,
+      "counters": {
+        "lia.branching.initial-bound-terms": 0,
+        "lia.branching.initial-clipped-terms": 0,
+        "lia.branching.skipped-bound-links": 0,
+        "lia.branching.initial-bound-lemmas": 0,
+        "lia.branching.split-bound-lemmas": 0,
+        "sat.decisions": 73634538,
+        "sat.conflicts": 292854,
+        "sat.clauses": 5830614,
+        "sat.propagations": 171921068,
+        "lra.propagation-candidates": 29607986
+      }
+    },
+    "8": {
+      "status": {
+        "unsat": 490,
+        "sat": 806,
+        "timeout": 8
+      },
+      "solved_every_repeat": 648,
+      "mean_par2_s": 1.6203853852300614,
+      "total_matched_s": 1022.114084064,
+      "completed_peak_kib": 44852,
+      "gains": 2,
+      "losses": 2,
+      "vs_off": {
+        "par2_delta_s_bootstrap_95": [
+          -0.7101526401196319,
+          0.3494824444348159
+        ],
+        "complete_inputs": 646,
+        "geomean": 1.023828714564529,
+        "median": 1.0609688512042945,
+        "faster": 241,
+        "bootstrap_95": [
+          0.9880490428055094,
+          1.0607576465309239
+        ]
+      },
+      "common_seconds": 1022.114084064,
+      "common_geomean": 1.023828714564529,
+      "inputs_with_skips": 0,
+      "counters": {
+        "lia.branching.initial-bound-terms": 619562,
+        "lia.branching.initial-clipped-terms": 0,
+        "lia.branching.skipped-bound-links": 0,
+        "lia.branching.initial-bound-lemmas": 1889546,
+        "lia.branching.split-bound-lemmas": 0,
+        "sat.decisions": 82307460,
+        "sat.conflicts": 288810,
+        "sat.clauses": 7720160,
+        "sat.propagations": 167061674,
+        "lra.propagation-candidates": 1198798
+      }
+    },
+    "16": {
+      "status": {
+        "unsat": 490,
+        "sat": 806,
+        "timeout": 8
+      },
+      "solved_every_repeat": 648,
+      "mean_par2_s": 1.6205518837239263,
+      "total_matched_s": 1022.010791688,
+      "completed_peak_kib": 44968,
+      "gains": 2,
+      "losses": 2,
+      "vs_off": {
+        "par2_delta_s_bootstrap_95": [
+          -0.7096695438703988,
+          0.349811743880368
+        ],
+        "complete_inputs": 646,
+        "geomean": 1.0239514129617704,
+        "median": 1.0618519182585966,
+        "faster": 242,
+        "bootstrap_95": [
+          0.9880507654025599,
+          1.0610736834271006
+        ]
+      },
+      "common_seconds": 1022.010791688,
+      "common_geomean": 1.0239514129617704,
+      "inputs_with_skips": 0,
+      "counters": {
+        "lia.branching.initial-bound-terms": 619562,
+        "lia.branching.initial-clipped-terms": 0,
+        "lia.branching.skipped-bound-links": 0,
+        "lia.branching.initial-bound-lemmas": 1889546,
+        "lia.branching.split-bound-lemmas": 0,
+        "sat.decisions": 82307460,
+        "sat.conflicts": 288810,
+        "sat.clauses": 7720160,
+        "sat.propagations": 167061674,
+        "lra.propagation-candidates": 1198798
+      }
+    },
+    "50": {
+      "status": {
+        "unsat": 490,
+        "sat": 806,
+        "timeout": 8
+      },
+      "solved_every_repeat": 648,
+      "mean_par2_s": 1.6202185169256136,
+      "total_matched_s": 1021.895345982,
+      "completed_peak_kib": 44968,
+      "gains": 2,
+      "losses": 2,
+      "vs_off": {
+        "par2_delta_s_bootstrap_95": [
+          -0.7107445518067483,
+          0.3490799618957055
+        ],
+        "complete_inputs": 646,
+        "geomean": 1.0233331912735188,
+        "median": 1.0623686566514694,
+        "faster": 245,
+        "bootstrap_95": [
+          0.9875424008632611,
+          1.060205413834805
+        ]
+      },
+      "common_seconds": 1021.895345982,
+      "common_geomean": 1.0233331912735188,
+      "inputs_with_skips": 0,
+      "counters": {
+        "lia.branching.initial-bound-terms": 619562,
+        "lia.branching.initial-clipped-terms": 0,
+        "lia.branching.skipped-bound-links": 0,
+        "lia.branching.initial-bound-lemmas": 1889546,
+        "lia.branching.split-bound-lemmas": 0,
+        "sat.decisions": 82307460,
+        "sat.conflicts": 288810,
+        "sat.clauses": 7720160,
+        "sat.propagations": 167061674,
+        "lra.propagation-candidates": 1198798
+      }
+    },
+    "0": {
+      "status": {
+        "unsat": 490,
+        "sat": 806,
+        "timeout": 8
+      },
+      "solved_every_repeat": 648,
+      "mean_par2_s": 1.6195228566809816,
+      "total_matched_s": 1021.279952941,
+      "completed_peak_kib": 44720,
+      "gains": 2,
+      "losses": 2,
+      "vs_off": {
+        "par2_delta_s_bootstrap_95": [
+          -0.710673455201687,
+          0.3484195752753067
+        ],
+        "complete_inputs": 646,
+        "geomean": 1.0232514294540715,
+        "median": 1.059204324243499,
+        "faster": 241,
+        "bootstrap_95": [
+          0.9874444708957145,
+          1.0600335643917067
+        ]
+      },
+      "common_seconds": 1021.279952941,
+      "common_geomean": 1.0232514294540715,
+      "inputs_with_skips": 0,
+      "counters": {
+        "lia.branching.initial-bound-terms": 619562,
+        "lia.branching.initial-clipped-terms": 0,
+        "lia.branching.skipped-bound-links": 0,
+        "lia.branching.initial-bound-lemmas": 1889546,
+        "lia.branching.split-bound-lemmas": 0,
+        "sat.decisions": 82307460,
+        "sat.conflicts": 288810,
+        "sat.clauses": 7720160,
+        "sat.propagations": 167061674,
+        "lra.propagation-candidates": 1198798
+      }
+    }
+  },
+  "families": {
+    "SMT_random_LIA": {
+      "inputs": 251,
+      "matched": 251,
+      "initial_thresholds_per_term": {
+        "1-9": 153361,
+        "10-17": 0,
+        "18-51": 0,
+        "52+": 0
+      },
+      "off": {
+        "solved_every_repeat": 251,
+        "mean_par2_s": 0.750738915565737,
+        "common_seconds": 376.870935614,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.0
+      },
+      "8": {
+        "solved_every_repeat": 251,
+        "mean_par2_s": 0.6650268232211155,
+        "common_seconds": 333.843465257,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.1824956795948451
+      },
+      "16": {
+        "solved_every_repeat": 251,
+        "mean_par2_s": 0.6646245567569721,
+        "common_seconds": 333.641527492,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.1826300618129826
+      },
+      "50": {
+        "solved_every_repeat": 251,
+        "mean_par2_s": 0.6647290703505976,
+        "common_seconds": 333.693993316,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.1829438262408634
+      },
+      "0": {
+        "solved_every_repeat": 251,
+        "mean_par2_s": 0.664529682440239,
+        "common_seconds": 333.593900585,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.1827105767089263
+      }
+    },
+    "SMT_real_LIA": {
+      "inputs": 401,
+      "matched": 395,
+      "initial_thresholds_per_term": {
+        "1-9": 156420,
+        "10-17": 0,
+        "18-51": 0,
+        "52+": 0
+      },
+      "off": {
+        "solved_every_repeat": 397,
+        "mean_par2_s": 2.4461473387518704,
+        "common_seconds": 829.657950853,
+        "inputs_with_skips": 0,
+        "gains": 0,
+        "losses": 0,
+        "common_geomean": 1.0
+      },
+      "8": {
+        "solved_every_repeat": 397,
+        "mean_par2_s": 2.2183779015997507,
+        "common_seconds": 688.270618807,
+        "inputs_with_skips": 0,
+        "gains": 2,
+        "losses": 2,
+        "common_geomean": 0.9342566561409681
+      },
+      "16": {
+        "solved_every_repeat": 397,
+        "mean_par2_s": 2.2189004100798004,
+        "common_seconds": 688.369264196,
+        "inputs_with_skips": 0,
+        "gains": 2,
+        "losses": 2,
+        "common_geomean": 0.9343723006254951
+      },
+      "50": {
+        "solved_every_repeat": 397,
+        "mean_par2_s": 2.2182929585473814,
+        "common_seconds": 688.201352666,
+        "inputs_with_skips": 0,
+        "gains": 2,
+        "losses": 2,
+        "common_geomean": 0.9332925271086685
+      },
+      "0": {
+        "solved_every_repeat": 397,
+        "mean_par2_s": 2.217286663998753,
+        "common_seconds": 687.686052356,
+        "inputs_with_skips": 0,
+        "gains": 2,
+        "losses": 2,
+        "common_geomean": 0.9332875191707127
+      }
+    }
+  }
+}

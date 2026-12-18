@@ -625,6 +625,11 @@ int run_main(int argc, char** argv) {
          "--lia-private-branch-factor", lia_private_branch_factor,
          "Hybrid private nodes per original Int term (default 1; zero hands off immediately)")
       ->check(CLI::Range(0, 100000000));
+  add_flag_with_default(app, "--lia-bound-lemmas", solver_options.lia_bound_lemmas,
+                        "Link neighbouring integer bounds in hybrid QF_LIA");
+  app.add_option("--lia-bound-lemma-cutoff", solver_options.lia_bound_lemma_cutoff,
+                 "Skip links above this prior bound count per term (0: unlimited)")
+      ->check(CLI::Range(0, 100000000));
   app.add_option("--lia-split-atom-limit", lia_split_atom_limit,
                  "Fresh hybrid integer split atoms per solve (default 0: unlimited)")
       ->check(CLI::Range(0, 100000000));

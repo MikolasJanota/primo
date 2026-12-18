@@ -31,6 +31,8 @@ below supplies accepted values and defaults.
 | `--lia-branch-limit=N` | `100000` | Bound integer branch-and-bound nodes; reaching the bound can return `unknown`. See [](../implementation/lia.md). |
 | `--lia-branching=MODE` | `hybrid` for QF_LIA; `private` for QF_UFLIA | `hybrid` hands bounded private integer exploration to SAT; see {ref}`lia-hybrid-branching`. Applies to QF_LIA and QF_UFLIA. |
 | `--lia-private-branch-factor=N` | `1` | Hybrid private-node factor per original Int term; zero hands off after the preceding integer stages. |
+| `--lia-bound-lemmas` | off | Add {ref}`binary implications <lia-neighbour-lemmas>` between neighbouring bounds in standalone hybrid QF_LIA. |
+| `--lia-bound-lemma-cutoff N` | 50 | Skip linking a new threshold if its term already has more than N distinct thresholds. Zero allows unlimited linking. Requires `--lia-bound-lemmas` to take effect. |
 | `--lia-split-atom-limit=N` | `0` | Fresh hybrid SAT-bound cap per solve; zero is unlimited, exhaustion returns `unknown`. |
 | `--euf-conflict-ackermann` | Off | Emit bounded conflict-selected congruence clauses in QF_UF and online QF_UFLIA; ordinary checking remains authoritative. |
 | `--euf-conflict-ackermann-diagnostics` | Off | Inspect full missing-atom opportunities; alone it emits no clauses. |

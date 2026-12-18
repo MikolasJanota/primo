@@ -10948,6 +10948,8 @@ CheckSatOutcome solve_qf_lia_impl(core::TermManager& terms,
   recipe.model_guided = false;
   recipe.integer_split_atom_limit = settings.split_atom_limit;
   recipe.integer_splits = settings.hybrid_branching;
+  recipe.integer_bound_lemmas = recipe.integer_splits && options.lia_bound_lemmas;
+  recipe.integer_bound_lemma_cutoff = options.lia_bound_lemma_cutoff;
   recipe.online = true;
   recipe.forgettable_clauses = false;
   recipe.online_order = {0};

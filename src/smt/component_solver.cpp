@@ -9,6 +9,7 @@
 #include <set>
 #include <stdexcept>
 #include <tuple>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -18,6 +19,7 @@
 #include "smt/component_dispatcher.hpp"
 #include "smt/component_model_assembler.hpp"
 #include "smt/component_model_coordinator.hpp"
+#include "smt/integer_bound_links.hpp"
 #include "smt/solver_runtime.hpp"
 #include "smt/solver_support.hpp"
 #include "smt/theory_combination_plan.hpp"
@@ -233,10 +235,31 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
     for (const auto index : online_order) online_components.push_back(components[index]);
   }
   std::vector<theory::ComponentAtom> propositional_atoms;
-  using BoundKey = std::pair<core::TermId, util::Rational>;
-  std::map<BoundKey, sat::Lit> integer_bounds;
-  std::set<int> integer_choice_variables;
   std::size_t installed_atoms = 0;
+  IntegerBounds integer_bounds;
+  std::unordered_map<core::TermId, std::size_t> bound_counts;
+  const auto register_bound = [&](IntegerBoundKey key, sat::Lit literal) {
+    auto [position, inserted] = integer_bounds.try_emplace(std::move(key), literal);
+    if (inserted && recipe.integer_bound_lemmas) {
+      const auto prior = bound_counts[position->first.first]++;
+      const auto cutoff = recipe.integer_bound_lemma_cutoff;
+      if (cutoff != 0 && prior > cutoff) {
+        if (installed_atoms == 0 && prior - 1 == cutoff)
+          statistics.increment(util::StatKey::LiaInitialClippedTerms);
+        position->second.eligible = false;
+        statistics.increment(util::StatKey::LiaSkippedBoundLinks);
+      }
+    }
+    return position;
+  };
+  const auto link_bound = [&](IntegerBounds::const_iterator position, bool initial) {
+    link_integer_bound(integer_bounds, position, initial, [&](const sat::Clause& clause) {
+      backend.add_clause(clause);
+      statistics.increment(initial ? util::StatKey::LiaInitialBoundLemmas
+                                   : util::StatKey::LiaSplitBoundLemmas);
+    });
+  };
+  std::set<int> integer_choice_variables;
   std::size_t installed_pairs = 0;
   const auto install_atoms = [&]() {
     detach_dispatcher();
@@ -274,14 +297,18 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
           const auto threshold = normalized.rhs / coefficient;
           if (threshold.is_integer()) {
             const bool lower_branch = coefficient.sign() > 0;
-            const auto floor = lower_branch ? threshold : threshold - util::Rational(1);
-            integer_bounds.try_emplace(BoundKey{term, floor},
-                                       lower_branch ? atom.lit : sat::Lit{-atom.lit.value});
+            auto floor = lower_branch ? threshold : threshold - util::Rational(1);
+            register_bound(IntegerBoundKey{term, std::move(floor)},
+                           lower_branch ? atom.lit : sat::Lit{-atom.lit.value});
           }
         }
       }
       additions[*owner].push_back(atom);
       atoms_by_component[*owner].push_back(atom);
+    }
+    if (recipe.integer_bound_lemmas && installed_atoms == 0) {
+      statistics.increment(util::StatKey::LiaInitialBoundTerms, bound_counts.size());
+      for (auto it = integer_bounds.begin(); it != integer_bounds.end(); ++it) link_bound(it, true);
     }
     for (std::size_t index = 0; index < components.size(); ++index) {
       components[index]->register_atoms(additions[index]);
@@ -593,7 +620,7 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
         if (request.term == core::kInvalidTermId || !request.floor.is_integer() ||
             terms.get(request.term).sort != terms.symbols().int_sort())
           throw std::logic_error("invalid ordinary integer split request");
-        const BoundKey key{request.term, request.floor};
+        IntegerBoundKey key{request.term, request.floor};
         if (const auto found = integer_bounds.find(key); found != integer_bounds.end()) {
           statistics.increment(util::StatKey::LiaBranchingReusedAtoms);
           // Complete checks receive every registered atom. Either polarity
@@ -611,7 +638,8 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
         const auto threshold = terms.mk_rational(request.floor, terms.symbols().int_sort());
         const auto bound = terms.mk_le(request.term, threshold);
         const auto literal = clausifier.ensure_theory_atom(bound).lit;
-        integer_bounds.emplace(key, literal);
+        const auto position = register_bound(std::move(key), literal);
+        if (recipe.integer_bound_lemmas) link_bound(position, false);
         ++fresh_integer_atoms;
         statistics.increment(util::StatKey::LiaBranchingUniqueAtoms);
         statistics.set(util::StatKey::LiaBranchingPeakGeneratedAtoms, fresh_integer_atoms);

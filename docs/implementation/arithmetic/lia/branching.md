@@ -140,6 +140,104 @@ Hybrid is the QF_LIA default and remains opt-in for QF_UFLIA. The
 the default qualification; the [original qualification record](../../../evidence/lia-hybrid-20261111.md) reports the requested
 LIA/UFLIA comparisons, independently validated models and repeated regressions.
 
+(lia-neighbour-lemmas)=
+## Binary clauses between neighbouring integer bounds
+
+The opt-in `--lia-bound-lemmas` experiment gives SAT implications between
+bounds before it chooses a split polarity. Only the standalone QF_LIA hybrid recipe in
+{download}`solve_qf_lia_impl <../../../../src/smt/solver_engines.cpp>` enables these links. Ordinary arithmetic propagation stays enabled under its
+usual settings. The default, private branching and QF_UFLIA stay unchanged.
+
+Dutertre and de Moura, *A Fast Linear-Arithmetic Solver for DPLL(T)*,
+CAV 2006, §4.5, p. 89, describe unate propagation after an assignment.
+The eager timing is motivated by the Yices option `eager-arith-lemmas`.
+The ordered insertion rule below follows the Primo design note
+*Can SAT propagate a new split to nearby bounds?* (18 December 2026).
+The paper supplies the implication, while the insertion policy is a
+separate engineering choice.
+
+### Limiting the linked bounds
+
+With `--lia-bound-lemmas`, the default cutoff is 50. To change it, use
+`--lia-bound-lemma-cutoff N`. Zero means unlimited. The cutoff alone
+does not enable linking. For example, with a cutoff of two, registering
+thresholds 1, 7, 9, 5 for one term links 1 to 7 and 7 to 9. The fourth
+threshold still enters the arithmetic index but gets no links.
+
+This follows the registration guard in the Primo design note above,
+based on Yices revision `1fbee54`. Skip new links when **more than** $N$
+bounds already exist on that term. Primo counts distinct normalized
+integer thresholds in registration order, including fresh splits, rather
+than every arithmetic atom attached to a simplex variable. Duplicates
+do not consume another place. A positive cutoff therefore admits at
+most $N+1$ thresholds per term. The driver keeps a per-term count only
+when linking is enabled. Counts and eligibility persist through SAT
+backtracking and expire with the index. The cutoff never suppresses a
+split, changes its budget or removes an existing clause.
+
+### Invariant and cost
+
+The {download}`component driver <../../../../src/smt/component_solver.cpp>`
+owns an ordered map for one SAT backend. A key combines an integer term ID
+and an exact integral threshold $k$. The driver moves the key into the
+map on insertion. It takes the term ID for counting from the returned
+iterator, so registering a new bound avoids copying a large rational
+into the map even when linking is off. The first signed literal for that key,
+$U_k$, means $x \le k$. A lower bound $r=(x \ge 5)$ therefore supplies
+$U_4=\neg r$. Index only non-strict comparisons that normalize to one
+integer term and an integral threshold. Skip fractional thresholds and
+leave equivalent representatives to normal arithmetic reasoning.
+
+Before the first SAT call, visit consecutive eligible entries in sorted
+order for each term, skipping ineligible entries. For
+$i<j$, add $\neg U_i \lor U_j$. Every integer satisfying the tighter bound
+satisfies the weaker bound. When inserting an eligible split, link its immediate
+predecessor to it and it to its immediate successor on the same term.
+Keep earlier clauses. For example, inserting $p=(x\le2)$ between
+$a=(x\le1)$ and $U_4$ adds $\neg a\lor p$ and $\neg p\lor\neg r$.
+Both clauses remain valid across backtracking. The second clause propagates
+$\neg r$ from $p$ and $\neg p$ from $r$.
+
+Only the adjacency straddling a new key can change. Every consecutive
+eligible pair thus remains linked, so unit propagation reaches the same
+bounds as all pairwise implications among eligible thresholds. For $m>0$
+eligible starting thresholds on a term and $k$ eligible insertions the bound is $m-1+2k$ permanent binary clauses.
+The initial pass is linear in the map size. Each insertion uses the
+existing logarithmic map lookup. An eligible split visits at most two
+neighbours because all prior bounds on its term are then eligible.
+Counting uses one hash table entry per indexed term and expected constant
+time per distinct threshold.
+No new Boolean variables are needed for the links.
+
+The {download}`link helper <../../../../src/smt/integer_bound_links.hpp>`
+emits clauses into the SAT backend while the dispatcher is detached.
+The counters `:lia.branching.initial-bound-lemmas` and
+`:lia.branching.split-bound-lemmas` count clauses emitted during setup and
+split insertion respectively. `:lia.branching.skipped-bound-links` counts
+distinct thresholds excluded by the cutoff, including splits.
+During setup, `:lia.branching.initial-bound-terms` counts indexed terms
+and `:lia.branching.initial-clipped-terms` counts those with at least one
+excluded threshold. The
+{download}`QF_LIA tests <../../../../tests/unit/qf_lia_solver_tests.cpp>`
+compare Boolean closure with an all-pairs reference on all 243 partial
+assignments of five atoms, including a different term. A fractional relaxation
+forces a split and tests the initial, split and skipped counts on either
+side of the cutoff. A separate two-term input checks that only one term
+exceeds the cutoff and that both retain their eligible links. A helper
+test checks the signed endpoints of the clause across two skipped
+thresholds. The
+{download}`CLI test <../../../../tests/cmake/check_lia_bound_lemmas_cli.cmake>`
+uses 52 distinct bounds to distinguish the
+default cutoff (50 links), unlimited linking (51 links), and a cutoff
+supplied without enabling the feature (no links).
+
+The scheduling benchmark uses the same slot numbers in both run orders.
+The {download}`audit script <../../../../scripts/qualification/lia_bound_lemmas/report.py>`
+requires distinct validation job directories for those orders and checks
+that each SAT replay uses a separate summary file. It detects reused job
+names and shared files, including hard links. It cannot establish the
+origin of a copied file stored under a different job name.
+
 (lia-explanations)=
 ## Explaining integer conflicts to SAT
 

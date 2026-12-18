@@ -33,6 +33,8 @@ struct CombinationRecipe {
   std::size_t decision_budget = 0;
   std::size_t integer_split_atom_limit = 0;
   bool integer_splits = false;
+  bool integer_bound_lemmas = false;
+  std::size_t integer_bound_lemma_cutoff = 0;
   std::array<std::optional<util::StatKey>, 7> timing_keys{};
   // Idempotent registry completion before initial ownership planning and at
   // every atom installation, including generated interface/lemma atoms.

@@ -3,6 +3,996 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-lia-bound-lemmas-integration-fuzz",
+      "kind": "fuzz",
+      "commit": "b20e88888ca96e37ac67f2b1f41080248bfc4c91",
+      "runner": "b20e88888ca96e37ac67f2b1f41080248bfc4c91",
+      "logic": "QF_LIA",
+      "job": 544193,
+      "command": "PRIMO_EXPECTED_GIT=b20e8888 sbatch --time=00:40:00 scripts/qualification/lia_bound_lemmas/check.sbatch fuzz-cutoff",
+      "generator": "FuzzSMT",
+      "generator_args": "-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4",
+      "seed": 20261219,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "solver": "build-slurm-rel/primo --quiet --check-model --lia-bound-lemmas --lia-bound-lemma-cutoff=1 <input>",
+      "reference": "z3 <input>",
+      "artifact": "results/lia-links-544193/bugs",
+      "summary": {
+        "passed": 984,
+        "timeout": 16,
+        "wrong_answer": 0,
+        "unknown": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "replay": {
+        "job": 544194,
+        "command": "PRIMO_EXPECTED_GIT=b20e8888 sbatch scripts/qualification/lia_bound_lemmas/check.sbatch replay 544193",
+        "outcome": "Repeated each timeout without linking, retaining --check-model and the five-second cap.",
+        "reference_counts": {
+          "sat": 14,
+          "TIMEOUT": 2
+        },
+        "off_counts": {
+          "TIMEOUT": 16
+        }
+      },
+      "solver_sha256": "21592c9c376c32c75ebb0713c939e400f4b32ae57f22939d22d567a45a517175",
+      "tests": {
+        "build_job": 544190,
+        "build": "python3 scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 4 --cmake <cmake> --cxx-header-manifest <manifest> --remote-dir <workspace> --ssh-config <config> --remote <alias>",
+        "profile": "Release, cadical-3.0.0-7b99c07",
+        "release": "544191 PYTHON=python3.11 RUFF=<cluster-venv>/bin/ruff make check -o contrib-required BUILD_DIR=build-slurm-rel passed 51 CTest and 459 Python tests.",
+        "asan": "544192 make asan-test -o contrib-required passed 51 CTest tests.",
+        "examples": "544195 python3.11 scripts/check_doc_examples.py --solver build-slurm-rel/primo passed all 12 checks."
+      },
+      "provenance": "Local integration snapshot on 40d59a364d13d856dd55d335860aea93a742e32c. Only docs/run-log.json changed for the PR squash after qualification. Earlier bound-lemma sweeps used the pre-integration dispatcher.",
+      "trees": {
+        "src": "2a1d090f2f88e67822435666f02a9c70555d7121",
+        "tests": "c1bbabc3ea417ae3234cd2101a333b8e878ca450",
+        "scripts": "53ed529c6a6ed0ae5d32e01bda9211885f45a9dc"
+      }
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas-integration-pilot",
+      "kind": "paired-benchmark",
+      "commit": "b20e88888ca96e37ac67f2b1f41080248bfc4c91",
+      "runner": "b20e88888ca96e37ac67f2b1f41080248bfc4c91",
+      "solver_sha256": "21592c9c376c32c75ebb0713c939e400f4b32ae57f22939d22d567a45a517175",
+      "job": 544196,
+      "command": "PRIMO_EXPECTED_GIT=b20e8888 sbatch --array=0-15%16 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>",
+      "selection": "First repeat of the 16 QF_LIA pilot inputs listed in paired.py. One pair per input in alternating order. Correctness check only.",
+      "manifest": "benchmarks/lia-hybrid-20261111/selection.json",
+      "manifest_sha256": "ea28dccda6f0a114d2fdcc7c483c146de361ccae260d82cd72d1c0e88ec4e6f9",
+      "baseline": "--quiet --stats --cadical-option=seed=0",
+      "candidate": "Append --lia-bound-lemmas (default cutoff 50).",
+      "limits": "90 seconds per solver, one CPU and 8 GiB per task, shared nodes.",
+      "artifact": "results/lia-links-544196/<slot>/<profile>.json",
+      "summary": {
+        "off": {
+          "unsat": 9,
+          "timeout": 2,
+          "sat": 5
+        },
+        "on": {
+          "unsat": 9,
+          "timeout": 2,
+          "sat": 5
+        }
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unknown": 0,
+      "unsupported": 0,
+      "validation": {
+        "job": 544197,
+        "command": "PRIMO_EXPECTED_GIT=b20e8888 sbatch --array=0-15%8 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 544196",
+        "expected": 10,
+        "passed": 10,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "artifact": "results/lia-links-544197/<slot>/<profile>/summary.csv",
+        "limits": "Separate replay after timing, same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 120 s, Dolmen 45 s."
+      }
+    },
+    {
+      "id": "2026-12-18-lia-bound-key-move-fuzz",
+      "kind": "fuzz",
+      "commit": "194d6626b41297679ef75fa6c753d479f0d35e1d",
+      "runner": "194d6626b41297679ef75fa6c753d479f0d35e1d",
+      "logic": "QF_LIA",
+      "job": 542352,
+      "command": "PRIMO_EXPECTED_GIT=194d6626 sbatch --time=00:40:00 scripts/qualification/lia_bound_lemmas/check.sbatch fuzz-cutoff",
+      "generator": "FuzzSMT",
+      "generator_args": "-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4",
+      "seed": 20261219,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "solver": "build-slurm-rel/primo --quiet --check-model --lia-bound-lemmas --lia-bound-lemma-cutoff=1 <input>",
+      "reference": "z3 <input>",
+      "artifact": "results/lia-links-542352/bugs",
+      "summary": {
+        "passed": 984,
+        "timeout": 16,
+        "wrong_answer": 0,
+        "unknown": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "replay": {
+        "job": 542353,
+        "command": "PRIMO_EXPECTED_GIT=194d6626 sbatch scripts/qualification/lia_bound_lemmas/check.sbatch replay 542352",
+        "outcome": "Repeated each timeout without linking, retaining --check-model and the five-second cap.",
+        "reference_counts": {
+          "sat": 14,
+          "TIMEOUT": 2
+        },
+        "off_counts": {
+          "TIMEOUT": 16
+        }
+      },
+      "solver_sha256": "fb144f9d3733b7257ca5e70c61d846bca3c06f03a73e14ab2828f431bb8b27c4",
+      "tests": {
+        "build_job": 542349,
+        "build": "python3 scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 4 --cmake <cmake> --cxx-header-manifest <manifest> --remote-dir <workspace> --ssh-config <config> --remote <alias>",
+        "profile": "Release, cadical-3.0.0-7b99c07",
+        "release": "542350 PYTHON=python3.11 RUFF=<cluster-venv>/bin/ruff make check -o contrib-required BUILD_DIR=build-slurm-rel passed 51 CTest and 458 Python tests.",
+        "asan": "542351 make asan-test -o contrib-required passed 51 CTest tests.",
+        "examples": "542354 python3.11 scripts/check_doc_examples.py --solver build-slurm-rel/primo passed all 12 checks."
+      }
+    },
+    {
+      "id": "2026-12-18-lia-bound-cutoff-fuzz",
+      "kind": "fuzz",
+      "commit": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "runner": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "logic": "QF_LIA",
+      "job": 536281,
+      "command": "PRIMO_EXPECTED_GIT=2bcc93e7 sbatch --time=00:40:00 scripts/qualification/lia_bound_lemmas/check.sbatch fuzz-cutoff",
+      "generator": "FuzzSMT",
+      "generator_args": "-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4",
+      "seed": 20261219,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "solver": "build-slurm-rel/primo --quiet --check-model --lia-bound-lemmas --lia-bound-lemma-cutoff=1 <input>",
+      "reference": "z3 <input>",
+      "artifact": "results/lia-links-536281/bugs",
+      "summary": {
+        "passed": 982,
+        "timeout": 18,
+        "wrong_answer": 0,
+        "unknown": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "replay": {
+        "job": 536311,
+        "command": "PRIMO_EXPECTED_GIT=2bcc93e7 sbatch scripts/qualification/lia_bound_lemmas/check.sbatch replay 536281",
+        "outcome": "Without linking, 17 of the 18 cases still timed out in five seconds. Case 982 returned SAT, agreeing with Z3. Z3 answered SAT on 16 of the original 18 and timed out on two. A single replay cannot separate timing variation from a search change."
+      },
+      "solver_sha256": "86849e18ec0b288864655ab6b507fee31fef098fddaace39bec9c0a6ac037951",
+      "tests": {
+        "build_job": 536278,
+        "build": "python3 scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 4 --cmake <cmake> --cxx-header-manifest <manifest> --remote-dir <workspace> --ssh-config <config> --remote <alias>",
+        "profile": "Release, cadical-3.0.0-7b99c07",
+        "release": "536288 PYTHON=python3.11 make check -o contrib-required BUILD_DIR=build-slurm-rel passed 50 CTest and 458 Python tests. Job 536279 stopped before testing because Ruff was missing. The retry used RUFF=<cluster-venv>/bin/ruff.",
+        "asan": "536280 make asan-test -o contrib-required passed 50 CTest tests.",
+        "examples": "536282 python3.11 scripts/check_doc_examples.py --solver build-slurm-rel/primo passed all 12 checks."
+      }
+    },
+    {
+      "id": "2026-12-18-lia-bound-cutoff-full",
+      "kind": "paired-benchmark",
+      "commit": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "solver_sha256": "86849e18ec0b288864655ab6b507fee31fef098fddaace39bec9c0a6ac037951",
+      "runner": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "reporter": "cd4873dab2b9803e2217a923bc6b254fdcd8a433",
+      "manifest": "benchmarks/qflia-defaults-20261119/timing.json",
+      "manifest_sha256": "b44dca819546b36c75f467ee9cbada039e25e92102d521263a09cd4e227b148d",
+      "selection": "Frozen 200 QF_LIA cases across 30 families including all 16 pilot cases. One unknown reference uses the hash-checked archived UNSAT declaration.",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "profiles": "off omits the switch. Other profiles add --lia-bound-lemmas --lia-bound-lemma-cutoff=N, with 0 unlimited. Rotate off, 8, 16, 50, 0 by input index then reverse the order for the second repeat.",
+      "jobs": [
+        {
+          "job": 536305,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=full PRIMO_BOUND_SWEEP=1 sbatch --mem=10G --array=0-399%104 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 536308,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=full PRIMO_BOUND_SWEEP=1 sbatch --mem=10G --array=0-399%48 --time=00:30:00 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 536305"
+        }
+      ],
+      "limits": "Two five-profile runs per input with reversed order. One CPU per five-profile run on shared nodes, 10 GiB per task, 8 GiB address space per timed process, 120 seconds per solve.",
+      "metrics": "External wall time includes startup. Common totals and counters use both repeats on inputs solved in all ten runs. Initial term counts use one observation per input. The geometric mean uses per-input paired ratios across orders. Per-profile comparisons with off include 10000 input bootstrap resamples with seed 20261218. PAR2 charges twice the cap for unsolved runs. Families are correlated. No cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/cutoff-full.csv.gz",
+      "rows_sha256": "a32ea1af5086f36e74e70f5e9d3fed10033aed375c180024f58ad942d847f9e2",
+      "report": "benchmarks/lia-bound-lemmas-20261218/cutoff-full.json",
+      "report_sha256": "7b40f598e6d1a3d681d2dd272a54fe8580204b225d5d02897e664cea001f1871",
+      "audit": "PRIMO_BOUND_SET=full PRIMO_BOUND_SWEEP=1 python3 scripts/qualification/lia_bound_lemmas/cutoff.py results/lia-links-536305 results/lia-links-536308",
+      "reproduce": "PRIMO_BOUND_SET=full PRIMO_BOUND_SWEEP=1 python3 scripts/qualification/lia_bound_lemmas/cutoff.py",
+      "summary": {
+        "off": {
+          "runs": {
+            "sat": 196,
+            "timeout": 78,
+            "memory": 4,
+            "unsat": 122
+          },
+          "solved_twice": 159,
+          "mean_par2_s": 54.57122,
+          "common_s": 2148.49,
+          "common_geomean_vs_off": 1.0,
+          "inputs_with_skips": 0
+        },
+        "8": {
+          "runs": {
+            "sat": 196,
+            "timeout": 78,
+            "memory": 4,
+            "unsat": 122
+          },
+          "solved_twice": 159,
+          "mean_par2_s": 54.52628,
+          "common_s": 2130.51,
+          "common_geomean_vs_off": 0.997322,
+          "inputs_with_skips": 6
+        },
+        "16": {
+          "runs": {
+            "sat": 196,
+            "timeout": 78,
+            "memory": 4,
+            "unsat": 122
+          },
+          "solved_twice": 159,
+          "mean_par2_s": 54.52924,
+          "common_s": 2131.695,
+          "common_geomean_vs_off": 0.994193,
+          "inputs_with_skips": 5
+        },
+        "50": {
+          "runs": {
+            "sat": 196,
+            "timeout": 79,
+            "memory": 3,
+            "unsat": 122
+          },
+          "solved_twice": 159,
+          "mean_par2_s": 54.51358,
+          "common_s": 2125.43,
+          "common_geomean_vs_off": 0.993715,
+          "inputs_with_skips": 1
+        },
+        "0": {
+          "runs": {
+            "sat": 196,
+            "timeout": 78,
+            "memory": 4,
+            "unsat": 122
+          },
+          "solved_twice": 159,
+          "mean_par2_s": 54.52551,
+          "common_s": 2130.203,
+          "common_geomean_vs_off": 0.99702,
+          "inputs_with_skips": 0
+        }
+      },
+      "common_inputs": 159,
+      "initial_thresholds_per_term": {
+        "1-9": 44980,
+        "10-17": 0,
+        "18-51": 6,
+        "52+": 0
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unsupported": 0,
+      "validation": {
+        "jobs": [
+          536308
+        ],
+        "expected": 980,
+        "passed": 980,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "version": "Dolmen 0.10",
+        "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "identity_job": 532767,
+        "artifact": "results/lia-links-<validation-job>/<slot>/<profile>/summary.csv",
+        "limits": "Separate SAT replay after timing with the same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 180 s, Dolmen 60 s."
+      },
+      "outcome": "Keep linking opt-in. The same 159 inputs solved in both orders at every setting. On these inputs only six of 44986 indexed terms had more than nine initial thresholds. At 50 the cutoff skipped links on only one input, removing 178 of 810 split clauses and no initial clauses. The geometric mean time intervals all include parity. The 8 GiB limit and time cap can trade places on the same unsolved input."
+    },
+    {
+      "id": "2026-12-18-lia-bound-cutoff-bofill",
+      "kind": "paired-benchmark",
+      "commit": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "solver_sha256": "86849e18ec0b288864655ab6b507fee31fef098fddaace39bec9c0a6ac037951",
+      "runner": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "reporter": "cd4873dab2b9803e2217a923bc6b254fdcd8a433",
+      "manifest": "benchmarks/lia-cubes-20261108/inventory.tsv",
+      "manifest_sha256": "a7423b6c1f643568d4151e3afa822639ef1f577251ced0a3f63b3c98d7ab811b",
+      "selection": "All 652 hash-checked bofill-scheduling cases with declared status, including four also in the frozen 200.",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "profiles": "off omits the switch. Other profiles add --lia-bound-lemmas --lia-bound-lemma-cutoff=N, with 0 unlimited. Rotate off, 8, 16, 50, 0 by input index then reverse the order for the second repeat.",
+      "jobs": [
+        {
+          "job": 536306,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 sbatch --mem=10G --array=0-651%40 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 536309,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 sbatch --mem=10G --array=0-651%40 --time=00:30:00 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 536306"
+        },
+        {
+          "job": 536307,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%40 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 536310,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%40 --time=00:30:00 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 536307"
+        }
+      ],
+      "limits": "Two five-profile runs per input with reversed order. One CPU per five-profile run on shared nodes, 10 GiB per task, 8 GiB address space per timed process, 60 seconds per solve.",
+      "metrics": "External wall time includes startup. Common totals and counters use both repeats on inputs solved in all ten runs. Initial term counts use one observation per input. The geometric mean uses per-input paired ratios across orders. Per-profile comparisons with off include 10000 input bootstrap resamples with seed 20261218. PAR2 charges twice the cap for unsolved runs. Families are correlated. No cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/cutoff-bofill.csv.gz",
+      "rows_sha256": "de02e66630618642eaa23f65cb250b94027e238decee5c8d16abbd042f0360b0",
+      "report": "benchmarks/lia-bound-lemmas-20261218/cutoff-bofill.json",
+      "report_sha256": "398f93985287eb0d3908aa2ecc7486f1107c96df6fed06dbc5ce9a7a8172acc2",
+      "audit": "PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 python3 scripts/qualification/lia_bound_lemmas/cutoff.py results/lia-links-536306 results/lia-links-536309 results/lia-links-536307 results/lia-links-536310",
+      "reproduce": "PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=1 python3 scripts/qualification/lia_bound_lemmas/cutoff.py",
+      "summary": {
+        "off": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.79347,
+          "common_s": 1206.529,
+          "common_geomean_vs_off": 1.0,
+          "inputs_with_skips": 0
+        },
+        "8": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.62039,
+          "common_s": 1022.114,
+          "common_geomean_vs_off": 1.023829,
+          "inputs_with_skips": 0
+        },
+        "16": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.62055,
+          "common_s": 1022.011,
+          "common_geomean_vs_off": 1.023951,
+          "inputs_with_skips": 0
+        },
+        "50": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.62022,
+          "common_s": 1021.895,
+          "common_geomean_vs_off": 1.023333,
+          "inputs_with_skips": 0
+        },
+        "0": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.61952,
+          "common_s": 1021.28,
+          "common_geomean_vs_off": 1.023251,
+          "inputs_with_skips": 0
+        }
+      },
+      "common_inputs": 646,
+      "initial_thresholds_per_term": {
+        "1-9": 309781,
+        "10-17": 0,
+        "18-51": 0,
+        "52+": 0
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unsupported": 0,
+      "validation": {
+        "jobs": [
+          536309,
+          536310
+        ],
+        "expected": 4030,
+        "passed": 4030,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "version": "Dolmen 0.10",
+        "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "identity_job": 532767,
+        "artifact": "results/lia-links-<validation-job>/<slot>/<profile>/summary.csv",
+        "limits": "Separate SAT replay after timing with the same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 180 s, Dolmen 60 s."
+      },
+      "outcome": "All 309781 initial term occurrences on the 646 matched inputs had at most nine thresholds. Cutoffs 8, 16, 50 and unlimited produced identical per-input clause, decision and conflict counts. Each gained two SAT answers and lost two relative to off in both orders. At 50 the matched total fell 15.3% but the median ratio was 1.062. These settings cannot distinguish a useful cutoff on this family."
+    },
+    {
+      "id": "2026-12-18-lia-bound-cutoff-small-bofill",
+      "kind": "paired-benchmark",
+      "commit": "2bcc93e7bb9331bcdde2688654794ec77fcb26d7",
+      "solver_sha256": "86849e18ec0b288864655ab6b507fee31fef098fddaace39bec9c0a6ac037951",
+      "runner": "cd4873dab2b9803e2217a923bc6b254fdcd8a433",
+      "reporter": "cd4873dab2b9803e2217a923bc6b254fdcd8a433",
+      "manifest": "benchmarks/lia-cubes-20261108/inventory.tsv",
+      "manifest_sha256": "a7423b6c1f643568d4151e3afa822639ef1f577251ced0a3f63b3c98d7ab811b",
+      "selection": "All 652 hash-checked bofill-scheduling cases with declared status, including four also in the frozen 200. Targeted follow-up because the first 200 scheduling cases had the same initial link count at 8, 16, 50 and unlimited.",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "profiles": "off omits the switch. Other profiles add --lia-bound-lemmas --lia-bound-lemma-cutoff=N, with 0 unlimited. Rotate off, 1, 2, 4, 0 by input index then reverse the order for the second repeat.",
+      "jobs": [
+        {
+          "job": 536846,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small sbatch --mem=10G --array=0-651%40 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 536848,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small sbatch --mem=10G --array=0-651%40 --time=00:30:00 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 536846"
+        },
+        {
+          "job": 536847,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%40 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 536849,
+          "command": "PRIMO_EXPECTED_GIT=2bcc93e7 PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%40 --time=00:30:00 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 536847"
+        }
+      ],
+      "limits": "Two five-profile runs per input with reversed order. One CPU per five-profile run on shared nodes, 10 GiB per task, 8 GiB address space per timed process, 60 seconds per solve.",
+      "metrics": "External wall time includes startup. Common totals and counters use both repeats on inputs solved in all ten runs. Initial term counts use one observation per input. The geometric mean uses per-input paired ratios across orders. Per-profile comparisons with off include 10000 input bootstrap resamples with seed 20261218. PAR2 charges twice the cap for unsolved runs. Families are correlated. No cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/cutoff-small-bofill.csv.gz",
+      "rows_sha256": "c356730f59f5e1e02f752875ffcbd6059611504cd8de157802c2bd13ca280ea7",
+      "report": "benchmarks/lia-bound-lemmas-20261218/cutoff-small-bofill.json",
+      "report_sha256": "be10ea425aa0c807491dc971c3cdf9662044e7b8d5038f805c99eb4f0a8fb8c0",
+      "audit": "PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small python3 scripts/qualification/lia_bound_lemmas/cutoff.py results/lia-links-536846 results/lia-links-536848 results/lia-links-536847 results/lia-links-536849",
+      "reproduce": "PRIMO_BOUND_SET=bofill PRIMO_BOUND_SWEEP=small python3 scripts/qualification/lia_bound_lemmas/cutoff.py",
+      "summary": {
+        "off": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.79173,
+          "common_s": 1114.516,
+          "common_geomean_vs_off": 1.0,
+          "inputs_with_skips": 0
+        },
+        "1": {
+          "runs": {
+            "unsat": 490,
+            "sat": 804,
+            "timeout": 10
+          },
+          "solved_twice": 647,
+          "mean_par2_s": 1.79757,
+          "common_s": 1030.191,
+          "common_geomean_vs_off": 0.986091,
+          "inputs_with_skips": 645
+        },
+        "2": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.74151,
+          "common_s": 1093.489,
+          "common_geomean_vs_off": 1.017499,
+          "inputs_with_skips": 645
+        },
+        "4": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.62608,
+          "common_s": 906.695,
+          "common_geomean_vs_off": 1.021262,
+          "inputs_with_skips": 645
+        },
+        "0": {
+          "runs": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_twice": 648,
+          "mean_par2_s": 1.61964,
+          "common_s": 964.631,
+          "common_geomean_vs_off": 1.023887,
+          "inputs_with_skips": 0
+        }
+      },
+      "common_inputs": 645,
+      "initial_thresholds_per_term": {
+        "1-2": 0,
+        "3-3": 0,
+        "4-5": 304511,
+        "6+": 4874
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unsupported": 0,
+      "validation": {
+        "jobs": [
+          536848,
+          536849
+        ],
+        "expected": 4028,
+        "passed": 4028,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "version": "Dolmen 0.10",
+        "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "identity_job": 532767,
+        "artifact": "results/lia-links-<validation-job>/<slot>/<profile>/summary.csv",
+        "limits": "Separate SAT replay after timing with the same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 180 s, Dolmen 60 s."
+      },
+      "outcome": "No robust winner. Among 645 inputs solved in all ten runs, 304511 of 309385 indexed terms had four or five initial thresholds. Cutoff 4 removed 1.0% of initial clauses relative to unlimited and gave the lowest matched total, but a 5.7% median slowdown relative to off. Unlimited gave a slightly lower mean PAR2. Cutoff 1 removed 67.2% of initial link clauses and lost one net solve. Cutoff 2 increased SAT decisions by 32.6% over off despite fewer clauses than unlimited. Keep 50 as a configurable guard when linking is requested. Keep the global switch off."
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas-full",
+      "kind": "paired-benchmark",
+      "commit": "d1e17bb75220d2ef561e3547f30a6bb247409c93",
+      "solver_sha256": "2eec261d8772661a0032fd695c7fc4e3fd28c5381bd0e5c2fac8f407df846831",
+      "runner": "7a8314fcb0365409883a7b9868293cccf03b1108",
+      "manifest": "benchmarks/qflia-defaults-20261119/timing.json",
+      "manifest_sha256": "b44dca819546b36c75f467ee9cbada039e25e92102d521263a09cd4e227b148d",
+      "selection": "Frozen 200 QF_LIA cases across 30 families including all 16 pilot cases. One unknown reference uses the hash-checked archived UNSAT declaration.",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "candidate": "Append --lia-bound-lemmas. Existing direct propagation remains enabled.",
+      "jobs": [
+        {
+          "job": 532832,
+          "command": "PRIMO_BOUND_SET=full PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=0-399%64 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 533126,
+          "command": "PRIMO_BOUND_SET=full PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=43,243 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 533249,
+          "command": "PRIMO_BOUND_SET=full PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=81,281 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 533250,
+          "command": "PRIMO_BOUND_SET=full PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=0-399%32 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 532832 533126 533249"
+        }
+      ],
+      "limits": "Two pairs per input with reversed order. One CPU per pair on shared nodes, 10 GiB per task, 8 GiB address space per timed process, 120 seconds per solve.",
+      "retries": "Job 532832 rejected duplicate std::bad_alloc diagnostics on stdout and stderr. Replaced both pairs for each affected Dartagnan case after allowing the exact diagnostic. Slots 43 and 243 hit the memory limit and slots 81 and 281 timed out in both modes.",
+      "metrics": "External wall time includes startup. Geometric mean and median use one on/off geometric ratio per input solved in all four runs. PAR2 charges twice the cap for each unsolved run. Percentile intervals resample inputs with both orders together 10000 times with seed 20261218. Related cases limit generalization. Counter totals cover matched solves only. Blank counters were not printed. No hardware cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/full.csv.gz",
+      "rows_sha256": "83e0a426fc2a5a5283bb77cdea5e8ba5c7b971c8a9f3d16fe9d7b16f65f5de50",
+      "report": "benchmarks/lia-bound-lemmas-20261218/full.json",
+      "report_sha256": "2fe670ece40ab47eacabffc188d9bada46b3bf70ef2e3a37e886c8208c592d2d",
+      "audit": "PRIMO_BOUND_SET=full python3 scripts/qualification/lia_bound_lemmas/report.py results/lia-links-532832 results/lia-links-533126 results/lia-links-533249 results/lia-links-533250",
+      "reproduce": "PRIMO_BOUND_SET=full python3 scripts/qualification/lia_bound_lemmas/report.py",
+      "summary": {
+        "inputs": 200,
+        "off": {
+          "status": {
+            "sat": 196,
+            "timeout": 80,
+            "memory": 2,
+            "unsat": 122
+          },
+          "solved_every_repeat": 159,
+          "mean_par2_s": 54.507904421695,
+          "total_matched_s": 2123.161768678,
+          "completed_peak_kib": 5347652
+        },
+        "on": {
+          "status": {
+            "sat": 196,
+            "timeout": 80,
+            "memory": 2,
+            "unsat": 122
+          },
+          "solved_every_repeat": 159,
+          "mean_par2_s": 54.4837601822675,
+          "total_matched_s": 2113.504072907,
+          "completed_peak_kib": 5347848
+        },
+        "par2_delta_s_bootstrap_95": [
+          -0.10438813770249995,
+          0.053291656630000024
+        ],
+        "complete_inputs": 159,
+        "geomean": 0.9952768319138052,
+        "median": 1.0004829860092308,
+        "faster": 77,
+        "bootstrap_95": [
+          0.9838950952711598,
+          1.0048384081868103
+        ]
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unsupported": 0,
+      "validation": {
+        "jobs": [
+          533250
+        ],
+        "expected": 392,
+        "passed": 392,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "version": "Dolmen 0.10",
+        "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "identity_job": 532767,
+        "artifact": "results/lia-links-<validation-job>/<slot>/<profile>/summary.csv",
+        "limits": "Separate SAT replay after timing with the same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 180 s, Dolmen 60 s."
+      },
+      "outcome": "Keep opt-in. Both modes solved the same 159 inputs. Outside the pilot the geometric mean ratio was 0.9945 on 145 matched inputs. Only 18 matched inputs generated split clauses and their combined time changed by less than 0.02 s."
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas-bofill",
+      "kind": "paired-benchmark",
+      "commit": "d1e17bb75220d2ef561e3547f30a6bb247409c93",
+      "solver_sha256": "2eec261d8772661a0032fd695c7fc4e3fd28c5381bd0e5c2fac8f407df846831",
+      "runner": "7a8314fcb0365409883a7b9868293cccf03b1108",
+      "manifest": "benchmarks/lia-cubes-20261108/inventory.tsv",
+      "manifest_sha256": "a7423b6c1f643568d4151e3afa822639ef1f577251ced0a3f63b3c98d7ab811b",
+      "selection": "All 652 bofill-scheduling cases by declared status. Targeted follow-up because four cases in the frozen suite showed large changes in both directions. The other 648 cases are reported separately.",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "candidate": "Append --lia-bound-lemmas. Existing direct propagation remains enabled.",
+      "jobs": [
+        {
+          "job": 533253,
+          "command": "PRIMO_BOUND_SET=bofill PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=0-651%48 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 533254,
+          "command": "PRIMO_BOUND_SET=bofill PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --mem=10G --array=0-651%32 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 533253"
+        },
+        {
+          "job": 533906,
+          "command": "PRIMO_BOUND_SET=bofill PRIMO_EXPECTED_GIT=d1e17bb7 PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%48 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>"
+        },
+        {
+          "job": 533907,
+          "command": "PRIMO_BOUND_SET=bofill PRIMO_EXPECTED_GIT=d1e17bb7 PRIMO_BOUND_ORDER=1 sbatch --mem=10G --array=0-651%32 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 533906"
+        }
+      ],
+      "limits": "Two pairs per input with reversed order. One CPU per pair on shared nodes, 10 GiB per task, 8 GiB address space per timed process, 60 seconds per solve.",
+      "retries": "None.",
+      "metrics": "External wall time includes startup. Geometric mean and median use one on/off geometric ratio per input solved in all four runs. PAR2 charges twice the cap for each unsolved run. Percentile intervals resample inputs with both orders together 10000 times with seed 20261218. Related cases limit generalization. Counter totals cover matched solves only. Blank counters were not printed. No hardware cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/bofill.csv.gz",
+      "rows_sha256": "28811cf4000963f0979438d886b17bbc370ef390d64c061710f6699289565e85",
+      "report": "benchmarks/lia-bound-lemmas-20261218/bofill.json",
+      "report_sha256": "ce319cca57da5d23c67fb8df7bf75ddf1c4ea3fbaac93b90b8067648f6b6759d",
+      "audit": "PRIMO_BOUND_SET=bofill python3 scripts/qualification/lia_bound_lemmas/report.py results/lia-links-533253 results/lia-links-533254 results/lia-links-533906 results/lia-links-533907",
+      "reproduce": "PRIMO_BOUND_SET=bofill python3 scripts/qualification/lia_bound_lemmas/report.py",
+      "summary": {
+        "inputs": 652,
+        "off": {
+          "status": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_every_repeat": 648,
+          "mean_par2_s": 1.794795604536043,
+          "total_matched_s": 1209.28559625,
+          "completed_peak_kib": 64380
+        },
+        "on": {
+          "status": {
+            "unsat": 490,
+            "sat": 806,
+            "timeout": 8
+          },
+          "solved_every_repeat": 648,
+          "mean_par2_s": 1.6217406692523006,
+          "total_matched_s": 1025.065213686,
+          "completed_peak_kib": 44744
+        },
+        "par2_delta_s_bootstrap_95": [
+          -0.7099671200881902,
+          0.3509083087346626
+        ],
+        "complete_inputs": 646,
+        "geomean": 1.0224454653486512,
+        "median": 1.0629797617925774,
+        "faster": 245,
+        "bootstrap_95": [
+          0.9865996920837554,
+          1.0592232323792472
+        ]
+      },
+      "wrong": 0,
+      "errors": 0,
+      "unsupported": 0,
+      "validation": {
+        "jobs": [
+          533254,
+          533907
+        ],
+        "expected": 1612,
+        "passed": 1612,
+        "invalid": 0,
+        "unavailable": 0,
+        "changed_answers": 0,
+        "version": "Dolmen 0.10",
+        "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+        "identity_job": 532767,
+        "artifact": "results/lia-links-<validation-job>/<slot>/<profile>/summary.csv",
+        "limits": "Separate SAT replay after timing with the same flags plus --check-model, --require-dolmen-pass and --dolmen-arg=--strict=false. Solver 180 s, Dolmen 60 s."
+      },
+      "outcome": "Keep opt-in. Two SAT gains and two SAT losses repeated in both orders. All 646 matched inputs used initial clauses only. Combined time fell 15.2% but the median input took 6.3% longer. Ranking matched inputs by total time across both settings and both orders, the ten most expensive accounted for 141.1 of the 184.2 seconds saved. In both orders 231 inputs improved and 385 slowed down. The other 30 switched direction. The 251 random cases had a geometric ratio of 1.182 and the 395 matched real cases 0.932. Outside the four motivating cases the geometric ratio was 1.024."
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas",
+      "kind": "paired-benchmark",
+      "commit": "d1e17bb75220d2ef561e3547f30a6bb247409c93",
+      "runner": "a2698ebb2995b723634558cdbf8df9de73138440",
+      "tests": {
+        "build_job": 532696,
+        "build": "python3 scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 4 --cmake <cmake> --cxx-header-manifest <manifest> --remote-dir <workspace> --ssh-config <config> --remote <alias>",
+        "profile": "Release, cadical-3.0.0-7b99c07",
+        "release": "532697 PYTHON=python3.11 make check -o contrib-required BUILD_DIR=build-slurm-rel passed 50 CTest and 458 Python tests.",
+        "asan": "532698 make asan-test -o contrib-required passed 50 CTest tests.",
+        "examples": "532700 python3.11 scripts/check_doc_examples.py --solver build-slurm-rel/primo passed all 12 checks."
+      },
+      "job": 532702,
+      "command": "PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --array=0-63%24 scripts/qualification/lia_bound_lemmas/check.sbatch time <non-incremental-root>",
+      "baseline": "Same binary, --quiet --stats --cadical-option=seed=0",
+      "candidate": "Append --lia-bound-lemmas. Existing direct propagation remains enabled.",
+      "selection": "16 selected QF_LIA inputs from benchmarks/lia-hybrid-20261111/selection.json, including prior split examples and controls. See paired.py for exact stems. Four paired repeats alternating order on one CPU per task, 8 GiB, shared nodes, 90 seconds per process.",
+      "metrics": "External wall time includes start and input. Paired geometric mean and median are on/off ratios on matching solves. PAR2 charges 180 seconds for unsolved cases. Peak is maximum child RSS in KiB for completed runs. Blank counters were not printed. No isolated scan timer or CPU cycle measurements.",
+      "rows": "benchmarks/lia-bound-lemmas-20261218/timing.csv",
+      "rows_sha256": "c74d40358751fc2ce95460ab31d92b46e6bea8f1b5466d5c2d544c06df1127e4",
+      "overall": {
+        "n": 64,
+        "paired": 56,
+        "geomean": 0.998278342606389,
+        "median": 0.9980225152329008,
+        "off": {
+          "status": {
+            "unsat": 36,
+            "timeout": 8,
+            "sat": 20
+          },
+          "par2": 24.2438010438125,
+          "peak": 23296
+        },
+        "on": {
+          "status": {
+            "unsat": 36,
+            "timeout": 8,
+            "sat": 20
+          },
+          "par2": 24.23787805784375,
+          "peak": 23296
+        }
+      },
+      "families": {
+        "convert": {
+          "n": 12,
+          "paired": 12,
+          "geomean": 0.9982042110233758,
+          "median": 0.993562630182635,
+          "off": {
+            "status": {
+              "sat": 12
+            },
+            "par2": 0.37794865866666666,
+            "peak": 23296
+          },
+          "on": {
+            "status": {
+              "sat": 12
+            },
+            "par2": 0.37718199033333333,
+            "peak": 23296
+          }
+        },
+        "cut_lemmas": {
+          "n": 8,
+          "paired": 8,
+          "geomean": 0.9957689065226838,
+          "median": 0.9922949315418088,
+          "off": {
+            "status": {
+              "unsat": 8
+            },
+            "par2": 0.862006125125,
+            "peak": 19264
+          },
+          "on": {
+            "status": {
+              "unsat": 8
+            },
+            "par2": 0.8403044715,
+            "peak": 19264
+          }
+        },
+        "prime-cone": {
+          "n": 16,
+          "paired": 12,
+          "geomean": 0.9956416358632605,
+          "median": 1.0011789901554493,
+          "off": {
+            "status": {
+              "timeout": 4,
+              "unsat": 8,
+              "sat": 4
+            },
+            "par2": 45.027596618125,
+            "peak": 19304
+          },
+          "on": {
+            "status": {
+              "timeout": 4,
+              "unsat": 8,
+              "sat": 4
+            },
+            "par2": 45.02756898325,
+            "peak": 19712
+          }
+        },
+        "rings_preprocessed": {
+          "n": 8,
+          "paired": 4,
+          "geomean": 0.9958327665455469,
+          "median": 0.9956345951757183,
+          "off": {
+            "status": {
+              "unsat": 4,
+              "timeout": 4
+            },
+            "par2": 99.804265751,
+            "peak": 19300
+          },
+          "on": {
+            "status": {
+              "unsat": 4,
+              "timeout": 4
+            },
+            "par2": 99.763386217125,
+            "peak": 19264
+          }
+        },
+        "slacks": {
+          "n": 4,
+          "paired": 4,
+          "geomean": 1.0136595521939151,
+          "median": 1.0135724633014125,
+          "off": {
+            "status": {
+              "sat": 4
+            },
+            "par2": 0.012683634499999999,
+            "peak": 19264
+          },
+          "on": {
+            "status": {
+              "sat": 4
+            },
+            "par2": 0.0128569705,
+            "peak": 19712
+          }
+        },
+        "tightrhombus": {
+          "n": 16,
+          "paired": 16,
+          "geomean": 0.9983665558475181,
+          "median": 0.9990679561284798,
+          "off": {
+            "status": {
+              "unsat": 16
+            },
+            "par2": 1.3278392164375001,
+            "peak": 19264
+          },
+          "on": {
+            "status": {
+              "unsat": 16
+            },
+            "par2": 1.3359971684375,
+            "peak": 19264
+          }
+        }
+      },
+      "solver_sha256": "2eec261d8772661a0032fd695c7fc4e3fd28c5381bd0e5c2fac8f407df846831",
+      "manifest_sha256": "ea28dccda6f0a114d2fdcc7c483c146de361ccae260d82cd72d1c0e88ec4e6f9",
+      "errors": 0,
+      "wrong": 0,
+      "unsupported": 0,
+      "outcome": "Keep opt-in for experiments. Both modes solved 14 distinct inputs. There was no clear time advantage. Across completed runs, emitted 7416 setup and 1452 split clauses. Returned arithmetic propagations fell from 24484 to 16600, but candidates only fell from 2504000 to 2489196. Two cases timed out throughout."
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas-fuzz",
+      "kind": "fuzz",
+      "commit": "d1e17bb75220d2ef561e3547f30a6bb247409c93",
+      "runner": "a2698ebb2995b723634558cdbf8df9de73138440",
+      "logic": "QF_LIA",
+      "job": 532699,
+      "command": "PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --time=00:40:00 scripts/qualification/lia_bound_lemmas/check.sbatch fuzz",
+      "generator": "FuzzSMT",
+      "generator_args": "-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4",
+      "seed": 20261219,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "solver": "build-slurm-rel/primo --quiet --check-model --lia-bound-lemmas <input>",
+      "reference": "z3 <input>",
+      "artifact": "results/lia-links-532699/bugs",
+      "summary": {
+        "passed": 984,
+        "timeout": 16,
+        "wrong_answer": 0,
+        "unknown": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "replay": {
+        "job": 532701,
+        "command": "PRIMO_EXPECTED_GIT=d1e17bb7 sbatch scripts/qualification/lia_bound_lemmas/check.sbatch replay 532699",
+        "outcome": "All 16 inputs also timed out in five seconds without the option. Z3 answered SAT on 14 and timed out on two."
+      }
+    },
+    {
+      "id": "2026-12-18-lia-bound-lemmas-models",
+      "kind": "model-validation",
+      "commit": "d1e17bb75220d2ef561e3547f30a6bb247409c93",
+      "runner": "a2698ebb2995b723634558cdbf8df9de73138440",
+      "parent": 532702,
+      "job": 532703,
+      "command": "PRIMO_EXPECTED_GIT=d1e17bb7 sbatch --array=0-63%12 scripts/qualification/lia_bound_lemmas/check.sbatch validate <non-incremental-root> 532702",
+      "expected": 40,
+      "passed": 40,
+      "invalid": 0,
+      "unavailable": 0,
+      "changed_answers": 0,
+      "version": "Dolmen 0.10",
+      "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+      "identity_job": 532767,
+      "artifact": "results/lia-links-532703/<slot>/<profile>",
+      "limits": "Separate replay after timing with identical ordered flags plus --check-model, --require-dolmen-pass, --dolmen-arg=--strict=false. Solver 120 s, Dolmen 45 s."
+    },
+    {
       "id": "2026-12-18-dispatcher",
       "kind": "paired-benchmark",
       "commit": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b",
