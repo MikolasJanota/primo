@@ -32,7 +32,8 @@ bool check_lra_certificate(std::span<const LraCertificatePremise> premises,
 }
 
 LraCertificateResult reconstruct_lra_certificate(std::span<const LraCertificatePremise> premises,
-                                                 const std::function<bool()>& cancelled) {
+                                                 const std::function<bool()>& cancelled,
+                                                 std::span<const util::Rational> hint) {
   LraCertificateResult result;
   try {
     const auto poll = [&] {
@@ -66,6 +67,15 @@ LraCertificateResult reconstruct_lra_certificate(std::span<const LraCertificateP
       if (value.sign() != 0) normalization_row.emplace_back(multipliers[i], value);
     }
     result.variables = columns.size();
+    // Adjacent witnesses (docs/leads/lra-conflict-certificates.md). The
+    // previous clause is never evidence for this one, even at equal arity.
+    if (!hint.empty() && check_lra_certificate(premises, hint)) {
+      poll();
+      result.weights.assign(hint.begin(), hint.end());
+      result.reused_weights = true;
+      result.status = LraCertificateStatus::Verified;
+      return result;
+    }
     std::vector<LraVarId> zero_rows;
     for (const auto& [variable, entries] : columns) {
       static_cast<void>(variable);

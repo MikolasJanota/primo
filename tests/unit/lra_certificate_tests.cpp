@@ -45,8 +45,20 @@ void arithmetic() {
   result = reconstruct_lra_certificate(weak);
   assert(result.status == LraCertificateStatus::Verified);
   assert(check_lra_certificate(weak, result.weights));
+  const std::vector<Rational> hint{1, 1, 1};
+  const auto reused = reconstruct_lra_certificate(strict, {}, hint);
+  assert(reused.status == LraCertificateStatus::Verified && reused.reused_weights);
+  assert(reused.weights == hint && reused.pivots == 0 && reused.variables == 2 &&
+         reused.nonzeros == 4);
+  const auto repaired = reconstruct_lra_certificate(weak, {}, hint);
+  assert(!repaired.reused_weights && repaired.pivots > 0 && repaired.weights == result.weights);
+  assert(reconstruct_lra_certificate(
+             strict, [] { return true; }, hint)
+             .status == LraCertificateStatus::Interrupted);
   auto satisfiable = strict;
   satisfiable.back().strict = false;
+  assert(reconstruct_lra_certificate(satisfiable, {}, hint).status ==
+         LraCertificateStatus::Infeasible);
   assert(reconstruct_lra_certificate(satisfiable).status == LraCertificateStatus::Infeasible);
   assert(reconstruct_lra_certificate({}).status == LraCertificateStatus::Infeasible);
   // A discarded support coefficient must remain zero without losing its premise.

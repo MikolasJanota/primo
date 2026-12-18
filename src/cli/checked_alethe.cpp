@@ -165,12 +165,13 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
   const auto result = smt::export_cnf_once(
       data.view(), options, [&](const smt::AletheProblem& p, const core::TermManager& m) {
         ::alarm(0);
-        for (bool prepared : {false, true}) {
+        const bool first = p.prefer_prepared();
+        for (bool prepared : {first, !first}) {
           std::string proof;
           try {
             proof = smt::construct_alethe(p, m, solve, prepared);
           } catch (const smt::UnsupportedInput&) {
-            if (prepared) throw;
+            if (prepared != first) throw;
             continue;
           }
           std::ofstream output(candidate, std::ios::binary);

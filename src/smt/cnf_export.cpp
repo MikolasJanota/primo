@@ -495,7 +495,14 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
       facts.emplace_back(atom, negative);
     }
     statistics.set(util::StatKey::ExportReconstructionAttempted, position + 1);
-    const auto witness = theory::arithmetic::reconstruct_lra_certificate(premises, cancelled);
+    // Native export requires Core. An absent selection here means the
+    // optional reduction exhausted its budget. Copy the checked result
+    // before growing lemmas, which owns the borrowed previous weights.
+    const auto witness = theory::arithmetic::reconstruct_lra_certificate(
+        premises, cancelled,
+        proof_ && !selected && !proof_->lemmas.empty()
+            ? std::span<const util::Rational>(proof_->lemmas.back().weights)
+            : std::span<const util::Rational>{});
     if (witness.status == LraCertificateStatus::Interrupted) return false;
     if (witness.status != LraCertificateStatus::Verified)
       throw std::logic_error("selected LRA lemma has no weighted contradiction");
@@ -506,6 +513,7 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
     for (const auto& weight : witness.weights)
       largest_weight_bytes = std::max(largest_weight_bytes, weight.to_string().size());
     if (proof_) {
+      if (witness.reused_weights) ++proof_->reused_witnesses;
       auto& lemma = proof_->lemmas.emplace_back();
       lemma.facts = std::move(facts);
       lemma.weights = witness.weights;

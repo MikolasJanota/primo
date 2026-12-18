@@ -32,6 +32,8 @@ struct AletheProblem {
   std::vector<std::pair<core::TermId, core::TermId>> definitions;
   std::vector<std::vector<int>> clauses;
   std::vector<AletheArithmeticLemma> lemmas;
+  std::size_t reused_witnesses = 0;
+  bool prefer_prepared() const { return reused_witnesses > lemmas.size() / 2; }
 };
 
 using AletheConsumer = std::function<void(const AletheProblem&, const core::TermManager&)>;

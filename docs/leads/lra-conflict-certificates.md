@@ -400,3 +400,28 @@ qualification. Primo has no proof-language emitter; the external Micromath
 workflow and its bounded coverage are documented separately. Motzkin's theorem is a
 mathematical basis for witness reconstruction, not a claim to implement
 Leike–Heizmann's synthesis procedure or an optimized LP algorithm from that paper.
+
+## Rechecking an adjacent witness in native Auto export
+
+This Primo optimization applies the exact weighted contradiction test
+above. After the five-second core reduction budget expires, the native
+consumer receives every captured conflict. In that case only,
+`CnfConflictCollector` may offer the preceding lemma's weights as a
+positional hint to `reconstruct_lra_certificate`. There is no assumption
+that two adjacent conflicts have the same literals, signs or bounds.
+
+After counting the new coefficient columns, check a same-length hint
+against the **current** normalized premises. Require nonnegative weights,
+zero variable sum and a strictly negative weighted right side, or zero
+with a positively weighted strict inequality. A successful check copies
+the weights into the new result without pivoting. A miss takes the usual
+private feasibility path. The borrowed hint expires before the proof's
+lemma vector grows. No state survives the query.
+
+For m premises, z coefficient occurrences and v variables, the extra
+check uses O(m + z log(v + 1)) rational operations and O(v) scratch
+entries, excluding integer bit costs. The query's `AletheProblem` counts
+verified hits. When a strict majority of all retained lemmas hit, try
+prepared replay first to avoid solving the larger source encoding first.
+This order is a heuristic. Both routes require independent acceptance
+against the complete input. No timeout or proof obligation changes.

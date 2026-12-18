@@ -26,6 +26,7 @@ struct LraCertificateResult {
   std::size_t variables = 0;
   std::size_t nonzeros = 0;
   std::size_t pivots = 0;
+  bool reused_weights = false;
 };
 
 // Exact cancellation/strictness check, independent of reconstruction state.
@@ -34,9 +35,11 @@ bool check_lra_certificate(std::span<const LraCertificatePremise> premises,
 
 // Motzkin witness reconstruction after clause selection. See the normalized
 // multiplier feasibility construction and proof in docs/leads/lra-conflict-certificates.md.
-// Uses only these premises. A satisfying private LP model supplies the weights;
+// An optional positional hint must pass exact checking on these premises.
+// Otherwise a satisfying private LP model supplies the weights;
 // no provenance from the main arithmetic search is required.
 LraCertificateResult reconstruct_lra_certificate(std::span<const LraCertificatePremise> premises,
-                                                 const std::function<bool()>& cancelled = {});
+                                                 const std::function<bool()>& cancelled = {},
+                                                 std::span<const util::Rational> hint = {});
 
 }  // namespace primo::theory::arithmetic

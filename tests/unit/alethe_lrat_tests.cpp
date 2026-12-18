@@ -72,6 +72,14 @@ void sliced_source_limit() {
 
 int main(int argc, char** argv) {
   assert(argc == 2);
+  {
+    primo::smt::AletheProblem order;
+    order.lemmas.resize(4);
+    order.reused_witnesses = 2;
+    assert(!order.prefer_prepared());
+    ++order.reused_witnesses;
+    assert(order.prefer_prepared());
+  }
   sliced_source_limit();
   {
     // The global x in f must survive both an intervening definition and a
