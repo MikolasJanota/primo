@@ -3896,3 +3896,45 @@ Primo's design for translating those events.
   assumptions, root implications, interleaved original and learned IDs,
   and separate proof scopes. Compare the 15 measured proof exports and
   check changed proofs against their original challenges.
+
+#### Reusing the common clauses in the 15 retried exports
+
+Nine inputs reached the local proof loop. On these inputs, one session
+per replay handled 2,356 queries. Their bases contained 708,103 clauses
+in total. Multiplying each base size by its query count gives 297,585,352
+clause occurrences if the base is loaded afresh on every call.
+
+SLURM job 531103 ran one pair per input on amd-1 with Release
+`02f24fa7`, alternating the order by input ordinal. Both modes include
+the built-in Carcara check. The separate check is outside the timings.
+
+| Export time in seconds | Fresh processes | Incremental |
+| --- | ---: | ---: |
+| yPositive-SIscaled100 | 206.41 | 70.90 |
+| yPositive-SIscaled50 | 147.51 | 52.37 |
+| simple_startup, 15 nodes | 147.79 | 67.16 |
+| pp08a-4000 | 60.05 | 46.00 |
+| Median across all nine | 67.44 | 61.25 |
+| Sum across all nine | 860.82 | 524.63 |
+
+All nine incremental exports finished sooner in this run. The three
+largest savings account for about 93% of the total reduction. Peak
+child RSS across the nine was about 1.90 GiB in both modes. The
+incremental configuration also disables inprocessing, so the timings
+measure the combined change. One pair per input gives little evidence
+about small differences.
+
+Carcara accepted all nine changed proofs against their original inputs.
+Their source and proof hashes match the pilot pairs checked by the
+standalone v38 kernel in job 531086. The five successful controls in
+531206 had unchanged proof hashes and took 221.12 and 221.14 seconds
+in aggregate. The remaining control, `_avg60`, hit the 90-second native
+alarm before local replay in both modes in 531212. Its earlier certificate
+used an extended budget. The incremental path remains opt-in.
+
+The {download}`per-input comparison <../evidence/data/qflra-incremental-531103.csv>`
+includes CPU time, memory, proof sizes and hashes. The
+{download}`scripts and receipts <../evidence/data/qflra-incremental-531103.zip>`
+also cover 3,072 incremental SAT queries checked against Z3 with forward
+propagation checks on all 1,976 refutations, and 3,000 generated QF_LRA
+exports checked against Z3 with Carcara validation on all 1,500 proofs.

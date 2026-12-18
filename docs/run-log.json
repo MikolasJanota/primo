@@ -3,6 +3,181 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-qflra-incremental-531103",
+      "date": "2026-12-18",
+      "kind": "Incremental CaDiCaL with proof logging for prepared local queries",
+      "commit": "02f24fa77f70559ae3c0c9a78afcd6ba6e288493",
+      "baseline": "2026-12-18-qflra-prefix-531027",
+      "build": "Release 531098 with --build-via-slurm, 8 workers and 8 GiB on node-04. CaDiCaL 3.0.0-7b99c07. Staging 531095, draft 531096 failed -Wshadow, corrected staging 531097. Fresh build with site clock skew warnings. SHA-256 and tool versions in slurm-531205.out and slurm-531099.out. All workloads used CPUs. The archive has scripts, environment requirements and placement in nodes.",
+      "binary_sha256": "9cc808316755e9788880c032f4601a5768e64b5ed2032ddf8a97bd9e19213539",
+      "inputs": "All 15 retry inputs from 530404. Indices 2-4,6-7,11-14 have local queries. Five controls finish without local queries. Control 1 (_avg60) hit the native alarm in 531206 before the second mode. Repeat 531212 allowed and observed that timeout in both modes. Its older extended certificate still stands.",
+      "comparison": "531103 active, 531206 controls and 531212 control repeat. Array tasks on amd-1, gpu partition, 24 GiB and 26 min per task. Sequential pair in alternating order. PRIMO_ALETHE_PROFILE=1 PRIMO_ALETHE_INCREMENTAL=0 or 1 primo --export-alethe PROOF INPUT. Native query alarm 90 s, local 20 s per solve (cooperative when incremental), built-in Carcara 30 s, outer 540 s. Separate Carcara check --allow-int-real-subtyping --expand-let-bindings --apply-function-defs PROOF INPUT with 120 s. One pair per case. Plain incremental configuration disables inprocessing. Peak RSS is the child high-water mark.",
+      "kernel": "Pilot 531076 overlays incs.tar on 56ed5dcd, 8 GiB and 7 min. Pilot binary 6f26f6c60cdefc7c1d2b415f70aee7e2a5539858e79905b07ce580187d9b2512. Export 531077 on amd-1 with 24 GiB and 20 min. Independent v38 job 531086, amd-1, 48 GiB and 36 min. Tools from 528794. Build challenge from original in 60 s, prove-lra challenge proof solution --alethe --cadical /nonexistent in 1200 s and check-solution challenge solution in 600 s. All nine final incremental proofs match pilot proof and source SHA-256. Five other matching receipts from 530444. No new kernel run on controls.",
+      "tests": "make lint, make asan-test 531100 and make check 531101 (8 workers, 16 GiB, 60 min each). 55/55 C++ in each, Python 591 with three skipped. 531102 clang-tidy and advisory misc-include-cleaner in 64 shards, 3 GiB and 90 min per shard. See static.tsv and diagnostics. Expected exception catch in new unit test flagged by tidy. No unused header in new files.",
+      "fuzz": [
+        {
+          "job": 531104,
+          "command": "generated.sbatch generated, 30 shards of check_default_export.py OUT --generated 3000 --measure-export --shard I --shards 30 with incremental export enabled. Record audit 531205.",
+          "generator": "Seeded QF_LRA scaled affine bounds, random.Random(20261210 + i), i=0..2999",
+          "reference": "Z3 5.1.0 original.smt2, independent Carcara on UNSAT",
+          "limits": "12 GiB and 48 min per shard, Z3 30 s, export 480 s, independent check 30 s. Audit 3 GiB and 4 min.",
+          "artifacts": "primo-incremental-02f24fa7/results/generated-531104/{0..2999}",
+          "passed": 3000,
+          "sat": 1500,
+          "unsat": 1500,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "invalid_proof": 0
+        },
+        {
+          "job": 531099,
+          "command": "stress.sbatch, session <input >out, Python forward RUP check",
+          "generator": "random.Random(531076), 128 eight-variable CNFs with 24 assumption sets each, last empty",
+          "reference": "Z3 5.1.0 reference.smt2 using check-sat-assuming",
+          "limits": "4 GiB and 10 min, 120 s each for entire Z3 and session runs",
+          "artifacts": "primo-incremental-02f24fa7/results/stress-531099",
+          "passed": 3072,
+          "sat": 1096,
+          "unsat": 1976,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "invalid_proof": 0
+        }
+      ],
+      "results": {
+        "independent_valid_per_mode": 14,
+        "native_timeouts_per_mode": 1,
+        "incremental_kernel_matches": 14,
+        "changed_proofs": 9,
+        "sessions": 9,
+        "local_queries": 2356,
+        "loaded_base_clauses": 708103,
+        "estimated_repeated_base_clauses": 297585352
+      },
+      "active_sum_median_max": {
+        "pairs": 9,
+        "faster": 9,
+        "off_seconds": [
+          860.8202,
+          67.4415,
+          206.4052
+        ],
+        "off_cpu": [
+          851.1383,
+          66.7138,
+          204.7165
+        ],
+        "off_rss_kib": [
+          6658964.0,
+          566552.0,
+          1993400.0
+        ],
+        "off_bytes": [
+          452346739.0,
+          24190463.0,
+          142917630.0
+        ],
+        "off_check_s": [
+          20.5694,
+          2.119,
+          3.6711
+        ],
+        "on_seconds": [
+          524.6268,
+          61.2458,
+          70.9016
+        ],
+        "on_cpu": [
+          519.2393,
+          60.3471,
+          70.3793
+        ],
+        "on_rss_kib": [
+          6673096.0,
+          567460.0,
+          1994152.0
+        ],
+        "on_bytes": [
+          443191527.0,
+          23096156.0,
+          138032238.0
+        ],
+        "on_check_s": [
+          20.7196,
+          2.0691,
+          4.2245
+        ]
+      },
+      "controls_sum_median_max": {
+        "pairs": 5,
+        "faster": 2,
+        "off_seconds": [
+          221.1227,
+          45.1838,
+          47.1009
+        ],
+        "off_cpu": [
+          218.8647,
+          44.8672,
+          46.679
+        ],
+        "off_rss_kib": [
+          997556.0,
+          163504.0,
+          273940.0
+        ],
+        "off_bytes": [
+          131883557.0,
+          31985915.0,
+          47102986.0
+        ],
+        "off_check_s": [
+          5.1818,
+          1.0163,
+          1.4675
+        ],
+        "on_seconds": [
+          221.1372,
+          45.185,
+          47.3584
+        ],
+        "on_cpu": [
+          218.7706,
+          44.8494,
+          46.8808
+        ],
+        "on_rss_kib": [
+          1002692.0,
+          164880.0,
+          277212.0
+        ],
+        "on_bytes": [
+          131883557.0,
+          31985915.0,
+          47102986.0
+        ],
+        "on_check_s": [
+          5.0814,
+          1.0161,
+          1.4176
+        ]
+      },
+      "artifacts": "primo-incremental-02f24fa7/results/{pair-531103,pair-531206,control-531212,records-531205,static-531102} and primo-vpm18-final/results/{incr-531076,reuse-531077,kernel-531086}",
+      "receipts": {
+        "docs/evidence/data/qflra-incremental-531103.csv": "d4d090fa018ce6758dd37211311db8e1f20e6091780788e3d79ce105c424c24e",
+        "docs/evidence/data/qflra-incremental-531103.zip": "d473c762ac8292ce0f83decdce85e5de8d98a6df9944b85207fc2ce2916fe11b"
+      },
+      "decision": "Retain as opt-in. The comparison covers the 15 retried inputs only. No ordinary solving or default changes."
+    },
+    {
       "id": "2026-12-18-qflra-prefix-531027",
       "date": "2026-12-18",
       "kind": "Prefix sharing in the 15 retried QF_LRA proofs",
