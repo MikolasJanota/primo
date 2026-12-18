@@ -25,6 +25,7 @@
 #include "smt/component_solver.hpp"
 #include "smt/theory_combination_plan.hpp"
 #include "theory/theory_component.hpp"
+#include "util/rational.hpp"
 
 namespace {
 
@@ -531,6 +532,78 @@ void malformed_models_are_not_accepted_or_redecided() {
          smt::ModelBasedCombinationStatus::Unknown);
   assert(f.owned[0]->mutations == 0 && f.owned[1]->mutations == 0);
   assert(f.owned[0]->care_calls == 0 && f.owned[1]->care_calls == 0);
+}
+
+void detached_growth_preserves_signed_routes() {
+  const auto expect_rejection = [](auto action) {
+    try {
+      action();
+    } catch (const std::logic_error&) {
+      return;
+    }
+    assert(false && "invalid dispatcher operation was accepted");
+  };
+  Fixture f;
+  auto& arithmetic = f.add({});
+  auto& other = f.add({});
+  const auto sort = f.symbols.int_sort();
+  const auto x = f.variable("x", sort);
+  const auto two = f.terms.mk_rational(util::Rational(2), sort);
+  const auto bound = f.terms.mk_le(x, two);
+  const theory::ComponentAtom split{bound, sat::Lit{101}};
+  const theory::ComponentAtom next{f.atoms[1].term, sat::Lit{102}};
+  smt::ComponentDispatcher first(f.components);
+  smt::ComponentDispatcher replacement(f.components);
+  const theory::ComponentAtom inverted{f.atoms[0].term, sat::Lit{-100}};
+  first.register_atoms(0, std::span(&inverted, 1));
+  first.register_atoms(0, std::span(&split, 1));
+  {
+    smt::AssignmentCoordinator owner(first);
+    owner.notify_new_decision_level();
+    owner.notify_assignment({101});
+    assert(arithmetic.assignments().size() == 1 && arithmetic.assignments()[0].value);
+    owner.notify_backtrack(0);
+    assert(arithmetic.assignments().empty());
+    expect_rejection([&] { replacement.take_routes_from(first); });
+  }
+  {
+    smt::ComponentDispatcher attached(f.components);
+    smt::AssignmentCoordinator owner(attached);
+    expect_rejection([&] { attached.take_routes_from(first); });
+  }
+  smt::ComponentDispatcher populated(f.components);
+  populated.register_atoms(1, std::span(&next, 1));
+  expect_rejection([&] { populated.take_routes_from(first); });
+  auto reversed = f.components;
+  std::swap(reversed[0], reversed[1]);
+  smt::ComponentDispatcher reordered(reversed);
+  expect_rejection([&] { reordered.take_routes_from(first); });
+
+  replacement.take_routes_from(first);
+  const theory::ComponentAtom duplicate{next.term, sat::Lit{-101}};
+  expect_rejection([&] { replacement.register_atoms(1, std::span(&duplicate, 1)); });
+  replacement.register_atoms(1, std::span(&next, 1));
+  smt::AssignmentCoordinator owner(replacement);
+  owner.notify_assignment({-101, 102, -101, 102});
+  assert(replacement.statistics().routed_literals == 2);
+  assert(arithmetic.assignments().size() == 1 && other.assignments().size() == 1);
+  const auto& lower = arithmetic.assignments().front();
+  // The false polarity of x <= 2 is the integer lower bound x >= 3.
+  assert(lower.atom == bound && lower.lit.value == 101 && !lower.value);
+  const auto& fresh = other.assignments().front();
+  assert(fresh.atom == next.term && fresh.lit.value == 102 && fresh.value);
+
+  // The stored sign is part of the old route, even after the table grows.
+  owner.notify_new_decision_level();
+  owner.notify_assignment({100});
+  assert(arithmetic.assignments().size() == 2);
+  assert(arithmetic.assignments().back().lit.value == -100);
+  assert(!arithmetic.assignments().back().value);
+  owner.notify_backtrack(0);
+  owner.notify_assignment({-100});
+  assert(arithmetic.assignments().size() == 2);
+  assert(arithmetic.assignments().back().atom == inverted.term);
+  assert(arithmetic.assignments().back().value);
 }
 
 void incremental_routing_backtracking_and_explanation_lifetime() {
@@ -1296,6 +1369,7 @@ int main() {
   sort_nonparticipants_and_disconnected_groups();
   exhaustive_three_and_four_component_sat();
   malformed_models_are_not_accepted_or_redecided();
+  detached_growth_preserves_signed_routes();
   incremental_routing_backtracking_and_explanation_lifetime();
   nonconvex_disjunction_and_mutation_side_effects();
   care_selection_is_linear_and_validates_late_entries();

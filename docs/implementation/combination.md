@@ -542,14 +542,50 @@ at least one bound false, letting arithmetic enforce the disequality. The
 component supplies the meaning of equality; the SMT layer owns clausification
 and SAT calls.
 
-New atoms are created and registered outside SAT calls and their callbacks. Before
-modifying terms or the atom registry, the driver destroys the assignment
-connection and callback dispatcher, so no active callback borrows the storage
-being changed. The {source}`installation path <src/smt/component_solver.cpp#L215-L271>`
-registers the atoms with their theory solvers, rebuilds the dispatcher and
-assignment connection, and observes the resulting SAT variables before search resumes. The dispatcher routes assignment changes
-through the shared trail view and preserves explanations across unrelated
-backtracking.
+### Keeping routes when new atoms arrive
+
+An online solve can add a split after SAT returns. Suppose SAT variable 101
+stands for $x \le 2$ with integer $x$. Even if the assumption $+101$ fails,
+a later assignment $-101$ still means $x \ge 3$. Adding variable 102 must
+preserve that mapping.
+
+The following is a Primo design for the component driver. Each invocation of
+{download}`solve_component_recipe_impl <../../src/smt/component_solver.cpp>`
+fixes the SAT backend and the order of the online
+components. A **dispatcher route** is an occupied slot in a dense vector
+indexed by absolute SAT variable. It directs assignments to the owning theory
+solver. Each slot stores an online component index and a copy of the
+`ComponentAtom`, including its term ID and signed literal. The term manager
+owns the term. The dispatcher compares the incoming and stored signs to obtain
+the truth value.
+
+1. Before growing the registry, the driver destroys the `AssignmentConnection`
+   and keeps the detached dispatcher. Repeated detachments preserve it.
+2. After component registration,
+   {download}`ComponentDispatcher::take_routes_from <../../src/smt/component_dispatcher.cpp>`
+   swaps the vector into a
+   fresh dispatcher. Both dispatchers must be detached, the destination table
+   empty and the ordered component pointers identical. The driver discards the
+   old callback state, including reasons and clause cursors. Within a connection,
+   explanations still survive unrelated backtracking.
+3. The driver registers only new component atoms in online order. Duplicate
+   variable ownership is an error. It restores phases, connects a fresh trail
+   view and observes all required SAT variables again, including driver-owned
+   Boolean atoms. A fallback with a new backend starts with an empty table.
+
+With $A$ initial routes and $k$ extensions that each add one routed component
+atom, registration writes $k$ additional entries. Re-registering every atom
+at each extension would write $kA+k(k+1)/2$ entries. For 100 initial routes and
+three splits this gives 3 writes instead of 306. Vector growth can still move
+entries and storage scales with the largest routed variable. SAT observation
+and the full-model scan still revisit old variables.
+
+`:combination.route-writes` counts successful registrations including setup.
+`:combination.growth-route-writes` counts only additions after setup.
+`:time.combination.route-registration-ns` accumulates elapsed nanoseconds for
+the registration loop including setup, excluding table transfer, phase
+restoration and SAT observation. These counters isolate the experiment from
+the broader component growth timer. They do not establish a solve-time gain.
 
 ### Care pairs: which equality questions matter?
 
@@ -630,7 +666,7 @@ Generic support for mutation is not evidence that these adapters implement it.
 
 ### Search, fallback, and inconclusive results
 
-{source}`solve_component_recipe <src/smt/component_solver.cpp#L270-L451>`
+{download}`solve_component_recipe_impl <../../src/smt/component_solver.cpp>`
 maintains the active equality assumptions. If SAT rejects them, it learns a
 blocking clause from the failed assumptions and preserves surviving choices.
 That rejection concerns the chosen arrangement, not necessarily the input.
@@ -767,6 +803,37 @@ sections read for this chapter.
 
 (evidence-and-open-leads)=
 ## Evidence
+
+### Dispatcher route reuse
+
+The December 2026 comparison used the same route counters in both builds.
+The baseline registered every route after each extension. The candidate
+transferred the table and registered only additions. The table shows two
+examples with repeated growth. Counts include initial registration.
+Times are medians across completed runs, with the baseline first.
+
+| Input | Paired runs | Route writes | Registration (ms) | Wall time (s) |
+| --- | ---: | ---: | ---: | ---: |
+| `hard13.smt2` | 4 | 597,075 → 2,052 | 6.53 → 0.15 | 2.118 → 2.118 |
+| `xs_25_45.smt2` | 2 | 313,467 → 1,617 | 4.47 → 0.21 | 272.05 → 277.06 |
+
+On the longer example, saving roughly four milliseconds in registration
+had little effect on a solve lasting over four minutes. The faster build
+differed between the two runs. The experiment measured elapsed time and
+route writes. It did not measure CPU cycles.
+
+Across 30 selected SMT-LIB inputs, each build solved 21 distinct inputs.
+The baseline completed 58 of 76 attempts and the candidate completed 57.
+The extra timeout occurred on `prp-38-50`. The three completed runs of
+that input had no route growth. A separate comparison with dispatcher
+measurements compiled out also found no consistent solve-time advantage.
+The reason to keep the change is the reduction in repeated registration.
+
+See the `2026-12-18-dispatcher` entries in the
+{download}`run log <../run-log.json>` for measured revisions, limits,
+fuzz results and model checks.
+
+### Earlier combination studies
 
 The {source}`component migration record <docs/n-way-combination-migration.md>`
 retains the paired QF_UFLIA evaluations, fuzzing and independent model checks.

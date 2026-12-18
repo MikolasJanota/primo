@@ -1156,6 +1156,8 @@ int main() {
     const auto grown = check_sat_smtlib(input + "(check-sat)", options);
     assert(grown.result == CheckSatResult::Sat);
     assert(grown.statistics.get(":lia.branching.unique-atoms") == 40);
+    assert(grown.statistics.get(":combination.route-writes") == 80);
+    assert(grown.statistics.get(":combination.growth-route-writes") == 40);
     assert(grown.statistics.get(":lia.branching.existing-coordinate-registrations") == 40);
   }
   {
@@ -1179,6 +1181,8 @@ int main() {
     assert(result.result == CheckSatResult::Sat);
     assert(result.statistics.get(":lia.branching.unique-atoms") >= 2);
     assert(result.statistics.get(":lia.branching.choice-conflicts") >= 1);
+    assert(result.statistics.get(":combination.growth-route-writes") ==
+           result.statistics.get(":lia.branching.unique-atoms"));
     options.lia.split_atom_limit = 1;
     const auto limited = check_sat_smtlib(formula, options);
     assert(limited.result == CheckSatResult::Unknown);

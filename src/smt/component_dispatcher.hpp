@@ -30,6 +30,9 @@ class ComponentDispatcher final : public sat::ExternalPropagator {
                                std::function<void(sat::Lit)> publish_phase = {},
                                std::function<bool()> report_conflict = {},
                                bool forgettable_clauses = true);
+  // Within one backend lifetime, transfer only the table into a fresh detached
+  // dispatcher. Discard the detached donor afterwards. Its callback state is stale.
+  void take_routes_from(ComponentDispatcher& previous);
   void register_atoms(std::size_t component, std::span<const theory::ComponentAtom> atoms);
   void bind_assignment_view(sat::TrailView view) override;
   void notify_backtrack_delta(std::size_t level, const std::vector<int>& removed) override;

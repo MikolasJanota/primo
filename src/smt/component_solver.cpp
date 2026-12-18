@@ -143,10 +143,12 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
       return recipe.growth_ready() && (!dispatcher || !dispatcher->clause_stream_open());
     });
   }
+  std::unique_ptr<ComponentDispatcher> detached;
   std::unique_ptr<AssignmentConnection> assignment_connection;
   const auto detach_dispatcher = [&]() {
     assignment_connection.reset();
-    dispatcher.reset();
+    // A batch can materialize several pairs before the next install.
+    if (dispatcher) detached = std::move(dispatcher);
   };
   const auto materialize = [&](const theory::InterfacePair& requested) -> std::optional<sat::Lit> {
     const theory::InterfacePair pair{std::min(requested.lhs, requested.rhs),
@@ -297,8 +299,26 @@ CheckSatOutcome solve_component_recipe_impl(core::TermManager& terms,
             return terminator.conflict_limit_reached();
           },
           recipe.forgettable_clauses);
+      const bool growing = detached != nullptr;
+      if (growing) {
+        dispatcher->take_routes_from(*detached);
+        detached.reset();
+      }
+      std::size_t writes = 0;
+      const auto registration_start = std::chrono::steady_clock::now();
       for (std::size_t index = 0; index < online_order.size(); ++index) {
-        dispatcher->register_atoms(index, atoms_by_component[online_order[index]]);
+        const auto& batch = additions[online_order[index]];
+        dispatcher->register_atoms(index, batch);
+        writes += batch.size();
+      }
+      const auto elapsed = std::chrono::steady_clock::now() - registration_start;
+      statistics.increment(
+          util::StatKey::TimeCombinationRouteRegistrationNs,
+          static_cast<std::uint64_t>(
+              std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()));
+      statistics.increment(util::StatKey::CombinationRouteWrites, writes);
+      statistics.increment(util::StatKey::CombinationGrowthRouteWrites, growing ? writes : 0);
+      for (std::size_t index = 0; index < online_order.size(); ++index) {
         for (const auto phase : online_components[index]->phase_literals()) backend.phase(phase);
       }
       assignment_connection = std::make_unique<AssignmentConnection>(backend, *dispatcher);
