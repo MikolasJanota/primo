@@ -21,6 +21,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <utility>
@@ -133,6 +134,9 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
   smt::CheckSatOptions options;
   options.export_source_prefix = true;
   options.export_cnf_reduction = smt::ExportCnfReduction::Core;
+  const char* mode = std::getenv("PRIMO_ALETHE_INCREMENTAL");
+  const bool incremental = mode && std::string_view(mode) == "1";
+  smt::AletheReplayCounts counts;
   std::string common_body;
   const smt::AletheSolve solve = [&](const std::vector<std::vector<int>>& clauses,
                                      std::size_t variables, std::size_t common) {
@@ -169,7 +173,7 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
         for (bool prepared : {first, !first}) {
           std::string proof;
           try {
-            proof = smt::construct_alethe(p, m, solve, prepared);
+            proof = smt::construct_alethe(p, m, solve, prepared, &counts, incremental);
           } catch (const smt::UnsupportedInput&) {
             if (prepared != first) throw;
             continue;
@@ -182,6 +186,9 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
         }
         throw std::runtime_error("Carcara rejected the reconstructed proof");
       });
+  if (counts.local_sessions && std::getenv("PRIMO_ALETHE_PROFILE"))
+    std::fprintf(stderr, "incremental sessions=%zu base=%zu queries=%zu\n", counts.local_sessions,
+                 counts.loaded_clauses, counts.local_queries);
   if (result.result == smt::CheckSatResult::Sat) return 10;
   if (result.result == smt::CheckSatResult::Unsat) return 20;
   throw std::runtime_error(result.message.empty() ? "Alethe reconstruction failed"

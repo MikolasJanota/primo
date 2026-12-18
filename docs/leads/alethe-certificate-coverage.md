@@ -3854,3 +3854,45 @@ The {download}`per-input counts <../evidence/data/qflra-prefix-531027.csv>`
 include adjacent prefix lengths, node counts and duplicates. The
 {download}`extraction scripts, token sequences and checks <../evidence/data/qflra-prefix-531027.zip>`
 retain proof-local IDs for reproducing the measurements.
+
+### Incremental refutations of local prepared clauses
+
+This design applies the positive-hint fragment of Cruz-Filipe et al.,
+*Efficient Certified RAT Verification*, section 3 and figure 3, described
+above. The incremental interface contract comes from CaDiCaL 3.0.0,
+Solver::connect_proof_tracer, Solver::conclude and Tracer's original,
+derived, assumption-clause and conclusion events. The following is
+Primo's design for translating those events.
+
+* A single prepared replay fixes its signed variable namespace, source
+  labels and common clauses before the local loop. Give one SAT session
+  exactly those clauses, once. Submit the negation of the next target
+  as temporary unit assumptions. Never feed an assumed unit as a
+  permanent clause. Start fresh for a different replay, including
+  compact or sliced reconstruction.
+* Keep the solver's event IDs separate from the input positions. Adding
+  an input can itself cause derived events. Map original IDs in insertion
+  order and own each derived clause and its ordered positive hints.
+  Check references at insertion. A deletion retires a reference for
+  future events but leaves earlier dependencies readable.
+* For a failed assumption core, the solver reports a clause implied by
+  the base. Match every literal to a complementary unit in this query.
+  Prepend those unit IDs to the reported hints to refute the local
+  problem. A permanent conflict needs no local units. Do not retain a
+  local empty clause as a reason in the next query.
+* Walk backwards from the conclusion using an explicit stack and emit
+  the reachable derivations in ID order with fresh numbers above all
+  input and assumption IDs. Use the existing LRAT reader, scoping and
+  independent Carcara check. Reject unsupported hints and missing or
+  ambiguous conclusions. This implements neither general RAT checking
+  nor a new trusted checker.
+* Expect one linear base load, storage proportional to proof events and
+  their payloads, and a per-query slice cost of
+  $O(1 + AC + (V+E)\log(V+2))$ plus trace serialization. Each of the $C$
+  failed-core literals scans up to $A$ assumptions. The ordered set
+  tracks $V$ reachable derived reasons while visiting $E$ hint
+  references. This estimate assumes expected constant-time ID lookups.
+  Check SAT after UNSAT, repeated
+  assumptions, root implications, interleaved original and learned IDs,
+  and separate proof scopes. Compare the 15 measured proof exports and
+  check changed proofs against their original challenges.

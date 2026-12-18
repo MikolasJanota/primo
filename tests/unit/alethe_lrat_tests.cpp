@@ -14,6 +14,7 @@
 
 #include "core/symbol_table.hpp"
 #include "core/term_manager.hpp"
+#include "sat/incremental_rup.hpp"
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
@@ -25,6 +26,50 @@
 #include "util/statistics.hpp"
 
 namespace {
+void incremental_refutations() {
+  using primo::sat::IncrementalRup;
+  if (!IncrementalRup::available()) return;
+  // Root propagation derives 2 before the last original is inserted.
+  // The two ternary/binary clauses together imply -3.
+  const std::vector<std::vector<int>> base{{1}, {-1, 2}, {-2, -3, 4}, {-3, -4}, {-5, 6}};
+  IncrementalRup solver(base);
+  const auto refute = [&](std::vector<int> units) {
+    auto proof = solver.solve(units);
+    assert(proof);
+    auto inputs = base;
+    for (int lit : units) inputs.push_back({lit});
+    std::istringstream trace(*proof);
+    auto slice = primo::smt::read_alethe_lrat(trace, inputs, 7);
+    assert(!slice.steps.empty() && slice.steps.back().clause.empty());
+    return slice;
+  };
+  auto first = refute({3});
+  assert((first.input_ids == std::vector<std::size_t>{1, 2, 3, 4, 6}));
+  assert(!solver.solve(std::vector<int>{-3, 5}));
+  assert((refute({5, -6}).input_ids == std::vector<std::size_t>{5, 6, 7}));
+  assert((refute({-2}).input_ids == std::vector<std::size_t>{1, 2, 6}));
+  assert(!solver.solve({}));
+  // A clause learned during the first query may now be a root unit.
+  // Its entire earlier derivation must still be reachable with new IDs.
+  auto again = refute({7, 3});
+  assert((again.input_ids == std::vector<std::size_t>{1, 2, 3, 4, 7}));
+  assert((refute({7, -7}).input_ids == std::vector<std::size_t>{6, 7}));
+  assert(!solver.solve(std::vector<int>{7}));
+  try {
+    static_cast<void>(solver.solve(std::vector<int>{3, 0}));
+    assert(false);
+  } catch (const std::invalid_argument&) {
+  }
+  assert(!solver.solve({}));
+  const std::vector<std::vector<int>> contradictory{{1}, {-1}};
+  IncrementalRup closed(contradictory);
+  auto proof = closed.solve(std::vector<int>{2});
+  assert(proof);
+  std::istringstream trace(*proof);
+  assert((primo::smt::read_alethe_lrat(trace, contradictory, 2).input_ids ==
+          std::vector<std::size_t>{1, 2}));
+}
+
 void sliced_source_limit() {
   primo::core::SymbolTable symbols;
   primo::core::TermManager manager(symbols);
@@ -80,6 +125,7 @@ int main(int argc, char** argv) {
     ++order.reused_witnesses;
     assert(order.prefer_prepared());
   }
+  incremental_refutations();
   sliced_source_limit();
   {
     // The global x in f must survive both an intervening definition and a

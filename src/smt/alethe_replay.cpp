@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cstdlib>
 #include <map>
+#include <memory>
 #include <ostream>
 #include <ranges>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -15,6 +17,7 @@
 
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
+#include "sat/incremental_rup.hpp"
 #include "smt/alethe_lemma.hpp"
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
@@ -43,7 +46,7 @@ class Replay {
   }
 
   enum class Mode { Full, Compact, Sliced };
-  std::string build(bool prepared, Mode mode = Mode::Full);
+  std::string build(bool prepared, bool incremental, Mode mode = Mode::Full);
 
  private:
   void lower_assertions(const std::vector<bool>& keep = {});
@@ -1070,7 +1073,7 @@ std::string Replay::selected(const std::set<std::size_t>& ids) {
   return head + fact_steps.str() + body;
 }
 
-std::string Replay::build(bool prepared, Mode mode) {
+std::string Replay::build(bool prepared, bool incremental, Mode mode) {
   compact_replay = mode != Mode::Full;
   sliced = mode == Mode::Sliced;
   if (!sliced) lower_assertions();
@@ -1335,6 +1338,9 @@ std::string Replay::build(bool prepared, Mode mode) {
       available.try_emplace(std::move(key), i);
     }
     const auto common = clauses.size();
+    // A replay owns exactly one immutable prefix and variable namespace.
+    // Compact and sliced retries construct new sessions, even at equal sizes.
+    std::unique_ptr<sat::IncrementalRup> session;
     AletheSharedSteps outside{common, shared_steps, {}};
     const auto& uses = problem.preprocessing.uses();
     const std::map<std::size_t, std::size_t> roots(uses.begin(), uses.end());
@@ -1387,7 +1393,25 @@ std::string Replay::build(bool prepared, Mode mode) {
       }
       AletheLratSlice local;
       try {
-        local = solve_(clauses, terms.atoms().size(), common);
+        if (incremental) {
+          if (!session) {
+            session = std::make_unique<sat::IncrementalRup>(std::span(clauses).first(common));
+            if (counts_) {
+              ++counts_->local_sessions;
+              counts_->loaded_clauses += common;
+            }
+          }
+          if (counts_) ++counts_->local_queries;
+          Clause local_units;
+          local_units.reserve(target.size());
+          for (int lit : target) local_units.push_back(-lit);
+          auto proof = session->solve(local_units);
+          if (!proof) throw UnsupportedInput("candidate clauses are propositionally SAT");
+          std::istringstream trace(std::move(*proof));
+          local = read_alethe_lrat(trace, clauses, terms.atoms().size());
+        } else {
+          local = solve_(clauses, terms.atoms().size(), common);
+        }
       } catch (const UnsupportedInput& error) {
         const std::string mode_name = sliced ? "sliced " : (compact_replay ? "compact " : "");
         throw UnsupportedInput(mode_name + label + " justification failed: " + error.what());
@@ -1413,18 +1437,19 @@ std::string Replay::build(bool prepared, Mode mode) {
 }  // namespace
 
 std::string construct_alethe(const AletheProblem& problem, const core::TermManager& manager,
-                             const AletheSolve& solve, bool prepared, AletheReplayCounts* counts) {
+                             const AletheSolve& solve, bool prepared, AletheReplayCounts* counts,
+                             bool incremental) {
   try {
-    return Replay(problem, manager, solve, counts).build(prepared);
+    return Replay(problem, manager, solve, counts).build(prepared, incremental);
   } catch (const AletheTermLimit&) {
     if (!prepared) throw;
   }
   try {
-    return Replay(problem, manager, solve, counts).build(true, Replay::Mode::Compact);
+    return Replay(problem, manager, solve, counts).build(true, incremental, Replay::Mode::Compact);
   } catch (const AletheTermLimit&) {
     if (problem.closing_fact || (problem.clauses.size() == 1 && problem.clauses.front().empty()))
       throw;
   }
-  return Replay(problem, manager, solve, counts).build(true, Replay::Mode::Sliced);
+  return Replay(problem, manager, solve, counts).build(true, incremental, Replay::Mode::Sliced);
 }
 }  // namespace primo::smt

@@ -84,6 +84,17 @@ The Linux executable constructs the proof in C++. Put CaDiCaL and Carcara on
 `PATH`, or set `CADICAL` and `CARCARA` to their executable paths. Only
 `--quiet` can accompany this command. Ordinary solving requires neither tool.
 
+Set `PRIMO_ALETHE_INCREMENTAL=1` to try the experimental in-process
+CaDiCaL session for local prepared-clause justifications. The default
+uses the external executable for each call. Global refutations still
+require the executable in both modes. The opt-in mode needs a build with
+the CaDiCaL 3 tracer header installed by `make contrib-cadical`. Rebuild
+Primo after installing the header. A missing tracer fails a requested
+local session. Set `PRIMO_ALETHE_PROFILE=1` as well to report session,
+base clause and local query counts on standard error. Each incremental
+solve uses a cooperative 20-second limit. Loading the common clauses
+and translating the resulting proof are outside that interval.
+
 Primo parses the snapshot once. The query owns the declarations and the
 original assertion trees, preserving simultaneous `let` bindings and the
 distinction between the symbol `|286|` and the numeral `286`. It keeps the

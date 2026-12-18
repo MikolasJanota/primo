@@ -64,6 +64,8 @@ def main() -> int:
 
     shutil.copy2(source / "src" / "ipasir.h", include_dir / "ipasir.h")
     shutil.copy2(source / "src" / "cadical.hpp", include_dir / "cadical.hpp")
+    (include_dir / "cadical").mkdir(exist_ok=True)
+    shutil.copy2(source / "src" / "tracer.hpp", include_dir / "cadical" / "tracer.hpp")
 
     library_candidates = list(source.glob("build/libcadical.a")) + list(
         source.glob("build/*/libcadical.a")

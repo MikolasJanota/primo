@@ -342,3 +342,23 @@ Original Primo notes explain the
 The {source}`root-polarity prototype <docs/root-polarity-clausification.md>`
 was rejected; its signed root worklist is not current behavior. The
 [review ledger](../review-history.md#sat-chapter-checks) records the chapter's checks.
+
+## Incremental proof logging for local Alethe queries
+
+{download}`IncrementalRup <../../src/sat/incremental_rup.hpp>` is a dedicated
+propositional proof session. Its private implementation owns a CaDiCaL
+solver, a proof journal and a cooperative terminator. It uses the plain
+configuration with inprocessing disabled. The ordinary solver and its
+IPASIR-UP callbacks have a different clause database and lifetime.
+
+The constructor consumes the base synchronously. Each solve borrows
+signed assumptions for one call and returns an owned LRAT trace for UNSAT
+or no trace for SAT. A timeout or unsupported proof event raises an
+error. The session disconnects both callbacks before destroying their
+storage. Retired clauses remain in the journal until session destruction
+because later live derivations may depend on them.
+
+The {download}`prepared replay <../../src/smt/alethe_replay.cpp>` creates the
+session lazily in the loop that justifies prepared clauses. It releases
+the session on leaving the loop, including exceptional exits. See the
+[proof translation and checks](../leads/alethe-certificate-coverage.md#incremental-refutations-of-local-prepared-clauses).
