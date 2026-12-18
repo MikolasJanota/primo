@@ -14,6 +14,8 @@ using AletheSolve = std::function<AletheLratSlice(const std::vector<std::vector<
                                                   std::size_t common)>;
 
 struct AletheReplayCounts {
+  std::size_t sliced_source_assertions = 0;
+  std::size_t omitted_source_assertions = 0;
   std::size_t rendered_lemmas = 0;
   std::size_t justified_prepared_clauses = 0;
 };

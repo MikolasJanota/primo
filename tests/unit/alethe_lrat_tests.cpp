@@ -9,9 +9,13 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "core/symbol_table.hpp"
+#include "core/term_manager.hpp"
 #include "smt/alethe_lrat.hpp"
+#include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
 #include "smt/alethe_source.hpp"
 #include "smt/alethe_terms.hpp"
@@ -20,8 +24,55 @@
 #include "smtlib/parser.hpp"
 #include "util/statistics.hpp"
 
+namespace {
+void sliced_source_limit() {
+  primo::core::SymbolTable symbols;
+  primo::core::TermManager manager(symbols);
+  primo::smt::AletheProblem problem;
+  const auto constant = [&](const std::string& name) {
+    problem.source.records.emplace_back(primo::smt::AletheDeclaration{name, "Bool", std::nullopt});
+    return manager.mk_constant(symbols.declare_constant(name, symbols.bool_sort()));
+  };
+  const auto p = constant("p"), q = constant("q"), r = constant("r");
+  // Even unused let bindings are lowered. Only the unrelated occurrence
+  // mentioning q should be skipped when it exhausts the syntax budget.
+  std::string input = "(assert (let ((dead (+";
+  for (int i = 0; i <= 100000; ++i) input += " " + std::to_string(i);
+  input += "))) q))(assert (and p r))(assert p)(assert (not p))";
+  primo::smtlib::Parser parser(input);
+  while (auto cmd = parser.next_command())
+    problem.source.records.emplace_back(std::move(cmd->assertion));
+  for (auto term : {q, manager.mk_and({p, r}), p, manager.mk_not(p)})
+    problem.preprocessing.add_source(term);
+  problem.bindings = {p};
+  problem.clauses = {{1}, {-1}};
+  const auto solve = [&](const auto& clauses, std::size_t variables, std::size_t common) {
+    assert(!common && variables == 1 && clauses == problem.clauses);
+    std::istringstream trace("3 0 1 2 0\n");
+    return primo::smt::read_alethe_lrat(trace, clauses, variables);
+  };
+  primo::smt::AletheReplayCounts counts;
+  const auto proof = primo::smt::construct_alethe(problem, manager, solve, true, &counts);
+  assert(counts.omitted_source_assertions == 1 && counts.sliced_source_assertions == 3);
+  assert(counts.justified_prepared_clauses == 2);
+  assert(proof.find("(cl) :rule resolution") != std::string::npos);
+  // Keeping the same oversized assertion mandatory must still fail closed.
+  problem.preprocessing.add_source(q);
+  primo::smtlib::Parser duplicate("(assert q)");
+  problem.source.records.emplace_back(duplicate.next_command()->assertion);
+  bool rejected = false;
+  try {
+    static_cast<void>(primo::smt::construct_alethe(problem, manager, solve, true));
+  } catch (const primo::smt::AletheTermLimit&) {
+    rejected = true;
+  }
+  assert(rejected);
+}
+}  // namespace
+
 int main(int argc, char** argv) {
   assert(argc == 2);
+  sliced_source_limit();
   {
     // The global x in f must survive both an intervening definition and a
     // use under let. After expansion the caller's local x must be restored.

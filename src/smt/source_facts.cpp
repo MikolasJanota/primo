@@ -49,6 +49,13 @@ std::size_t SourceFacts::add_source(TermId term) {
   by_term_.insert_or_assign(term, id);
   return id;
 }
+std::vector<TermId> SourceFacts::source_roots() const {
+  std::vector<TermId> roots(source_count_);
+  for (const auto& entry : facts_)
+    if (entry.rule == Rule::Source) roots.at(entry.source_index) = entry.conclusion;
+  return roots;
+}
+
 void SourceFacts::add_projection(TermId term, std::size_t root, std::string path) {
   if (by_term_.contains(term)) return;
   add({Rule::Project, term, paths_.size(), {root}, {}});

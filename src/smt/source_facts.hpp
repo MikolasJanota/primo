@@ -77,6 +77,8 @@ class SourceFacts {
     std::vector<util::Rational> weights;
   };
   const Fact& fact(std::size_t id) const { return facts_.at(id); }
+  // Indexed by assertion occurrence, independently of interleaved projections.
+  std::vector<core::TermId> source_roots() const;
   const auto& uses() const { return uses_; }
   const std::string& projection_path(const Fact& fact) const {
     return paths_.at(fact.source_index);

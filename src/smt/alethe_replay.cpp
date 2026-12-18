@@ -13,6 +13,7 @@
 #include <variant>
 #include <vector>
 
+#include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/alethe_lemma.hpp"
 #include "smt/alethe_lrat.hpp"
@@ -39,14 +40,15 @@ class Replay {
          AletheReplayCounts* counts)
       : terms(p.source), problem(p), manager(m), solve_(solve), counts_(counts) {
     for (const auto& [aux, body] : p.definitions) terms.define(aux, terms.lower(manager, body));
-    for (const auto& record : p.source.records)
-      if (const auto* expr = std::get_if<smtlib::SExpr>(&record))
-        assertions.push_back(terms.lower(*expr));
   }
 
-  std::string build(bool prepared, bool compact = false);
+  enum class Mode { Full, Compact, Sliced };
+  std::string build(bool prepared, Mode mode = Mode::Full);
 
  private:
+  void lower_assertions(const std::vector<bool>& keep = {});
+  void slice_sources(std::set<core::TermId>& selected);
+  bool sliced = false;
   std::string lits(const Clause& clause) const {
     std::string result;
     for (int lit : clause) result += " " + terms.literal(lit);
@@ -192,6 +194,74 @@ class Replay {
   std::map<std::size_t, std::size_t> native;
   std::set<std::size_t> assumptions;
 };
+
+void Replay::lower_assertions(const std::vector<bool>& keep) {
+  for (const auto& record : problem.source.records) {
+    const auto* expr = std::get_if<smtlib::SExpr>(&record);
+    if (!expr) continue;
+    const bool retain = !sliced || keep.at(assertions.size());
+    // Term zero is reserved. Preserve ordinals for SourceFacts::Rule::Source.
+    assertions.push_back(retain ? terms.lower(*expr) : 0);
+    if (sliced && counts_) {
+      if (retain)
+        ++counts_->sliced_source_assertions;
+      else
+        ++counts_->omitted_source_assertions;
+    }
+  }
+}
+
+// See "Selecting source assertions after the compact term limit" in
+// docs/leads/alethe-certificate-coverage.md. This selects candidates only.
+// TermManager creates children before their parents and is frozen here.
+void Replay::slice_sources(std::set<core::TermId>& selected) {
+  const auto roots = problem.preprocessing.source_roots();
+  if (roots.empty()) throw AletheTermLimit();
+  const auto none = roots.size(), shared = none + 1;
+  std::vector<std::size_t> owner(manager.size(), none);
+  const auto mark = [&](core::TermId term, std::size_t source) {
+    auto& current = owner.at(term);
+    if (current == none)
+      current = source;
+    else if (current != source)
+      current = shared;
+  };
+  for (std::size_t i = 0; i < roots.size(); ++i) mark(roots[i], i);
+  std::vector<bool> reached(manager.size());
+  for (auto id : selected) reached.at(id) = true;
+  for (const auto& term : manager.terms() | std::views::reverse) {
+    for (auto child : term.children) {
+      if (owner[term.id] != none) mark(child, owner[term.id]);
+      if (reached[term.id]) reached[child] = true;
+    }
+  }
+
+  std::vector<bool> keep(roots.size()), has_private(roots.size()), matches(manager.size());
+  for (const auto& term : manager.terms()) {
+    const auto index = owner[term.id];
+    if (index == none) continue;
+    if (term.kind == core::TermKind::Constant && index < roots.size()) {
+      has_private[index] = true;
+      if (reached[term.id]) keep[index] = true;
+    }
+    matches[term.id] = (reached[term.id] && term.sort == manager.symbols().bool_sort() &&
+                        term.kind != core::TermKind::BoolValue) ||
+                       std::ranges::any_of(term.children, [&](auto id) { return matches[id]; });
+  }
+  std::vector<bool> retained(manager.size());
+  for (std::size_t i = 0; i < roots.size(); ++i) {
+    keep[i] = keep[i] || !has_private[i] || matches[roots[i]];
+    if (keep[i]) retained[roots[i]] = true;
+  }
+  lower_assertions(keep);
+  for (const auto& term : manager.terms() | std::views::reverse) {
+    if (!retained[term.id]) continue;
+    selected.insert(term.id);
+    for (auto child : term.children) retained[child] = true;
+  }
+  for (const auto& rewrite : problem.preprocessing.atom_rewrites())
+    if (selected.contains(rewrite.from)) selected.insert(rewrite.to);
+}
 
 void Replay::boolean(int id) {
   // Keep an owned snapshot because equality and ITE bridges intern terms.
@@ -569,6 +639,8 @@ void Replay::solved_atom_bridges(const std::set<core::TermId>& selected) {
   std::set<std::size_t> added;
   std::map<std::pair<int, int>, int> rewritten;
   for (const auto& application : graph.atom_rewrites()) {
+    if (sliced && !selected.contains(application.from) && !selected.contains(application.to))
+      continue;
     const bool affine = compact_replay && affine_bridge(application);
     if (compact_replay && !affine && !selected.contains(application.to)) continue;
     int atom = terms.lower(manager, application.from);
@@ -673,6 +745,8 @@ Replay::Unit Replay::derive(std::size_t id, const std::string& tag, std::ostream
   const auto& f = graph.fact(id);
   using Rule = SourceFacts::Rule;
   if (f.rule == Rule::Source) {
+    if (!assertions.at(f.source_index))
+      throw UnsupportedInput("prepared proof requires an omitted source assertion");
     const auto index = assertion_ids.at(f.source_index);
     used.insert(index);
     return {assertions.at(f.source_index), labels.at(index)};
@@ -864,7 +938,7 @@ void Replay::derive_branch_implications(const std::set<int>& targets) {
   while (!pending.empty()) {
     const int term = pending.back();
     pending.pop_back();
-    if (!visited.insert(term).second) continue;
+    if (!term || !visited.insert(term).second) continue;
     const auto& node = terms.node(term);
     if (node.op == "and") pending.insert(pending.end(), node.children.begin(), node.children.end());
     if (node.op == "or" && node.children.size() >= 8)
@@ -996,8 +1070,10 @@ std::string Replay::selected(const std::set<std::size_t>& ids) {
   return head + fact_steps.str() + body;
 }
 
-std::string Replay::build(bool prepared, bool compact) {
-  compact_replay = compact;
+std::string Replay::build(bool prepared, Mode mode) {
+  compact_replay = mode != Mode::Full;
+  sliced = mode == Mode::Sliced;
+  if (!sliced) lower_assertions();
   std::set<core::TermId> selected_terms;
   std::vector<Clause> prepared_clauses;
   Clause bindings;
@@ -1073,9 +1149,14 @@ std::string Replay::build(bool prepared, bool compact) {
         prepared_atoms.push_back(terms.literal(id));
       }
     }
+    if (sliced) slice_sources(selected_terms);
     conditionals();
   }
   for (int assertion : assertions) {
+    if (!assertion) {
+      assertion_ids.push_back(0);
+      continue;
+    }
     const auto label = terms.prefix() + "a" + std::to_string(assumptions.size());
     assertion_ids.push_back(clauses.size());
     assumptions.insert(add({assertion}, "", {}, label,
@@ -1095,6 +1176,7 @@ std::string Replay::build(bool prepared, bool compact) {
   // Local RUP obligations can use a derived unit even when its input clause
   // is absent from the final slice. Replay its source graph only if selected.
   for (const auto& [index, fact] : problem.preprocessing.uses()) {
+    if (sliced && !selected_terms.contains(problem.preprocessing.fact(fact).conclusion)) continue;
     const auto& clause = problem.clauses.at(index);
     if (clause.size() != 1) continue;
     const int term = terms.lower(manager, problem.preprocessing.fact(fact).conclusion);
@@ -1114,6 +1196,7 @@ std::string Replay::build(bool prepared, bool compact) {
   }
   if (requested_prepared || !early)
     for (const auto& pivot : problem.preprocessing.conditional_pivots()) {
+      if (sliced && !selected_terms.contains(pivot.variable)) continue;
       const int x = terms.lower(manager, pivot.variable),
                 y = terms.lower(manager, pivot.definition);
       terms.intern("=", {x, y}, false);
@@ -1136,6 +1219,7 @@ std::string Replay::build(bool prepared, bool compact) {
     }
   std::set<Clause> chains;
   for (const auto& path : problem.preprocessing.domain_paths()) {
+    if (sliced && !selected_terms.contains(path[0]) && !selected_terms.contains(path[2])) continue;
     const int x = terms.lower(manager, path[0]);
     const int y = terms.lower(manager, path[1]);
     const int z = terms.lower(manager, path[2]);
@@ -1152,6 +1236,9 @@ std::string Replay::build(bool prepared, bool compact) {
     using Pair = std::pair<int, int>;
     std::map<Pair, std::vector<const SourceFacts::CasePath*>> paths;
     for (const auto& path : problem.preprocessing.case_paths()) {
+      if (sliced && !selected_terms.contains(path.nodes.front()) &&
+          !selected_terms.contains(path.nodes.back()))
+        continue;
       const int first = terms.lower(manager, path.nodes.front());
       const int last = terms.lower(manager, path.nodes.back());
       paths[std::minmax(first, last)].push_back(&path);
@@ -1302,8 +1389,8 @@ std::string Replay::build(bool prepared, bool compact) {
       try {
         local = solve_(clauses, terms.atoms().size(), common);
       } catch (const UnsupportedInput& error) {
-        throw UnsupportedInput(std::string(compact ? "compact " : "") + label +
-                               " justification failed: " + error.what());
+        const std::string mode_name = sliced ? "sliced " : (compact_replay ? "compact " : "");
+        throw UnsupportedInput(mode_name + label + " justification failed: " + error.what());
       }
       for (auto dep : local.input_ids)
         if (dep <= common) used.insert(dep - 1);
@@ -1332,6 +1419,12 @@ std::string construct_alethe(const AletheProblem& problem, const core::TermManag
   } catch (const AletheTermLimit&) {
     if (!prepared) throw;
   }
-  return Replay(problem, manager, solve, counts).build(true, true);
+  try {
+    return Replay(problem, manager, solve, counts).build(true, Replay::Mode::Compact);
+  } catch (const AletheTermLimit&) {
+    if (problem.closing_fact || (problem.clauses.size() == 1 && problem.clauses.front().empty()))
+      throw;
+  }
+  return Replay(problem, manager, solve, counts).build(true, Replay::Mode::Sliced);
 }
 }  // namespace primo::smt

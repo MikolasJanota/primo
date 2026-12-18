@@ -3048,3 +3048,37 @@ distinguish new checks from earlier replay results by job ID.
 The {download}`generated controls <../evidence/data/qflra-generated-526394.csv.gz>`
 record 1,500 SAT cases without publication and 1,500 UNSAT cases with
 Carcara acceptance, all matching Z3.
+
+### Selecting source assertions after the compact term limit
+
+This is a Primo design for finding sufficient premises for local clause
+proofs. It relies on the prepared LRAT slice and the existing arithmetic
+and Boolean rules. It makes no claim to find a minimal set of assertions.
+
+* When compact replay exceeds 100,000 syntax nodes, retry a nontrivial
+  prepared refutation with the same cap and delay lowering original
+  assertions until the LRAT dependencies are available. Keep the original
+  assertion ordinals from `SourceFacts`, including duplicate occurrences.
+* Start with the used bindings and the backward rewrite dependencies
+  already selected by compact replay. Mark their subterms. In descending
+  `TermId` order, propagate source ownership down the term DAG. Each node
+  has no owner, one assertion index, or multiple owners. Children precede
+  parents in the immutable `TermManager`. A constant is private when it
+  has exactly one source owner.
+* In ascending order, mark any formula containing a reached Boolean
+  subterm other than a Boolean value. Keep sources marked this way,
+  sources with a reached private constant, and sources without private
+  constants. The latter can supply constraints on shared symbols.
+  Mark subterms of retained roots and extend selection through the
+  recorded rewrites in order. Only build relevant rewrite, pivot, unit
+  and equality path candidates. The marking passes take linear time
+  in manager nodes, child edges and assertion occurrences with linear
+  scratch storage. The existing ordered term set adds logarithmic
+  insertion cost per selected term. This does not bound SAT or rendering
+  time.
+* A retained assertion contributes its original syntax. An omitted
+  source cannot justify any step. Reject a selected derivation that
+  requests an omitted source. Each local clause still needs its usual
+  proof, and Carcara checks the result against the complete original.
+  Failure to find sufficient support or to fit the budget withholds the
+  proof. Direct preprocessing closures have no prepared slice to select.
