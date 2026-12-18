@@ -3930,7 +3930,7 @@ standalone v38 kernel in job 531086. The five successful controls in
 531206 had unchanged proof hashes and took 221.12 and 221.14 seconds
 in aggregate. The remaining control, `_avg60`, hit the 90-second native
 alarm before local replay in both modes in 531212. Its earlier certificate
-used an extended budget. The incremental path remains opt-in.
+used an extended budget. The pilot used opt-in incremental replay.
 
 The {download}`per-input comparison <../evidence/data/qflra-incremental-531103.csv>`
 includes CPU time, memory, proof sizes and hashes. The
@@ -4040,3 +4040,43 @@ results are in `repeat.csv` in the
 {download}`reproduction archive <../evidence/data/qflra-whole-531290.zip>`
 alongside the manifests, commands, model summaries, kernel receipts
 and a script to regenerate the tables.
+
+### Default local replay for QF_LRA
+
+Starting at `2cc6dbf9`, checked QF_LRA export automatically uses a
+shared CaDiCaL session for local prepared-clause proofs when the tracer
+is available. The [export options](../reference/options.md) describe
+the override and compatibility behavior. The ordinary solver and
+global proof reconstruction are unchanged.
+
+With the override unset, job 532181 ran all 1,753 inputs once. Dolmen
+accepted the models from all 991 separate SAT replays in job 532183.
+Carcara accepted all 661 published proofs. The native 90-second query
+alarm stopped 101 inputs, including `_avg60`. Of the 661 successful
+exports, 660 also finished within 90 seconds end to end. Placement
+differed from the earlier paired trial, so use that trial for speed
+comparisons.
+
+All 292 proofs that used a shared session matched their previously
+certified opt-in proofs byte for byte. They used 21,759 local queries.
+Of the other 369 proofs, 368 matched earlier kernel receipts. The
+remaining proof, `MenloPark` at index 1486, passed a fresh v38 kernel
+check in job 532563. On the same node the earlier opt-in binary and
+the new binary in automatic and forced modes all reproduced the new
+proof without opening a local session (job 532564).
+
+A separate OpFuzz campaign produced 350 mutations of 14 real seeds.
+The default exporter returned 246 SAT answers and 97 independently
+checked proofs. Seven UNSAT mutations, representing six distinct inputs,
+failed to produce a proof because the candidate clauses were
+propositionally satisfiable. Six failures occurred while justifying
+prepared clauses in gasburner variants. The other involved a bignum
+variant. The previous binary and the explicit opt-out reproduced all
+seven failures. Ordinary solving agreed with Z3 on those inputs.
+They remain gaps in proof coverage. No failed export published a proof.
+
+The {download}`per-input results <../evidence/data/qflra-default-532181.csv.gz>`
+link each proof to its kernel job. The
+{download}`qualification archive <../evidence/data/qflra-default-532181.zip>`
+includes the model checks, mutation inputs, replay receipts, family
+totals and reproduction scripts.
