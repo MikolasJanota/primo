@@ -84,14 +84,19 @@ The Linux executable constructs the proof in C++. Put CaDiCaL and Carcara on
 `PATH`, or set `CADICAL` and `CARCARA` to their executable paths. Only
 `--quiet` can accompany this command. Ordinary solving requires neither tool.
 
-Set `PRIMO_ALETHE_INCREMENTAL=1` to try the experimental in-process
-CaDiCaL session for local prepared-clause justifications. The default
-uses the external executable for each call. Global refutations still
-require the executable in both modes. The opt-in mode needs a build with
-the CaDiCaL 3 tracer header installed by `make contrib-cadical`. Rebuild
-Primo after installing the header. A missing tracer fails a requested
-local session. Set `PRIMO_ALETHE_PROFILE=1` as well to report session,
-base clause and local query counts on standard error. Each incremental
+By default, local prepared-clause justifications share one in-process
+CaDiCaL session per replay when the build includes the CaDiCaL 3 tracer.
+Without the tracer, each local call uses the external executable.
+Global refutations still require the executable in both modes. Run
+`make contrib-cadical` and rebuild Primo to add the matching tracer
+header to an older installation.
+
+Set `PRIMO_ALETHE_INCREMENTAL=0` to use fresh external processes for
+local calls. Set it to `1` to require the tracer if a local call is
+needed. Other explicit values retain the external path. Leave the
+variable unset for automatic selection. Set `PRIMO_ALETHE_PROFILE=1`
+to report session, base clause and query counts on standard error
+when a local session is used. Each incremental
 solve uses a cooperative 20-second limit. Loading the common clauses
 and translating the resulting proof are outside that interval.
 

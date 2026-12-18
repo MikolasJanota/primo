@@ -174,13 +174,36 @@ class NativeCheckedAletheCli(unittest.TestCase):
             'if /bin/grep -q "prepared.r" "$5"; then exec "$REAL_CARCARA" "$@"; fi\n'
             "echo invalid\n",
         )
-        result = self.run_export(
-            conditional, CARCARA=checker, REAL_CARCARA=str(self.bin / "carcara")
+        self.env.pop("PRIMO_ALETHE_INCREMENTAL", None)
+        self.env.update(
+            CARCARA=checker,
+            REAL_CARCARA=str(self.bin / "carcara"),
+            PRIMO_ALETHE_PROFILE="1",
         )
-        self.assertEqual(
-            (result.returncode, result.stdout.strip()), (0, "unsat"), result.stderr
-        )
-        self.assertIn("prepared.r", self.proof.read_text())
+        proofs = {}
+        for mode in (None, "0", "1"):
+            with self.subTest(mode=mode):
+                override = {} if mode is None else {"PRIMO_ALETHE_INCREMENTAL": mode}
+                result = self.run_export(conditional, **override)
+                if mode == "1" and "requires CaDiCaL 3 tracer headers" in result.stderr:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(self.proof.exists())
+                    continue
+                self.assertEqual(
+                    (result.returncode, result.stdout.strip()),
+                    (0, "unsat"),
+                    result.stderr,
+                )
+                self.assertIn("prepared.r", self.proof.read_text())
+                proofs[mode] = (
+                    self.proof.read_bytes(),
+                    "incremental sessions=1 " in result.stderr,
+                )
+                self.proof.unlink()
+        self.assertFalse(proofs["0"][1])
+        if "1" in proofs:
+            self.assertTrue(proofs["1"][1])
+        self.assertEqual(proofs[None], proofs.get("1", proofs["0"]))
 
     def test_xor_negative_rules(self):
         for left, right, rule in (

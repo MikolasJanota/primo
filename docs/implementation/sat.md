@@ -359,6 +359,10 @@ storage. Retired clauses remain in the journal until session destruction
 because later live derivations may depend on them.
 
 The {download}`prepared replay <../../src/smt/alethe_replay.cpp>` creates the
-session lazily in the loop that justifies prepared clauses. It releases
-the session on leaving the loop, including exceptional exits. See the
+session lazily in the loop that justifies prepared clauses. The checked
+QF_LRA export command uses IncrementalRup::available() to select the
+default before reconstruction. An explicit environment override takes
+precedence. A failed incremental query does not switch to a fresh SAT
+process. The replay releases the session on leaving the loop, including
+exceptional exits. See the
 [proof translation and checks](../leads/alethe-certificate-coverage.md#incremental-refutations-of-local-prepared-clauses).

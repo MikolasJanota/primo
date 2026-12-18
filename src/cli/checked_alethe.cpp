@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "sat/incremental_rup.hpp"
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
@@ -135,7 +136,7 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
   options.export_source_prefix = true;
   options.export_cnf_reduction = smt::ExportCnfReduction::Core;
   const char* mode = std::getenv("PRIMO_ALETHE_INCREMENTAL");
-  const bool incremental = mode && std::string_view(mode) == "1";
+  const bool incremental = mode ? std::string_view(mode) == "1" : sat::IncrementalRup::available();
   smt::AletheReplayCounts counts;
   std::string common_body;
   const smt::AletheSolve solve = [&](const std::vector<std::vector<int>>& clauses,
