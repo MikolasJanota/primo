@@ -48,6 +48,15 @@ void ComponentDispatcher::bind_assignment_view(sat::TrailView view) {
   for (auto* component : components_) component->bind_assignment_view(view);
 }
 
+void ComponentDispatcher::take_routes_from(ComponentDispatcher& previous) {
+  // docs/implementation/combination.md, "Keeping routes when new atoms arrive".
+  if (assignment_view().attached() || previous.assignment_view().attached() || !routes_.empty() ||
+      components_ != previous.components_) {
+    throw std::logic_error("route transfer requires a fresh detached dispatcher and stable owners");
+  }
+  routes_.swap(previous.routes_);
+}
+
 void ComponentDispatcher::register_atoms(std::size_t component,
                                          std::span<const theory::ComponentAtom> atoms) {
   if (component >= components_.size() || assignment_view().attached()) {

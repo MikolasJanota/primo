@@ -3,6 +3,274 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-dispatcher",
+      "kind": "paired-benchmark",
+      "commit": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b",
+      "baseline": "2032e7c46cfe4f28ff167d1f731b5e8564ab5b16",
+      "provenance": "Pre-squash experiment revisions. Baseline adds route instrumentation to 932fded5 and separates phase restoration from registration. The only subsequent production source edit was a header comment. Job 531068 checked the expanded component tests at 78c09709.",
+      "builds": {
+        "command": "python3 scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies --jobs 4 --cmake <cmake> --cxx-header-manifest <manifest> --remote-dir <workspace> --ssh-config <config> --remote <alias>",
+        "baseline_job": 530307,
+        "candidate_job": 530317,
+        "backend": "cadical-3.0.0-7b99c07",
+        "profile": "Release",
+        "initial_failure": "530296 lacked C++ headers. Both subsequent builds used the same staged header manifest."
+      },
+      "binary_sha256": {
+        "base": "a43b3bda883af16e4730a4ede30930c4bf047d4025193f9c03a31cf545860be7",
+        "candidate": "2d5249658c21c9f7d4504e1094a68f219f1e6802b7ac0df7082f22b6e19f29f3"
+      },
+      "command": "primo --quiet --stats --cadical-option=seed=0 <input>",
+      "limits": "Each array task uses 1 CPU and 8 GiB. One pair runs serially on one host. Solver order alternates across repetitions. Other jobs can share nodes.",
+      "selection": "Non-incremental SMT-LIB. Eight shorter cases, sixteen longer cases and six split-heavy cases. Each pair alternated solver order across repeats. UNSAT answers checked against manifest labels.",
+      "jobs": [
+        {
+          "job": 530893,
+          "timeout_seconds": 45,
+          "pairs_per_input": 4,
+          "inputs": [
+            "QF_LIA/rings_preprocessed/ring_2exp10_4vars_2ite_unsat.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-3.smt2",
+            "QF_LIA/cut_lemmas/15-vars/cut_lemma_01_010.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-1.smt2",
+            "QF_LIA/bofill-scheduling/SMT_random_LIA/ex13500_2600_100.smt2",
+            "QF_UFLIA/mathsat/EufLaArithmetic/hard/hard13.smt2",
+            "QF_UFLIA/mathsat/Wisa/xs-13-10-4-3-1-3.smt2",
+            "QF_UFLIA/wisas/xs_18_38.smt2"
+          ],
+          "solved": [
+            32,
+            32
+          ]
+        },
+        {
+          "job": 530927,
+          "timeout_seconds": 300,
+          "pairs_per_input": 2,
+          "inputs": [
+            "QF_LIA/nec-smt/large/getoption_user/prp-38-47.smt2",
+            "QF_LIA/nec-smt/large/getoption_user/prp-23-47.smt2",
+            "QF_LIA/nec-smt/large/bftpd_login/prp-23-49.smt2",
+            "QF_LIA/nec-smt/large/bftpd_login/prp-38-50.smt2",
+            "QF_LIA/nec-smt/large/bftpd_login/prp-49-48.smt2",
+            "QF_LIA/nec-smt/large/bftpd_login/prp-49-49.smt2",
+            "QF_LIA/nec-smt/large/checkpass/prp-1-50.smt2",
+            "QF_LIA/CIRC/simplebitadder/SIMPLEBITADDER_COMPOSE_9.msat.smt2",
+            "QF_LIA/rings_preprocessed/ring_2exp12_3vars_1ite_unsat.smt2",
+            "QF_LIA/prime-cone/prime_cone_unsat_13.smt2",
+            "QF_LIA/cut_lemmas/15-vars/cut_lemma_01_011.smt2",
+            "QF_LIA/cut_lemmas/20-vars/cut_lemma_01_014.smt2",
+            "QF_UFLIA/wisas/xs_23_43.smt2",
+            "QF_UFLIA/wisas/xs_25_45.smt2",
+            "QF_UFLIA/mathsat/EufLaArithmetic/hard/hard17.smt2",
+            "QF_UFLIA/mathsat/EufLaArithmetic/medium/medium13.smt2"
+          ],
+          "solved": [
+            26,
+            25
+          ]
+        },
+        {
+          "job": 530967,
+          "timeout_seconds": 180,
+          "pairs_per_input": 2,
+          "inputs": [
+            "QF_LIA/tightrhombus/tightrhombus-273-245-4.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-5.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-6.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-7.smt2",
+            "QF_LIA/tightrhombus/tightrhombus-273-245-8.smt2",
+            "QF_LIA/cut_lemmas/15-vars/cut_lemma_03_002.smt2"
+          ],
+          "solved": [
+            0,
+            0
+          ]
+        }
+      ],
+      "order": "Baseline then candidate. Unsolved attempts were timeouts.",
+      "examples": {
+        "hard13.smt2": [
+          [
+            597075,
+            6536790,
+            2118468186
+          ],
+          [
+            2052,
+            154697,
+            2118548001
+          ],
+          [
+            597075,
+            6434619,
+            2117770958
+          ],
+          [
+            2052,
+            156299,
+            2117503384
+          ],
+          [
+            597075,
+            6520115,
+            2117679436
+          ],
+          [
+            2052,
+            150538,
+            2117981927
+          ],
+          [
+            597075,
+            6666890,
+            2118974136
+          ],
+          [
+            2052,
+            152574,
+            2118912303
+          ]
+        ],
+        "xs_25_45.smt2": [
+          [
+            313467,
+            4482400,
+            272813030623
+          ],
+          [
+            1617,
+            197428,
+            291237038285
+          ],
+          [
+            313467,
+            4456324,
+            271279758345
+          ],
+          [
+            1617,
+            224098,
+            262886037982
+          ]
+        ]
+      },
+      "outcome": "Both builds solved 21 of 30 distinct inputs. The candidate timed out once more on prp-38-50. No inconsistent answers or invalid models. Route writes fell on growth inputs. No general solve-time improvement established.",
+      "tests": {
+        "script": "scripts/slurm_conjunct_stack_gate.sbatch",
+        "release": "530343 PYTHON=python3.11 make check -o contrib-required BUILD_DIR=build-slurm-rel passed 50 CTest and 458 Python tests. Job 530334 passed CTest but Python 3.9 rejected zip(strict=True) in nine analysis tests.",
+        "asan": "530333 make asan-test -o contrib-required passed 50 CTest tests using GCC 11 libasan6."
+      },
+      "example_columns": "Alternating baseline and candidate per repeat, each row gives total route writes, registration ns and external wall ns.",
+      "instrumentation_check": {
+        "jobs": [
+          {
+            "job": 531220,
+            "solver_timeout_s": 60,
+            "repeats": 10,
+            "geomean_percent_change": {
+              "rebuild-on/rebuild-off": -0.275,
+              "reuse-on/reuse-off": 0.085,
+              "reuse-off/rebuild-off": -0.277,
+              "reuse-on/rebuild-on": 0.084,
+              "rebuild-off/upstream": 0.456
+            }
+          },
+          {
+            "job": 531219,
+            "solver_timeout_s": 420,
+            "repeats": 5,
+            "geomean_percent_change": {
+              "rebuild-on/rebuild-off": 0.288,
+              "reuse-on/reuse-off": -0.436,
+              "reuse-off/rebuild-off": 0.319,
+              "reuse-on/rebuild-on": -0.406,
+              "rebuild-off/upstream": -0.035
+            }
+          }
+        ],
+        "revisions": {
+          "upstream": "932fded5f65dbaec509b92cf45ec76aab5511b4c",
+          "rebuild-off": "a4ed5ac177411228431bd192068edbfb00188d73",
+          "rebuild-on": "2032e7c46cfe4f28ff167d1f731b5e8564ab5b16",
+          "reuse-off": "ffa741fa620c0c33e325694efadd5e801eeedc34",
+          "reuse-on": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b"
+        },
+        "command": "primo --quiet --cadical-option=seed=0 <input>",
+        "method": "External monotonic wall time including startup and input, --quiet --cadical-option=seed=0, no --stats output. Each task has a 10 minute limit on shared nodes. Serial uses 1 CPU and 8 GiB with five consecutive runs pinned to one CPU and balanced order. Parallel uses 10 CPUs and 20 GiB with five distinct physical cores and rotating assignments. Concurrent runs can contend for shared resources.",
+        "inputs": "Zero-based indices in the input lists above. Serial 0,1,2,4,5,7 in 530893. Parallel 12,13 in 530927. Off removes route clock reads, counters and keys. Upstream keeps interleaved phase restoration.",
+        "outcome": "350 expected UNSAT results. Compiling out dispatcher measurements changed the sign of the small reuse differences in each group."
+      }
+    },
+    {
+      "id": "2026-12-18-dispatcher-real-models",
+      "kind": "model-validation",
+      "commit": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b",
+      "baseline": "2032e7c46cfe4f28ff167d1f731b5e8564ab5b16",
+      "parent": 530893,
+      "expected": 8,
+      "passes": 8,
+      "invalid": 0,
+      "changed_answers": 0,
+      "unavailable": 0,
+      "version": "Dolmen 0.10",
+      "dolmen_sha256": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+      "command": "python3.11 scripts/validate_model.py --solver <solver> --solver-arg=--quiet --solver-arg=--stats --solver-arg=--cadical-option=seed=0 --solver-arg=--check-model --expect-sat --require-dolmen-pass --dolmen-arg=--strict=false --timeout 60 --dolmen-timeout 45 --out <out> <input>"
+    },
+    {
+      "id": "2026-12-18-dispatcher-lia",
+      "kind": "fuzz",
+      "commit": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b",
+      "logic": "QF_LIA",
+      "job": 530335,
+      "command": "python3 scripts/fuzz_external.py --fuzzer fuzzsmt --logic QF_LIA --solver \"build-slurm-rel/primo --quiet --check-model\" --refs z3 --count 1000 --seed 20261218 --timeout 5 --out results/dispatcher-530335/lia --fuzzer-args \"-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4\"",
+      "generator": "FuzzSMT",
+      "solver": "build-slurm-rel/primo --quiet --check-model",
+      "reference": "z3",
+      "seed": 20261218,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "artifact": "results/dispatcher-530335/lia/bugs",
+      "summary": {
+        "passed": 986,
+        "timeout": 14,
+        "unknown": 0,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "generator_args": "-ms 1 -Ms 4 -mv 1 -Mv 6 -mf 1 -mp 1 -ma 1 -Ma 4",
+      "outcome": "11 Primo timeouts against Z3 SAT and 3 joint timeouts. Job 530403 replayed all 14 on the instrumented baseline with timeout 5 <baseline> --quiet --check-model <case>. All 14 also timed out on the baseline (exit 124)."
+    },
+    {
+      "id": "2026-12-18-dispatcher-uflia",
+      "kind": "fuzz",
+      "commit": "8c36d0109dd0f7ca2f01b2d968bc890c54b67d3b",
+      "logic": "QF_UFLIA",
+      "job": 530336,
+      "command": "python3 scripts/qf_uflia_fuzz.py --solver build-slurm-rel/primo --solver-arg=--quiet --solver-arg=--check-model --ref z3 --count 1000 --seed 20261218 --timeout 5 --out results/dispatcher-530336/uflia",
+      "generator": "scripts/qf_uflia_fuzz.py --shape mixed --depth 3",
+      "solver": "build-slurm-rel/primo --quiet --check-model",
+      "reference": "z3",
+      "seed": 20261218,
+      "count": 1000,
+      "timeout_seconds": 5,
+      "artifact": "results/dispatcher-530336/uflia/bugs",
+      "summary": {
+        "passed": 999,
+        "timeout": 0,
+        "unknown": 1,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "outcome": "Job 530339 replayed case-00892.smt2 with timeout 20 <solver> --quiet --check-model --stats <case>. Both revisions reached the integer branch-and-bound node limit. Z3 answered SAT."
+    },
+    {
       "id": "2026-12-02-parser-integrality-paired-qualification",
       "kind": "paired-integration-qualification",
       "commit": "df0c0b8fcac43d12e3eccbdab9ac54abbd20306f",
