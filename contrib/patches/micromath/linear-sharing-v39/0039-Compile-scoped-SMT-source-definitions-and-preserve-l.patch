@@ -1,0 +1,927 @@
+From ed44a707d2ec4c513b3ead89d60dbc85b102bd11 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sat, 12 Dec 2026 21:05:03 -0500
+Subject: [PATCH] Compile scoped SMT source definitions and preserve lexical
+ term identity
+
+---
+ smt/LRA.md                     |  22 +-
+ smt/lra-encoding.c             | 203 +++++++--------
+ smt/lra-source-terms.inc       | 456 +++++++++++++++++++++++++++++++++
+ tests/smt/test-lra-encoding.py |  42 ++-
+ 4 files changed, 607 insertions(+), 116 deletions(-)
+ create mode 100644 smt/lra-source-terms.inc
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index 459a632..c6ad58b 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -87,7 +87,7 @@ the prover still retains live terms, definitions, lemmas, and clause data.
+ 
+ The input is a single, nonincremental SMT2 problem with `set-logic QF_LRA`.
+ The LRA and LIA builders first scan declarations, then compile and release
+-one command at a time. They retain the challenge's expression graph but not
++one command at a time. Nonrecursive function definitions retain their command trees until the encoding closes. The builders retain the challenge's expression graph but not
+ the whole input syntax tree, and construct SAT bookkeeping only when requested
+ with `--cnf`. Seekable inputs are read twice; piped stdin is spooled to a
+ temporary file for the second pass.
+@@ -95,7 +95,14 @@ temporary file for the second pass.
+ Supported constructs are:
+ 
+ - Nullary `Real` and `Bool` declarations, including quoted identifiers.
+-- Assertions, simultaneous lexical `let`, and annotations with `set-info`.
++- Ordered, nonrecursive `define-fun` with zero or more sorted parameters.
++  Each body is type-checked at its declaration. Calls evaluate the actual
++  arguments in the caller's scope and the body in its formal parameter scope.
++  Thus a caller's local binding cannot capture a free name in the definition.
++- Assertions, simultaneous lexical `let`, term attributes such as
++  `(! term :named n)`, and `set-info` with an optional value.
++  Numerals and quoted names remain distinct even in local scopes.
++  Line comments terminate at CR or LF.
+ - Boolean `not`, `and`, `or`, `=>`, `xor`, equality, `distinct`, and `ite`.
+ - Exact integer and decimal numerals, rational coefficients, `+`, `-`, `*`, `/`,
+   `=`, `distinct`, `<`, `<=`, `>`, `>=`, and real-valued `ite`.
+@@ -103,7 +110,9 @@ Supported constructs are:
+ 
+ Multiplication permits at most one nonconstant operand. Division is restricted
+ to nonzero arithmetic constants built from numerals, decimal literals,
+-`+`, `-`, `*`, `/` and simultaneous `let` bindings. For example,
++arithmetic, local bindings, and defined functions. A conditional with an
++exact Boolean guard uses the selected arm for this check. The challenge
++retains the original conditional. For example,
+ `(/ x (/ 1 2))` retains both division nodes in the challenge. The reader
+ uses exact GMP rationals to test denominators and rejects
+ `(- (/ 3 2) 1.5)` as zero. SMT's unspecified zero-division value cannot
+@@ -111,6 +120,13 @@ be replaced by Micromath's zero. Quantifiers, uninterpreted functions,
+ incremental commands, nonlinear multiplication, and variable denominators
+ are rejected.
+ 
++The source parser, expression destructor, and term evaluator use heap stacks.
++In `smt/lra-source-terms.inc`, each `EvalFrame` owns its operand array and
++lexical bindings. Bindings retain their outer scope while an exact divisor
++or guard is evaluated on demand. A `SourceFunction` caches its most recent
++instantiation during challenge construction. The separate proof reader keeps
++its 512-level syntax limit.
++
+ Variables occupy a balanced projection tree with both `X` and `Y` as roots.
+ Each has a fresh named definition: Boolean inputs are rounded with
+ `roundBool`, and Real inputs normalized with `toRat`. Original input names
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index 2d855ad..e2af98a 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -28,6 +28,7 @@ static char *copy(const char *s) { size_t n=strlen(s)+1;char *p=resize(NULL,n,1)
+ 
+ typedef LraExpr Expr;
+ static FILE *source;
++static bool source_only;
+ static int ch;
+ static size_t line=1;
+ static unsigned char input_buffer[65536];
+@@ -44,7 +45,7 @@ static void take(void) {
+ static void reader_begin(FILE *in,const char *path) {
+   source=in;input_path=path;line=1;ch=EOF;input_position=input_length=0;take();
+ }
+-static void space(void) { for (;;) { while (ch!=EOF && isspace((unsigned char)ch)) take();if (ch!=';') return;while (ch!=EOF && ch!='\n') take(); } }
++static void space(void) { for (;;) { while (ch!=EOF && isspace((unsigned char)ch)) take();if (ch!=';') return;while (ch!=EOF && ch!='\n' && ch!='\r') take(); } }
+ static void append_expr(Expr *e,Expr *a) {
+   if (e->n==e->cap) {
+     if (e->cap>SIZE_MAX/2) fail(e->line,"array too large");
+@@ -52,27 +53,32 @@ static void append_expr(Expr *e,Expr *a) {
+   }
+   e->items[e->n++]=a;
+ }
++static bool simple_initial(unsigned char c) {
++  return (c>='A' && c<='Z') || (c>='a' && c<='z') || (c && strchr("~!@$%^&*_-+=<>.?/,",c));
++}
++static bool simple_spelling(const char *p) {
++  if (!simple_initial((unsigned char)*p)) return false;
++  for (p++;*p;p++) if (!simple_initial((unsigned char)*p) && !isdigit((unsigned char)*p)) return false;
++  return true;
++}
++static void source_token(const char *p,size_t at) {
++  if (*p=='#') {
++    const char *digits=p[1]=='b'?"01":p[1]=='x'?"0123456789abcdefABCDEF":NULL;
++    if (!digits || !p[2] || p[2+strspn(p+2,digits)]) fail(at,"invalid bit-vector literal");
++  } else if (isdigit((unsigned char)*p)) {
++    size_t n=strspn(p,"0123456789");
++    if (n>1 && *p=='0') fail(at,"leading zero in numeral");
++    p+=n;
++    if (*p=='.') { ++p;if (!isdigit((unsigned char)*p)) fail(at,"invalid decimal");p+=strspn(p,"0123456789"); }
++    if (*p) fail(at,"invalid numeral");
++  } else if (!simple_spelling(*p==':'?p+1:p)) fail(at,"invalid SMT-LIB symbol or keyword");
++}
+ /* The declaration pass checks lexical structure without allocating assertion
+  * trees. The ordinary reader and compilation pass retain their expressions. */
+-static Expr *parse(unsigned depth,bool retain,bool certificate) {
+-  if (depth>512) fail(line,"nesting exceeds 512");
+-  space();size_t at=line;Expr *e=NULL;
+-  if (retain) { e=calloc(1,sizeof(*e));if (!e) fail(line,"out of memory");e->line=at; }
+-  if (ch=='(') {
+-    take();space();while (ch!=')') {
+-      if (ch==EOF) fail(at,"unclosed expression");
+-      /* Certificate CNF is an untrusted duplicate of the source statement.
+-       * Keep its section header for duplicate/presence checks, but only scan
+-       * the ignored body. Quoting, nesting and lexical errors still matter. */
+-      bool skip=certificate && retain && depth==1 && e->n==1 &&
+-        e->items[0]->text && !e->items[0]->quoted && !e->items[0]->string &&
+-        !strcmp(e->items[0]->text,"cnf");
+-      Expr *a=parse(depth+1,retain && !skip,certificate);
+-      if (retain && !skip) append_expr(e,a);
+-      space();
+-    }take();return e;
+-  }
+-  if (ch==EOF || ch==')') fail(line,"expected expression");
++static Expr *read_atom(bool retain) {
++  size_t at=line;
++  Expr *e=NULL;
++  if (retain) { e=calloc(1,sizeof(*e));if (!e) fail(at,"out of memory");e->line=at; }
+   int delimiter=(ch=='|' || ch=='"') ? ch : 0;
+   bool quoted=delimiter=='|';if (retain) { e->quoted=quoted;e->string=delimiter=='"'; }if (delimiter) take();
+   size_t n=0,cap=0;
+@@ -80,15 +86,56 @@ static Expr *parse(unsigned depth,bool retain,bool certificate) {
+     if (delimiter) {
+       if (ch==EOF) fail(at,"unclosed quoted token");
+       if (ch==delimiter) { take();if (delimiter!='"' || ch!='"') break; }
+-      if (quoted && ch=='\\') fail(at,"backslash in quoted identifier");
++      if (!source_only && quoted && ch=='\\') fail(at,"backslash in quoted identifier");
+     } else if (ch==EOF || isspace((unsigned char)ch) || strchr("();|\"",ch)) break;
+     if (retain) APPEND(e->text,n,cap,(char)ch);else ++n;take();
+   }
+   if (!n && !delimiter) fail(line,"empty token");
+-  if (retain) APPEND(e->text,n,cap,0);
++  if (retain) { APPEND(e->text,n,cap,0);if (source_only && !delimiter) source_token(e->text,at); }
+   return e;
+ }
+-static void free_expr(Expr *e) { for (size_t i=0;i<e->n;++i) free_expr(e->items[i]);free(e->items);free(e->text);free(e); }
++/* Both source passes use the same lexical walk. The certificate consumers
++ * still have separate recursive operations and keep their previous limit. */
++static Expr *parse(size_t depth,bool retain,bool certificate) {
++  typedef struct { Expr *list;bool retain; } Frame;
++  Frame *stack=NULL;size_t n=0,cap=0;
++  bool keep=retain;
++  for (;;) {
++    space();
++    if (!source_only && depth+n>512) fail(line,"nesting exceeds 512");
++    if (ch==EOF) fail(line,n?"unclosed expression":"expected expression");
++    Expr *item=NULL;
++    if (ch=='(') {
++      if (keep) {
++        item=calloc(1,sizeof(*item));if (!item) fail(line,"out of memory");
++        item->line=line;
++      }
++      APPEND(stack,n,cap,((Frame){item,keep}));take();continue;
++    }
++    if (ch==')') {
++      if (!n) fail(line,"expected expression");
++      item=stack[--n].list;take();
++    } else item=read_atom(keep);
++    if (!n) { free(stack);return item; }
++    Frame parent=stack[n-1];
++    if (item && parent.list) append_expr(parent.list,item);
++    keep=parent.retain;
++    if (certificate && depth+n==2 && keep && parent.list->n==1) {
++      Expr *head=parent.list->items[0];
++      if (head->text && !head->quoted && !head->string && !strcmp(head->text,"cnf")) keep=false;
++    }
++  }
++}
++static void free_expr(Expr *e) {
++  Expr **stack=NULL;size_t n=0,cap=0;
++  for (;;) {
++    for (size_t i=0;i<e->n;i++) APPEND(stack,n,cap,e->items[i]);
++    free(e->items);free(e->text);free(e);
++    if (!n) break;
++    e=stack[--n];
++  }
++  free(stack);
++}
+ static bool atom(const Expr *e,const char *s) { return e->text && !e->quoted && !e->string && !strcmp(e->text,s); }
+ static bool form(const Expr *e,const char *s) { return e->n && atom(e->items[0],s); }
+ static void count(const Expr *e,size_t n) { if (e->n!=n) fail(e->line,"expected %zu arguments",n-1); }
+@@ -99,15 +146,8 @@ typedef LraSort Sort;
+ typedef LraValue Value;
+ typedef struct { const char *name;Sort sort;Value value;bool visible,transparent;mpq_ptr exact; } Decl;
+ static Decl *decls;static size_t decl_count,decl_cap;
+-typedef struct Binding {
+-  const char *name;Value value;
+-  const Expr *rhs;
+-  struct Binding *outer,*next;
+-  mpq_ptr exact; /* Owned until the let body returns. Filled only on demand. */
+-} Binding;
+ static TheoremMetadata *metadata;
+ static bool importing;
+-static bool source_only;
+ static bool integers;
+ static const char *domain="lra";
+ static DefinitionState *state;
+@@ -244,13 +284,15 @@ static Value balanced(Value *a,size_t n,int kind,Symbol f) {
+ }
+ static void expect(Value a,Sort sort,size_t line) { if (a.sort!=sort) fail(line,"expected %s expression",sort==BOOL?"Bool":integers?"Int":"Real"); }
+ static Sort sort(const Expr *e) { if (atom(e,integers?"Int":"Real")) return REAL;if (atom(e,"Bool")) return BOOL;fail(e->line,"only %s and Bool sorts are supported",integers?"Int":"Real"); }
+-static Value numeral(const Expr *e,mpq_ptr exact) {
++static Value numeral(const Expr *e,mpq_ptr exact,bool types) {
+   const char *t=e->text;size_t n=strlen(t),dot=n;
+   for (size_t i=0;i<n;++i) {
+     if (t[i]=='.' && dot==n) dot=i;
+     else if (t[i]<'0' || t[i]>'9') fail(e->line,"invalid numeral '%s'",t);
+   }
+-  if (!n || dot==0 || dot==n-1) fail(e->line,"invalid decimal");
++  if ((t[0]=='0' && dot>1) || !n || dot==0 || dot==n-1) fail(e->line,"invalid decimal");
++  if (dot<n && integers) fail(e->line,"decimal numerals are not integers");
++  if (types) return (Value){.sort=REAL,.constant=true};
+   char *digits=copy(t);if (dot<n) memmove(digits+dot,digits+dot+1,n-dot);
+   if (exact) {
+     mpz_set_str(mpq_numref(exact),digits,10);
+@@ -259,86 +301,15 @@ static Value numeral(const Expr *e,mpq_ptr exact) {
+   }
+   Symbol s=definition_numeral(state,digits);free(digits);
+   if (dot<n) {
+-    if (integers) fail(e->line,"decimal numerals are not integers");
+     size_t places=n-dot-1;char *den=resize(NULL,places+2,1);den[0]='1';memset(den+1,'0',places);den[places+1]=0;
+     Symbol d=definition_numeral(state,den);free(den);
+     Symbol div=rational_op(require_rational_div," / ");s=binary(div,s,d);
+   }
+   return (Value){.s=s,.sort=REAL,.constant=true};
+ }
+-static Value compile(const Expr *,Binding *,mpq_ptr);
+-static Value compile_let(const Expr *e,Binding *outer,mpq_ptr exact) {
+-  count(e,3);const Expr *list=e->items[1];if (list->text) fail(list->line,"expected binding list");
+-  Binding *bindings=resize(NULL,list->n,sizeof(*bindings));Binding *scope=outer;
+-  for (size_t i=0;i<list->n;++i) {
+-    const Expr *b=list->items[i];count(b,2);
+-    if (!b->items[0]->text || b->items[0]->string) fail(b->line,"expected binding name");
+-    for (size_t j=0;j<i;++j) if (!strcmp(bindings[j].name,b->items[0]->text)) fail(b->line,"duplicate let binding");
+-    /* SMT let is simultaneous: each RHS uses the outer scope. */
+-    bindings[i]=(Binding){.name=b->items[0]->text,.value=compile(b->items[1],outer,NULL),
+-                          .rhs=b->items[1],.outer=outer,.next=scope};
+-    scope=bindings+i;
+-  }
+-  Value result=compile(e->items[2],scope,exact);
+-  for (size_t i=0;i<list->n;++i) if (bindings[i].exact) {
+-    mpq_clear(bindings[i].exact);free(bindings[i].exact);
+-  }
+-  free(bindings);return result;
+-}
+-static Value compile(const Expr *e,Binding *scope,mpq_ptr exact) {
+-  if (e->text) {
+-    if (e->string) fail(e->line,"string is not a term");
+-    for (Binding *b=scope;b;b=b->next) if (!strcmp(b->name,e->text)) {
+-      if (exact && b->value.constant) {
+-        if (!b->exact) {
+-          b->exact=resize(NULL,1,sizeof(*b->exact));mpq_init(b->exact);
+-          compile(b->rhs,b->outer,b->exact);
+-        }
+-        mpq_set(exact,b->exact);
+-      }
+-      return b->value;
+-    }
+-    if (atom(e,"true")) return boolean(True,FIXED_TRUE,0,0,0);
+-    if (atom(e,"false")) return boolean(False,FIXED_FALSE,0,0,0);
+-    if (!e->quoted && isdigit((unsigned char)*e->text)) return numeral(e,exact);
+-    size_t index=source_index(e->text);
+-    if (index) {
+-      if (!decls[index-1].visible) fail(e->line,"symbol used before its declaration");
+-      if (exact && decls[index-1].exact) mpq_set(exact,decls[index-1].exact);
+-      return decls[index-1].value;
+-    }
+-    fail(e->line,"undeclared symbol '%s'",e->text);
+-  }
+-  if (!e->n || !e->items[0]->text || e->items[0]->quoted || e->items[0]->string) fail(e->line,"expected supported operator");
++static Value apply_operator(const Expr *e,Value *a,size_t n) {
+   const char *op=e->items[0]->text;
+-  if (!strcmp(op,"let")) return compile_let(e,scope,exact);
+ #define OP(s) (!strcmp(op,s))
+-  bool division=OP("/");
+-  bool arithmetic=division || OP("+") || OP("-") || OP("*");
+-  size_t n=e->n-1;Value *a=resize(NULL,n,sizeof(*a));
+-  /* The source symbol keeps the original operations. GMP only decides whether
+-   * a computed divisor denotes zero. Evaluate its operands in lexical scope. */
+-  mpq_t operand;
+-  bool evaluate=division || (exact && arithmetic);
+-  if (evaluate) mpq_init(operand);
+-  for (size_t i=0;i<n;++i) {
+-    bool need_value=(exact && arithmetic) || (division && i>0);
+-    a[i]=compile(e->items[i+1],scope,need_value?operand:NULL);
+-    if (division && i>0) {
+-      expect(a[i],REAL,e->line);
+-      if (!a[i].constant) fail(e->line,"division requires a constant arithmetic denominator");
+-      if (!mpq_sgn(operand)) fail(e->line,"division by zero is unsupported: SMT division is unspecified there");
+-    }
+-    if (!exact || !arithmetic || !a[i].constant) continue;
+-    if (!i) {
+-      if (OP("-") && n==1) mpq_neg(exact,operand);
+-      else mpq_set(exact,operand);
+-    } else if (OP("+")) mpq_add(exact,exact,operand);
+-    else if (OP("-")) mpq_sub(exact,exact,operand);
+-    else if (OP("*")) mpq_mul(exact,exact,operand);
+-    else mpq_div(exact,exact,operand);
+-  }
+-  if (evaluate) mpq_clear(operand);
+   Value result={0};
+   if (OP("not")) { count(e,2);expect(a[0],BOOL,e->line);result=negate(a[0]); }
+   else if (OP("and") || OP("or") || OP("=>") || OP("xor")) {
+@@ -391,9 +362,11 @@ static Value compile(const Expr *e,Binding *scope,mpq_ptr exact) {
+     }
+   } else fail(e->line,"unsupported operator '%s'",op);
+ #undef OP
+-  free(a);return result;
++  return result;
+ }
+ 
++#include "lra-source-terms.inc"
++
+ static void variables(size_t lo,size_t hi,Symbol root) {
+   if (lo==hi) return;
+   if (hi-lo==1) {
+@@ -409,7 +382,7 @@ static void declarations(Expr **commands,size_t n) {
+     Expr *e=commands[i];if (!form(e,"declare-fun") && !form(e,"declare-const")) continue;
+     bool fun=form(e,"declare-fun");count(e,fun?4:3);
+     if (fun && (e->items[2]->text || e->items[2]->n)) fail(e->line,"only zero-argument declarations are supported");
+-    Expr *name=e->items[1];if (!name->text || name->string || !*name->text) fail(e->line,"expected declaration name");
++    Expr *name=e->items[1];if (!identifier_token(name)) fail(e->line,"expected declaration name");
+     if (!name->quoted && (isdigit((unsigned char)*name->text) || atom(name,"true") || atom(name,"false"))) fail(e->line,"reserved declaration name");
+     if (source_index(name->text)) fail(e->line,"duplicate declaration '%s'",name->text);
+     APPEND(decls,decl_count,decl_cap,((Decl){.name=copy(name->text),.sort=sort(e->items[fun?3:2])}));
+@@ -626,9 +599,10 @@ void lra_encoding_build(FILE *in,const char *path) {
+     Expr *e=parse(0,true,false);if (exited) fail(e->line,"command after exit");
+     if (form(e,"set-logic")) { count(e,2);if (logic || visible || assertion_count || !atom(e->items[1],integers?"QF_LIA":"QF_LRA")) fail(e->line,"expected one initial set-logic %s",integers?"QF_LIA":"QF_LRA");logic=true; }
+     else if (form(e,"set-info")) {
+-      count(e,3);
++      if ((e->n!=2 && e->n!=3) || !keyword(e->items[1]) ||
++          (e->n==3 && keyword(e->items[2]))) fail(e->line,"invalid set-info attribute");
+       if (atom(e->items[1],":primo-input-refs")) {
+-        if (assertion_count || !atom(e->items[2],"true")) fail(e->line,"expected input reference marker before assertions");
++        if (e->n!=3 || assertion_count || !atom(e->items[2],"true")) fail(e->line,"expected input reference marker before assertions");
+         prepared_refs=true;
+       }
+     }
+@@ -639,7 +613,11 @@ void lra_encoding_build(FILE *in,const char *path) {
+           decls[visible].sort!=sort(e->items[fun?3:2])) fail(e->line,"declaration changed between source passes");
+       decls[visible++].visible=true;
+     }
+-    else if (form(e,"assert")) { count(e,2);if (!logic || checked) fail(e->line,"assertion outside problem");Value v=compile(e->items[1],NULL,NULL);expect(v,BOOL,e->line);
++    else if (form(e,"define-fun")) {
++      if (!logic || checked) fail(e->line,"definition outside problem");
++      define_source_function(e);space();continue; /* The definition owns this command. */
++    }
++    else if (form(e,"assert")) { count(e,2);if (!logic || checked) fail(e->line,"assertion outside problem");Value v=compile(e->items[1],NULL);expect(v,BOOL,e->line);
+       if (prepared_refs) identifier("prepared-clause",assertion_count,v.s);
+       APPEND(assertions,assertion_count,assertion_cap,v.s); }
+     else if (form(e,"check-sat")) { count(e,1);if (!logic || checked) fail(e->line,"only one nonincremental check-sat is supported");checked=true; }
+@@ -679,7 +657,7 @@ void lra_define_real_ite(const LraExpr *e) {
+        atom(e->items[1],"true") || atom(e->items[1],"false"))) ||
+       source_index(e->items[1]->text) || !lra_form(e->items[2],"ite"))
+     fail(e->line,"expected fresh name and a Real ite definition");
+-  Value v=compile(e->items[2],NULL,NULL);expect(v,REAL,e->line);
++  Value v=compile(e->items[2],NULL);expect(v,REAL,e->line);
+   APPEND(decls,decl_count,decl_cap,((Decl){.name=copy(e->items[1]->text),.sort=REAL,.value=v,.visible=true}));
+   index_declaration(decl_count-1);
+ }
+@@ -695,7 +673,7 @@ void lra_define_proof_term(const LraExpr *e) {
+     fail(e->line,"expected a fresh proof definition name");
+   Sort tag=sort(e->items[3]);
+   mpq_t q;mpq_init(q);
+-  Value v=compile(e->items[4],NULL,q);expect(v,tag,e->line);
++  Value v=compile(e->items[4],q);expect(v,tag,e->line);
+   Decl d={.name=copy(name->text),.sort=tag,.value=v,.visible=true,
+           .transparent=tag!=REAL || !form(e->items[4],"ite")};
+   if (v.constant) { d.exact=resize(NULL,1,sizeof(*d.exact));mpq_init(d.exact);mpq_set(d.exact,q); }
+@@ -708,7 +686,7 @@ bool lra_linear_coordinate(size_t i) {
+ size_t lra_variable_count(void) { return decl_count; }
+ LraValue lra_variable(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].value; }
+ const char *lra_variable_name(size_t i) { if (i>=decl_count) fail(0,"variable index out of range");return decls[i].name; }
+-LraValue lra_compile(const LraExpr *e) { return compile(e,NULL,NULL); }
++LraValue lra_compile(const LraExpr *e) { return compile(e,NULL); }
+ size_t lra_boolean_count(void) { return bool_count; }
+ LraBoolean lra_boolean(size_t i) { if (i>=bool_count) fail(0,"Boolean index out of range");return booleans[i]; }
+ LraValue lra_boolean_add(Symbol s,int kind,int a,int b,int c) { return boolean(s,kind,a,b,c); }
+@@ -922,6 +900,7 @@ void lra_encoding_visit_symbols(SmtSymbolVisitor visit,void *context) {
+   }
+ }
+ void lra_encoding_end(void) {
++  clear_source_functions();
+   for (size_t i=0;i<decl_count;++i) {
+     free((char *)decls[i].name);
+     if (decls[i].exact) { mpq_clear(decls[i].exact);free(decls[i].exact); }
+diff --git a/smt/lra-source-terms.inc b/smt/lra-source-terms.inc
+new file mode 100644
+index 0000000..982e59a
+--- /dev/null
++++ b/smt/lra-source-terms.inc
+@@ -0,0 +1,456 @@
++/* Query-owned source macros. Their bodies are checked before registration,
++ * so a call can only refer to an earlier definition. Formal arguments
++ * carry compiled values; evaluating a body never consults caller bindings. */
++typedef struct {
++  Value value;
++  mpq_ptr number;
++} Evaluated;
++typedef struct {
++  Expr *command;
++  Sort result;
++  Value *last_args;
++  Evaluated last_result;
++  bool last_exact;
++} SourceFunction;
++static SourceFunction *functions;
++static size_t function_count, function_cap;
++
++static bool keyword(const Expr *e) {
++  return e->text && !e->quoted && !e->string && e->text[0] == ':' && e->text[1];
++}
++static bool identifier_token(const Expr *e) {
++  if (!e->text || e->string)
++    return false;
++  if (e->quoted)
++    return true;
++  return *e->text && !isdigit((unsigned char)*e->text) && *e->text != ':' && *e->text != '#' &&
++         strcmp(e->text, "!") && strcmp(e->text, "let") && strcmp(e->text, "_");
++}
++static SourceFunction *source_function(const char *name) {
++  for (size_t i = function_count; i; i--)
++    if (!strcmp(functions[i - 1].command->items[1]->text, name))
++      return functions + i - 1;
++  return NULL;
++}
++static void clear_source_functions(void) {
++  for (size_t i = 0; i < function_count; i++) {
++    SourceFunction *f = functions + i;
++    free_expr(f->command);
++    free(f->last_args);
++    if (f->last_result.number) {
++      mpq_clear(f->last_result.number);
++      free(f->last_result.number);
++    }
++  }
++  free(functions);
++  functions = NULL;
++  function_count = function_cap = 0;
++}
++
++/* Exact numbers are requested for divisor checks and conditional guards.
++ * Bindings memoize an exact value only when a use needs it. An ordinary symbolic result owns no GMP
++ * object. */
++static mpq_ptr new_number(void) {
++  mpq_ptr q = resize(NULL, 1, sizeof(*q));
++  mpq_init(q);
++  return q;
++}
++static void release_value(Evaluated v) {
++  if (v.number) {
++    mpq_clear(v.number);
++    free(v.number);
++  }
++}
++static Evaluated copy_value(Evaluated v, bool exact) {
++  mpq_ptr q = NULL;
++  if (exact && v.number) {
++    q = new_number();
++    mpq_set(q, v.number);
++  }
++  return (Evaluated){v.value, q};
++}
++/* Keep only the most recent instantiation of each definition. This shares
++ * repeated calls in a chain of definitions without retaining every call. */
++static bool cached_call(const SourceFunction *fn, Evaluated *args, size_t n, bool exact) {
++  if (!fn->last_args || (exact && !fn->last_exact))
++    return false;
++  for (size_t i = 0; i < n; i++) {
++    Value a = args[i].value, b = fn->last_args[i];
++    if (a.s != b.s || a.lit != b.lit || a.constant != b.constant)
++      return false;
++  }
++  return true;
++}
++typedef struct Local {
++  const char *name;
++  Evaluated value;
++  struct Local *next;
++  const Expr *rhs;
++  struct Local *outer;
++  bool attempted;
++  mpq_ptr cached;
++} Local;
++static Local *lookup_local(Local *scope, const char *name) {
++  for (; scope; scope = scope->next)
++    if (!strcmp(scope->name, name))
++      return scope;
++  return NULL;
++}
++static bool boolean_op(const char *op) {
++  return !strcmp(op, "not") || !strcmp(op, "and") || !strcmp(op, "or") || !strcmp(op, "xor") ||
++         !strcmp(op, "=>");
++}
++static bool comparison(const char *op) {
++  return !strcmp(op, "<") || !strcmp(op, "<=") || !strcmp(op, ">") || !strcmp(op, ">=");
++}
++static bool arithmetic_op(const char *op) {
++  return !strcmp(op, "+") || !strcmp(op, "-") || !strcmp(op, "*") || !strcmp(op, "/");
++}
++static bool builtin(const char *op) {
++  return boolean_op(op) || arithmetic_op(op) || comparison(op) || !strcmp(op, "ite") ||
++         !strcmp(op, "=") || !strcmp(op, "distinct");
++}
++static Sort operator_sort(const Expr *e, const Value *a, size_t n) {
++  const char *op = e->items[0]->text;
++  if (!strcmp(op, "ite")) {
++    count(e, 4);
++    expect(a[0], BOOL, e->line);
++    expect(a[1], a[2].sort, e->line);
++    return a[1].sort;
++  }
++  bool pred = boolean_op(op), eq = !strcmp(op, "=") || !strcmp(op, "distinct");
++  if (!strcmp(op, "not"))
++    count(e, 2);
++  else if (n < (!strcmp(op, "-") ? 1u : 2u))
++    fail(e->line, "too few operator arguments");
++  Sort input = pred ? BOOL : eq ? a[0].sort : REAL;
++  for (size_t i = 0; i < n; i++)
++    expect(a[i], input, e->line);
++  if (integers && !strcmp(op, "/"))
++    fail(e->line, "division is outside the supported LIA fragment");
++  return arithmetic_op(op) ? REAL : BOOL;
++}
++/* Every argument here has an exact constant value. SMT implication associates
++ * to the right and distinct tests all pairs. */
++static mpq_ptr calculate(const char *op, const Evaluated *a, size_t n) {
++  mpq_ptr q = new_number();
++  mpq_set(q, a[0].number);
++  if (arithmetic_op(op)) {
++    if (n == 1 && !strcmp(op, "-"))
++      mpq_neg(q, q);
++    for (size_t i = 1; i < n; i++) {
++      if (!strcmp(op, "+"))
++        mpq_add(q, q, a[i].number);
++      else if (!strcmp(op, "-"))
++        mpq_sub(q, q, a[i].number);
++      else if (!strcmp(op, "*"))
++        mpq_mul(q, q, a[i].number);
++      else
++        mpq_div(q, q, a[i].number);
++    }
++    return q;
++  }
++  bool b = mpq_sgn(q) != 0;
++  if (!strcmp(op, "not"))
++    b = !b;
++  else if (!strcmp(op, "=>")) {
++    b = mpq_sgn(a[n - 1].number) != 0;
++    for (size_t i = n - 1; i; i--)
++      b = !mpq_sgn(a[i - 1].number) || b;
++  } else if (boolean_op(op)) {
++    for (size_t i = 1; i < n; i++) {
++      bool x = mpq_sgn(a[i].number) != 0;
++      if (!strcmp(op, "and"))
++        b = b && x;
++      else if (!strcmp(op, "or"))
++        b = b || x;
++      else
++        b = b != x;
++    }
++  } else {
++    b = true;
++    for (size_t i = 0; b && i + 1 < n; i++) {
++      size_t end = !strcmp(op, "distinct") ? n : i + 2;
++      for (size_t j = i + 1; b && j < end; j++) {
++        int c = mpq_cmp(a[i].number, a[j].number);
++        b = !strcmp(op, "=")          ? c == 0
++            : !strcmp(op, "distinct") ? c != 0
++            : !strcmp(op, "<")        ? c < 0
++            : !strcmp(op, "<=")       ? c <= 0
++            : !strcmp(op, ">")        ? c > 0
++                                      : c >= 0;
++      }
++    }
++  }
++  mpq_set_ui(q, b, 1);
++  return q;
++}
++static Evaluated apply_values(const Expr *e, Evaluated *args, size_t n, bool exact, bool types) {
++  Value *values = resize(NULL, n, sizeof(*values));
++  bool known = true;
++  for (size_t i = 0; i < n; i++) {
++    values[i] = args[i].value;
++    if (!args[i].number)
++      known = false;
++  }
++  Sort result = operator_sort(e, values, n);
++  Evaluated out = {.value = {.sort = result}};
++  if (!types) {
++    const char *op = e->items[0]->text;
++    if (!strcmp(op, "/"))
++      for (size_t i = 1; i < n; i++) {
++        if (!args[i].number)
++          fail(e->line, "division requires a constant arithmetic denominator");
++        if (!mpq_sgn(args[i].number))
++          fail(e->line, "division by zero is unsupported");
++      }
++    out.value = apply_operator(e, values, n);
++    if (!strcmp(op, "ite")) {
++      const Evaluated *arm = NULL;
++      if (args[0].number)
++        arm = args + (mpq_sgn(args[0].number) ? 1 : 2);
++      else if (args[1].value.s == args[2].value.s && args[1].value.constant)
++        arm = args + 1;
++      else if (args[1].number && args[2].number && mpq_equal(args[1].number, args[2].number))
++        arm = args + 1;
++      if (arm) {
++        out.value.constant = arm->value.constant;
++        out.number = copy_value(*arm, exact).number;
++      }
++    } else if (exact && known)
++      out.number = calculate(op, args, n);
++  }
++  free(values);
++  return out;
++}
++
++static Evaluated leaf(const Expr *e, Local *scope, bool exact, bool types) {
++  if (!e->quoted && !e->string && isdigit((unsigned char)*e->text)) {
++    Evaluated out = {0};
++    if (exact && !types)
++      out.number = new_number();
++    out.value = numeral(e, out.number, types);
++    return out;
++  }
++  if (!identifier_token(e))
++    fail(e->line, "expected term identifier");
++  Local *bound = lookup_local(scope, e->text);
++  if (bound) {
++    Evaluated v = bound->value;
++    if (bound->cached)
++      v.number = bound->cached;
++    return copy_value(v, exact);
++  }
++  if (atom(e, "true") || atom(e, "false")) {
++    bool b = atom(e, "true");
++    Evaluated out = {.value = {.sort = BOOL}};
++    if (!types)
++      out.value = boolean(b ? True : False, b ? FIXED_TRUE : FIXED_FALSE, 0, 0, 0);
++    if (exact && !types) {
++      out.number = new_number();
++      mpq_set_ui(out.number, b, 1);
++    }
++    return out;
++  }
++  size_t i = source_index(e->text);
++  if (!i || !decls[i - 1].visible)
++    fail(e->line, i ? "symbol used before its declaration" : "undeclared symbol '%s'", e->text);
++  return copy_value((Evaluated){decls[i - 1].value, decls[i - 1].exact}, exact);
++}
++
++/* Frame-owned operands and locals have stable addresses across growth of the
++ * work stack. A let evaluates all RHSs in the outer scope before its body. */
++typedef enum { ENTER, OPERATOR, LET_ARGS, CALL_ARGS, BODY, LAZY } EvalStage;
++typedef struct {
++  const Expr *expr;
++  Local *scope, *locals, *demand;
++  SourceFunction *fn;
++  Evaluated *args;
++  size_t count, next;
++  bool exact;
++  EvalStage stage;
++} EvalFrame;
++static void validate_bindings(const Expr *list, bool formals) {
++  if (list->text || (!formals && !list->n))
++    fail(list->line, "expected binding list");
++  for (size_t i = 0; i < list->n; i++) {
++    Expr *pair = list->items[i];
++    count(pair, 2);
++    if (!identifier_token(pair->items[0]))
++      fail(pair->line, "expected binding name");
++    for (size_t j = 0; j < i; j++)
++      if (!strcmp(pair->items[0]->text, list->items[j]->items[0]->text))
++        fail(pair->line, "duplicate let binding or formal parameter");
++  }
++}
++static Evaluated evaluate(const Expr *expr, Local *scope, bool exact, bool types) {
++  EvalFrame *stack = NULL;
++  size_t depth = 0, cap = 0;
++  Evaluated out = {0};
++  APPEND(stack, depth, cap, ((EvalFrame){.expr = expr, .scope = scope, .exact = exact}));
++  while (depth) {
++    EvalFrame *f = stack + depth - 1;
++    const Expr *e = f->expr;
++    if (f->stage == LAZY) {
++      f->demand->cached = out.number;
++      f->demand->attempted = true;
++      out = copy_value(out, true);
++      depth--;
++      continue;
++    }
++    if (f->stage == ENTER) {
++      SourceFunction *fn = NULL;
++      if (e->text) {
++        if (identifier_token(e)) {
++          Local *v = lookup_local(f->scope, e->text);
++          if (v && !types && f->exact && !v->attempted && v->rhs &&
++              (v->value.value.constant || v->value.value.sort == BOOL)) {
++            f->stage = LAZY;
++            f->demand = v;
++            EvalFrame next = {.expr = v->rhs, .scope = v->outer, .exact = true};
++            APPEND(stack, depth, cap, next);
++            continue;
++          }
++          if (!v)
++            fn = source_function(e->text);
++        }
++        if (!fn) {
++          out = leaf(e, f->scope, f->exact, types);
++          depth--;
++          continue;
++        }
++      } else {
++        if (!e->n)
++          fail(e->line, "expected operator");
++        if (form(e, "!")) {
++          if (e->n < 3)
++            fail(e->line, "missing term attribute");
++          for (size_t i = 2; i < e->n;) {
++            if (!keyword(e->items[i++]))
++              fail(e->line, "expected attribute keyword");
++            if (i < e->n && !keyword(e->items[i]))
++              i++;
++          }
++          f->expr = e->items[1];
++          continue;
++        }
++        if (form(e, "let")) {
++          count(e, 3);
++          validate_bindings(e->items[1], false);
++          f->stage = LET_ARGS;
++          f->count = e->items[1]->n;
++        } else {
++          if (!identifier_token(e->items[0]))
++            fail(e->line, "expected supported operator");
++          const char *op = e->items[0]->text;
++          if (lookup_local(f->scope, op))
++            fail(e->line, "local value is not a function");
++          fn = source_function(op);
++          if (!fn && !builtin(op))
++            fail(e->line, "unsupported operator '%s'", op);
++          f->stage = OPERATOR;
++          f->count = e->n - 1;
++        }
++      }
++      if (fn) {
++        f->fn = fn;
++        f->stage = CALL_ARGS;
++        f->count = e->text ? 0 : e->n - 1;
++        if (f->count != fn->command->items[2]->n)
++          fail(e->line, "wrong defined-function arity");
++      }
++      f->args = resize(NULL, f->count, sizeof(*f->args));
++    } else if (f->stage != BODY)
++      f->args[f->next - 1] = out;
++    if (f->stage != BODY && f->next < f->count) {
++      size_t i = f->next++;
++      const Expr *child = f->stage == LET_ARGS ? e->items[1]->items[i]->items[1] : e->items[i + 1];
++      bool need =
++          f->stage == OPERATOR && (f->exact || (!strcmp(e->items[0]->text, "ite") && i == 0) ||
++                                   (!strcmp(e->items[0]->text, "/") && i > 0));
++      EvalFrame next = {.expr = child, .scope = f->scope, .exact = need};
++      APPEND(stack, depth, cap, next);
++      continue;
++    }
++    if (f->stage == OPERATOR)
++      out = apply_values(e, f->args, f->count, f->exact, types);
++    else if (f->stage != BODY) {
++      bool call = f->stage == CALL_ARGS;
++      Local *env = call ? NULL : f->scope;
++      const Expr *list = call ? f->fn->command->items[2] : e->items[1];
++      f->locals = resize(NULL, f->count, sizeof(*f->locals));
++      for (size_t i = 0; i < f->count; i++) {
++        Expr *pair = list->items[i];
++        if (call)
++          expect(f->args[i].value, sort(pair->items[1]), e->line);
++        f->locals[i] = (Local){.name = pair->items[0]->text,
++                               .value = f->args[i],
++                               .next = env,
++                               .rhs = call ? e->items[i + 1] : pair->items[1],
++                               .outer = f->scope};
++        env = f->locals + i;
++      }
++      if (types && call)
++        out = (Evaluated){.value = {.sort = f->fn->result}};
++      else if (call && source_only && cached_call(f->fn, f->args, f->count, f->exact))
++        out = copy_value(f->fn->last_result, f->exact);
++      else {
++        f->stage = BODY;
++        EvalFrame next = {
++            .expr = call ? f->fn->command->items[4] : e->items[2], .scope = env, .exact = f->exact};
++        APPEND(stack, depth, cap, next);
++        continue;
++      }
++    }
++    if (f->stage == BODY && f->fn && source_only) {
++      SourceFunction *fn = f->fn;
++      if (!fn->last_args)
++        fn->last_args = resize(NULL, f->count ? f->count : 1, sizeof(Value));
++      for (size_t i = 0; i < f->count; i++)
++        fn->last_args[i] = f->args[i].value;
++      release_value(fn->last_result);
++      fn->last_result = copy_value(out, f->exact);
++      fn->last_exact = f->exact;
++    }
++    for (size_t i = 0; i < f->count; i++) {
++      release_value(f->args[i]);
++      if (f->locals)
++        release_value((Evaluated){.number = f->locals[i].cached});
++    }
++    free(f->args);
++    free(f->locals);
++    depth--;
++  }
++  free(stack);
++  return out;
++}
++static Value compile(const Expr *expr, mpq_ptr exact) {
++  Evaluated out = evaluate(expr, NULL, exact != NULL, false);
++  if (exact && out.number)
++    mpq_set(exact, out.number);
++  Value value = out.value;
++  release_value(out);
++  return value;
++}
++static void define_source_function(Expr *command) {
++  count(command, 5);
++  const Expr *name = command->items[1], *params = command->items[2];
++  if (!identifier_token(name) || builtin(name->text) || atom(name, "true") || atom(name, "false") ||
++      source_index(name->text) || source_function(name->text))
++    fail(command->line, "invalid or duplicate function name");
++  Sort result = sort(command->items[3]);
++  validate_bindings(params, true);
++  Local *vars = resize(NULL, params->n, sizeof(*vars)), *env = NULL;
++  for (size_t i = 0; i < params->n; i++) {
++    const Expr *pair = params->items[i];
++    vars[i] = (Local){.name = pair->items[0]->text,
++                      .value = {.value = {.sort = sort(pair->items[1])}},
++                      .next = env};
++    env = vars + i;
++  }
++  Evaluated body = evaluate(command->items[4], env, false, true);
++  expect(body.value, result, command->line);
++  free(vars);
++  APPEND(functions, function_count, function_cap,
++         ((SourceFunction){.command = command, .result = result}));
++}
+diff --git a/tests/smt/test-lra-encoding.py b/tests/smt/test-lra-encoding.py
+index 1c5050b..ef813ac 100644
+--- a/tests/smt/test-lra-encoding.py
++++ b/tests/smt/test-lra-encoding.py
+@@ -213,10 +213,50 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as tmp:
+     for bad in (b'(set-logic QF_LRA)\n; comment\x00\n(assert true)',
+                 b'(set-logic QF_LRA)(set-info :notes "unterminated)',
+                 b'(set-logic QF_LRA)(declare-const |unterminated Bool)',
+-                b'(set-logic QF_LRA)(assert '+b'(not '*513+b'true'+b')'*514):
++                b'(set-logic QF_LRA)(assert '+b'(not '*513+b'true'+b')'*513):
+         source_file.write_bytes(bad)
+         for source_path, data in ((source_file,None), ('-',bad)):
+             run('./smt/build-lra-challenge', base, source_path, root/'bad.umd', data=data, ok=False)
++    def challenge(body):
++        script = ('(set-logic QF_LRA)' + body + '(check-sat)').encode()
++        return run('./smt/build-lra-challenge', base, '-', '-', data=script).stdout
++
++    def same(left, right):
++        assert challenge(left) == challenge(right), (left[:100], right[:100])
++
++    same('(assert (let ((|286| 0)) (= |286| 286)))', '(assert (= 0 286))')
++    assert challenge('(assert (= 0 286))') != challenge('(assert (= 0 0))')
++    same('; comment\r(assert false)', '(assert false)')
++    same('; comment\r\n(assert false)', '(assert false)')
++    same('(set-info :custom)(assert (! (|and| true false) :named n :extra (x y)))',
++         '(assert (and true false))')
++    same('(assert ' + '(not ' * 20000 + 'true' + ')' * 20000 + ')', '(assert (not (not true)))')
++    same('(define-fun max ((x Real) (y Real)) Real (ite (< x y) y x))'
++         '(assert (= (max 1 2) 2))', '(assert (= (ite (< 1 2) 2 1) 2))')
++    same('(declare-const x Real)(define-fun f ((y Real)) Real (+ y x))'
++         '(define-fun g ((x Real)) Real (f x))(assert (= (let ((x 3)) (g x)) 4))',
++         '(declare-const x Real)(assert (= (+ 3 x) 4))')
++    same('(define-fun f ((|286| Real)) Bool (= |286| 286))(assert (f 0))',
++         '(assert (= 0 286))')
++    same('(define-fun k () Real 2)(assert (= (/ 1 k) 0))', '(assert (= (/ 1 2) 0))')
++    same('(define-fun k () Real (ite (< 0 1) 2 0))(assert (= (/ 1 k) 0))',
++         '(assert (= (/ 1 (ite (< 0 1) 2 0)) 0))')
++    # Two calls per definition share one instantiation per level.
++    defs = '(define-fun f0 ((p Bool)) Bool p)'
++    for i in range(1, 36):
++        defs += f'(define-fun f{i} ((p Bool)) Bool (and (f{i-1} p) (f{i-1} p)))'
++    challenge(defs + '(assert (f35 true))')
++    for body in ('(assert (= 01 1))', '(assert (= 01.3 1))',
++                 '(set-info bad value)', '(assert (! true bad))',
++                 '(define-fun f ((x Real) (x Real)) Real x)',
++                 '(define-fun f ((x Real)) Bool (+ x 1))',
++                 '(define-fun f ((x Real)) Real (f x))',
++                 '(define-fun f () Real y)(declare-const y Real)',
++                 '(define-fun f ((x Real)) Real x)(assert (= (f true) 1))',
++                 '(define-fun f ((x Real)) Real x)(assert (= f 1))',
++                 '(assert (= (/ 1 (ite false 2 0)) 1))'):
++        run('./smt/build-lra-challenge', base, '-', root/'bad.umd',
++            data=('(set-logic QF_LRA)' + body + '(check-sat)').encode(), ok=False)
+     # A large collection of small assertions should not require retaining its
+     # syntax tree. Repeated terms keep the actual challenge DAG tiny.
+     if shutil.which('prlimit'):
+-- 
+2.53.0
+

@@ -1,0 +1,242 @@
+From 29b5644e01af68ce6a13c143ba2d47dc05a6e765 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 13:04:59 -0500
+Subject: [PATCH] Replay Boolean constants and preserve written operands when
+ opening disjunctions
+
+---
+ smt/alethe-body.inc       | 65 ++++++++++++++++++++++++++++++++-------
+ smt/alethe-resolution.inc | 37 ++++++++++++++++++----
+ 2 files changed, 85 insertions(+), 17 deletions(-)
+
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 069dc04..7253f50 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -5,6 +5,8 @@ typedef struct {
+   size_t n;
+   Symbol body,*literals;
+   Theorem proof;
++  bool *negated_false; /* True and (not false) share a kernel symbol. */
++  LraExpr *unit; /* Borrowed syntax for checking operand positions before folding. */
+ } CheckedClause;
+ typedef struct { Symbol symbol; size_t position; } AssertionEntry;
+ 
+@@ -38,8 +40,16 @@ static Symbol written_clause(LraExpr *cl,size_t lo,size_t hi,const char *path,co
+   Symbol a=written_clause(cl,lo,mid,path,id),b=written_clause(cl,mid,hi,path,id);
+   return term(boolean.Or,a,b);
+ }
+-static Symbol clause_three(Symbol a,Symbol b,Symbol c) {
+-  return term(boolean.Or,a,term(boolean.Or,b,c));
++/* Proof-header aliases are ordered, nullary definitions in the parsed file.
++ * Only look through those definitions, never through an original variable. */
++static LraExpr *proof_syntax(LraCertificate *cert,LraExpr *e) {
++  size_t base=lra_variable_count()-cert->first_step;
++  while (e->text && !e->string) {
++    size_t slot=lra_find_variable(e->text);
++    if (slot<=base || slot-base>cert->first_step) break;
++    e=cert->body->items[slot-base-1]->items[4];
++  }
++  return e;
+ }
+ /* Eq(x,y) equals (x<=y and y<=x) by the rational bridge. Rewrite the
+  * complement law on that conjunction using De Morgan and the bridge. */
+@@ -58,6 +68,16 @@ static Theorem equality_disjunction(Symbol guard,Symbol formula,const char *path
+   if (get_thm(truth)->f!=formula) body_error(path,e,id,"incorrect arithmetic equality clause");
+   return meet_from_truth(guard,truth);
+ }
++static bool written_negated_false(LraCertificate *cert,LraExpr *expr) {
++  LraExpr *lit=proof_syntax(cert,expr);
++  return lra_form(lit,"not") && lit->n==2 && lra_atom(proof_syntax(cert,lit->items[1]),"false");
++}
++static bool *constant_spellings(LraCertificate *cert,LraExpr *cl) {
++  bool *result=calloc(cl->n-1,sizeof(*result));
++  theory_require(result!=NULL,"constant literal spellings");
++  for (size_t i=1;i<cl->n;++i) result[i-1]=written_negated_false(cert,cl->items[i]);
++  return result;
++}
+ #include "alethe-resolution.inc"
+ /* See Primo's Alethe coverage note, "Caching rational spelling justifications".
+  * Only descend through the expression constructors emitted by the LRA compiler.
+@@ -180,7 +200,16 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+           !lra_atom(e->items[3],":rule") || !e->items[4]->text) body_error(path,e,id,"invalid proof step");
+       LraExpr *rule=e->items[4],*cl=e->items[2];
+       c.n=cl->n-1;
+-      if (lra_atom(rule,"refl") && e->n==5 && c.n==1) {
++      if ((lra_atom(rule,"true") || lra_atom(rule,"false")) && e->n==5 && c.n==1) {
++        bool positive=lra_atom(rule,"true");
++        LraExpr *lit=proof_syntax(cert,cl->items[1]);
++        if (positive ? !lra_atom(lit,"true") :
++            !(lra_form(lit,"not") && lit->n==2 && lra_atom(proof_syntax(cert,lit->items[1]),"false")))
++          body_error(path,e,id,"incorrect Boolean constant clause");
++        c.body=body_formula(cl->items[1],path,id);
++        Theorem truth=positive?proof_refl(boolean.True):proof_symm(bool_evaluate(c.body));
++        c.proof=meet_from_truth(guard,truth);
++      } else if (lra_atom(rule,"refl") && e->n==5 && c.n==1) {
+         c.body=body_formula(cl->items[1],path,id);
+         Theorem d=theory_node(c.body).definition;
+         if (!d || get_thm(d)->f!=equality_axioms.Eq || get_thm(d)->x!=get_thm(d)->y)
+@@ -190,14 +219,18 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+                  lra_form(cl->items[1],"or") && cl->items[1]->n==4) {
+         c.body=body_formula(cl->items[1],path,id);
+         c.proof=equality_disjunction(guard,c.body,path,e,id);
+-      } else if (lra_atom(rule,"or") && e->n==7 && c.n==3 && lra_atom(e->items[5],":premises") && e->items[6]->n==1) {
++      } else if (lra_atom(rule,"or") && e->n==7 && c.n>=2 && lra_atom(e->items[5],":premises") && e->items[6]->n==1) {
+         CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
+         if (!a) body_error(path,e,id,"unknown or forward or premise");
+-        Symbol literals[3];
+-        for (size_t j=0;j<3;++j) literals[j]=body_formula(cl->items[j+1],path,id);
+-        c.body=clause_three(literals[0],literals[1],literals[2]);
+-        if (a->n!=1 || a->body!=c.body) body_error(path,e,id,"or premise differs from written clause");
+-        c.proof=a->proof;
++        LraExpr *disj=a->unit?proof_syntax(cert,a->unit):NULL;
++        if (!disj || !lra_form(disj,"or") || disj->n!=cl->n)
++          body_error(path,e,id,"or premise has different operands");
++        for (size_t j=1;j<cl->n;++j)
++          if (body_formula(disj->items[j],path,id)!=body_formula(cl->items[j],path,id))
++            body_error(path,e,id,"or premise differs from written clause");
++        /* The source compiler already built the disjunction of exactly these
++         * operands. Signed LRAT accepts that original OR tree. */
++        c.body=a->body;c.proof=a->proof;
+       } else if (lra_atom(rule,"la_generic") && e->n==7 && c.n && lra_atom(e->items[5],":args")) {
+         LraCertificate row={.count=1,.conflicts=calloc(1,sizeof(*row.conflicts))};
+         theory_require(row.conflicts!=NULL,"named arithmetic clause");
+@@ -213,6 +246,7 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+           for (size_t j=0;j<c.n;++j) c.literals[j]=body_formula(cl->items[j+1],path,id);
+           c.body=literal_disjunction(c.literals,c.n);
+         }
++        if (c.n) c.negated_false=constant_spellings(cert,cl);
+         c.proof=resolution_chain(guard,table,count,c,e,path);
+         if (!c.n) end=c.proof;
+       } else {
+@@ -220,21 +254,30 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+         exit(EXIT_FAILURE);
+       }
+     }
++    if (c.n==1) c.unit=lra_form(e,"assume")?e->items[2]:e->items[2]->items[1];
+     if (c.n) {
+       if (!c.literals) {
+         c.literals=calloc(c.n,sizeof(*c.literals));theory_require(c.literals!=NULL,"named clause literals");
+         if (c.n==1) c.literals[0]=c.body;
+         else for (size_t j=0;j<c.n;++j) c.literals[j]=body_formula(e->items[2]->items[j+1],path,id);
+       }
++      if (!c.negated_false) {
++        c.negated_false=calloc(c.n,sizeof(*c.negated_false));
++        theory_require(c.negated_false!=NULL,"constant literal spellings");
++        for (size_t j=0;j<c.n;++j) {
++          LraExpr *lit=c.unit?c.unit:e->items[2]->items[j+1];
++          c.negated_false[j]=written_negated_false(cert,lit);
++        }
++      }
+       ThmBody h=*get_thm(c.proof);
+       if (h.out!=guard || h.f!=boolean.And || h.x!=guard || h.y!=c.body)
+         body_error(path,e,id,"derived clause differs from written conclusion");
+     } else c.proof=end;
+     table[count++]=c;
+   }
+-  if (!end) body_error(path,root->items[root->n-1],table[count-1].id,"missing derived empty clause");
++  if (!end || !count || table[count-1].n) body_error(path,root->items[root->n-1],count?table[count-1].id:"?","missing derived empty clause");
+   if (reduced) fprintf(stderr,"Alethe rational spelling: %zu reductions, %zu cached division hits, %zu cached transports\n",
+                        spell.builds,spell.hits,spell.transport_hits);
+-  for (size_t j=0;j<count;++j) free(table[j].literals);
++  for (size_t j=0;j<count;++j) { free(table[j].literals);free(table[j].negated_false); }
+   free(reduced);free(entries);free(table);return end;
+ }
+diff --git a/smt/alethe-resolution.inc b/smt/alethe-resolution.inc
+index 2d4ec0d..100816c 100644
+--- a/smt/alethe-resolution.inc
++++ b/smt/alethe-resolution.inc
+@@ -6,7 +6,17 @@ static bool contains_literal(const Symbol* v, size_t n, Symbol s) {
+     if (v[i] == s) return true;
+   return false;
+ }
+-static Symbol literal_atom(Symbol s, bool* negative) {
++static Symbol literal_atom(const CheckedClause *cl,size_t i,bool *negative) {
++  Symbol s=cl->literals[i];
++  if (cl->negated_false && cl->negated_false[i]) {
++    *negative=true;
++    return boolean.False;
++  }
++  /* A Boolean constant can itself have a private defining equation. */
++  if (s == boolean.True || s == boolean.False) {
++    *negative = false;
++    return s;
++  }
+   Theorem d = theory_node(s).definition;
+   ThmBody h = d ? *get_thm(d) : (ThmBody){0};
+   *negative = d && h.f == boolean.Not && h.x == h.y;
+@@ -22,7 +32,7 @@ static SatRupClause sat_view(const CheckedClause* c, Symbol* atoms, size_t* coun
+                              int64_t* numbers) {
+   for (size_t i = 0; i < c->n; ++i) {
+     bool negative;
+-    Symbol a = literal_atom(c->literals[i], &negative);
++    Symbol a = literal_atom(c,i,&negative);
+     size_t j = 0;
+     while (j < *count && atoms[j] != a) ++j;
+     if (j == *count) atoms[(*count)++] = a;
+@@ -56,6 +66,7 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+   CheckedClause left = *first;
+   ScratchMark mark = theory_scratch_mark();
+   Symbol* owned = NULL;
++  bool *owned_spelling=NULL;
+   for (size_t j = 1; j < refs->n; ++j) {
+     CheckedClause* right = prior_clause(table, count, refs->items[j]);
+     if (!right) body_error(path, e, goal.id, "unknown or forward resolution premise");
+@@ -63,9 +74,16 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+     Symbol pivot = 0, opposite = 0;
+     for (size_t i = 0; i < left.n; ++i) {
+       bool neg;
+-      Symbol a = literal_atom(left.literals[i], &neg);
++      Symbol a = literal_atom(&left,i,&neg);
+       Symbol complement = neg ? a : term(boolean.Not, a, a);
+-      if (!contains_literal(right->literals, right->n, complement)) continue;
++      bool matches=false;
++      for (size_t k=0;k<right->n;++k) {
++        bool other_neg;
++        if (literal_atom(right,k,&other_neg)==a && other_neg!=neg) {
++          matches=true;complement=right->literals[k];break;
++        }
++      }
++      if (!matches) continue;
+       if (found && pivot != left.literals[i])
+         body_error(path, e, goal.id, "ambiguous resolution pivot");
+       found = true;
+@@ -76,16 +94,21 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+       body_error(path, e, goal.id, "resolution pivot missing: premises are not complementary");
+     theory_require(left.n <= SIZE_MAX - right->n, "resolution residual size overflow");
+     Symbol* v = calloc(left.n + right->n, sizeof(*v));
++    bool *spelling=calloc(left.n+right->n,sizeof(*spelling));
++    theory_require(spelling!=NULL,"resolution residual spellings");
+     size_t n = 0;
+     theory_require(v != NULL, "resolution residual");
+     for (size_t side = 0; side < 2; ++side) {
+       CheckedClause* parent = side ? right : &left;
+       for (size_t k = 0; k < parent->n; ++k) {
+         Symbol lit = parent->literals[k];
+-        if (lit != (side ? opposite : pivot)) v[n++] = lit;
++        if (lit != (side ? opposite : pivot)) {
++          spelling[n]=parent->negated_false && parent->negated_false[k];
++          v[n++] = lit;
++        }
+       }
+     }
+-    CheckedClause next = {.n = n, .literals = v};
++    CheckedClause next = {.n = n, .literals = v,.negated_false=spelling};
+     if (j + 1 == refs->n) {
+       for (size_t k = 0; k < n; ++k)
+         if (!contains_literal(goal.literals, goal.n, v[k]))
+@@ -107,9 +130,11 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+       body_error(path, e, goal.id, "resolution chain continues after empty clause");
+     next.proof = resolve_pair(guard, left, *right, next);
+     free(owned);
++    free(owned_spelling);owned_spelling=spelling;
+     owned = v;
+     left = next;
+   }
+   free(owned);
++  free(owned_spelling);
+   return theory_scratch_return(mark, left.proof);
+ }
+-- 
+2.53.0
+

@@ -8,6 +8,8 @@ The [v37 resolution queue](written-resolution-v37/README.md) preserves distinct 
 
 The [v38 arithmetic queue](arithmetic-sharing-v38/README.md) shares exact rational products across clauses within one calculator. It includes a bounded normalization probe and separates replay from proof finalization.
 
+The [v39 linear sharing experiment](linear-sharing-v39/README.md) tests reuse of normalized arithmetic trees and minimum-variable extraction independently on `miplib/vpm2-10`. Both tables are opt-in.
+
 The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
 sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays

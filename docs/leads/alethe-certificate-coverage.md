@@ -3512,3 +3512,168 @@ The {download}`SLURM scripts and replay receipts <../evidence/data/qflra-product
 include an offline reconstruction script. The downstream queue
 `contrib/patches/micromath/arithmetic-sharing-v38` preserves the
 exact uM revision and offline recovery instructions.
+
+### Investigating the last kernel timeout on vpm2-10
+
+The original `miplib/vpm2-10.smt2` challenge and its 161,843,354-byte
+Alethe proof are fixed throughout this experiment. Job 529701 counted
+177,614 commands, including 21,842 uses of `la_generic` and 137,284
+resolution steps. The 20,188 native arithmetic steps form one contiguous
+block from command 29,345 through 49,532. Another 128,082 commands
+follow. The suffix in a name such as `lemma.31451` identifies the
+captured conflict. To measure progress, count commands in the block
+instead of treating the suffix as a row number.
+
+#### Two opportunities for reuse
+
+Downstream uM v39 tests two operations in `smt/linear-normalize.c`.
+The environment variable `MICROMATH_LINEAR_SHARE` selects
+`normalize`, `extract` or `both`. Both tables are off by default.
+
+* Normalization proves equality between an input expression and a
+  linear tree. The table covers addition, multiplication, subtraction
+  and negation. Its key is the expression symbol and the two flags
+  for deferred constants and fraction reduction.
+* Extraction moves the smallest variable to the front of a subtree
+  and combines its coefficients. It can leave a head, a tail or both.
+  This table handles branches with a finite minimum. In addition to
+  the symbol and flags, it checks the actual ordered tree, including
+  node values, variables, minima, deferred flags and coefficients.
+  The original symbol alone would be insufficient because a rewrite
+  can change the children represented by an application theorem.
+
+Each `LinearMemo` belongs to one real normalizer with a fixed coordinate
+map and definition state. It copies trees into a fixed arena, registers
+the symbols as definition roots and retains equality and application
+theorems. Neither table stores a clause guard or a proof made under
+a clause assumption. A hit borrows immutable data until the normalizer
+closes. Ordinary scratch resets and disposal of the temporary node
+list cannot invalidate these copies.
+
+Each table has 65,536 slots and space for 524,288 nodes. An insertion
+can copy at most 63 nodes in total. An unsuccessful eight-slot search,
+a slot claimed during recursion or an insufficient copy budget leaves
+the ordinary derivation in place. There is no eviction. The regression
+in `tests/smt/test-lra-normalize.py` repeats expressions across scratch
+resets and requires hits, insertions, bypasses and independent kernel
+acceptance for each enabled mode.
+
+#### Measuring the two operations separately
+
+Job 529699 ran four copies of the v39 elaborator concurrently on
+`amd-1` with four CPUs in one SLURM allocation. Each stopped as it
+announced command 33,500 (`lemma.15618`), after completing 4,155
+native arithmetic steps. The parent sampled process CPU time and
+resident memory through procfs when it read each marker. The trace
+pipe and scheduling can introduce some lag.
+
+| Tables enabled | Process CPU seconds | CPU saving | Resident GiB |
+|---|---:|---:|---:|
+| Neither | 205.33 | 0% | 11.00 |
+| Normalization | 181.28 | 11.7% | 11.21 |
+| Extraction | 202.83 | 1.2% | 11.21 |
+| Both | 174.41 | 15.1% | 11.26 |
+
+This comparison covers part of one proof. In particular, the single
+1.2% difference is too small to establish that extraction alone helps.
+The tables together cost about 271 MiB more resident memory at this
+point. The extraction arena already held 524,287 of its 524,288 nodes.
+At the last counter report before the cutoff, 509,027 of 3,700,000
+extraction requests had hit, 24,072 had inserted an entry and 3,166,894
+had bypassed insertion. A repeated expression generally saves fewer
+operations than a count of all recursive visits would suggest.
+
+The {download}`matched checkpoints <../evidence/data/qflra-vpm-529686.csv>`
+give the measurements every 250 commands. None of these interrupted
+runs produced a checked solution.
+
+#### Where the time goes
+
+Job 529702 ran v39 with both tables on `amd-1`. The last native
+arithmetic command completed between the 510.38 and 515.39 second
+samples. At 600.49 seconds the elaborator was still resolving clauses,
+at command 161,212 of 177,614. It reached the empty clause 608.43
+seconds after entering the proof body. Another 25.72 seconds elapsed
+before the export closed, including 5.86 seconds to slice the proof
+and 15.86 seconds to write it. The standalone kernel then accepted
+the 5,615,192,501-byte solution in 38.65 seconds.
+
+| v39 table | Requests | Hits | Insertions | Bypasses | Nodes held |
+|---|---:|---:|---:|---:|---:|
+| Normalization | 862,850 | 434,344 | 41,188 | 387,318 | 524,288 |
+| Extraction | 19,967,416 | 2,712,345 | 24,072 | 17,230,999 | 524,287 |
+
+Job 529813 tested the original 600-second limit directly. Two CPUs
+on `amd-1` ran v38 and v39 with both tables enabled for v39 only.
+Both timed out during elaboration. Neither reached the kernel.
+This concurrent run had no command tracing or arithmetic profiling.
+The progress observations above apply only to the extended v39 run.
+
+#### Correctness checks
+
+Job 529706 passed the normalization, LRA, encoding and clause tests.
+Job 529703 ran normalization, clauses and the `uart-15` control under
+AddressSanitizer with leak detection disabled. Job 529704 rejected the
+altered coefficient at `primo!e2e!s7629` because the weighted variables
+did not cancel. With both tables enabled, the standalone kernel accepted
+all 1,500 generated UNSAT proofs in job 529705. These checks cover one
+real timeout and the controls. The other 646 real proofs were checked
+with v38.
+
+#### Why three arithmetic commands stand out
+
+In both extended runs the resident set jumped at the same commands.
+Job 529838 stopped v39 in `prover/core/export.c` at the end of each
+call to `rehash`, before freeing the previous index. It recorded
+the latest Alethe marker, the fact count and the old slot count.
+The exporter doubles a half-full index and reinserts every fact.
+Each slot stores the fact number plus one in eight bytes.
+
+| Command | Label | Facts reinserted | Old index | New index |
+|---:|---|---:|---:|---:|
+| 33,392 | `lemma.14027` | 67,108,864 | 1 GiB | 2 GiB |
+| 37,441 | `lemma.24952` | 134,217,728 | 2 GiB | 4 GiB |
+| 45,637 | `lemma.48888` | 268,435,456 | 4 GiB | 8 GiB |
+
+At the last rebuild both indexes together occupy 12 GiB before
+the old one is freed. The marker for `lemma.48888` remained visible
+for at least 15 seconds in v39 and 25 seconds in v38. The samples
+include all work under that marker, so they cannot isolate the cost
+of the rebuild. The exporter keeps each fact's first derivation for
+the backward dependency walk from the empty clause. Finishing a
+single arithmetic step is insufficient to release its source facts.
+
+A useful next experiment would measure time inside `rehash` and test
+four-byte index entries with a checked transition to wider entries
+before the stored number overflows. That would halve these index
+sizes while leaving the facts and their dependencies intact. Its
+effect on elapsed time is unknown.
+
+#### Certification with extended limits
+
+Both jobs rebuilt the original challenge and checked the same input
+and Alethe hashes. Each allowed 2,400 seconds for elaboration and
+600 seconds for the independent kernel.
+
+| SLURM job | Elaborator | CPU host | Elaboration (s) | Peak child RSS (GiB) | Kernel (s) |
+|---|---|---|---:|---:|---:|
+| 529686 | Unchanged v38 | node-01 | 1,561.17 | 51.94 | 46.27 |
+| 529702 | v39, both tables | amd-1 | 639.23 | 52.05 | 38.65 |
+
+The hosts and profiling settings differ. The elapsed times cannot
+establish a speedup. The independent kernel reported `challenge proven`
+for both solutions. The two files have the same size and SHA-256 digest.
+The previous elaborator already suffices with extra time. The v39
+tables remain experimental.
+
+Together with the v38 replays in the preceding section, this covers
+**647 of 647 Carcara-accepted proofs**, or 647 of the 662 ordinary
+UNSAT answers. The strict 600-second count remains 637. The 15
+remaining UNSAT cases timed out during Alethe export. Across the
+1,753 originals, the extended results and 991 Dolmen-accepted SAT
+models account for 1,638 of the 1,653 solved instances.
+
+The {download}`scripts, measurements and receipts <../evidence/data/qflra-vpm-529686.zip>`
+include `report39.py` to reconstruct the checkpoints and progress tables.
+The queue in `contrib/patches/micromath/linear-sharing-v39` preserves
+the opt-in implementation and offline recovery material.

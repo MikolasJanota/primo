@@ -1,0 +1,206 @@
+From cfe74ad6a814d0e0df7904475036d88884630272 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 05:53:14 +0100
+Subject: [PATCH] Replay the default arithmetic equality proof with named
+ clauses and contraction
+
+---
+ smt/alethe-body.inc   | 77 +++++++++++++++++++++++++++++++++++++++----
+ smt/lra-alethe.inc    | 16 ++++++---
+ smt/lra-certificate.h |  1 +
+ smt/prove-lra.c       |  3 +-
+ 4 files changed, 85 insertions(+), 12 deletions(-)
+
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 5807ad7..e7086ce 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -32,7 +32,43 @@ static Symbol body_formula(LraExpr *e,const char *path,const char *id) {
+   if (v.sort!=LRA_BOOL) body_error(path,e,id,"expected a Boolean formula");
+   return v.s;
+ }
+-static Theorem whole_alethe(LraCertificate *cert,const char *path) {
++static Theorem implication(Theorem containment) {
++  ThmBody h=*get_thm(containment);
++  return bool_implies_intro(h.x,h.y,proof_symm(proof_equation(containment)));
++}
++static Symbol clause_three(Symbol a,Symbol b,Symbol c) {
++  return term(boolean.Or,a,term(boolean.Or,b,c));
++}
++/* Eq(x,y) equals (x<=y and y<=x) by the rational bridge. Rewrite the
++ * complement law on that conjunction using De Morgan and the bridge. */
++static Theorem equality_disjunction(Symbol guard,Symbol formula,const char *path,LraExpr *e,const char *id) {
++  ThmBody disj=fact_head(formula,boolean.Or);
++  Theorem eq=lra_boolean_alias_proof(disj.x);
++  Theorem d=theory_node(disj.x).definition;
++  if (!eq || !d || get_thm(d)->f!=equality_axioms.Eq)
++    body_error(path,e,id,"unsupported la_disequality equality");
++  Symbol both=get_thm(eq)->f;
++  Theorem bd=theory_node(both).definition;
++  if (!bd || get_thm(bd)->f!=boolean.And) body_error(path,e,id,"unsupported arithmetic equality bridge");
++  ThmBody bounds=*get_thm(bd);
++  Theorem expand=proof_congruence(boolean.Or,proof_symm(eq),bool_not_and(bounds.x,bounds.y));
++  Theorem truth=proof_trans(proof_symm(bool_or_complement(both)),expand);
++  if (get_thm(truth)->f!=formula) body_error(path,e,id,"incorrect arithmetic equality clause");
++  return meet_from_truth(guard,truth);
++}
++/* Resolve P or (R or R) with not P. Each disjunct yields R under its
++ * branch guard, by contradiction on P and idempotence on R or R. */
++static Theorem resolve_duplicate(Symbol guard,CheckedClause *wide,CheckedClause *unit,Symbol residual,
++                                 const char *path,LraExpr *e,const char *id) {
++  ThmBody d=fact_head(wide->body,boolean.Or);
++  if (unit->body!=term(boolean.Not,d.x,d.x) || d.y!=term(boolean.Or,residual,residual))
++    body_error(path,e,id,"resolution pivot or repeated residual differs");
++  Theorem left=logic_contradiction(bool_and_projection(guard,d.x,true),
++                                   logic_under(d.x,implication(unit->proof)),residual);
++  Theorem right=logic_rewrite(bool_and_projection(guard,d.y,true),bool_or_idempotent(residual));
++  return meet_from_implication(logic_or_cases(implication(wide->proof),left,right));
++}
++static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionState *state,LraNormalizer *normal) {
+   LraExpr *root=cert->body;
+   size_t count=0,assertions=0;
+   CheckedClause *table=calloc(root->n,sizeof(*table));
+@@ -71,15 +107,44 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path) {
+         if (!d || get_thm(d)->f!=equality_axioms.Eq || get_thm(d)->x!=get_thm(d)->y)
+           body_error(path,e,id,"refl requires identical operands");
+         c.proof=same_value(get_thm(d)->x);
++      } else if (lra_atom(rule,"la_disequality") && e->n==5 && c.n==1 &&
++                 lra_form(cl->items[1],"or") && cl->items[1]->n==4) {
++        c.body=body_formula(cl->items[1],path,id);
++        c.proof=equality_disjunction(guard,c.body,path,e,id);
++      } else if (lra_atom(rule,"or") && e->n==7 && c.n==3 && lra_atom(e->items[5],":premises") && e->items[6]->n==1) {
++        CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
++        if (!a) body_error(path,e,id,"unknown or forward or premise");
++        Symbol literals[3];
++        for (size_t j=0;j<3;++j) literals[j]=body_formula(cl->items[j+1],path,id);
++        c.body=clause_three(literals[0],literals[1],literals[2]);
++        if (a->n!=1 || a->body!=c.body) body_error(path,e,id,"or premise differs from written clause");
++        c.proof=a->proof;
++      } else if (lra_atom(rule,"la_generic") && e->n==7 && c.n==1 && lra_atom(e->items[5],":args")) {
++        LraCertificate row={.count=1,.conflicts=calloc(1,sizeof(*row.conflicts))};
++        theory_require(row.conflicts!=NULL,"named arithmetic unit");
++        c.body=body_formula(cl->items[1],path,id);
++        lra_read_named_unit(row.conflicts,cert,i,path);
++        Symbol proved;Theorem t=lra_prove_conflict(state,normal,row.conflicts,&proved);
++        if (proved!=c.body) body_error(path,e,id,"weighted unit differs from written conclusion");
++        c.proof=meet_from_truth(guard,t);lra_certificate_free(&row);
+       } else if (lra_atom(rule,"resolution") && e->n==7 && lra_atom(e->items[5],":premises") && e->items[6]->n==2) {
+         CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
+         CheckedClause *b=prior_clause(table,count,e->items[6]->items[1]);
+         if (!a || !b) body_error(path,e,id,"unknown or forward resolution premise");
+-        if (a->n!=1 || b->n!=1 || c.n) body_error(path,e,id,"unsupported resolution shape");
+-        if (a->body==term(boolean.Not,b->body,b->body)) { CheckedClause *swap=a;a=b;b=swap; }
+-        if (b->body!=term(boolean.Not,a->body,a->body)) body_error(path,e,id,"units are not complementary");
+-        end=proof_as_application(meet_refute(a->proof,b->proof),boolean.Not,guard,guard);
+-      } else body_error(path,e,id,rule->text);
++        if (a->n==1 && b->n==3) { CheckedClause *swap=a;a=b;b=swap; }
++        if (a->n==3 && b->n==1 && c.n==1) {
++          c.body=body_formula(cl->items[1],path,id);
++          c.proof=resolve_duplicate(guard,a,b,c.body,path,e,id);
++        } else {
++          if (a->n!=1 || b->n!=1 || c.n) body_error(path,e,id,"unsupported resolution shape");
++          if (a->body==term(boolean.Not,b->body,b->body)) { CheckedClause *swap=a;a=b;b=swap; }
++          if (b->body!=term(boolean.Not,a->body,a->body)) body_error(path,e,id,"units are not complementary");
++          end=proof_as_application(meet_refute(a->proof,b->proof),boolean.Not,guard,guard);
++        }
++      } else {
++        fprintf(stderr,"%s:%zu: step %s: unsupported rule or shape: %s\n",path,e->line,id,rule->text);
++        exit(EXIT_FAILURE);
++      }
+     }
+     if (c.n) {
+       ThmBody h=*get_thm(c.proof);
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+index f863558..915488a 100644
+--- a/smt/lra-alethe.inc
++++ b/smt/lra-alethe.inc
+@@ -77,7 +77,7 @@ void lra_proof_numbers(LraExpr *e) {
+   }
+   free(s);e->text=NULL;
+ }
+-static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index,const ProofNames *names) {
++static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t index,const ProofNames *names,bool named_unit) {
+   char name[64],sum[72],weak[72];
+   snprintf(name,sizeof(name),"lemma.%zu",index);
+   snprintf(sum,sizeof(sum),"%s.sum",name);
+@@ -89,7 +89,7 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+   for (size_t i=0;i<args->n;++i)
+     if (!alethe_weight(args->items[i],q) || mpq_sgn(q)<=0) error(args->line,"expected positive Real weight");
+   mpq_clear(q);
+-  if (lra_atom(arithmetic->items[1],sum)) {
++  if (!named_unit && lra_atom(arithmetic->items[1],sum)) {
+     LraExpr *w=take_step(root,cursor,"weakening",":premises");
+     check_reference(w,weak,sum);extended=w->items[2];
+     if (extended->n<=used->n) error(w->line,"missing weakened literals");
+@@ -98,7 +98,7 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+     LraExpr *r=take_step(root,cursor,"reordering",":premises");
+     check_reference(r,name,weak);final=r->items[2];
+     if (final->n!=extended->n) error(r->line,"reordering changed clause length");
+-  } else if (!lra_atom(arithmetic->items[1],name)) error(arithmetic->line,"unexpected lemma name");
++  } else if (!named_unit && !lra_atom(arithmetic->items[1],name)) error(arithmetic->line,"unexpected lemma name");
+ 
+   /* Shallow scratch views feed the shared Farkas checker. The parsed proof
+    * owns the literal trees. Only the added 'not' wrappers and pairs are ours. */
+@@ -136,10 +136,16 @@ static void read_real_lemma(LraConflict *out,LraExpr *root,size_t *cursor,size_t
+   free(record.items);free(pairs);free(negations);free(seen);
+   while (views) { TermView *next=views->next;free(views->term.items);free(views);views=next; }
+ }
++void lra_read_named_unit(LraConflict *out,LraCertificate *cert,size_t index,const char *file) {
++  path=file;
++  ProofNames names={cert->body,lra_variable_count()-cert->first_step,cert->first_step};
++  read_real_lemma(out,cert->body,&index,0,&names,true);
++  step_id=NULL;
++}
+ void lra_prefix_lemma_read(LraConflict *out,LraExpr *lemma,size_t index,const char *file) {
+   path=file;step_id=NULL;
+   size_t cursor=2;
+-  read_real_lemma(out,lemma,&cursor,index,NULL);
++  read_real_lemma(out,lemma,&cursor,index,NULL,false);
+   if (cursor!=lemma->n) error(lemma->line,"trailing Alethe steps in source-prefix lemma");
+   step_id=NULL;
+ }
+@@ -165,7 +171,7 @@ LraCertificate lra_alethe_read(FILE *in,const char *file) {
+     }
+   }
+   while (cursor<root->n) {
+-    read_real_lemma(result.conflicts+result.count,root,&cursor,result.count,&names);
++    read_real_lemma(result.conflicts+result.count,root,&cursor,result.count,&names,false);
+     ++result.count;
+   }
+   step_id=NULL;lra_expr_free(root);return result;
+diff --git a/smt/lra-certificate.h b/smt/lra-certificate.h
+index b93ea97..42dbe65 100644
+--- a/smt/lra-certificate.h
++++ b/smt/lra-certificate.h
+@@ -22,6 +22,7 @@ typedef struct { LraConflict *conflicts;size_t count; LraExpr *body; size_t firs
+ /* Parse all Alethe steps following the signed clause in a prefix lemma.
+  * The caller separately checks the clause numbers against its SAT bindings. */
+ void lra_prefix_lemma_read(LraConflict *,LraExpr *lemma,size_t index,const char *path);
++void lra_read_named_unit(LraConflict *,LraCertificate *,size_t,const char *);
+ void lra_proof_numbers(LraExpr *);
+ LraCertificate lra_alethe_read(FILE *,const char *path);
+ LraCertificate lra_certificate_read(FILE *,const char *path);
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 44ce9da..ec8ce8b 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -222,6 +222,7 @@ int main(int argc,char **argv) {
+   axioms_prove_equality_metadata();proof_cache_begin(4096);proof_recipes_begin_standard(512,true);lra_boolean_proofs_begin(state);
+   bool arithmetic=certificate.count!=0;
+ #ifndef MICROMATH_LIA
++  if (certificate.body) arithmetic=true;
+   Symbol le=source_prefix?require_rational_le(state):0;
+   Symbol less=source_prefix?require_rational_less(state):0;
+ #endif
+@@ -245,7 +246,7 @@ int main(int argc,char **argv) {
+   uint64_t bridges=record_proof_input_steps()-after_library;
+ #ifndef MICROMATH_LIA
+   if (certificate.body) {
+-    finish_challenge(whole_alethe(&certificate,argv[2]));
++    finish_challenge(whole_alethe(&certificate,argv[2],state,normal));
+     signed_end();
+     theory_require(record_proof_end() && proof_file_close(&output),"finish Alethe proof");
+     goto finish;
+-- 
+2.53.0
+

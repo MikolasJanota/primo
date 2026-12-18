@@ -3,6 +3,115 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-vpm-linear-sharing-529686",
+      "date": "2026-12-18",
+      "kind": "Last QF_LRA kernel timeout, extended replay and isolated linear tree reuse",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "baseline": "2026-12-18-exact-products-528796",
+      "manifest": "docs/evidence/data/qflra-witness-527759.csv.gz at 2866fef9db559fee2a3c1855325d8d287385411b",
+      "tools": {
+        "um38": {
+          "um": "contrib/patches/micromath/arithmetic-sharing-v38/tools.sha256",
+          "um_commit": "0a53ea2ade9532961feb51c91ac0b702e0bf4c2c",
+          "source_archive": "bb24bccd848ceb80cde0e774da540721afabef55440ee119b93a3884b5f7643a"
+        },
+        "um39": "contrib/patches/micromath/linear-sharing-v39/tools.sha256",
+        "um39_commit": "10ebed6778fc8a45873fe9ea679d2cc1a57df0f3",
+        "source_archive": "bf066a01bf122e5f03e517642cf750699c1a9239fad701b0d97ac709779c3ef1"
+      },
+      "target": "miplib/vpm2-10.smt2, manifest row 607, original source, proof in target-527759/0 and fresh challenge all pinned by SHA-256. No new solve or model. Job 529701 counted the commands (4 GiB, 3 min).",
+      "build": "SLURM primo-vpm18-final, release 527692 and v38 528794. Fresh uM v39 gcc -O2 -g -Wall -Wextra, 4 CPUs 8 GiB 20 min. Discarded build 529695 and test 529696 due to clock skew. Clean build 529697. Keep frozen independent challenge builder and kernel.",
+      "tests": "529698 make check-lra-normalize check-lra check-lra-encoding check-lra-clauses passed with a future timestamp on a dependency file. Repeated cleanly in 529706. Job 529703 fresh AddressSanitizer build (-O1 -fsanitize=address -fno-omit-frame-pointer -no-pie, leak detection off) passed normalization and LRA clause tests and kernel-checked uart-15 with both modes. Tests 4 CPUs, 10 GiB, 40 min. Job 529704 (4 GiB, 4 min, 65 s subprocess) both enabled, rejected mutation 528544 at primo!e2e!s7629, weighted variables do not cancel.",
+      "generated": {
+        "job": 529705,
+        "manifest": "docs/evidence/data/qflra-generated-527762.csv.gz",
+        "source": "All 1500 UNSAT cases of the Z3 differential gate recorded at 2026-12-18-native-adjacent-witness-527759. Reused original inputs and checked proof hashes. No new solver answers.",
+        "command": "generated39.sbatch 529697, MICROMATH_LINEAR_SHARE=both, array 0-14%5, 3 GiB 20 min, 20/30/20 s for challenge, elaboration and kernel. See gate-529705/<task>/checked for indices and solution SHA-256.",
+        "passed": 1500,
+        "timeout": 0,
+        "errors": 0
+      },
+      "paired": "529699, amd-1 CPU only, four concurrent processes in a single allocation, 4 CPUs 56 GiB 10 min. v39 off, normalize, extract, both. Trace stderr pipe through command 33500 with 450 s per-process limit. Parent reads ticks and VmRSS via procfs every 250 commands starting at 29500. Deliberate partial runs, no kernel results.",
+      "checkpoint": {
+        "command": "33500",
+        "label": "lemma.15618",
+        "native_before_command": "4155",
+        "both_cpu_s": "174.41",
+        "both_wall_s": "175.838",
+        "both_rss_kib": "11811976",
+        "extract_cpu_s": "202.83",
+        "extract_wall_s": "204.3441",
+        "extract_rss_kib": "11757920",
+        "normalize_cpu_s": "181.28",
+        "normalize_wall_s": "182.7281",
+        "normalize_rss_kib": "11754476",
+        "off_cpu_s": "205.33",
+        "off_wall_s": "206.7878",
+        "off_rss_kib": "11534388",
+        "normalize_saving_pct": "11.713",
+        "extract_saving_pct": "1.218",
+        "both_saving_pct": "15.059"
+      },
+      "execution": "529686 v38 normalization counters, node-01. 529702 v39 both enabled, amd-1. CPU only. One CPU, 96 GiB, 55 min each. Rebuild challenge within 60 s. MICROMATH_ARITH_PROFILE=1 MICROMATH_ALETHE_TRACE=1 prove-lra challenge proof solution --alethe --cadical /nonexistent, 2400 s wall polled every 5 s. Independent check-solution challenge solution, 600 s. Elaboration includes process startup and exit, excludes checking and hashing. Do not compare long job times as a controlled speedup.",
+      "results": {
+        "529686": {
+          "challenge_seconds": 0.11725088628008962,
+          "challenge_sha256": "bb198172d874aa13450c39e6202b3e2a8154c3443463ee84acd3317181b07f69",
+          "proof_sha256": "d5d01d8b10afbaebf0cfcff5d3254442257ead3521ee4cc884b956f14bb84f99",
+          "source_sha256": "9f03757b8f1555d585f538b61b96912400e9f43fe962fdf4ba87416c56899ef2",
+          "rc": 0,
+          "elapsed": 1561.16949401889,
+          "kib": 54467676,
+          "kernel_seconds": 46.26941528171301,
+          "sha256": "a0e3171203165dc65ccac769feb29ce3ce09bc4fb376456bc07517da5675ada0",
+          "kernel": 0,
+          "verdict": "challenge proven",
+          "bytes": 5615192501
+        },
+        "529702": {
+          "executable_sha256": "a6c17e7b1640d30532215f5d2166bded85fc84630393628df44c1894606f81c1",
+          "challenge_seconds": 0.06875267392024398,
+          "challenge_sha256": "bb198172d874aa13450c39e6202b3e2a8154c3443463ee84acd3317181b07f69",
+          "proof_sha256": "d5d01d8b10afbaebf0cfcff5d3254442257ead3521ee4cc884b956f14bb84f99",
+          "source_sha256": "9f03757b8f1555d585f538b61b96912400e9f43fe962fdf4ba87416c56899ef2",
+          "rc": 0,
+          "elapsed": 639.2342428080738,
+          "kib": 54581308,
+          "kernel_seconds": 38.646277450956404,
+          "sha256": "a0e3171203165dc65ccac769feb29ce3ce09bc4fb376456bc07517da5675ada0",
+          "kernel": 0,
+          "verdict": "challenge proven",
+          "bytes": 5615192501
+        }
+      },
+      "artifacts": "primo-vpm18-final/results/{last-529686,last-529702,probe-529699,shape-529701,cache-529697,gate-529705,reject-529704,asan-529703,strict-529813,rehash-529838}. See NOTES39.md in archive for commands and input layout.",
+      "strict": "529813, amd-1 CPU only, two CPUs, 192 GiB, 24 min. Concurrent v38 and v39 both, no external trace or profile, 600 s per elaboration then 600 s per kernel if eligible. Timeout includes process termination. Neither produced a solution.",
+      "strict_results": {
+        "v38": {
+          "version": "v38",
+          "sha256_exe": "ed042b904bb87fa4e001a580bc96745ac9794b9911cb352a32a7213023673442",
+          "elapsed": 601.6279216990806,
+          "kib": 26116960,
+          "cpu_s": 596.677287,
+          "rc": 124
+        },
+        "v39": {
+          "version": "v39",
+          "sha256_exe": "a6c17e7b1640d30532215f5d2166bded85fc84630393628df44c1894606f81c1",
+          "elapsed": 601.6501798271202,
+          "kib": 31260744,
+          "cpu_s": 596.9107019999999,
+          "rc": 124
+        }
+      },
+      "rehash": "529838, amd-1, one CPU, 80 GiB, 21 min, 1100 s for GDB. Job 529826 cancelled after stalling at debugger startup, retried with DEBUGINFOD_URLS empty. v39 both with command trace, break at prover/core/export.c line 77 through 268435456 facts. See rehash.txt. Deliberately interrupted, no timing or solution.",
+      "receipts": {
+        "docs/evidence/data/qflra-vpm-529686.csv": "ed853f239ef020eeb47b35572953189f32fab5285ef51f201008998ec4170ce7",
+        "docs/evidence/data/qflra-vpm-529686.zip": "568200f39d7fb24810eb68c1c5ac1e2813ad8dda97b5afe5783ad2cfdd769127"
+      },
+      "decision": "All 647 frozen Carcara proofs have a v38 kernel acceptance with extended allowances, 637 within 600 s. No kernel changes. vpm2-10 produced the same 5,615,192,501-byte solution digest under v38 and v39 both. Both exceeded the strict limit. Keep v39 opt-in. The 15.1% CPU saving at 4,155 native steps is a partial measurement. The three large fact index rebuilds coincide with memory jumps. Measure their cost directly before changing the exporter. Fifteen ordinary UNSAT cases remain outside this set after Alethe export timeouts."
+    },
+    {
       "id": "2026-12-18-exact-products-528796",
       "date": "2026-12-18",
       "kind": "Downstream uM product cache, proof finalization and normalization profiling",

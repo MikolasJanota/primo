@@ -1,0 +1,383 @@
+From 0a53ea2ade9532961feb51c91ac0b702e0bf4c2c Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 18 Dec 2026 13:08:33 +0100
+Subject: [PATCH] Share exact rational products per Alethe calculator and
+ measure normalization and finalization
+
+---
+ prover/core/export.c                  |  5 +++
+ prover/core/phase.h                   | 13 ++++++++
+ prover/rationals/ArithmeticSharing.md | 23 ++++++++++++++
+ prover/rationals/calculation.h        |  4 +++
+ prover/rationals/calculation.inc      | 45 ++++++++++++++++++++++++++-
+ smt/alethe-body.inc                   |  1 +
+ smt/linear-normalize.c                | 37 ++++++++++++++++++++++
+ smt/prove-lra.c                       | 14 ++++++++-
+ tests/test-rational-calculation.c     |  9 ++++++
+ tests/test-rational-calculation.py    |  6 ++++
+ 10 files changed, 155 insertions(+), 2 deletions(-)
+ create mode 100644 prover/core/phase.h
+ create mode 100644 prover/rationals/ArithmeticSharing.md
+
+diff --git a/prover/core/export.c b/prover/core/export.c
+index c02ff10..30cb6a8 100644
+--- a/prover/core/export.c
++++ b/prover/core/export.c
+@@ -1,4 +1,5 @@
+ #include <stdlib.h>
++#include "prover/core/phase.h"
+ #include "prover/core/checkpoint-io.h"
+ #include <string.h>
+ #include <errno.h>
+@@ -185,6 +186,7 @@ static bool write_step(FILE *out, unsigned op, const uint64_t *a, size_t n) {
+ 
+ bool proof_export_write(FILE *out) {
+   if (last==NONE) return false;
++  proof_phase("slice");
+   ++facts[last].uses; /* Keep the last established fact alive to the end. */
+   for (size_t i=fact_count;i-->0;) {
+     Fact *f=&facts[i];
+@@ -213,6 +215,7 @@ bool proof_export_write(FILE *out) {
+   /* Names/IDs in the trusted input stay fixed, including any future symbols
+    * it mentions. Unused later allocations can disappear; needed symbols
+    * whose definitions are unused become opaque. Other future IDs stay fixed. */
++  proof_phase("map");
+   size_t kept=0;
+   for (size_t i=0;i<declaration_count;++i) {
+     Declaration *d=&declarations[i];
+@@ -221,6 +224,7 @@ bool proof_export_write(FILE *out) {
+       d->mapped=first_symbol+kept++;
+     }
+   }
++  proof_phase("write");
+   size_t last_written=NONE;
+   /* Interleave declarations with their original derivations. Loading all
+    * definitions up front needlessly keeps every future term live at once.
+@@ -273,6 +277,7 @@ bool proof_export_write(FILE *out) {
+     if (!write_step(out,PROOF_REFL,a,2) || !write_step(out,PROOF_REFL,b,2) ||
+         !write_step(out,PROOF_REFL,c,2) || !write_step(out,PROOF_SUB1,copy,5)) return false;
+   }
++  proof_phase("written");
+   return true;
+ }
+ uint64_t proof_export_steps(void) { return emitted; }
+diff --git a/prover/core/phase.h b/prover/core/phase.h
+new file mode 100644
+index 0000000..ec5bf14
+--- /dev/null
++++ b/prover/core/phase.h
+@@ -0,0 +1,13 @@
++#ifndef MICROMATH_PROVER_CORE_PHASE_H
++#define MICROMATH_PROVER_CORE_PHASE_H
++#include <stdio.h>
++#include <stdlib.h>
++#include <time.h>
++static inline void proof_phase(const char *phase) {
++  if (!getenv("MICROMATH_ARITH_PROFILE")) return;
++  struct timespec t;
++  if (timespec_get(&t,TIME_UTC)==TIME_UTC)
++    fprintf(stderr,"PHASE %s %lld.%09ld %.6f\n",phase,(long long)t.tv_sec,t.tv_nsec,
++            (double)clock()/CLOCKS_PER_SEC);
++}
++#endif
+diff --git a/prover/rationals/ArithmeticSharing.md b/prover/rationals/ArithmeticSharing.md
+new file mode 100644
+index 0000000..372eacd
+--- /dev/null
++++ b/prover/rationals/ArithmeticSharing.md
+@@ -0,0 +1,23 @@
++# Sharing concrete rational products
++
++Based on the Primo arithmetic sharing experiment (SLURM 528453).
++Only the unconditional multiplication equality for two concrete fractions
++is reusable here. The exact ordered four symbols identify the operands in
++one calculator and definition state. A hit returns both the theorem and
++its exact result representation. No commutation, reduction of keys,
++guarded premise or normalization tree enters the table.
++
++The calculator owns a fixed array of theorem handles and a registered
++array of six symbols per slot. Eight linear probes bound lookup. An empty
++slot permits insertion after a successful ordinary derivation. A collision
++beyond the probe limit takes the ordinary path. No replacement is safe
++without accounting for callers still using a borrowed theorem. Retained
++handles survive scratch resets and are released before unregistering the
++symbols. Space and teardown are linear in capacity. The table itself is
++never serialized. The existing small-number store remains independent.
++
++The LRA Alethe path enables 32,768 slots. Other calculator users opt in
++explicitly. With MICROMATH_ARITH_PROFILE set, phase markers on stderr
++give wall and process CPU timestamps. Product counters count outer requests
++separately from ordinary small-cache traffic. MICROMATH_NORMALIZE_PROFILE
++enables a separate bounded frequency probe for normalization inputs.
+diff --git a/prover/rationals/calculation.h b/prover/rationals/calculation.h
+index b5729b4..19def43 100644
+--- a/prover/rationals/calculation.h
++++ b/prover/rationals/calculation.h
+@@ -9,8 +9,12 @@ typedef struct RationalCalculator RationalCalculator;
+ typedef struct {
+   uint64_t requests,hits,builds,loaded,full;
+   size_t entries;
++  size_t product_requests,product_hits,product_entries,product_bypasses;
+ } RationalCalculationStats;
+ RationalCalculator *rational_calculator_begin(DefinitionState *);
++/* Enable once per calculator. Exact products live only until calculator
++ * teardown. Capacity must be a power of two from 8 through 32768. */
++void rational_calculator_cache_products(RationalCalculator *,size_t capacity);
+ void rational_calculator_end(RationalCalculator *);
+ /* Up to 256 exact calculations whose input |numerators| and denominators
+  * are below 16. Entries are unconditional and can be reused across conflicts.
+diff --git a/prover/rationals/calculation.inc b/prover/rationals/calculation.inc
+index 71b4425..76961f7 100644
+--- a/prover/rationals/calculation.inc
++++ b/prover/rationals/calculation.inc
+@@ -7,6 +7,10 @@ struct RationalCalculator {
+   RationalNumberFacts facts[256];size_t count;
+   bool cache_small,small_initialized;Symbol small[16];TheoryRoots *small_roots;
+   Theorem inverse_one;
++  size_t product_capacity;
++  Theorem *products;
++  Symbol *product_symbols;
++  TheoryRoots *product_roots;
+   RationalCalculationCache small_cache[512];RationalCalculationStats stats;
+ };
+ static Theorem rational_number_apply(Theorem law,Theorem premise) {
+@@ -112,7 +116,19 @@ RationalCalculator *rational_calculator_begin(DefinitionState *s) {
+   state=s;RationalCalculator *c=calloc(1,sizeof(*c));theory_require(c!=NULL,"rational calculator");
+   c->definitions=s;c->numbers=numeral_prover_begin(s);c->cache_small=true;return c;
+ }
++void rational_calculator_cache_products(RationalCalculator *c,size_t capacity) {
++  theory_require(!c->products && capacity>=8 && capacity<=32768 && !(capacity&(capacity-1)),
++                 "rational product capacity");
++  c->products=calloc(capacity,sizeof(*c->products));
++  c->product_symbols=calloc(6*capacity,sizeof(*c->product_symbols));
++  theory_require(c->products && c->product_symbols,"rational product table");
++  c->product_capacity=capacity;
++  c->product_roots=theory_roots(c->product_symbols,6*capacity);
++}
+ void rational_calculator_end(RationalCalculator *c) {
++  for (size_t i=0;i<c->product_capacity;++i) if (c->products[i]) theory_release(c->products[i]);
++  if (c->product_roots) theory_roots_end(c->product_roots);
++  free(c->product_symbols);free(c->products);
+   if (c->inverse_one) theory_release(c->inverse_one);
+   for (size_t i=0;i<c->count;++i) {
+     if (c->facts[i].integer) theory_release(c->facts[i].integer);
+@@ -405,7 +421,34 @@ static Theorem rational_calculation(RationalCalculator *c,unsigned op,RationalNu
+   return t;
+ }
+ Theorem rational_calculate_add(RationalCalculator *c,RationalNumber a,RationalNumber b,RationalNumber *out) { return rational_calculation(c,0,a,b,out); }
+-Theorem rational_calculate_mul(RationalCalculator *c,RationalNumber a,RationalNumber b,RationalNumber *out) { return rational_calculation(c,1,a,b,out); }
++/* See ArithmeticSharing.md. Only a closed equality can cross guards.
++ * Never evict a theorem while its caller may still be using the handle. */
++Theorem rational_calculate_mul(RationalCalculator *c,RationalNumber a,RationalNumber b,RationalNumber *out) {
++  if (!c->products) return rational_calculation(c,1,a,b,out);
++  state=c->definitions;
++  ++c->stats.product_requests;
++  Symbol key[]={a.numerator,a.denominator,b.numerator,b.denominator};
++  uint64_t hash=1;
++  for (size_t j=0;j<4;++j) hash=(hash^key[j])*UINT64_C(1099511628211);
++  size_t mask=c->product_capacity-1,i=(hash^(hash>>32))&mask;
++  for (unsigned probe=0;probe<8;++probe,i=(i+1)&mask) {
++    Symbol *v=c->product_symbols+6*i;
++    if (!c->products[i]) {
++      Theorem result=rational_calculation(c,1,a,b,out);
++      /* A nested derivation may have claimed this slot. */
++      if (!c->products[i]) {
++        memcpy(v,key,sizeof(key));v[4]=out->numerator;v[5]=out->denominator;
++        c->products[i]=theory_retain(result);++c->stats.product_entries;
++      } else ++c->stats.product_bypasses;
++      return result;
++    }
++    if (v[0]==key[0] && v[1]==key[1] && v[2]==key[2] && v[3]==key[3]) {
++      ++c->stats.product_hits;*out=(RationalNumber){v[4],v[5]};return c->products[i];
++    }
++  }
++  ++c->stats.product_bypasses;
++  return rational_calculation(c,1,a,b,out);
++}
+ Theorem rational_calculate_inverse(RationalCalculator *c,RationalNumber a,RationalNumber *out) { return rational_calculation(c,2,a,(RationalNumber){boolean.False,boolean.True},out); }
+ Theorem rational_calculate_div(RationalCalculator *c,RationalNumber a,RationalNumber b,RationalNumber *out) { return rational_calculation(c,3,a,b,out); }
+ Theorem rational_calculate_negate(RationalCalculator *c,RationalNumber a,RationalNumber *out) { return rational_calculation(c,4,a,(RationalNumber){boolean.False,boolean.True},out); }
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index ffa4d8c..4072459 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -387,6 +387,7 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+   }
+   if (depth) body_error(path,root->items[root->n-1],frames[depth-1].close,"unclosed anchor");
+   if (!end || !count || table[count-1].n) body_error(path,root->items[root->n-1],count?table[count-1].id:"?","missing derived empty clause");
++  proof_phase("empty");
+   if (reduced) fprintf(stderr,"Alethe rational spelling: %zu reductions, %zu cached division hits, %zu cached transports\n",
+                        spell.builds,spell.hits,spell.transport_hits);
+   /* Return a scratch copy before releasing the table's last owned reference. */
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index b4104d5..aafe2c7 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -3,6 +3,7 @@
+ #include "prover/core/recipes.h"
+ #include "prover/logic/fol.h"
+ #include <stdlib.h>
++#include <stdio.h>
+ 
+ /* A branch carries value=add(left.value,right.value) as a kernel theorem.
+  * Its original definition need not describe the current children. */
+@@ -15,7 +16,16 @@ typedef struct { Node *node;Theorem equality; } Normal;
+ /* With both parts present, application represents their sum and equality
+  * keeps the original root. With one part, equality selects that part. */
+ typedef struct { Node *head,*tail;Theorem equality,application; } Extracted;
++/* Diagnostic only. Keep keys live across definition collection. */
++enum { SampleSlots=65536 };
++typedef struct {
++  Symbol keys[SampleSlots];
++  unsigned char flags[SampleSlots];
++  TheoryRoots *roots;
++  size_t requests,hits,entries,bypasses;
++} NormalizationSample;
+ struct LinearNormalizer {
++  NormalizationSample *sample;
+   LinearArithmetic arithmetic;
+   Symbol add,mul,sub,div,neg,inv,to,numeral_neg;
+   Symbol *variables;Theorem *identities;size_t count;
+@@ -288,10 +298,27 @@ static Normal normalize_scalar(LinearNormalizer *n,Symbol value) {
+   Normal result=normalize(n,value);
+   n->defer_constants=saved;n->reduce_fractions=reduce;return result;
+ }
++static void sample_expression(LinearNormalizer *n,Symbol value) {
++  NormalizationSample *s=n->sample;
++  unsigned char flags=1+2*n->defer_constants+4*n->reduce_fractions;
++  size_t i=variable_bucket(value^flags,SampleSlots-1);
++  if (s->requests && s->requests%100000==0)
++    fprintf(stderr,"NORMALIZE requests=%zu hits=%zu entries=%zu bypasses=%zu\n",
++            s->requests,s->hits,s->entries,s->bypasses);
++  ++s->requests;
++  for (unsigned j=0;j<8;++j,i=(i+1)&(SampleSlots-1)) {
++    if (!s->flags[i]) {
++      s->flags[i]=flags;s->keys[i]=value;++s->entries;return;
++    }
++    if (s->flags[i]==flags && s->keys[i]==value) { ++s->hits;return; }
++  }
++  ++s->bypasses;
++}
+ static Normal normalize(LinearNormalizer *n,Symbol value) {
+   size_t variable=variable_index(n,value);
+   if (variable!=SIZE_MAX) return (Normal){leaf(n,variable,(LinearNumber){boolean.True,boolean.True}),proof_refl(value)};
+   Theorem definition=theory_node(value).definition;ThmBody d=definition?*get_thm(definition):(ThmBody){0};
++  if (n->sample && (d.f==n->add || d.f==n->mul)) sample_expression(n,value);
+   if (d.f==n->add) {
+     Normal a=normalize(n,d.x),b=normalize(n,d.y);
+     return join_application(n,rewrite(definition,a.equality,b.equality),a.node,b.node);
+@@ -552,6 +579,10 @@ Theorem linear_constant_expression(LinearNormalizer *n,Symbol expression) {
+ }
+ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *a) {
+   LinearNormalizer *n=calloc(1,sizeof(*n));theory_require(n!=NULL,"linear normalizer");n->arithmetic=*a;
++  if (getenv("MICROMATH_NORMALIZE_PROFILE")) {
++    n->sample=calloc(1,sizeof(*n->sample));theory_require(n->sample!=NULL,"normalization sample");
++    n->sample->roots=theory_roots(n->sample->keys,SampleSlots);
++  }
+   n->add=a->add;n->mul=a->mul;n->sub=a->sub;n->div=a->div;
+   n->neg=a->neg;n->inv=a->inv;n->to=a->to;n->numeral_neg=a->numeral_neg;
+   n->count=lra_variable_count();n->variables=calloc(n->count?n->count:1,sizeof(*n->variables));n->identities=calloc(n->count?n->count:1,sizeof(*n->identities));
+@@ -568,6 +599,12 @@ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *a) {
+   return n;
+ }
+ void linear_normalizer_end(LinearNormalizer *n) {
++  if (n->sample) {
++    NormalizationSample *s=n->sample;
++    fprintf(stderr,"NORMALIZE requests=%zu hits=%zu entries=%zu bypasses=%zu\n",
++            s->requests,s->hits,s->entries,s->bypasses);
++    theory_roots_end(s->roots);free(s);
++  }
+   for (size_t i=0;i<n->count;++i) if (n->identities[i]) theory_release(n->identities[i]);
+   free(n->variable_index);free(n->identities);free(n->variables);free(n);
+ }
+diff --git a/smt/prove-lra.c b/smt/prove-lra.c
+index 3844da0..7f014b6 100644
+--- a/smt/prove-lra.c
++++ b/smt/prove-lra.c
+@@ -25,6 +25,7 @@
+ #include "lra-boolean.h"
+ #include "cli-file.h"
+ #include "proof-file.h"
++#include "prover/core/phase.h"
+ #include "prover/core/state.h"
+ #include "prover/core/setup.h"
+ #include "prover/core/definition-state.h"
+@@ -267,9 +268,20 @@ int main(int argc,char **argv) {
+   uint64_t bridges=record_proof_input_steps()-after_library;
+ #ifndef MICROMATH_LIA
+   if (certificate.body) {
+-    finish_challenge(whole_alethe(&certificate,argv[2],state,normal));
++    RationalCalculator *calculator=normal?lra_normalizer_calculator(normal):NULL;
++    if (calculator) rational_calculator_cache_products(calculator,32768);
++    proof_phase("body");
++    Theorem conclusion=whole_alethe(&certificate,argv[2],state,normal);
++    proof_phase("body-return");
++    if (calculator && getenv("MICROMATH_ARITH_PROFILE")) {
++      RationalCalculationStats stats=rational_calculator_stats(calculator);
++      fprintf(stderr,"PRODUCTS requests=%zu hits=%zu entries=%zu bypasses=%zu\n",
++              stats.product_requests,stats.product_hits,stats.product_entries,stats.product_bypasses);
++    }
++    finish_challenge(conclusion);
+     signed_end();
+     theory_require(record_proof_end() && proof_file_close(&output),"finish Alethe proof");
++    proof_phase("closed");
+     goto finish;
+   }
+   if (source_prefix) {
+diff --git a/tests/test-rational-calculation.c b/tests/test-rational-calculation.c
+index 782765b..5947cad 100644
+--- a/tests/test-rational-calculation.c
++++ b/tests/test-rational-calculation.c
+@@ -22,9 +22,12 @@ static Symbol value(DefinitionState *s,RationalNumber v) {
+ }
+ int main(int argc,char **argv) {
+   assert(argc>=6);bool build=!strcmp(argv[1],"build"),mul=!strcmp(argv[5],"mul"),div=!strcmp(argv[5],"div"),neg=!strcmp(argv[5],"neg"),cache=true;
++  size_t products=0;
+   const char *save=NULL;
+   for (int i=6;i<argc;++i) {
+     if (!strcmp(argv[i],"--no-cache")) cache=false;
++    else if (!strcmp(argv[i],"--products")) products=32768;
++    else if (!strcmp(argv[i],"--tiny")) products=8;
+     else { assert(!strcmp(argv[i],"--save") && i+1<argc);save=argv[++i]; }
+   }
+   FILE *in=fopen(argv[2],"rb");assert(in);TheoremMetadata metadata={0};
+@@ -37,6 +40,7 @@ int main(int argc,char **argv) {
+     proof_constants_begin(64);proof_recipes_begin_standard(256,true);
+     calculator=rational_calculator_begin(s);
+     rational_calculator_cache_small(calculator,cache);
++    if (products) rational_calculator_cache_products(calculator,products);
+   }
+   Symbol one=definition_symbol(s,"bool.True"),eq=definition_symbol(s,"eq.Eq"),and=definition_symbol(s,"bool.And");
+   Symbol op=neg?require_rational_neg(s):div?require_rational_div(s):mul?require_rational_mul(s):require_rational_add(s),body=one;
+@@ -72,6 +76,11 @@ int main(int argc,char **argv) {
+     RationalCalculationStats stats=rational_calculator_stats(calculator);
+     fprintf(stderr,"cache requests=%" PRIu64 " hits=%" PRIu64 " builds=%" PRIu64 " loaded=%" PRIu64 " entries=%zu full=%" PRIu64 "\n",
+       stats.requests,stats.hits,stats.builds,stats.loaded,stats.entries,stats.full);
++    if (products) {
++      assert(stats.product_hits && stats.product_entries<=products);
++      assert(stats.product_hits+stats.product_entries+stats.product_bypasses==stats.product_requests);
++      if (products==8) assert(stats.product_entries==8 && stats.product_bypasses);
++    }
+     rational_calculator_end(calculator);proof_recipes_end();proof_constants_end();proof_cache_end();
+   }
+   assert(!fclose(out));
+diff --git a/tests/test-rational-calculation.py b/tests/test-rational-calculation.py
+index 1975008..7212cf4 100644
+--- a/tests/test-rational-calculation.py
++++ b/tests/test-rational-calculation.py
+@@ -59,6 +59,12 @@ with tempfile.TemporaryDirectory(prefix='rational-calculation-') as tmp:
+             print(op,mode,p.stderr.decode().strip())
+         steps=lambda p:int(re.search(rb'/ (\d+) generated',p.stderr)[1])
+         assert steps(cached)<steps(plain)
++        if op=='mul':
++            for flag in ('--tiny','--products'):
++                shared=run(TOOL,'prove',challenge,cases,proof,op,flag)
++                assert run('./check-solution',challenge,proof).stdout==b'challenge proven\n'
++                if flag=='--products':
++                    assert steps(shared)<steps(cached)
+         loaded=run(TOOL,'prove',state,cases,proof,op)
+         assert run('./check-solution',state,proof).stdout==b'challenge proven\n'
+         assert b'builds=0' in loaded.stderr and re.search(rb'loaded=[1-9]',loaded.stderr)
+-- 
+2.53.0
+

@@ -1,0 +1,299 @@
+From 10ebed6778fc8a45873fe9ea679d2cc1a57df0f3 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 18 Dec 2026 13:44:15 +0100
+Subject: [PATCH] Probe owned normalization and extraction trees independently
+ in real arithmetic replay
+
+---
+ smt/LinearSharing.md            |  34 +++++++++
+ smt/linear-normalize.c          | 124 ++++++++++++++++++++++++++++++++
+ smt/linear-normalize.h          |   1 +
+ smt/lra-normalize.c             |   8 ++-
+ tests/smt/test-lra-normalize.py |  19 ++++-
+ 5 files changed, 183 insertions(+), 3 deletions(-)
+ create mode 100644 smt/LinearSharing.md
+
+diff --git a/smt/LinearSharing.md b/smt/LinearSharing.md
+new file mode 100644
+index 0000000..be711eb
+--- /dev/null
++++ b/smt/LinearSharing.md
+@@ -0,0 +1,34 @@
++# Experimental sharing during linear collection
++
++Design for the repeated visits in the Primo v38 normalization probe,
++job 528796. The existing linear collector proves equations in two
++steps. First normalize an expression to a linear tree. Then pull the
++minimum variable to the front of a subtree, combining its coefficients.
++Neither operation may depend on the conflict guard.
++
++Within one real normalizer, compare exact input symbols and the current
++constant and reduction modes for normalization. Extraction of a finite
++minimum additionally needs the actual input tree, since a branch may
++have different children than the symbol's original definition. Require
++the same ordered shape, node values, variables, minima, deferred flags
++and coefficients. The requested variable is the stored minimum. The
++normalizer fixes the arithmetic and the coordinate map. Other extraction
++requests bypass the cache.
++
++Preserve each theorem together with its output representation. Copy
++trees to an immutable bounded arena with stable addresses, root their
++symbols and retain all application and equality proofs. No pointers to
++scratch nodes survive. Entries last until normalizer teardown, so
++recursive calls can use earlier entries without an eviction protocol.
++Give each table 65,536 slots, eight probes and 524,288 nodes. Limit
++each insertion to 63 nodes including extraction input and outputs.
++This bounds work for comparisons and copies even on very large trees.
++A miss, full table or exhausted arena uses the existing checked path.
++After recursion verify that the insertion slot is still empty.
++
++Enable the opt-in experiment with MICROMATH_LINEAR_SHARE set to
++normalize, extract or both. Default behavior is unchanged. Check
++repeated expressions across scratch resets, large trees that exceed
++the copy bound, each independent mode and standalone kernel acceptance.
++Measure CPU, wall time, hits and bypasses separately. Nested hits
++overlap and cannot be inferred from visit counts alone.
+diff --git a/smt/linear-normalize.c b/smt/linear-normalize.c
+index aafe2c7..bb49528 100644
+--- a/smt/linear-normalize.c
++++ b/smt/linear-normalize.c
+@@ -24,7 +24,23 @@ typedef struct {
+   TheoryRoots *roots;
+   size_t requests,hits,entries,bypasses;
+ } NormalizationSample;
++/* See LinearSharing.md. Both tables own immutable copies of the trees
++ * and proofs. No input from a clause guard is admitted here. */
++enum { MemoSlots=65536, MemoNodes=524288, MemoLimit=63 };
++typedef struct {
++  Node *input;
++  Extracted result; /* Normalization stores only head and equality. */
++  unsigned flags;
++} LinearEntry;
++typedef struct {
++  LinearEntry entries[MemoSlots];
++  Node pool[MemoNodes];
++  Symbol symbols[MemoSlots+3*MemoNodes];
++  TheoryRoots *roots;
++  size_t used,requests,hits,stored,bypasses;
++} LinearMemo;
+ struct LinearNormalizer {
++  LinearMemo *normal,*extraction;
+   NormalizationSample *sample;
+   LinearArithmetic arithmetic;
+   Symbol add,mul,sub,div,neg,inv,to,numeral_neg;
+@@ -37,6 +53,87 @@ static LinearNormalizer *active;
+ static size_t variable_bucket(Symbol s,size_t mask) {
+   s^=s>>30;s*=UINT64_C(0xbf58476d1ce4e5b9);s^=s>>27;return (size_t)s&mask;
+ }
++static LinearMemo *memo_begin(void) {
++  LinearMemo *m=calloc(1,sizeof(*m));theory_require(m!=NULL,"linear memo allocation");
++  m->roots=theory_roots(m->symbols,MemoSlots+3*MemoNodes);
++  return m;
++}
++void linear_share(LinearNormalizer *n,bool normalization,bool extraction) {
++  theory_require(!n->normal && !n->extraction,"one linear sharing configuration");
++  if (normalization) n->normal=memo_begin();
++  if (extraction) n->extraction=memo_begin();
++}
++static void memo_report(const LinearMemo *m,const char *name) {
++  fprintf(stderr,"MEMO %s requests=%zu hits=%zu stored=%zu bypasses=%zu nodes=%zu\n",
++          name,m->requests,m->hits,m->stored,m->bypasses,m->used);
++}
++static void memo_end(LinearMemo *m,const char *name) {
++  if (!m) return;
++  memo_report(m,name);
++  for (size_t i=0;i<MemoSlots;++i) {
++    theory_release(m->entries[i].result.equality);
++    theory_release(m->entries[i].result.application);
++  }
++  for (size_t i=0;i<m->used;++i) theory_release(m->pool[i].application);
++  theory_roots_end(m->roots);free(m);
++}
++static bool tree_matches(const Node *a,const Node *b) {
++  if (a==b) return true;
++  return a && b && a->value==b->value && a->variable==b->variable &&
++    a->minimum==b->minimum && a->deferred==b->deferred &&
++    a->coefficient.numerator==b->coefficient.numerator &&
++    a->coefficient.denominator==b->coefficient.denominator &&
++    tree_matches(a->left,b->left) && tree_matches(a->right,b->right);
++}
++static bool tree_fits(const Node *p,size_t *budget) {
++  if (!p) return true;
++  if (!*budget) return false;
++  --*budget;
++  return tree_fits(p->left,budget) && tree_fits(p->right,budget);
++}
++static Node *tree_copy(LinearMemo *m,const Node *p) {
++  if (!p) return NULL;
++  size_t i=m->used++;
++  Node *q=m->pool+i;
++  *q=*p;q->allocated=NULL;
++  Symbol *s=m->symbols+MemoSlots+3*i;
++  s[0]=p->value;s[1]=p->coefficient.numerator;s[2]=p->coefficient.denominator;
++  if (p->application) q->application=theory_retain(p->application);
++  q->left=tree_copy(m,p->left);q->right=tree_copy(m,p->right);
++  return q;
++}
++static unsigned memo_flags(const LinearNormalizer *n) {
++  return 1+2*n->defer_constants+4*n->reduce_fractions;
++}
++static size_t memo_probe(LinearMemo *m,Symbol key,unsigned flags,const Node *input) {
++  if (m->requests && m->requests%100000==0) memo_report(m,input?"extract":"normalize");
++  ++m->requests;
++  size_t i=variable_bucket(key^flags,MemoSlots-1);
++  for (unsigned j=0;j<8;++j,i=(i+1)&(MemoSlots-1)) {
++    const LinearEntry *e=m->entries+i;
++    if (!e->flags) return i;
++    if (e->flags==flags && m->symbols[i]==key && tree_matches(e->input,input)) {
++      ++m->hits;return i;
++    }
++  }
++  return SIZE_MAX;
++}
++static void memo_store(LinearMemo *m,size_t i,Symbol key,unsigned flags,
++                       Node *input,Extracted result) {
++  size_t budget=MemoNodes-m->used;
++  if (budget>MemoLimit) budget=MemoLimit;
++  /* Recursive derivations can consume both table slots and node space. */
++  if (i==SIZE_MAX || m->entries[i].flags || !tree_fits(input,&budget) ||
++      !tree_fits(result.head,&budget) || !tree_fits(result.tail,&budget)) {
++    ++m->bypasses;return;
++  }
++  result.head=tree_copy(m,result.head);result.tail=tree_copy(m,result.tail);
++  result.equality=theory_retain(result.equality);
++  if (result.application) result.application=theory_retain(result.application);
++  m->symbols[i]=key;
++  m->entries[i]=(LinearEntry){tree_copy(m,input),result,flags};
++  ++m->stored;
++}
+ static size_t variable_index(LinearNormalizer *n,Symbol value) {
+   size_t i=variable_bucket(value,n->index_capacity-1);
+   while (n->variable_index[i]) {
+@@ -314,11 +411,26 @@ static void sample_expression(LinearNormalizer *n,Symbol value) {
+   }
+   ++s->bypasses;
+ }
++static Normal derive_normal(LinearNormalizer *n,Symbol value,Theorem definition,ThmBody d);
+ static Normal normalize(LinearNormalizer *n,Symbol value) {
+   size_t variable=variable_index(n,value);
+   if (variable!=SIZE_MAX) return (Normal){leaf(n,variable,(LinearNumber){boolean.True,boolean.True}),proof_refl(value)};
+   Theorem definition=theory_node(value).definition;ThmBody d=definition?*get_thm(definition):(ThmBody){0};
+   if (n->sample && (d.f==n->add || d.f==n->mul)) sample_expression(n,value);
++  if (!n->normal || (d.f!=n->add && d.f!=n->mul && d.f!=n->sub && d.f!=n->neg))
++    return derive_normal(n,value,definition,d);
++  LinearMemo *m=n->normal;
++  unsigned flags=memo_flags(n);
++  size_t i=memo_probe(m,value,flags,NULL);
++  if (i!=SIZE_MAX && m->entries[i].flags) {
++    Extracted hit=m->entries[i].result;
++    return (Normal){hit.head,hit.equality};
++  }
++  Normal result=derive_normal(n,value,definition,d);
++  memo_store(m,i,value,flags,NULL,(Extracted){.head=result.node,.equality=result.equality});
++  return result;
++}
++static Normal derive_normal(LinearNormalizer *n,Symbol value,Theorem definition,ThmBody d) {
+   if (d.f==n->add) {
+     Normal a=normalize(n,d.x),b=normalize(n,d.y);
+     return join_application(n,rewrite(definition,a.equality,b.equality),a.node,b.node);
+@@ -468,9 +580,20 @@ static Normal merge_heads(LinearNormalizer *n,Node *a,Node *b) {
+   else { LinearNumber positive;if (magnitude(n,q,&positive)) t=chain(t,proof_symm(leaf_expanded(n,p))); }
+   return (Normal){p,t};
+ }
++static Extracted derive_extract(LinearNormalizer *,Node *,size_t);
+ static Extracted extract(LinearNormalizer *n,Node *p,size_t variable) {
+   if (p->minimum!=variable) return (Extracted){.tail=p,.equality=proof_refl(p->value)};
+   if (!p->left) return (Extracted){.head=p,.equality=proof_refl(p->value)};
++  LinearMemo *m=n->extraction;
++  if (!m || variable==SIZE_MAX) return derive_extract(n,p,variable);
++  unsigned flags=memo_flags(n);
++  size_t i=memo_probe(m,p->value,flags,p);
++  if (i!=SIZE_MAX && m->entries[i].flags) return m->entries[i].result;
++  Extracted result=derive_extract(n,p,variable);
++  memo_store(m,i,p->value,flags,p,result);
++  return result;
++}
++static Extracted derive_extract(LinearNormalizer *n,Node *p,size_t variable) {
+   Extracted a=extract(n,p->left,variable),b=extract(n,p->right,variable);
+   Theorem t=rewrite(p->application,a.equality,b.equality);Node *head,*tail=NULL;
+   if (!a.head && !b.head) {
+@@ -599,6 +722,7 @@ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *a) {
+   return n;
+ }
+ void linear_normalizer_end(LinearNormalizer *n) {
++  memo_end(n->normal,"normalize");memo_end(n->extraction,"extract");
+   if (n->sample) {
+     NormalizationSample *s=n->sample;
+     fprintf(stderr,"NORMALIZE requests=%zu hits=%zu entries=%zu bypasses=%zu\n",
+diff --git a/smt/linear-normalize.h b/smt/linear-normalize.h
+index 325755b..79a7163 100644
+--- a/smt/linear-normalize.h
++++ b/smt/linear-normalize.h
+@@ -24,6 +24,7 @@ typedef struct {
+   Theorem (*inverse_number)(void *,LinearNumber,LinearNumber *);
+ } LinearArithmetic;
+ LinearNormalizer *linear_normalizer_begin(const LinearArithmetic *);
++void linear_share(LinearNormalizer *,bool normalization,bool extraction);
+ void linear_normalizer_end(LinearNormalizer *);
+ Theorem linear_identity(LinearNormalizer *,Symbol);
+ /* Collect coefficients, allowing uncancelled variables in the result. */
+diff --git a/smt/lra-normalize.c b/smt/lra-normalize.c
+index d68fcac..271725b 100644
+--- a/smt/lra-normalize.c
++++ b/smt/lra-normalize.c
+@@ -48,7 +48,13 @@ LraNormalizer *lra_normalizer_begin(DefinitionState *s) {
+     .neg=require_rational_neg(s),.inv=require_rational_inv(s),.to=require_to_rat(s),.numeral_neg=require_integer_neg(s),
+     .exchange_key="rational add exchange.v1",.shuffle_key="rational add shuffle.application.v1",.collect_key="rational linear collect.v1",.equation=equation,.open=open_term,.normalized=normalized,
+     .reduce_number=reduce_number,.read_number=read_number,.constant_is_zero=constant_is_zero,.negative_factor=negative_factor,.negate_number=negate_number,.value=value,.number_normalized=number_normalized,.add_numbers=add,.mul_numbers=mul,.inverse_number=inverse};
+-  n->linear=linear_normalizer_begin(&a);return n;
++  n->linear=linear_normalizer_begin(&a);
++  const char *mode=getenv("MICROMATH_LINEAR_SHARE");
++  if (mode) {
++    bool both=!strcmp(mode,"both");
++    linear_share(n->linear,both || !strcmp(mode,"normalize"),both || !strcmp(mode,"extract"));
++  }
++  return n;
+ }
+ void lra_normalizer_end(LraNormalizer *n) { linear_normalizer_end(n->linear);rational_calculator_end(n->calculator);free(n); }
+ RationalCalculator *lra_normalizer_calculator(LraNormalizer *n) { return n->calculator; }
+diff --git a/tests/smt/test-lra-normalize.py b/tests/smt/test-lra-normalize.py
+index 0415cee..3089d2e 100644
+--- a/tests/smt/test-lra-normalize.py
++++ b/tests/smt/test-lra-normalize.py
+@@ -1,11 +1,13 @@
+ """Kernel replay for linear collection, including balanced sparse stress cases."""
+ from pathlib import Path
++import os
++import re
+ import random
+ import subprocess
+ import tempfile
+ 
+-def run(*args):
+-    p = subprocess.run([str(a) for a in args], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
++def run(*args,environment=None):
++    p = subprocess.run([str(a) for a in args], text=True, env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+     assert p.returncode == 0, (args, p.stdout, p.stderr)
+     return p.stdout + p.stderr
+ 
+@@ -61,4 +63,17 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-normalize-') as directory
+     report = run('./build/tests/smt/test-lra-normalize', d/'variables.umd', d/'expressions.sexp', d/'challenge.umd', d/'solution.ump')
+     assert 'challenge proven' in run('./check-solution', d/'challenge.umd', d/'solution.ump')
+     print(report.strip())
++    # Repeat trees after the caller has reset its scratch region.
++    (d/'expressions.sexp').write_text(forms*2)
++    for mode in ('normalize','extract','both'):
++        report = run('./build/tests/smt/test-lra-normalize', d/'variables.umd',
++                     d/'expressions.sexp', d/'challenge.umd', d/'solution.ump',
++                     environment=dict(os.environ,MICROMATH_LINEAR_SHARE=mode))
++        assert 'challenge proven' in run('./check-solution', d/'challenge.umd', d/'solution.ump')
++        for operation in ('normalize','extract'):
++            if mode in (operation,'both'):
++                match=re.search(r'MEMO '+operation+r' requests=(\d+) hits=(\d+) stored=(\d+) bypasses=(\d+)',report)
++                assert match, report
++                requests,hits,stored,bypasses=map(int,match.groups())
++                assert hits and stored and bypasses and requests==hits+stored+bypasses, report
+ print('LRA linear normalization: fractional coefficients, cancellation and 32-variable stress proofs replayed')
+-- 
+2.53.0
+

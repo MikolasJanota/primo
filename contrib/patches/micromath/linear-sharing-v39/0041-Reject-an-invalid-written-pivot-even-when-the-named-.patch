@@ -1,0 +1,47 @@
+From 9a01e5683813f65c99ebd8e8b0c608f22a0b7e94 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 13 Dec 2026 14:23:48 -0500
+Subject: [PATCH] Reject an invalid written pivot even when the named premises
+ imply false
+
+---
+ tests/smt/test-lra.py | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index 8e4c500..17ffbd5 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -43,6 +43,29 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+         assert sum(pieces) == generated, report
+         return challenge, proof, report
+ 
++    # The extra atom cannot resolve with (p or q). The named inputs still
++    # give a RUP conflict in reverse order, which alone does not certify the
++    # written Alethe pivots.
++    chain_source = d/'chain.smt2'
++    chain_source.write_text('(set-logic QF_LRA)(declare-const p Bool)(declare-const q Bool)'
++                            '(declare-const z Bool)(assert (or p q))(assert (not p))'
++                            '(assert (not q))(assert z)(check-sat)')
++    chain_challenge = d/'chain.umd'
++    run('./smt/build-lra-challenge', base, chain_source, chain_challenge)
++    chain_witness = d/'chain.alethe'
++    chain_header = ('(assume a (or p q))\n(assume b (not p))\n'
++                    '(assume c (not q))\n(assume extra z)\n'
++                    '(step clause (cl p q) :rule or :premises (a))\n')
++    for premises, valid in [('clause b c', True), ('clause extra b c', False)]:
++        chain_witness.write_text(chain_header + f'(step end (cl) :rule resolution :premises ({premises}))\n')
++        solution = d/('valid-chain.ump' if valid else 'bad-chain.ump')
++        report = run('./smt/prove-lra', chain_challenge, chain_witness, solution,
++                     '--alethe', '--cadical', '/nonexistent', ok=valid)
++        if valid:
++            assert 'challenge proven' in run('./check-solution', chain_challenge, solution)
++        else:
++            assert 'resolution pivot missing' in report, report
++
+     # Whole-proof replay can use just the schemas reached by the proof.
+     # Saving a reusable theory still prepares the complete library.
+     reflexive_source = d/'reflexive.smt2'
+-- 
+2.53.0
+

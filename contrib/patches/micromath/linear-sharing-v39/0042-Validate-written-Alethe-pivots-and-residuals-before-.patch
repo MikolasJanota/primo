@@ -1,0 +1,299 @@
+From 87d9d7f275e6f7e3531b8006852f93122e41e147 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Mon, 14 Dec 2026 18:43:20 +0100
+Subject: [PATCH] Validate written Alethe pivots and residuals before using
+ translated symbols
+
+---
+ smt/alethe-body.inc       |  14 +++-
+ smt/alethe-boolean.inc    |  12 ---
+ smt/alethe-resolution.inc | 161 +++++++++++++++++++++++---------------
+ tests/smt/test-lra.py     |  30 +++++++
+ 4 files changed, 139 insertions(+), 78 deletions(-)
+
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index bbc27eb..ffa4d8c 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -119,6 +119,18 @@ static Theorem lift_clause(Symbol guard,const CheckedClause *c) {
+   Theorem edge=meet_projection(pair.x,pair.y,false);
+   return meet_chain(edge,lift_clause(pair.x,c));
+ }
++static bool syntax_equal(LraCertificate* cert, LraExpr* a, LraExpr* b) {
++  a = proof_syntax(cert, a);
++  b = proof_syntax(cert, b);
++  if (a == b) return true;
++  if (a->text || b->text)
++    return a->text && b->text && a->quoted == b->quoted && a->string == b->string &&
++           !strcmp(a->text, b->text);
++  if (a->n != b->n) return false;
++  for (size_t i = 0; i < a->n; ++i)
++    if (!syntax_equal(cert, a->items[i], b->items[i])) return false;
++  return true;
++}
+ #include "alethe-resolution.inc"
+ #include "alethe-boolean.inc"
+ #include "alethe-scope.inc"
+@@ -340,7 +352,7 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+           c.body=literal_disjunction(c.literals,c.n);
+         }
+         if (c.n) c.negated_constant=constant_spellings(cert,cl);
+-        c.proof=resolution_chain(guard,&ids,c,e,path);
++        c.proof=resolution_chain(cert,guard,&ids,c,e,path);
+         if (!c.n && !depth) end=c.proof;
+       } else {
+         fprintf(stderr,"%s:%zu: step %s: unsupported rule or shape: %s\n",path,e->line,id,rule->text);
+diff --git a/smt/alethe-boolean.inc b/smt/alethe-boolean.inc
+index fe1377c..d5b7416 100644
+--- a/smt/alethe-boolean.inc
++++ b/smt/alethe-boolean.inc
+@@ -15,18 +15,6 @@ static const GateSchema gate_schemas[] = {
+     {"ite_pos2", "ite", true, -1, 2},     {"ite_neg1", "ite", false, 1, -3},
+     {"ite_neg2", "ite", false, -1, -2},
+ };
+-static bool syntax_equal(LraCertificate* cert, LraExpr* a, LraExpr* b) {
+-  a = proof_syntax(cert, a);
+-  b = proof_syntax(cert, b);
+-  if (a == b) return true;
+-  if (a->text || b->text)
+-    return a->text && b->text && a->quoted == b->quoted && a->string == b->string &&
+-           !strcmp(a->text, b->text);
+-  if (a->n != b->n) return false;
+-  for (size_t i = 0; i < a->n; ++i)
+-    if (!syntax_equal(cert, a->items[i], b->items[i])) return false;
+-  return true;
+-}
+ static LraExpr* strip_written_not(LraCertificate* cert, LraExpr* lit, bool neg, const char* path,
+                                   LraExpr* step, const char* id) {
+   lit = proof_syntax(cert, lit);
+diff --git a/smt/alethe-resolution.inc b/smt/alethe-resolution.inc
+index 896930e..0ddc8e0 100644
+--- a/smt/alethe-resolution.inc
++++ b/smt/alethe-resolution.inc
+@@ -159,86 +159,117 @@ static Theorem grouped_resolution(Symbol guard,ClauseIndex *ids,CheckedClause go
+   free(values);free(numbers);free(atoms);free(parents);
+   return result;
+ }
+-static Theorem resolution_chain(Symbol guard, ClauseIndex *ids,
+-                                CheckedClause goal, LraExpr* e, const char* path) {
+-  LraExpr* refs = e->items[6];
+-  CheckedClause* first = prior_clause(ids, refs->items[0]);
+-  if (!first) body_error(path, e, goal.id, "unknown or forward resolution premise");
+-  CheckedClause left = *first;
+-  left.proof=lift_clause(guard,first);
+-  ScratchMark mark = theory_scratch_mark();
+-  Theorem grouped=grouped_resolution(guard,ids,goal,refs);
+-  Symbol* owned = NULL;
++/* Alethe rules 6/7 compare written atoms before translation. For example
++ * x<y and y>x are distinct pivots even though they compile to one symbol.
++ * Leading negations are compared by parity as specified by rule 6. */
++typedef struct { LraExpr *atom; bool negative; } ResolutionLiteral;
++static ResolutionLiteral *resolution_literals(LraCertificate *cert,const CheckedClause *cl) {
++  ResolutionLiteral *out=calloc(cl->n,sizeof(*out));
++  theory_require(!cl->n || out,"resolution literal views");
++  for (size_t i=0;i<cl->n;++i) {
++    LraExpr *lit=proof_syntax(cert,cl->unit?cl->unit:cl->written->items[i+1]);
++    while (lra_form(lit,"not") && lit->n==2) {
++      out[i].negative=!out[i].negative;
++      lit=proof_syntax(cert,lit->items[1]);
++    }
++    out[i].atom=lit;
++  }
++  return out;
++}
++static bool same_resolution_literal(LraCertificate *cert,ResolutionLiteral a,ResolutionLiteral b) {
++  return a.negative==b.negative && syntax_equal(cert,a.atom,b.atom);
++}
++
++/* Only the current residual and its successor are live. Named clauses borrow
++ * syntax from the parsed certificate. No resolution views escape this walk. */
++static Theorem walk_resolution(LraCertificate *cert,Symbol guard,ClauseIndex *ids,
++                               CheckedClause goal,LraExpr *e,const char *path,bool prove) {
++  LraExpr *refs=e->items[6];
++  CheckedClause *first=prior_clause(ids,refs->items[0]);
++  if (!first) body_error(path,e,goal.id,"unknown or forward resolution premise");
++  CheckedClause left=*first;
++  if (prove) left.proof=lift_clause(guard,first);
++  Symbol *owned=NULL;
+   unsigned char *owned_spelling=NULL;
+-  for (size_t j = 1; j < refs->n; ++j) {
+-    CheckedClause* right = prior_clause(ids, refs->items[j]);
+-    if (!right) body_error(path, e, goal.id, "unknown or forward resolution premise");
+-    bool found = false;
+-    Symbol pivot=0;
+-    bool pivot_negative=false;
++  ResolutionLiteral *left_view=resolution_literals(cert,first);
++  for (size_t j=1;j<refs->n;++j) {
++    CheckedClause *right=prior_clause(ids,refs->items[j]);
++    if (!right) body_error(path,e,goal.id,"unknown or forward resolution premise");
++    ResolutionLiteral *right_view=resolution_literals(cert,right);
++    ResolutionLiteral pivot={0};
+     for (size_t i=0;i<left.n;++i) {
+-      bool neg;Symbol atom=literal_atom(&left,i,&neg);
++      ResolutionLiteral opposite=left_view[i];
++      opposite.negative=!opposite.negative;
+       for (size_t k=0;k<right->n;++k) {
+-        bool other_neg;Symbol other=literal_atom(right,k,&other_neg);
+-        if (other!=atom || other_neg==neg) continue;
+-        if (found && (pivot!=atom || pivot_negative!=neg))
++        if (!same_resolution_literal(cert,opposite,right_view[k])) continue;
++        if (pivot.atom && !same_resolution_literal(cert,pivot,left_view[i]))
+           body_error(path,e,goal.id,"ambiguous resolution pivot");
+-        found=true;pivot=atom;pivot_negative=neg;break;
++        pivot=left_view[i];
++        break;
+       }
+     }
+-    if (!found)
+-      body_error(path, e, goal.id, "resolution pivot missing: premises are not complementary");
+-    theory_require(left.n <= SIZE_MAX - right->n, "resolution residual size overflow");
+-    Symbol* v = calloc(left.n + right->n, sizeof(*v));
+-    unsigned char *spelling=calloc(left.n+right->n,sizeof(*spelling));
+-    theory_require(spelling!=NULL,"resolution residual spellings");
+-    size_t n = 0;
+-    theory_require(v != NULL, "resolution residual");
+-    for (size_t side = 0; side < 2; ++side) {
+-      CheckedClause* parent = side ? right : &left;
+-      for (size_t k = 0; k < parent->n; ++k) {
+-        Symbol lit = parent->literals[k];
+-        bool negative;Symbol atom=literal_atom(parent,k,&negative);
+-        if (atom!=pivot || negative!=(side?!pivot_negative:pivot_negative)) {
+-          spelling[n]=parent->negated_constant?parent->negated_constant[k]:0;
+-          v[n++] = lit;
++    if (!pivot.atom) body_error(path,e,goal.id,"resolution pivot missing: premises are not complementary");
++    theory_require(left.n<=SIZE_MAX-right->n,"resolution residual size overflow");
++    size_t cap=left.n+right->n;
++    ResolutionLiteral *view=calloc(cap,sizeof(*view));
++    Symbol *v=prove?calloc(cap,sizeof(*v)):NULL;
++    unsigned char *spelling=prove?calloc(cap,sizeof(*spelling)):NULL;
++    theory_require(view && (!prove || (v && spelling)),"resolution residual storage");
++    size_t n=0;
++    for (size_t side=0;side<2;++side) {
++      CheckedClause *parent=side?right:&left;
++      ResolutionLiteral *source=side?right_view:left_view;
++      for (size_t k=0;k<parent->n;++k) {
++        if (same_resolution_literal(cert,source[k],pivot)) continue;
++        view[n]=source[k];
++        if (prove) {
++          v[n]=parent->literals[k];
++          spelling[n]=parent->negated_constant[k];
+         }
++        ++n;
+       }
++      pivot.negative=!pivot.negative;
+     }
+-    CheckedClause next = {.n = n, .literals = v,.negated_constant=spelling};
+-    if (j + 1 == refs->n) {
++    CheckedClause next={.n=n,.literals=v,.negated_constant=spelling};
++    if (j+1==refs->n) {
++      ResolutionLiteral *target=resolution_literals(cert,&goal);
++      bool *used=calloc(n?n:1,sizeof(*used));
++      theory_require(used!=NULL,"resolution multiplicities");
+       for (size_t k=0;k<n;++k) {
+-        size_t j=0;
+-        while (j<goal.n && (goal.literals[j]!=v[k] || goal.negated_constant[j]!=spelling[k])) ++j;
+-        if (j==goal.n) body_error(path,e,goal.id,"resolution residual or repeated residual differs");
++        size_t m=0;
++        while (m<goal.n && !same_resolution_literal(cert,target[m],view[k])) ++m;
++        if (m==goal.n) body_error(path,e,goal.id,"resolution residual or repeated residual differs");
+       }
+-      bool* used = calloc(n ? n : 1, sizeof(*used));
+-      theory_require(used != NULL, "resolution multiplicities");
+-      for (size_t k = 0; k < goal.n; ++k) {
+-        size_t m = 0;
+-        while (m < n && (used[m] || v[m] != goal.literals[k] || spelling[m]!=goal.negated_constant[k])) ++m;
+-        if (m == n)
+-          body_error(path, e, goal.id, "resolution residual or repeated residual differs");
+-        used[m] = true;
++      for (size_t k=0;k<goal.n;++k) {
++        size_t m=0;
++        while (m<n && (used[m] || !same_resolution_literal(cert,target[k],view[m]))) ++m;
++        if (m==n) body_error(path,e,goal.id,"resolution residual or repeated residual differs");
++        used[m]=true;
+       }
+-      free(used);
+-      next = goal;
+-    } else if (n) {
+-      if (!grouped) next.body = literal_disjunction(v, n);
+-    }
+-    else
+-      body_error(path, e, goal.id, "resolution chain continues after empty clause");
+-    if (grouped) next.proof=grouped;
+-    else {
++      free(used);free(target);
++      next=goal;
++    } else if (!n) body_error(path,e,goal.id,"resolution chain continues after empty clause");
++    else if (prove) next.body=literal_disjunction(v,n);
++    if (prove) {
+       CheckedClause lifted=*right;lifted.proof=lift_clause(guard,right);
+       next.proof=resolve_pair(guard,left,lifted,next);
+     }
+-    free(owned);
++    free(right_view);free(left_view);left_view=view;
++    free(owned);owned=v;
+     free(owned_spelling);owned_spelling=spelling;
+-    owned = v;
+-    left = next;
++    left=next;
++  }
++  free(left_view);free(owned);free(owned_spelling);
++  return prove?left.proof:0;
++}
++static Theorem resolution_chain(LraCertificate *cert,Symbol guard,ClauseIndex *ids,
++                                CheckedClause goal,LraExpr *e,const char *path) {
++  ScratchMark mark=theory_scratch_mark();
++  Theorem result=0;
++  if (e->items[6]->n>=3) {
++    walk_resolution(cert,guard,ids,goal,e,path,false);
++    result=grouped_resolution(guard,ids,goal,e->items[6]);
+   }
+-  free(owned);
+-  free(owned_spelling);
+-  return theory_scratch_return(mark, left.proof);
++  if (!result) result=walk_resolution(cert,guard,ids,goal,e,path,true);
++  return theory_scratch_return(mark,result);
+ }
+diff --git a/tests/smt/test-lra.py b/tests/smt/test-lra.py
+index 17ffbd5..64004fc 100644
+--- a/tests/smt/test-lra.py
++++ b/tests/smt/test-lra.py
+@@ -66,6 +66,36 @@ with tempfile.TemporaryDirectory(prefix='micromath-lra-') as directory:
+         else:
+             assert 'resolution pivot missing' in report, report
+ 
++    # Distinct written comparison pivots compile to the same uM symbol.
++    # Split the valid chain to exercise the exact intermediate occurrence.
++    collision = d/'collision.smt2'
++    collision.write_text('(set-logic QF_LRA)(declare-const x Real)(declare-const y Real)'
++                         '(assert (or (< x y) (> y x)))(assert (not (< x y)))'
++                         '(assert (not (> y x)))(check-sat)')
++    run('./smt/build-lra-challenge', base, collision, chain_challenge)
++    header = ('(define-fun A () Bool (< x y))\n(define-fun B () Bool (> y x))\n'
++              '(assume a (or A B))\n(assume u (not A))\n(assume v (not B))\n'
++              '(step clause (cl A B) :rule or :premises (a))\n')
++    for split in (False, True):
++        for final, valid in [('v', True), ('u', False)]:
++            partial = '(step residual (cl B) :rule resolution :premises (clause u))\n' if split else ''
++            parents = 'residual' if split else 'clause u'
++            chain_witness.write_text(header + partial +
++                f'(step end (cl) :rule resolution :premises ({parents} {final}))\n')
++            solution = d/f'collision-{split}-{final}.ump'
++            report = run('./smt/prove-lra', chain_challenge, chain_witness, solution,
++                         '--alethe', '--cadical', '/nonexistent', ok=valid)
++            if valid:
++                assert 'challenge proven' in run('./check-solution', chain_challenge, solution)
++            else:
++                assert 'resolution pivot missing' in report, report
++    chain_witness.write_text(header +
++        '(step residual (cl A) :rule resolution :premises (clause u))\n'
++        '(step end (cl) :rule resolution :premises (residual u))\n')
++    report = run('./smt/prove-lra', chain_challenge, chain_witness, d/'wrong-residual.ump',
++                 '--alethe', '--cadical', '/nonexistent', ok=False)
++    assert 'resolution residual' in report, report
++
+     # Whole-proof replay can use just the schemas reached by the proof.
+     # Saving a reusable theory still prepares the complete library.
+     reflexive_source = d/'reflexive.smt2'
+-- 
+2.53.0
+
