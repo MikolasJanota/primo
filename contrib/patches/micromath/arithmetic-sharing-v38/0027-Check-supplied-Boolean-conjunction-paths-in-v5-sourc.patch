@@ -1,0 +1,159 @@
+From a26799f6e3111dd4fe8088feaffa99b99a2f834f Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 6 Dec 2026 09:48:26 +0100
+Subject: [PATCH] Check supplied Boolean conjunction paths in v5 source facts
+
+---
+ smt/LRA.md                 |  7 +++++++
+ smt/source-fact-reader.inc | 23 +++++++++++++++++++----
+ smt/source-facts.inc       | 14 +++++++++++++-
+ smt/source-prefix.inc      |  5 +++--
+ 4 files changed, 42 insertions(+), 7 deletions(-)
+
+diff --git a/smt/LRA.md b/smt/LRA.md
+index bd020be..8412a24 100644
+--- a/smt/LRA.md
++++ b/smt/LRA.md
+@@ -446,3 +446,10 @@ Replacement and fixed-head congruence alignment have separate budgets of
+ 4,096 positions and depth limits of 512. Normalization has additional costs.
+ For a v4 early-false input, a use for clause zero is mandatory. The prover
+ checks that fact directly without starting an LRAT search.
++
++Version 5 also admits `(project conclusion earlier-fact path)`. Each unquoted
++letter L or R selects a child of a binary And theorem under the existing
++assertion guard. The producer checks each operator, constructs a meet
++elimination and proves the selected leaf agrees with the Boolean conclusion.
++The path must contain 1 to 4096 letters. Primo supplies the route and the use
++site. Selected paths are logged. Version 4 retains its original rule grammar.
+diff --git a/smt/source-fact-reader.inc b/smt/source-fact-reader.inc
+index 6a6f6cf..3c834ec 100644
+--- a/smt/source-fact-reader.inc
++++ b/smt/source-fact-reader.inc
+@@ -1,7 +1,7 @@
+ /* A v4 fact ID is its one-based position among fact rows. A use names a
+  * zero-based CNF input and an earlier fact. All references are checked before
+  * proof search; producing theorems visits only selected dependencies. */
+-typedef enum { FACT_ASSERT, FACT_LINEAR, FACT_SUBSTITUTE, FACT_NORMALIZE, FACT_CLOSE } FactRule;
++typedef enum { FACT_ASSERT, FACT_LINEAR, FACT_SUBSTITUTE, FACT_NORMALIZE, FACT_CLOSE, FACT_PROJECT } FactRule;
+ typedef struct {
+   size_t id;
+   Symbol weight;
+@@ -11,6 +11,7 @@ typedef struct {
+   Symbol target;
+   size_t source_index, count;
+   FactPremise* premises;
++  char* path;
+ } SourceFact;
+ typedef struct {
+   size_t count;
+@@ -34,7 +35,7 @@ static size_t prior_fact(const LraExpr* e, size_t count) {
+   theory_require(id != 0, "fact IDs start at one");
+   return id;
+ }
+-static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t* uses) {
++static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t* uses, bool projections) {
+   PrefixFacts g = {.rows = calloc(forms->n, sizeof(*g.rows))};
+   theory_require(g.rows != NULL, "source fact table");
+   for (size_t i = 1; i < forms->n; ++i) {
+@@ -58,6 +59,17 @@ static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t
+       } else if (lra_form(e, "substitute")) {
+         theory_require(e->n == 4, "substitution requires a source and equality");
+         f->rule = FACT_SUBSTITUTE;
++      } else if (projections && lra_form(e, "project")) {
++        theory_require(e->n == 4, "projection requires a premise and path");
++        const LraExpr* path = e->items[3];
++        theory_require(path->text && !path->quoted && !path->string, "expected projection path");
++        size_t length = strlen(path->text);
++        theory_require(length && length <= 4096 && strspn(path->text, "LR") == length,
++                       "invalid conjunction projection path");
++        f->path = malloc(length + 1);
++        theory_require(f->path != NULL, "projection path allocation");
++        memcpy(f->path, path->text, length + 1);
++        f->rule = FACT_PROJECT;
+       } else if (lra_form(e, "normalize")) {
+         theory_require(e->n == 3, "normalization requires one premise");
+         f->rule = FACT_NORMALIZE;
+@@ -75,7 +87,7 @@ static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t
+                        "linear fact must conclude a binary Real equality");
+       }
+       f->target = target.s;
+-      f->count = e->n - 2;
++      f->count = f->rule == FACT_PROJECT ? 1 : e->n - 2;
+       if (f->rule == FACT_CLOSE)
+         theory_require(f->target == boolean.False, "close must derive false");
+       f->premises = calloc(f->count, sizeof(*f->premises));
+@@ -97,6 +109,9 @@ static PrefixFacts read_source_facts(const LraExpr* forms, size_t inputs, size_t
+   return g;
+ }
+ static void free_source_facts(PrefixFacts* facts) {
+-  for (size_t i = 1; i <= facts->count; ++i) free(facts->rows[i].premises);
++  for (size_t i = 1; i <= facts->count; ++i) {
++    free(facts->rows[i].premises);
++    free(facts->rows[i].path);
++  }
+   free(facts->rows);
+ }
+diff --git a/smt/source-facts.inc b/smt/source-facts.inc
+index 009e8fe..31354cd 100644
+--- a/smt/source-facts.inc
++++ b/smt/source-facts.inc
+@@ -135,6 +135,17 @@ static Theorem fact_for_input(const SourcePrefix* p, size_t input, DefinitionSta
+         case FACT_ASSERT:
+           t = assertion_projection(f->source_index);
+           break;
++        case FACT_PROJECT: {
++          t = known[f->premises[0].id];
++          MeetDescent descent = meet_prepare_descent();
++          for (const char* edge = f->path; *edge; ++edge) {
++            Symbol node = get_thm(t)->y;
++            fact_head(node, boolean.And);
++            t = meet_descend_one(&descent, t, theory_node(node).definition, *edge == 'R');
++          }
++          t = normalize_fact(t, f->target, state, normal);
++          break;
++        }
+         case FACT_LINEAR:
+           t = weighted_row(f, known, state, normal);
+           break;
+@@ -168,13 +179,14 @@ static Theorem fact_for_input(const SourcePrefix* p, size_t input, DefinitionSta
+                          (f->rule == FACT_ASSERT || get_thm(t)->y == f->target),
+                      "derived fact conclusion");
+       known[i] = theory_scratch_return(mark, t);
+-      static const char* const names[] = {"source", "linear", "substitute", "normalize", "close"};
++      static const char* const names[] = {"source", "linear", "substitute", "normalize", "close", "project"};
+       fprintf(stderr, "Source prefix input.%zu checked fact %zu (%s)", input, i, names[f->rule]);
+       if (f->rule == FACT_ASSERT)
+         fprintf(stderr, " assertion %zu", f->source_index);
+       else
+         for (size_t j = 0; j < f->count; ++j)
+           fprintf(stderr, "%s%zu", j ? "," : " from ", f->premises[j].id);
++      if (f->rule == FACT_PROJECT) fprintf(stderr, " path %s", f->path);
+       fputc('\n', stderr);
+     }
+   Theorem result = known[selected];
+diff --git a/smt/source-prefix.inc b/smt/source-prefix.inc
+index 419e82d..24045b5 100644
+--- a/smt/source-prefix.inc
++++ b/smt/source-prefix.inc
+@@ -36,7 +36,8 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+   LraExpr *file=lra_read(in,path);
+   theory_require(file->n==1,"one source-prefix document");
+   LraExpr *root=file->items[0];
+-  bool graph=lra_form(root,"primo-source-prefix-v4") && (root->n==4 || root->n==5);
++  bool projections=lra_form(root,"primo-source-prefix-v5");
++  bool graph=(projections || lra_form(root,"primo-source-prefix-v4")) && (root->n==4 || root->n==5);
+   bool extended=lra_form(root,"primo-source-prefix-v3") && (root->n==3 || root->n==4);
+   bool mixed=(graph && root->n==5) || ((lra_form(root,"primo-source-prefix-v2") || extended) && root->n==4);
+   theory_require(graph || extended || mixed || (lra_form(root,"primo-source-prefix-v1") && root->n==3),"source-prefix header");
+@@ -61,7 +62,7 @@ static SourcePrefix prefix_read(FILE *in,const char *path,LraCertificate *certif
+     theory_require(lra_form(forms,"facts") && forms->n>1,"expected nonempty source facts");
+     p.input_facts=calloc(p.inputs?p.inputs:1,sizeof(*p.input_facts));
+     theory_require(p.input_facts!=NULL,"source fact uses");
+-    p.facts=read_source_facts(forms,p.inputs,p.input_facts);
++    p.facts=read_source_facts(forms,p.inputs,p.input_facts,projections);
+   }
+   theory_require(p.inputs<=SIZE_MAX-certificate->count,"prefix clause count");
+   p.count=p.inputs+certificate->count;
+-- 
+2.53.0
+

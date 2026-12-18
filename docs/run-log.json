@@ -3,6 +3,95 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-18-exact-products-528796",
+      "date": "2026-12-18",
+      "kind": "Downstream uM product cache, proof finalization and normalization profiling",
+      "commit": "56ed5dcd0b8a718c91bebf4943930c0b6ff0d7f2",
+      "baseline": "2026-12-18-arithmetic-sharing-528436",
+      "manifest": "docs/evidence/data/qflra-witness-527759.csv.gz at 2866fef9db559fee2a3c1855325d8d287385411b",
+      "tools": {
+        "um": "contrib/patches/micromath/arithmetic-sharing-v38/tools.sha256",
+        "um_commit": "0a53ea2ade9532961feb51c91ac0b702e0bf4c2c",
+        "source_archive": "bb24bccd848ceb80cde0e774da540721afabef55440ee119b93a3884b5f7643a"
+      },
+      "build": "SLURM primo-vpm18-final, release 527692. Fresh downstream C archive, gcc -O2 -g -Wall -Wextra, 4 CPUs 8 GiB 20 min. Build 528790 discarded after clock skew warning. Clean build 528794 supplied qualified/smt/prove-lra. Reused the frozen v37 challenge builder and kernel. See NOTES38.md for commands.",
+      "tests": "Job 528795 make check-rational-calculation check-lra check-lra-encoding check-lra-clauses passed with a future timestamp on a dependency file. Repeated cleanly in 528823, same elaborator digest. Job 528822 fresh AddressSanitizer build (-O1 -fsanitize=address -fno-omit-frame-pointer -no-pie, leak detection off) passed calculator and LRA clause tests and kernel-checked uart-15 with both probes. All three jobs requested 4 CPUs, 10 GiB, 40 min. Job 528834 (4 GiB, 4 min, 65 s subprocess) rejected the 528544 mutation at primo!e2e!s7629, weighted variables do not cancel.",
+      "execution": "One CPU per proof. Check source and Alethe hashes, rebuild and hash challenge (60 s). MICROMATH_ARITH_PROFILE=1 prove-lra challenge proof solution --alethe --cadical /nonexistent followed on success by check-solution challenge solution (300 s) and SHA-256. Elapsed time and peak child KiB exclude kernel and solution digest. Wall limits apply to elaboration alone. No new solve, model generation or ordinary solver timing.",
+      "profiles": "528796, 42 GiB 24 min, rows 422-430 plus 444 and 612 at 900 s, row 607 at 600 s with MICROMATH_NORMALIZE_PROFILE=1. Intervals use timespec_get(TIME_UTC) and process clock. Wall and CPU durations in receipt CSV. After-empty overlaps five phases plus the body return. Last normalization counts at a multiple of 100000 calls.",
+      "regression": "Other 635 earlier kernel acceptances, 600 s, 24 min. Descending previous time. 528808 indices 0-8 at 32 GiB. Cancelled only pending 9-634 to resubmit with tiered memory. 528818 indices 9-42 at 18 GiB, 528819 indices 43-109 at 10 GiB, 528820 indices 110-634 at 6 GiB.",
+      "paired": "Build 529030, 4 CPUs 8 GiB 10 min. v37 c113bbb2509a918da8b774a3b8687a614537ada9ceaf648bb95298a4031570df and v38 41b853316d9426a319a83cb0b34c8ac697758878149e453861953ebf24d5ccd2. Job 529031, 1 CPU 10 GiB 6 min, 150 s per subprocess. Alternate order within the same allocation. Both diagnostic copies exit 77 at 1100 completed lra_prove_conflict calls on blending and 2800 on vpm2-10. Median CPU savings 27.3% on nine blending proofs. vpm2-10 54.33 to 55.22 s.",
+      "generated": {
+        "job": 528821,
+        "manifest": "docs/evidence/data/qflra-generated-527762.csv.gz",
+        "source": "All 1500 UNSAT cases of the Z3 differential gate recorded at 2026-12-18-native-adjacent-witness-527759. Reused original inputs and checked proof hashes. No new solver answers.",
+        "command": "generated38.sbatch 528794, array 0-14%5, 3 GiB 20 min, 20/30/20 s for challenge, elaboration and kernel respectively. See gate-528821/<task>/checked for indices and solution SHA-256.",
+        "passed": 1500,
+        "timeout": 0,
+        "errors": 0
+      },
+      "results": {
+        "previous": {
+          "count": 637,
+          "kernel_proven": 637,
+          "within_600": 637,
+          "elaboration_timeout": 0,
+          "peak_kib": 21386324,
+          "elapsed_min_median_max": [
+            0.0095,
+            2.3204,
+            505.501
+          ]
+        },
+        "blending": {
+          "count": 9,
+          "kernel_proven": 9,
+          "within_600": 0,
+          "elaboration_timeout": 0,
+          "peak_kib": 20992216,
+          "elapsed_min_median_max": [
+            608.1938,
+            662.8805,
+            706.4653
+          ]
+        },
+        "overall": {
+          "count": 647,
+          "kernel_proven": 646,
+          "within_600": 637,
+          "elaboration_timeout": 1,
+          "peak_kib": 23835100,
+          "elapsed_min_median_max": [
+            0.0095,
+            2.3711,
+            706.4653
+          ]
+        },
+        "errors": 0,
+        "normalization": {
+          "normalize_requests": "2600000",
+          "normalize_hits": "2469692",
+          "normalize_entries": "64796",
+          "normalize_bypasses": "65512"
+        },
+        "median_blending_seconds": {
+          "body_wall_s": 643.0827,
+          "retire_wall_s": 0.0365,
+          "finish_wall_s": 0.0001,
+          "slice_wall_s": 4.0768,
+          "map_wall_s": 0.054,
+          "write_wall_s": 10.2716,
+          "close_wall_s": 3.1867,
+          "after_empty_wall_s": 17.6441
+        }
+      },
+      "artifacts": "primo-vpm18-final/results/{cache-528794,product-JOB/TASK,gate-528821/TASK,reject-528834,asan-528822}. Join by case to zero-based 527759 manifest data row. Hashes of the CSV and offline evidence follow.",
+      "receipts": {
+        "docs/evidence/data/qflra-products-528796.csv": "e0e6a8aee25ac8fb4a15a560b74d8acddbabd3844eba97fda297a9624427378d",
+        "docs/evidence/data/qflra-products-528796.zip": "416eee41cb26abd21c47ab024ec26c2d64fe36238b28d120984ae818df01d4d2"
+      },
+      "decision": "Retain exact product sharing downstream. Preserved all 637 previous standalone kernel successes within 600 s. All nine blending proofs passed with 900 s, none within 600 s. No speedup claim on vpm2-10. Do not equate normalization probe hits to avoided calls or change Primo defaults."
+    },
+    {
       "id": "2026-12-18-arithmetic-sharing-528436",
       "date": "2026-12-18",
       "kind": "Diagnostic uM proof sharing on existing Alethe proofs",

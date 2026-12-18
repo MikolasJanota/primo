@@ -6,6 +6,8 @@ The [v35 source reader](smtlib-source-reader-v35/README.md) builds challenges fo
 
 The [v37 resolution queue](written-resolution-v37/README.md) preserves distinct written pivot identities through resolution even when the uM encoding merges their symbols.
 
+The [v38 arithmetic queue](arithmetic-sharing-v38/README.md) shares exact rational products across clauses within one calculator. It includes a bounded normalization probe and separates replay from proof finalization.
+
 The measured memory baseline is [go-growth-v8](go-growth-v8/README.md),
 uM commit `f7d01659`, with the 256-slot growth crossover. The full upstream
 sweep verified 3,434 of 3,739 checker-eligible inputs. Targeted v8 replays

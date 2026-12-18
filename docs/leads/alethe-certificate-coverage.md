@@ -3378,3 +3378,137 @@ include repeats and controls. The
 {download}`measurement drivers and checkpoints <../evidence/data/qflra-sharing-pilots-528436.zip>`
 reproduce the comparisons. These experiments leave the qualified
 v37 tools and the release count of 637 kernel acceptances unchanged.
+
+### Exact products in downstream uM v38
+
+Primo still exports the same Alethe files. The downstream elaborator
+now reuses proofs of exact rational multiplication while checking an
+Alethe body. The standalone checker and challenge builder are byte
+identical to those used for v37. This change leaves the proof rules
+and the kernel's acceptance criterion unchanged.
+
+#### Which theorems survive a clause
+
+In `smt/prove-lra.c`, the arithmetic path gives its
+`RationalCalculator` a table of 32,768 slots before processing the
+Alethe body. Each entry holds one retained multiplication theorem.
+The calculator registers six symbols per slot as definition roots,
+covering the numerator and denominator of each operand and of the
+result. An exact match on the four ordered input symbols returns
+the theorem and both result symbols. Swapping the arguments or
+changing a denominator requires a separate lookup. Even a zero
+numerator does not justify ignoring its denominator in the key.
+
+The table in `prover/rationals/calculation.inc` probes up to eight
+slots. On a miss it calls the existing calculator, which can still
+use its small-number lemmas. After deriving the product it checks
+that a nested calculation has not occupied the chosen slot. Full
+probe sequences bypass insertion. There is no eviction. This keeps
+borrowed theorem handles valid until calculator teardown. The
+calculator releases its retained handles before unregistering the
+symbol array. Clause assumptions and temporary normalization trees
+stay outside this table. The table itself is absent from saved
+theories.
+
+The calculator regression repeats exact fractions with negative,
+zero and large operands. It checks the returned theorem statement
+and fraction, forces overflow of an eight-slot table, and checks
+the resulting solutions independently. With the larger table it also
+requires fewer generated steps than the previous small cache alone.
+In a separate negative control, job 528834 rejected the modified
+`uart-15` proof at `primo!e2e!s7629` for noncancelling coefficients.
+
+#### Where reuse might help next
+
+For `vpm2-10`, `MICROMATH_NORMALIZE_PROFILE` counts visits to
+non-variable addition and multiplication expressions inside
+`normalize` in `smt/linear-normalize.c`. Each key includes the
+expression symbol and both flags that govern deferred constants
+and fraction reduction. The probe roots the symbols for the
+lifetime of the linear normalizer. It never substitutes a proof.
+Eight probes in a 65,536-slot table bound the cost per visit.
+Consequently a bypass can hide a repeated expression.
+
+At its last checkpoint before 600 seconds, job 528796 recorded
+2,469,692 hits, 64,796 insertions and 65,512 bypasses in 2.6 million
+visits. This measures repeated inputs. A hit on a parent would skip
+the visits to its children, so adding up the costs of all repeated
+visits would count the same work more than once.
+
+There is also a lifetime constraint. A `Normal` contains an equality
+and a pointer into a temporary tree of `Node` objects.
+`collect_constant` frees the nodes before returning. A reusable result
+would need to own the normalized expression and retain its equality
+and any branch application theorems needed by `extract`. The current
+probe retains no such result. In the 574 earlier `vpm2-10` stack
+samples, all 175 stacks containing `extract` lacked a `normalize` frame.
+Measure cancellation independently before choosing how much of a
+normalized tree to retain.
+
+#### Elaboration after the empty clause
+
+With `MICROMATH_ARITH_PROFILE`, the elaborator records wall and process
+CPU timestamps. Job 528796 allowed 900 seconds for the nine blending
+inputs so that the measurements would include finalization. All nine
+solutions passed the independent kernel. Elaboration alone took
+608.19 to 706.47 seconds, with a median of 662.88 seconds. None met
+the original 600-second limit in this run.
+
+| Phase across nine blending inputs | Median wall seconds |
+|---|---:|
+| Replay the body through the empty clause | 643.083 |
+| Copy the theorem and retire the body tables | 0.036 |
+| Finish the challenge and signed logic | <0.001 |
+| Mark proof dependencies | 4.077 |
+| Assign declaration IDs | 0.054 |
+| Schedule theorem slots and emit the proof stream | 10.272 |
+| Free export tables, flush and close | 3.187 |
+| **Total from empty clause to file close** | **17.644** |
+| Separate kernel check | 15.178 |
+
+The medians are taken independently. Elaboration also includes startup
+and teardown outside the recorded phases. The write interval includes
+buffered I/O, so it cannot isolate filesystem time. The total from
+empty clause to file close ranged from 14.95 to 30.62 seconds.
+Returning the final theorem and retiring the clause tables took less
+than 0.041 seconds on every input. Cutting that work would have
+little effect. Arithmetic replay remains the main opportunity.
+
+Across the nine proofs, 9,166,882 of 9,221,512 product requests hit.
+The calculators inserted 54,439 entries in total and bypassed 191
+insertions. These counts include calls inside the calculator that
+the earlier linker wrappers could not see.
+
+#### Comparison with v37
+
+Job 529031 compared diagnostic copies of both elaborators sequentially
+on the same node for each proof. The first version alternated by input
+index. At 1,100 completed calls to `lra_prove_conflict` the nine
+blending proofs used 22.1% to 32.4% less process CPU time, with a
+median saving of **27.3%**. On `vpm2-10` the same comparison at
+2,800 calls took 54.33 seconds for v37 and 55.22 for v38. This single
+pair gives no evidence of improvement on that input. These runs
+stopped at the checkpoint and did not produce solutions.
+
+The full replays used the 647 frozen Carcara-accepted proofs from
+527759 and 527763. We checked the source and proof hashes and rebuilt
+every challenge against the original input. The standalone kernel
+accepted all 637 previously verified proofs with elaboration under
+600 seconds. With the extended allowance on blending, the total
+rose to **646 of 647**. The remaining proof was `vpm2-10`.
+The 15 ordinary UNSAT results without a checked Alethe export remain
+outside this comparison. With the 600-second cutoff, this run still
+accounts for 637 of the original 662 UNSAT results.
+
+Job 528821 replayed the 1,500 UNSAT proofs from the earlier generated
+controls. All passed the independent kernel. The other 1,500 inputs
+were SAT and had no proof to elaborate. Job 528822 exercised the
+calculator, LRA clauses and `uart-15` replay under AddressSanitizer
+with leak detection disabled.
+
+The {download}`per-input results <../evidence/data/qflra-products-528796.csv>`
+include the matched checkpoints, kernel outcomes and solution hashes.
+The {download}`SLURM scripts and replay receipts <../evidence/data/qflra-products-528796.zip>`
+include an offline reconstruction script. The downstream queue
+`contrib/patches/micromath/arithmetic-sharing-v38` preserves the
+exact uM revision and offline recovery instructions.

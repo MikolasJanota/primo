@@ -1,0 +1,55 @@
+From cb931a49cbd4cb795ddd90cbb429a54e6fc6e87d Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 4 Dec 2026 23:57:10 +0100
+Subject: [PATCH 20/26] Probe order consequences across two original conjuncts
+
+---
+ smt/source-cases.inc | 32 ++++++++++++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/smt/source-cases.inc b/smt/source-cases.inc
+index 79eceb0..114b493 100644
+--- a/smt/source-cases.inc
++++ b/smt/source-cases.inc
+@@ -310,6 +310,38 @@ static Theorem prefix_cases(DefinitionState* state, LraNormalizer* normal, Symbo
+     else
+       theory_scratch_reset(mark);
+   }
++  /* A normalized bound can need two distinct source conjuncts, for example
++   * a bound by cases and an asserted equality that supplies its second edge. */
++  if (!result && case_head(get_thm(target)->f).f == p.formula.le) {
++    size_t indices[8], n = 0;
++    for (size_t i = 0; i < count && n < 8; ++i) {
++      LraClause c = lra_clause(i);
++      if (!c.global && !case_unit(c.source)) indices[n++] = i;
++    }
++    for (size_t i = 0; i < n && !result; ++i) {
++      for (size_t j = i + 1; j < n && !result; ++j) {
++        ScratchMark mark = theory_scratch_mark();
++        p.nodes = 4096;
++        Theorem first = case_form(&p, lra_clause(indices[i]).source, false, 0);
++        p.nodes = 4096;
++        Theorem second = case_form(&p, lra_clause(indices[j]).source, false, 0);
++        Symbol guard = term(boolean.And, get_thm(first)->f, get_thm(second)->f);
++        CaseBranch branch = {.state = state, .guard = guard};
++        unsigned budget = CASE_SEARCH_NODES;
++        Theorem found = case_add(&branch, logic_assume(guard))
++                            ? case_search(&branch, get_thm(target)->f, p.formula.le, &budget, 0)
++                            : 0;
++        if (found) {
++          Theorem left = meet_rewrite(lra_prove_boolean_clause(indices[i]), first);
++          Theorem right = meet_rewrite(lra_prove_boolean_clause(indices[j]), second);
++          Theorem proved = meet_chain(meet_conjoin(left, right), meet_from_implication(found));
++          result = theory_scratch_return(mark, meet_rewrite(proved, proof_symm(target)));
++          fprintf(stderr, "Source cases: combined source clauses %zu and %zu\n", indices[i], indices[j]);
++        } else
++          theory_scratch_reset(mark);
++      }
++    }
++  }
+   free(p.formula.atoms);
+   return result;
+ }
+-- 
+2.53.0
+

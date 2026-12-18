@@ -1,0 +1,779 @@
+From b8110c58ceb5d452a3e6e5d0c421f8862f6a28cf Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Fri, 11 Dec 2026 13:22:34 -0500
+Subject: [PATCH] Replay scoped Alethe clauses with guarded Boolean and
+ equality derivations
+
+---
+ Makefile                  |   2 +-
+ smt/alethe-body.inc       | 116 ++++++++++++++++++++----
+ smt/alethe-boolean.inc    | 181 ++++++++++++++++++++++++++++++++++++++
+ smt/alethe-equality.inc   | 123 ++++++++++++++++++++++++++
+ smt/alethe-resolution.inc |  48 +++++-----
+ smt/alethe-scope.inc      |  56 ++++++++++++
+ smt/alethe-structural.inc |  55 ++++++++++++
+ 7 files changed, 536 insertions(+), 45 deletions(-)
+ create mode 100644 smt/alethe-boolean.inc
+ create mode 100644 smt/alethe-equality.inc
+ create mode 100644 smt/alethe-scope.inc
+ create mode 100644 smt/alethe-structural.inc
+
+diff --git a/Makefile b/Makefile
+index 697af8f..70d90ee 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,7 +178,7 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+-build/smt/prove-lra.o: smt/alethe-body.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
++build/smt/prove-lra.o: smt/alethe-body.inc smt/alethe-boolean.inc smt/alethe-resolution.inc smt/alethe-scope.inc smt/alethe-equality.inc smt/alethe-structural.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 7253f50..752a563 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -2,11 +2,11 @@
+  * visible only after its conclusion has been checked against a kernel theorem. */
+ typedef struct {
+   const char *id;
+-  size_t n;
+-  Symbol body,*literals;
++  size_t n,previous;
++  Symbol body,*literals,guard;
+   Theorem proof;
+   bool *negated_false; /* True and (not false) share a kernel symbol. */
+-  LraExpr *unit; /* Borrowed syntax for checking operand positions before folding. */
++  LraExpr *written,*unit; /* Borrowed syntax for checking operand positions before folding. */
+ } CheckedClause;
+ typedef struct { Symbol symbol; size_t position; } AssertionEntry;
+ 
+@@ -24,11 +24,26 @@ static void index_assertions(AssertionEntry *entries,size_t lo,size_t hi,Symbol
+ static _Noreturn void body_error(const char *path,const LraExpr *e,const char *id,const char *msg) {
+   fprintf(stderr,"%s:%zu: step %s: %s\n",path,e->line,id,msg);exit(EXIT_FAILURE);
+ }
+-static CheckedClause *prior_clause(CheckedClause *table,size_t count,const LraExpr *id) {
++/* Bucket chains follow insertion order. Popping a frame in reverse order
++ * restores exactly the heads that were visible at its anchor. */
++typedef struct { CheckedClause *rows; size_t *heads,capacity; } ClauseIndex;
++static size_t id_bucket(const ClauseIndex *ids,const char *name) {
++  uint64_t h=UINT64_C(14695981039346656037);
++  for (const unsigned char *p=(const unsigned char *)name;*p;++p)
++    h=(h^*p)*UINT64_C(1099511628211);
++  return (size_t)(h%ids->capacity);
++}
++static CheckedClause *prior_clause(ClauseIndex *ids,const LraExpr *id) {
+   if (!id->text || id->string) return NULL;
+-  for (size_t i=0;i<count;++i) if (!strcmp(table[i].id,id->text)) return table+i;
++  for (size_t i=ids->heads[id_bucket(ids,id->text)];i;i=ids->rows[i-1].previous)
++    if (!strcmp(ids->rows[i-1].id,id->text)) return ids->rows+i-1;
+   return NULL;
+ }
++static void retire_clause(ClauseIndex *ids,size_t index) {
++  CheckedClause *row=ids->rows+index;
++  ids->heads[id_bucket(ids,row->id)]=row->previous;
++  free(row->literals);free(row->negated_false);theory_release(row->proof);
++}
+ static Symbol body_formula(LraExpr *e,const char *path,const char *id) {
+   lra_proof_numbers(e);LraValue v=lra_compile(e);
+   if (v.sort!=LRA_BOOL) body_error(path,e,id,"expected a Boolean formula");
+@@ -78,7 +93,17 @@ static bool *constant_spellings(LraCertificate *cert,LraExpr *cl) {
+   for (size_t i=1;i<cl->n;++i) result[i-1]=written_negated_false(cert,cl->items[i]);
+   return result;
+ }
++static Theorem lift_clause(Symbol guard,const CheckedClause *c) {
++  if (guard==c->guard) return c->proof;
++  ThmBody pair=fact_head(guard,boolean.And);
++  Theorem edge=meet_projection(pair.x,pair.y,false);
++  return meet_chain(edge,lift_clause(pair.x,c));
++}
+ #include "alethe-resolution.inc"
++#include "alethe-boolean.inc"
++#include "alethe-scope.inc"
++#include "alethe-equality.inc"
++#include "alethe-structural.inc"
+ /* See Primo's Alethe coverage note, "Caching rational spelling justifications".
+  * Only descend through the expression constructors emitted by the LRA compiler.
+  * In particular, an original variable's private definition is opaque here. */
+@@ -151,6 +176,8 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+   size_t count=0,assertions=0;
+   CheckedClause *table=calloc(root->n,sizeof(*table));
+   theory_require(table!=NULL,"Alethe proof table");
++  ClauseIndex ids={.rows=table,.capacity=root->n,.heads=calloc(root->n,sizeof(size_t))};
++  theory_require(ids.heads!=NULL,"Alethe clause index");
+   AssertionEntry *entries=NULL,*reduced=NULL;
+   Spelling spell={.calc=lra_normalizer_calculator(normal),.div=require_rational_div(state),
+                   .heads={boolean.Not,boolean.And,boolean.Or,boolean.Impl,equality_axioms.Eq,
+@@ -158,14 +185,32 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+                           require_rational_mul(state),require_rational_div(state),
+                           require_rational_le(state),require_rational_less(state)}};
+   Symbol guard=lra_assertions();
++  ProofFrame *frames=calloc(root->n,sizeof(*frames));
++  theory_require(frames!=NULL,"Alethe frame stack");size_t depth=0;
++  const bool trace=getenv("MICROMATH_ALETHE_TRACE")!=NULL;
+   Theorem end=0;
+   for (size_t i=cert->first_step;i<root->n;++i) {
+     LraExpr *e=root->items[i];const char *id=e->n>1 && e->items[1]->text?e->items[1]->text:"?";
+-    if (lra_form(e,"anchor")) body_error(path,e,id,"unsupported anchor: scoped assumptions require discharge");
++    if (trace) fprintf(stderr,"Alethe command %zu %s\n",e->line,lra_form(e,"anchor") && e->n==3 && e->items[2]->text?e->items[2]->text:id);
++    if (lra_form(e,"anchor")) {
++      if (e->n!=3 || !lra_atom(e->items[1],":step") || !e->items[2]->text || e->items[2]->string ||
++          prior_clause(&ids,e->items[2])) body_error(path,e,id,"invalid anchor or closing ID");
++      frames[depth++]=(ProofFrame){.close=e->items[2]->text,.start=count,.parent=guard};
++      continue;
++    }
++    ScratchMark command=theory_scratch_mark();
+     if (e->n<3 || !e->items[1]->text || e->items[1]->string) body_error(path,e,id,"invalid proof command or ID");
+-    if (prior_clause(table,count,e->items[1])) body_error(path,e,id,"duplicate proof ID");
++    if (prior_clause(&ids,e->items[1])) body_error(path,e,id,"duplicate proof ID");
+     CheckedClause c={.id=id};
+-    if (lra_form(e,"assume") && e->n==3) {
++    if (depth && !strcmp(frames[depth-1].close,id) &&
++        !(e->n>=5 && lra_form(e,"step") && lra_atom(e->items[4],"subproof")))
++      body_error(path,e,id,"anchor must close with subproof");
++    if (depth && lra_form(e,"assume") && e->n==3) {
++      ProofFrame *frame=frames+depth-1;
++      if (frame->start+frame->assumptions!=count) body_error(path,e,id,"late local assumption");
++      ++frame->assumptions;c.n=1;c.body=body_formula(e->items[2],path,id);
++      c.proof=meet_projection(guard,c.body,true);guard=term(boolean.And,guard,c.body);
++    } else if (lra_form(e,"assume") && e->n==3) {
+       if (!entries) {
+         if (!lra_assertion_count_available()) body_error(path,e,id,"missing original assertion count");
+         assertions=lra_original_assertion_count();
+@@ -199,8 +244,30 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+       if (!lra_form(e,"step") || e->n<5 || !lra_form(e->items[2],"cl") ||
+           !lra_atom(e->items[3],":rule") || !e->items[4]->text) body_error(path,e,id,"invalid proof step");
+       LraExpr *rule=e->items[4],*cl=e->items[2];
+-      c.n=cl->n-1;
+-      if ((lra_atom(rule,"true") || lra_atom(rule,"false")) && e->n==5 && c.n==1) {
++      c.n=cl->n-1;c.written=cl;
++      const GateSchema *schema=boolean_schema(rule);
++      if (lra_atom(rule,"subproof")) {
++        if (!depth) body_error(path,e,id,"subproof without anchor");
++        close_frame(cert,frames+--depth,&guard,&ids,&count,&c,e,path);
++      } else if (lra_atom(rule,"weakening") || lra_atom(rule,"reordering") || lra_atom(rule,"contraction")) {
++        c.proof=structural_clause(cert,guard,&ids,&c,e,path);
++      } else if (lra_atom(rule,"cong") || lra_atom(rule,"trans") || lra_atom(rule,"eq_transitive") ||
++                 lra_atom(rule,"ite_simplify")) {
++        c.proof=equality_inference(cert,guard,&ids,&c,e,path);
++      } else if (schema) {
++        c.proof=fixed_gate_clause(cert,guard,e,path,&c,schema);
++      } else if (lra_atom(rule,"and_pos") || lra_atom(rule,"and_neg") ||
++                 lra_atom(rule,"or_pos") || lra_atom(rule,"or_neg")) {
++        c.proof=variadic_gate_clause(cert,guard,e,path,&c);
++      } else if (lra_atom(rule,"not_not") && e->n==5 && c.n==2) {
++        LraExpr *a=cl->items[1];
++        for (size_t k=0;k<3;++k) a=strip_written_not(cert,a,true,path,e,id);
++        if (!syntax_equal(cert,a,cl->items[2])) body_error(path,e,id,"wrong double-negation operand");
++        c.body=written_clause(cl,1,cl->n,path,id);
++        LraValue v=lra_compile(a);
++        Symbol atom=lra_literal(abs(v.lit));
++        c.proof=meet_from_truth(guard,boolean_tautology(c.body,1,&atom));
++      } else if ((lra_atom(rule,"true") || lra_atom(rule,"false")) && e->n==5 && c.n==1) {
+         bool positive=lra_atom(rule,"true");
+         LraExpr *lit=proof_syntax(cert,cl->items[1]);
+         if (positive ? !lra_atom(lit,"true") :
+@@ -214,13 +281,13 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+         Theorem d=theory_node(c.body).definition;
+         if (!d || get_thm(d)->f!=equality_axioms.Eq || get_thm(d)->x!=get_thm(d)->y)
+           body_error(path,e,id,"refl requires identical operands");
+-        c.proof=same_value(get_thm(d)->x);
++        c.proof=meet_from_truth(guard,proof_equation(eq_reflexive(get_thm(d)->x)));
+       } else if (lra_atom(rule,"la_disequality") && e->n==5 && c.n==1 &&
+                  lra_form(cl->items[1],"or") && cl->items[1]->n==4) {
+         c.body=body_formula(cl->items[1],path,id);
+         c.proof=equality_disjunction(guard,c.body,path,e,id);
+       } else if (lra_atom(rule,"or") && e->n==7 && c.n>=2 && lra_atom(e->items[5],":premises") && e->items[6]->n==1) {
+-        CheckedClause *a=prior_clause(table,count,e->items[6]->items[0]);
++        CheckedClause *a=prior_clause(&ids,e->items[6]->items[0]);
+         if (!a) body_error(path,e,id,"unknown or forward or premise");
+         LraExpr *disj=a->unit?proof_syntax(cert,a->unit):NULL;
+         if (!disj || !lra_form(disj,"or") || disj->n!=cl->n)
+@@ -230,7 +297,7 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+             body_error(path,e,id,"or premise differs from written clause");
+         /* The source compiler already built the disjunction of exactly these
+          * operands. Signed LRAT accepts that original OR tree. */
+-        c.body=a->body;c.proof=a->proof;
++        c.body=a->body;c.proof=lift_clause(guard,a);
+       } else if (lra_atom(rule,"la_generic") && e->n==7 && c.n && lra_atom(e->items[5],":args")) {
+         LraCertificate row={.count=1,.conflicts=calloc(1,sizeof(*row.conflicts))};
+         theory_require(row.conflicts!=NULL,"named arithmetic clause");
+@@ -247,8 +314,8 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+           c.body=literal_disjunction(c.literals,c.n);
+         }
+         if (c.n) c.negated_false=constant_spellings(cert,cl);
+-        c.proof=resolution_chain(guard,table,count,c,e,path);
+-        if (!c.n) end=c.proof;
++        c.proof=resolution_chain(guard,&ids,c,e,path);
++        if (!c.n && !depth) end=c.proof;
+       } else {
+         fprintf(stderr,"%s:%zu: step %s: unsupported rule or shape: %s\n",path,e->line,id,rule->text);
+         exit(EXIT_FAILURE);
+@@ -272,12 +339,23 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+       ThmBody h=*get_thm(c.proof);
+       if (h.out!=guard || h.f!=boolean.And || h.x!=guard || h.y!=c.body)
+         body_error(path,e,id,"derived clause differs from written conclusion");
+-    } else c.proof=end;
+-    table[count++]=c;
++    }
++    c.guard=guard;
++    c.proof=theory_retain(c.proof);
++    size_t bucket=id_bucket(&ids,c.id);
++    c.previous=ids.heads[bucket];table[count++]=c;ids.heads[bucket]=count;
++    theory_scratch_reset(command);
++    if (!c.n && !depth) end=c.proof;
+   }
++  if (depth) body_error(path,root->items[root->n-1],frames[depth-1].close,"unclosed anchor");
+   if (!end || !count || table[count-1].n) body_error(path,root->items[root->n-1],count?table[count-1].id:"?","missing derived empty clause");
+   if (reduced) fprintf(stderr,"Alethe rational spelling: %zu reductions, %zu cached division hits, %zu cached transports\n",
+                        spell.builds,spell.hits,spell.transport_hits);
+-  for (size_t j=0;j<count;++j) { free(table[j].literals);free(table[j].negated_false); }
+-  free(reduced);free(entries);free(table);return end;
++  /* Return a scratch copy before releasing the table's last owned reference. */
++  Theorem final=theory_scratch_reserve(1);
++  ThmBody h=*get_thm(end);
++  theory_require(rule_substitute1(end,proof_refl(h.x),proof_refl(h.y),proof_refl(h.out),final),"Alethe final theorem");
++  while (count) retire_clause(&ids,--count);
++  free(ids.heads);
++  free(frames);free(reduced);free(entries);free(table);return final;
+ }
+diff --git a/smt/alethe-boolean.inc b/smt/alethe-boolean.inc
+new file mode 100644
+index 0000000..5d4d6ae
+--- /dev/null
++++ b/smt/alethe-boolean.inc
+@@ -0,0 +1,181 @@
++/* Alethe rules 5 and 48--68. Each signed index selects the operand
++ * (numbered from one) at that position in the original, unfolded gate. */
++typedef struct {
++  const char *rule, *op;
++  bool negative_gate;
++  int first, second;
++} GateSchema;
++static const GateSchema gate_schemas[] = {
++  {"implies_pos","=>",true,-1,2},{"implies_neg1","=>",false,1,0},
++  {"implies_neg2","=>",false,-2,0},
++  {"equiv_pos1","=",true,1,-2},{"equiv_pos2","=",true,-1,2},
++  {"equiv_neg1","=",false,-1,-2},{"equiv_neg2","=",false,1,2},
++  {"xor_pos1","xor",true,1,2},{"xor_pos2","xor",true,-1,-2},
++  {"xor_neg1","xor",false,1,-2},{"xor_neg2","xor",false,-1,2},
++  {"ite_pos1","ite",true,1,3},{"ite_pos2","ite",true,-1,2},
++  {"ite_neg1","ite",false,1,-3},{"ite_neg2","ite",false,-1,-2},
++};
++static bool syntax_equal(LraCertificate *cert,LraExpr *a,LraExpr *b) {
++  a=proof_syntax(cert,a);b=proof_syntax(cert,b);
++  if (a==b) return true;
++  if (a->text || b->text) return a->text && b->text && a->quoted==b->quoted &&
++      a->string==b->string && !strcmp(a->text,b->text);
++  if (a->n!=b->n) return false;
++  for (size_t i=0;i<a->n;++i) if (!syntax_equal(cert,a->items[i],b->items[i])) return false;
++  return true;
++}
++static LraExpr *strip_written_not(LraCertificate *cert,LraExpr *lit,bool neg,
++                                  const char *path,LraExpr *step,const char *id) {
++  lit=proof_syntax(cert,lit);
++  if (!neg) return lit;
++  if (!lra_form(lit,"not") || lit->n!=2) body_error(path,step,id,"wrong literal polarity");
++  return proof_syntax(cert,lit->items[1]);
++}
++/* Expand only the gate being justified. All inputs remain abstract, so
++ * schema construction costs do not depend on the formulas in its operands. */
++static Theorem open_boolean_gate(Symbol s,Symbol gate,Theorem replacement) {
++  if (s==gate) return replacement;
++  Theorem def=theory_node(s).definition;
++  if (def && get_thm(def)->f==boolean.Not && get_thm(def)->x==gate)
++    return proof_diagonal_congruence(boolean.Not,replacement);
++  return proof_refl(s);
++}
++static Theorem fixed_gate_clause(LraCertificate *cert,Symbol guard,LraExpr *e,const char *path,
++                                 CheckedClause *c,const GateSchema *schema) {
++  LraExpr *cl=e->items[2];
++  if (e->n!=5 || c->n!=(schema->second?3u:2u)) body_error(path,e,c->id,"wrong gate clause width");
++  LraExpr *gate=strip_written_not(cert,cl->items[1],schema->negative_gate,path,e,c->id);
++  size_t arity=!strcmp(schema->op,"ite")?3:2;
++  if (!lra_form(gate,schema->op) || gate->n!=arity+1) body_error(path,e,c->id,"wrong gate operator or arity");
++  Symbol inputs[3],atoms[3];size_t count=0;
++  for (size_t i=0;i<arity;++i) {
++    lra_proof_numbers(gate->items[i+1]);LraValue v=lra_compile(gate->items[i+1]);
++    if (v.sort!=LRA_BOOL) body_error(path,e,c->id,"gate operand is not Boolean");
++    inputs[i]=v.s;
++    if (v.s!=boolean.True && v.s!=boolean.False) {
++      Symbol atom=lra_literal(abs(v.lit));
++      if (!contains_literal(atoms,count,atom)) atoms[count++]=atom;
++    }
++  }
++  int indices[]={schema->first,schema->second};
++  for (size_t j=0;j<c->n-1;++j) {
++    int pos=indices[j];
++    LraExpr *written=strip_written_not(cert,cl->items[j+2],pos<0,path,e,c->id);
++    if (!syntax_equal(cert,written,gate->items[abs(pos)])) body_error(path,e,c->id,"wrong gate operand");
++  }
++  Symbol symbol=body_formula(gate,path,c->id);
++  Theorem replacement=proof_refl(symbol);
++  if (lra_form(gate,"=") || lra_form(gate,"xor")) {
++    symbol=eq_value(inputs[0],inputs[1]);
++    replacement=lra_boolean_equivalence(inputs[0],inputs[1]);
++  } else if (lra_form(gate,"ite")) replacement=lra_boolean_selection(inputs[0],inputs[1],inputs[2]);
++  Symbol literals[3];Theorem rewrites[3];
++  for (size_t i=0;i<c->n;++i) {
++    literals[i]=body_formula(cl->items[i+1],path,c->id);
++    rewrites[i]=open_boolean_gate(literals[i],symbol,replacement);
++  }
++  Theorem pair=proof_congruence(boolean.Or,rewrites[0],rewrites[1]);
++  Theorem expanded=c->n==2?pair:proof_congruence(boolean.Or,pair,rewrites[2]);
++  c->body=literal_disjunction(literals,c->n);
++  Theorem proved=boolean_tautology(get_thm(expanded)->f,count,atoms);
++  return meet_from_truth(guard,proof_trans(proved,proof_symm(expanded)));
++}
++static const GateSchema *boolean_schema(const LraExpr *rule) {
++  for (size_t i=0;i<sizeof(gate_schemas)/sizeof(*gate_schemas);++i)
++    if (lra_atom(rule,gate_schemas[i].rule)) return gate_schemas+i;
++  return NULL;
++}
++/* Project down the compiler's balanced conjunction, or inject up its balanced
++ * disjunction. Only the selected root-to-leaf path requires theorems. */
++static Theorem indexed_gate(Symbol gate,size_t width,size_t index,bool conjunction) {
++  if (width==1) return proof_as_application(proof_symm(bool_implies_refl(gate)),
++                                           boolean.Impl,gate,gate);
++  ThmBody node=fact_head(gate,conjunction?boolean.And:boolean.Or);
++  size_t left=width/2;
++  bool right=index>=left;
++  Theorem edge=conjunction?bool_and_projection(node.x,node.y,right):
++                            bool_or_intro(node.x,node.y,right);
++  Theorem child=indexed_gate(right?node.y:node.x,right?width-left:left,
++                             right?index-left:index,conjunction);
++  return conjunction?bool_implication_transitive(edge,child):bool_implication_transitive(child,edge);
++}
++static Theorem full_negative_conj(Symbol gate,size_t n) {
++  if (n==1) return proof_refl(unary(boolean.Not,gate));
++  ThmBody h=fact_head(gate,boolean.And);
++  Theorem a=full_negative_conj(h.x,n/2);
++  Theorem b=full_negative_conj(h.y,n-n/2);
++  return proof_trans(bool_not_and(h.x,h.y),proof_congruence(boolean.Or,a,b));
++}
++/* The term compiler folds a double negation in literal position. Transport
++ * back to the written clause with a checked involution at each such leaf. */
++static Theorem align_literal(Symbol from,Symbol to) {
++  if (from==to) return proof_refl(from);
++  Symbol atom=to;
++  Theorem d=theory_node(atom).definition;
++  if (atom!=boolean.True && d && get_thm(d)->f==boolean.Not) atom=get_thm(d)->x;
++  return boolean_equation(from,to,1,&atom);
++}
++static Theorem literal_equations(Theorem *v,size_t n) {
++  if (n==1) return v[0];
++  size_t left=n/2+n%2;
++  Theorem a=literal_equations(v,left),b=literal_equations(v+left,n-left);
++  return proof_congruence(boolean.Or,a,b);
++}
++static Theorem variadic_gate_clause(LraCertificate *cert,Symbol guard,LraExpr *e,
++                                    const char *path,CheckedClause *c) {
++  LraExpr *rule=e->items[4],*cl=e->items[2];
++  bool conjunction=lra_atom(rule,"and_pos") || lra_atom(rule,"and_neg");
++  bool indexed=lra_atom(rule,"and_pos") || lra_atom(rule,"or_neg");
++  bool neg_gate=conjunction==indexed;
++  if (!c->n || (indexed ? e->n!=7 || !lra_atom(e->items[5],":args") || e->items[6]->n!=1 :
++                           e->n!=5)) body_error(path,e,c->id,"incorrect gate arguments");
++  LraExpr *gate=strip_written_not(cert,cl->items[1],neg_gate,path,e,c->id);
++  if (!lra_form(gate,conjunction?"and":"or") || gate->n<3 ||
++      c->n!=(indexed?2:gate->n)) body_error(path,e,c->id,"incorrect variadic gate shape");
++  size_t width=gate->n-1,index=0;
++  if (indexed) {
++    LraExpr *arg=e->items[6]->items[0];
++    if (!arg->text || arg->quoted || arg->string || !*arg->text)
++      body_error(path,e,c->id,"invalid gate index");
++    for (const char *p=arg->text;*p;++p) {
++      if (*p<'0' || *p>'9' || index>(SIZE_MAX-(size_t)(*p-'0'))/10)
++        body_error(path,e,c->id,"invalid gate index");
++      index=index*10+(size_t)(*p-'0');
++    }
++    if (index>=width) body_error(path,e,c->id,"gate index out of range");
++  }
++  Symbol g=body_formula(gate,path,c->id);
++  Symbol *raw=calloc(c->n,sizeof(*raw));
++  Theorem *changes=calloc(c->n,sizeof(*changes));
++  theory_require(raw && changes,"variadic gate clause");
++  raw[0]=neg_gate?unary(boolean.Not,g):g;
++  changes[0]=align_literal(raw[0],body_formula(cl->items[1],path,c->id));
++  for (size_t k=1;k<c->n;++k) {
++    LraExpr *arg=gate->items[indexed?index+1:k];
++    LraExpr *written=strip_written_not(cert,cl->items[k+1],!neg_gate,path,e,c->id);
++    if (!syntax_equal(cert,arg,written)) body_error(path,e,c->id,"incorrect indexed or full gate operand");
++    Symbol child=body_formula(arg,path,c->id);
++    raw[k]=neg_gate?child:unary(boolean.Not,child);
++    changes[k]=align_literal(raw[k],body_formula(cl->items[k+1],path,c->id));
++  }
++  Theorem truth;
++  if (indexed) {
++    Theorem imp=indexed_gate(g,width,index,conjunction);
++    ThmBody endpoints=*get_thm(imp);
++    truth=proof_trans(proof_equation(imp),proof_expand(boolean.Impl,endpoints.x,endpoints.y));
++    if (!conjunction) truth=proof_trans(truth,bool_or_commutative(raw[1],g));
++  } else {
++    truth=proof_symm(bool_or_complement(g));
++    if (conjunction)
++      truth=proof_trans(truth,proof_congruence(boolean.Or,proof_refl(g),full_negative_conj(g,width)));
++    else truth=proof_trans(truth,bool_or_commutative(g,raw[0]));
++    Symbol target=literal_disjunction(raw,c->n);
++    Theorem assoc=boolean_associative_equal(get_thm(truth)->f,target,BOOLEAN_DEFAULT_BUDGET);
++    if (!assoc) body_error(path,e,c->id,"could not reassociate the gate clause");
++    truth=proof_trans(truth,assoc);
++  }
++  truth=proof_trans(truth,literal_equations(changes,c->n));
++  c->body=get_thm(truth)->f;
++  free(changes);free(raw);
++  return meet_from_truth(guard,truth);
++}
+diff --git a/smt/alethe-equality.inc b/smt/alethe-equality.inc
+new file mode 100644
+index 0000000..67f7715
+--- /dev/null
++++ b/smt/alethe-equality.inc
+@@ -0,0 +1,123 @@
++/* Rules 2, 24 and 26, and simplification of a constant-condition ITE.
++ * Move along explicit equality edges, from the written left endpoint to
++ * the right endpoint, before registering the conclusion. */
++static ThmBody checked_equation(Symbol body,const char *path,LraExpr *e,const char *id) {
++  Theorem d=theory_node(body).definition;
++  if (!d || get_thm(d)->f!=equality_axioms.Eq) body_error(path,e,id,"expected a binary equality");
++  return *get_thm(d);
++}
++static Theorem guarded_trans(Theorem ab,Theorem bc) {
++  ThmBody a=fact_head(get_thm(ab)->y,equality_axioms.Eq);
++  ThmBody b=fact_head(get_thm(bc)->y,equality_axioms.Eq);
++  theory_require(a.y==b.x,"guarded equality chain endpoints");
++  return meet_chain(meet_conjoin(ab,bc),meet_from_implication(eq_transitivity(a.x,a.y,b.y)));
++}
++/* Reconstruct the compiler's operation tree (including the ITE branch pair
++ * and balanced arithmetic operands). Only descend into changed positions. */
++static Theorem congruence_argument(Symbol op,Symbol a,Symbol b,Symbol fixed,bool second) {
++  if (!theory_node(op).definition)
++    return second?eq_right_congruence(op,a,b,fixed):eq_pointwise_congruence(op,a,b,fixed);
++  return rational_argument_law(op,a,b,fixed,second);
++}
++static Theorem congruent_symbols(Symbol guard,Symbol a,Symbol b,const Theorem *edges,size_t n,
++                                 const char *path,LraExpr *e,const char *id,unsigned depth) {
++  if (a==b) return meet_from_truth(guard,proof_equation(eq_reflexive(a)));
++  for (size_t j=0;j<n;++j) {
++    ThmBody edge=fact_head(get_thm(edges[j])->y,equality_axioms.Eq);
++    if (edge.x==a && edge.y==b) return edges[j];
++  }
++  Theorem ld=theory_node(a).definition,rd=theory_node(b).definition;
++  if (!depth || !ld || !rd) body_error(path,e,id,"unjustified congruence position");
++  ThmBody l=*get_thm(ld),r=*get_thm(rd);
++  if (l.f!=r.f) body_error(path,e,id,"congruence operator mismatch");
++  Theorem first=0,second=0;
++  if (l.x!=r.x) {
++    Theorem child=congruent_symbols(guard,l.x,r.x,edges,n,path,e,id,depth-1);
++    first=meet_chain(child,meet_from_implication(congruence_argument(l.f,l.x,r.x,l.y,false)));
++  }
++  if (l.y!=r.y) {
++    Theorem child=congruent_symbols(guard,l.y,r.y,edges,n,path,e,id,depth-1);
++    second=meet_chain(child,meet_from_implication(congruence_argument(l.f,l.y,r.y,r.x,true)));
++  }
++  if (!first && !second) body_error(path,e,id,"congruence alias mismatch");
++  return first && second?guarded_trans(first,second):first?first:second;
++}
++static Theorem equality_inference(LraCertificate *cert,Symbol guard,ClauseIndex *ids,
++                                  CheckedClause *c,LraExpr *e,const char *path) {
++  LraExpr *rule=e->items[4],*cl=e->items[2];
++  if (lra_atom(rule,"eq_transitive")) {
++    if (e->n!=5 || c->n!=3) body_error(path,e,c->id,"expected two equality edges");
++    Symbol x[3];
++    ThmBody edge[3];
++    for (size_t j=0;j<3;++j) {
++      LraExpr *eq=strip_written_not(cert,cl->items[j+1],j<2,path,e,c->id);
++      if (!lra_form(eq,"=") || eq->n!=3) body_error(path,e,c->id,"expected a binary equality edge");
++      x[j]=body_formula(eq,path,c->id);
++      edge[j]=checked_equation(x[j],path,e,c->id);
++    }
++    if (edge[0].y!=edge[1].x || edge[0].x!=edge[2].x || edge[1].y!=edge[2].y)
++      body_error(path,e,c->id,"broken equality chain");
++    Theorem law=proof_equation(eq_transitivity(edge[0].x,edge[0].y,edge[1].y));
++    c->body=written_clause(cl,1,cl->n,path,c->id);
++    return meet_from_truth(guard,proof_trans(law,boolean_equation(get_thm(law)->f,c->body,3,x)));
++  }
++  if (c->n!=1) body_error(path,e,c->id,"expected singleton equality");
++  LraExpr *eq=proof_syntax(cert,cl->items[1]);
++  if (!lra_form(eq,"=") || eq->n!=3) body_error(path,e,c->id,"expected a binary equality");
++  c->body=body_formula(eq,path,c->id);
++  ThmBody target=checked_equation(c->body,path,e,c->id);
++  LraExpr *left=proof_syntax(cert,eq->items[1]),*right=proof_syntax(cert,eq->items[2]);
++  if (lra_atom(rule,"ite_simplify")) {
++    if (e->n!=5 || !lra_form(left,"ite") || left->n!=4)
++      body_error(path,e,c->id,"expected a constant-condition ITE");
++    LraExpr *condition=proof_syntax(cert,left->items[1]);
++    bool yes=lra_atom(condition,"true");
++    if ((!yes && !lra_atom(condition,"false")) || !syntax_equal(cert,left->items[yes?2:3],right))
++      body_error(path,e,c->id,"incorrect ITE branch");
++    ThmBody ite=fact_head(target.x,conditional.Ite),pair=fact_head(ite.y,boolean.Pair);
++    Theorem simplification=yes?ite_true(pair.x,pair.y):ite_false(pair.x,pair.y);
++    return meet_from_truth(guard,proof_equation(eq_introduce(simplification)));
++  }
++  if (e->n!=7 || !lra_atom(e->items[5],":premises") || !e->items[6]->n)
++    body_error(path,e,c->id,"expected earlier equality premises");
++  LraExpr *refs=e->items[6];
++  Theorem *edges=calloc(refs->n,sizeof(*edges));
++  theory_require(edges!=NULL,"Alethe equality edges");
++  for (size_t j=0;j<refs->n;++j) {
++    CheckedClause *p=prior_clause(ids,refs->items[j]);
++    if (!p || p->n!=1) body_error(path,e,c->id,"unknown or non-unit equality premise");
++    LraExpr *source=proof_syntax(cert,p->unit);
++    if (!lra_form(source,"=") || source->n!=3) body_error(path,e,c->id,"expected equality premise");
++    checked_equation(p->body,path,e,c->id);edges[j]=lift_clause(guard,p);
++  }
++  Theorem result=edges[0];
++  if (lra_atom(rule,"trans")) {
++    Symbol endpoint=target.x;
++    for (size_t j=0;j<refs->n;++j) {
++      ThmBody edge=fact_head(get_thm(edges[j])->y,equality_axioms.Eq);
++      LraExpr *premise=prior_clause(ids,refs->items[j])->unit;
++      if (lra_compile(proof_syntax(cert,premise)->items[1]).sort!=lra_compile(eq->items[1]).sort)
++        body_error(path,e,c->id,"transitivity operand sort differs");
++      if (edge.x!=endpoint) body_error(path,e,c->id,"broken transitivity chain");
++      endpoint=edge.y;
++      if (j) result=guarded_trans(result,edges[j]);
++    }
++    if (endpoint!=target.y) body_error(path,e,c->id,"wrong transitivity endpoint");
++  } else {
++    if (!left->n || left->n!=right->n || !left->items[0]->text || !right->items[0]->text ||
++        strcmp(left->items[0]->text,right->items[0]->text)) body_error(path,e,c->id,"different congruence heads");
++    size_t used=0;
++    for (size_t k=1;k<left->n;++k) {
++      if (syntax_equal(cert,left->items[k],right->items[k])) continue;
++      if (used==refs->n) body_error(path,e,c->id,"missing congruence premise");
++      ThmBody edge=fact_head(get_thm(edges[used++])->y,equality_axioms.Eq);
++      LraValue a=lra_compile(left->items[k]),b=lra_compile(right->items[k]);
++      LraExpr *premise=prior_clause(ids,refs->items[used-1])->unit;
++      if (lra_compile(proof_syntax(cert,premise)->items[1]).sort!=a.sort ||
++          a.sort!=b.sort || edge.x!=a.s || edge.y!=b.s) body_error(path,e,c->id,"incorrect congruence position");
++    }
++    if (used!=refs->n) body_error(path,e,c->id,"unused congruence premise");
++    result=congruent_symbols(guard,target.x,target.y,edges,used,path,e,c->id,512);
++  }
++  free(edges);return result;
++}
+diff --git a/smt/alethe-resolution.inc b/smt/alethe-resolution.inc
+index 100816c..79fa6c0 100644
+--- a/smt/alethe-resolution.inc
++++ b/smt/alethe-resolution.inc
+@@ -58,37 +58,31 @@ static Theorem resolve_pair(Symbol guard, CheckedClause left, CheckedClause righ
+   free(atoms);
+   return result;
+ }
+-static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count,
++static Theorem resolution_chain(Symbol guard, ClauseIndex *ids,
+                                 CheckedClause goal, LraExpr* e, const char* path) {
+   LraExpr* refs = e->items[6];
+-  CheckedClause* first = prior_clause(table, count, refs->items[0]);
++  CheckedClause* first = prior_clause(ids, refs->items[0]);
+   if (!first) body_error(path, e, goal.id, "unknown or forward resolution premise");
+   CheckedClause left = *first;
++  left.proof=lift_clause(guard,first);
+   ScratchMark mark = theory_scratch_mark();
+   Symbol* owned = NULL;
+   bool *owned_spelling=NULL;
+   for (size_t j = 1; j < refs->n; ++j) {
+-    CheckedClause* right = prior_clause(table, count, refs->items[j]);
++    CheckedClause* right = prior_clause(ids, refs->items[j]);
+     if (!right) body_error(path, e, goal.id, "unknown or forward resolution premise");
+     bool found = false;
+-    Symbol pivot = 0, opposite = 0;
+-    for (size_t i = 0; i < left.n; ++i) {
+-      bool neg;
+-      Symbol a = literal_atom(&left,i,&neg);
+-      Symbol complement = neg ? a : term(boolean.Not, a, a);
+-      bool matches=false;
++    Symbol pivot=0;
++    bool pivot_negative=false;
++    for (size_t i=0;i<left.n;++i) {
++      bool neg;Symbol atom=literal_atom(&left,i,&neg);
+       for (size_t k=0;k<right->n;++k) {
+-        bool other_neg;
+-        if (literal_atom(right,k,&other_neg)==a && other_neg!=neg) {
+-          matches=true;complement=right->literals[k];break;
+-        }
++        bool other_neg;Symbol other=literal_atom(right,k,&other_neg);
++        if (other!=atom || other_neg==neg) continue;
++        if (found && (pivot!=atom || pivot_negative!=neg))
++          body_error(path,e,goal.id,"ambiguous resolution pivot");
++        found=true;pivot=atom;pivot_negative=neg;break;
+       }
+-      if (!matches) continue;
+-      if (found && pivot != left.literals[i])
+-        body_error(path, e, goal.id, "ambiguous resolution pivot");
+-      found = true;
+-      pivot = left.literals[i];
+-      opposite = complement;
+     }
+     if (!found)
+       body_error(path, e, goal.id, "resolution pivot missing: premises are not complementary");
+@@ -102,7 +96,8 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+       CheckedClause* parent = side ? right : &left;
+       for (size_t k = 0; k < parent->n; ++k) {
+         Symbol lit = parent->literals[k];
+-        if (lit != (side ? opposite : pivot)) {
++        bool negative;Symbol atom=literal_atom(parent,k,&negative);
++        if (atom!=pivot || negative!=(side?!pivot_negative:pivot_negative)) {
+           spelling[n]=parent->negated_false && parent->negated_false[k];
+           v[n++] = lit;
+         }
+@@ -110,14 +105,16 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+     }
+     CheckedClause next = {.n = n, .literals = v,.negated_false=spelling};
+     if (j + 1 == refs->n) {
+-      for (size_t k = 0; k < n; ++k)
+-        if (!contains_literal(goal.literals, goal.n, v[k]))
+-          body_error(path, e, goal.id, "resolution residual or repeated residual differs");
++      for (size_t k=0;k<n;++k) {
++        size_t j=0;
++        while (j<goal.n && (goal.literals[j]!=v[k] || goal.negated_false[j]!=spelling[k])) ++j;
++        if (j==goal.n) body_error(path,e,goal.id,"resolution residual or repeated residual differs");
++      }
+       bool* used = calloc(n ? n : 1, sizeof(*used));
+       theory_require(used != NULL, "resolution multiplicities");
+       for (size_t k = 0; k < goal.n; ++k) {
+         size_t m = 0;
+-        while (m < n && (used[m] || v[m] != goal.literals[k])) ++m;
++        while (m < n && (used[m] || v[m] != goal.literals[k] || spelling[m]!=goal.negated_false[k])) ++m;
+         if (m == n)
+           body_error(path, e, goal.id, "resolution residual or repeated residual differs");
+         used[m] = true;
+@@ -128,7 +125,8 @@ static Theorem resolution_chain(Symbol guard, CheckedClause* table, size_t count
+       next.body = literal_disjunction(v, n);
+     else
+       body_error(path, e, goal.id, "resolution chain continues after empty clause");
+-    next.proof = resolve_pair(guard, left, *right, next);
++    CheckedClause lifted=*right;lifted.proof=lift_clause(guard,right);
++    next.proof = resolve_pair(guard, left, lifted, next);
+     free(owned);
+     free(owned_spelling);owned_spelling=spelling;
+     owned = v;
+diff --git a/smt/alethe-scope.inc b/smt/alethe-scope.inc
+new file mode 100644
+index 0000000..7e24854
+--- /dev/null
++++ b/smt/alethe-scope.inc
+@@ -0,0 +1,56 @@
++/* Rule 10. The first 'assumptions' entries of this frame extend the parent
++ * guard one conjunct at a time. The remaining entries are local inferences. */
++typedef struct {
++  const char *close;
++  size_t start,assumptions;
++  Symbol parent;
++} ProofFrame;
++
++static Theorem false_under(Symbol guard,Theorem contradiction) {
++  Symbol denied=unary(boolean.Not,guard);
++  Symbol implication=term(boolean.Impl,guard,boolean.False);
++  Theorem law=boolean_tautology(term(boolean.Impl,denied,implication),1,&guard);
++  Theorem applied=bool_apply_implication(proof_as_application(law,boolean.Impl,denied,implication),
++                                         proof_equation(contradiction));
++  return meet_from_implication(proof_as_application(applied,boolean.Impl,guard,boolean.False));
++}
++static void close_frame(LraCertificate *cert,const ProofFrame *frame,Symbol *guard,
++                        ClauseIndex *ids,size_t *count,CheckedClause *c,LraExpr *e,const char *path) {
++  CheckedClause *table=ids->rows;
++  size_t n=frame->assumptions;
++  LraExpr *cl=e->items[2];
++  if (strcmp(c->id,frame->close) || *count<=frame->start || e->n!=7 ||
++      !lra_atom(e->items[5],":discharge") || e->items[6]->text || e->items[6]->n!=n || c->n!=n+1)
++    body_error(path,e,c->id,"incorrect subproof discharge");
++  CheckedClause *last=table+*count-1;
++  if (last->n>1 || (last->n && !syntax_equal(cert,last->unit,cl->items[n+1])) ||
++      (!last->n && !lra_atom(proof_syntax(cert,cl->items[n+1]),"false")))
++    body_error(path,e,c->id,"wrong subproof conclusion");
++  Theorem result=last->n?lift_clause(*guard,last):false_under(*guard,last->proof);
++  for (size_t j=n;j>0;--j) {
++    CheckedClause *a=table+frame->start+j-1;
++    LraExpr *literal=strip_written_not(cert,cl->items[j],true,path,e,c->id);
++    if (!lra_atom(e->items[6]->items[j-1],a->id) || !syntax_equal(cert,literal,a->unit))
++      body_error(path,e,c->id,"incorrect discharged assumption");
++    Symbol parent=j==1?frame->parent:table[frame->start+j-2].guard;
++    result=meet_curry(parent,a->body,result);
++    ThmBody implication=fact_head(get_thm(result)->y,boolean.Impl);
++    Theorem opened=proof_expand(boolean.Impl,implication.x,implication.y);
++    Theorem neg=align_literal(unary(boolean.Not,a->body),body_formula(cl->items[j],path,c->id));
++    result=meet_rewrite(result,proof_trans(opened,proof_congruence(boolean.Or,neg,proof_refl(implication.y))));
++  }
++  c->body=written_clause(cl,1,cl->n,path,c->id);
++  if (get_thm(result)->y!=c->body) {
++    Theorem eq=boolean_associative_equal(get_thm(result)->y,c->body,BOOLEAN_DEFAULT_BUDGET);
++    if (!eq) body_error(path,e,c->id,"incorrect subproof clause association");
++    result=meet_rewrite(result,eq);
++  }
++  *guard=frame->parent;c->proof=result;
++  /* A closure with no assumptions can borrow the last theorem directly.
++   * Copy its value before releasing this frame's owned theorem handles. */
++  ThmBody h=*get_thm(result);
++  Theorem copy=theory_scratch_reserve(1);
++  theory_require(rule_substitute1(result,proof_refl(h.x),proof_refl(h.y),proof_refl(h.out),copy),"discharged theorem lifetime");
++  c->proof=copy;
++  while (*count>frame->start) retire_clause(ids,--*count);
++}
+diff --git a/smt/alethe-structural.inc b/smt/alethe-structural.inc
+new file mode 100644
+index 0000000..14b7660
+--- /dev/null
++++ b/smt/alethe-structural.inc
+@@ -0,0 +1,55 @@
++/* Rules 9, 33 and 34 compare written literal sequences before constructing
++ * the Boolean implication between their disjunctions. */
++static LraExpr *clause_term(const CheckedClause *c,size_t i) {
++  return c->unit?c->unit:c->written->items[i+1];
++}
++static Theorem structural_clause(LraCertificate *cert,Symbol guard,ClauseIndex *ids,
++                                 CheckedClause *c,LraExpr *e,const char *path) {
++  LraExpr *rule=e->items[4],*goal=e->items[2];
++  if (e->n!=7 || !lra_atom(e->items[5],":premises") || e->items[6]->n!=1)
++    body_error(path,e,c->id,"expected one clause premise");
++  CheckedClause *src=prior_clause(ids,e->items[6]->items[0]);
++  if (!src) body_error(path,e,c->id,"unknown or forward clause premise");
++  if (lra_atom(rule,"weakening")) {
++    if (c->n<=src->n) body_error(path,e,c->id,"weakening requires additional literals");
++    for (size_t i=0;i<src->n;++i)
++      if (!syntax_equal(cert,clause_term(src,i),goal->items[i+1])) body_error(path,e,c->id,"weakening changed a premise literal");
++  } else if (lra_atom(rule,"reordering")) {
++    if (src->n!=c->n) body_error(path,e,c->id,"reordering changed width");
++    bool *seen=calloc(c->n?c->n:1,sizeof(*seen));
++    theory_require(seen!=NULL,"reordering multiplicity");
++    for (size_t i=1;i<goal->n;++i) {
++      size_t k=0;
++      while (k<src->n && (seen[k] || !syntax_equal(cert,clause_term(src,k),goal->items[i]))) ++k;
++      if (k==src->n) body_error(path,e,c->id,"reordering changed multiplicity");
++      seen[k]=true;
++    }
++    free(seen);
++  } else {
++    size_t k=0;
++    for (size_t i=1;i<goal->n;++i) {
++      for (size_t j=1;j<i;++j) if (syntax_equal(cert,goal->items[i],goal->items[j]))
++        body_error(path,e,c->id,"contraction repeated a literal");
++      while (k<src->n && !syntax_equal(cert,clause_term(src,k),goal->items[i])) ++k;
++      if (k==src->n) body_error(path,e,c->id,"contraction changed order or inserted a literal");
++      ++k;
++    }
++    for (size_t i=0;i<src->n;++i) {
++      size_t j=1;
++      while (j<goal->n && !syntax_equal(cert,clause_term(src,i),goal->items[j])) ++j;
++      if (j==goal->n) body_error(path,e,c->id,"contraction dropped a literal");
++    }
++  }
++  if (!src->n) body_error(path,e,c->id,"empty structural premise outside emitted subset");
++  c->body=written_clause(goal,1,goal->n,path,c->id);
++  Symbol *atoms=calloc(c->n,sizeof(*atoms));size_t n=0;
++  theory_require(atoms!=NULL,"structural clause operands");
++  for (size_t k=1;k<goal->n;++k) {
++    LraValue v=lra_compile(goal->items[k]);
++    Symbol a=lra_literal(abs(v.lit));
++    if (a!=boolean.True && a!=boolean.False && !contains_literal(atoms,n,a)) atoms[n++]=a;
++  }
++  Theorem impl=boolean_tautology(term(boolean.Impl,src->body,c->body),n,atoms);
++  free(atoms);
++  return meet_chain(lift_clause(guard,src),meet_from_implication(proof_as_application(impl,boolean.Impl,src->body,c->body)));
++}
+-- 
+2.53.0
+
