@@ -2,15 +2,22 @@
 #undef NDEBUG
 #endif
 
+#include <array>
 #include <cassert>
 #include <cstddef>
+#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
+#include "sat/clause.hpp"
+#include "sat/lit.hpp"
 #include "smt/check_sat.hpp"
+#include "smt/integer_bound_links.hpp"
 #include "smt/lia_settings_policy.hpp"
 #include "theory/arithmetic/lia_cube_mode.hpp"
+#include "util/rational.hpp"
 #include "util/statistics.hpp"
 
 using primo::smt::CheckSatOptions;
@@ -1128,9 +1135,152 @@ void cube_controls_and_model_reconstruction() {
   }
 }
 
+// Exhaust all partial assignments of four representatives and one unrelated
+// atom. Only Boolean unit propagation runs here, with no arithmetic callbacks.
+void neighbouring_bound_closure() {
+  using namespace primo;
+  using Clauses = std::vector<sat::Clause>;
+  smt::IntegerBounds bounds;
+  const auto insert = [&](int limit, int literal) {
+    return bounds.emplace(smt::IntegerBoundKey{1, util::Rational(limit)}, sat::Lit{literal});
+  };
+  insert(1, 1);
+  insert(4, -2);  // SAT variable 2 means x >= 5.
+  assert(!insert(4, 5).second);
+  bounds.emplace(smt::IntegerBoundKey{2, util::Rational(0)}, sat::Lit{5});
+  Clauses chain;
+  const auto emit = [&](const sat::Clause& clause) { chain.push_back(clause); };
+  for (auto it = bounds.begin(); it != bounds.end(); ++it)
+    smt::link_integer_bound(bounds, it, true, emit);
+  assert(chain.size() == 1 && chain[0][0].value == -1 && chain[0][1].value == -2);
+  smt::link_integer_bound(bounds, insert(2, 3).first, false, emit);
+  assert(chain.size() == 3 && chain[1][0].value == -1 && chain[1][1].value == 3);
+  assert(chain[2][0].value == -3 && chain[2][1].value == -2);
+  smt::link_integer_bound(bounds, insert(-2, -4).first, false, emit);
+  assert(chain.size() == 4);
+
+  const auto closure = [](const Clauses& clauses, int seed) {
+    std::array<int, 6> values{};
+    for (std::size_t i = 1; i < values.size(); ++i) {
+      values[i] = seed % 3 - 1;
+      seed /= 3;
+    }
+    const auto value = [&](int literal) {
+      const auto index = static_cast<std::size_t>(std::abs(literal));
+      return literal > 0 ? values[index] : -values[index];
+    };
+    bool changed = true;
+    while (changed) {
+      changed = false;
+      for (const auto& clause : clauses) {
+        for (std::size_t i = 0; i < 2; ++i) {
+          if (value(clause[i].value) != -1) continue;
+          const int other = clause[1 - i].value;
+          if (value(other) == -1) {
+            values.fill(2);  // Canonical conflict.
+            return values;
+          }
+          if (value(other) == 0) {
+            values[static_cast<std::size_t>(std::abs(other))] = other > 0 ? 1 : -1;
+            changed = true;
+          }
+        }
+      }
+    }
+    return values;
+  };
+  // Independently enumerate every implication in threshold order.
+  constexpr std::array ordered{-4, 1, 3, -2};
+  Clauses all;
+  for (std::size_t i = 0; i < ordered.size(); ++i)
+    for (std::size_t j = i + 1; j < ordered.size(); ++j)
+      all.push_back({sat::Lit{-ordered[i]}, sat::Lit{ordered[j]}});
+  for (int seed = 0; seed < 243; ++seed) assert(closure(chain, seed) == closure(all, seed));
+}
+
+void clipped_bound_endpoints() {
+  using namespace primo;
+  // With cutoff 1, the first two registrations qualify. Later thresholds
+  // in the sorted gap must not displace either signed endpoint.
+  smt::IntegerBounds bounds;
+  const auto add = [&](int threshold, int literal, bool eligible) {
+    bounds.emplace(smt::IntegerBoundKey{1, util::Rational(threshold)},
+                   smt::IntegerBound{sat::Lit{literal}, eligible});
+  };
+  add(9, -1, true);
+  add(1, 2, true);
+  add(5, 3, false);
+  add(7, 4, false);
+  add(0, 5, false);
+  add(10, 6, false);
+  std::vector<sat::Clause> clauses;
+  for (auto it = bounds.begin(); it != bounds.end(); ++it) {
+    smt::link_integer_bound(bounds, it, true,
+                            [&](const sat::Clause& clause) { clauses.push_back(clause); });
+  }
+  assert(clauses.size() == 1 && clauses.front().size() == 2);
+  assert(clauses.front()[0].value == -2 && clauses.front()[1].value == -1);
+}
+
+void hybrid_bound_lemmas() {
+  auto options = engine_defaults();
+  options.preprocessing_mode = primo::smt::PreprocessingMode::Off;
+  options.lia.hybrid_branching = true;
+  options.lia.private_branch_factor = 0;
+  options.lia.patch_limit = 0;
+  options.lia.gomory_cut_limit = 0;
+  constexpr auto input = R"(
+    (set-logic QF_LIA)
+    (declare-const x Int)
+    (assert (<= (- 2) x))
+    (assert (<= x 4))
+    (assert (<= 1 (* 2 x)))
+    (check-sat)
+  )";
+  const auto baseline = check_sat_smtlib(input, options);
+  assert(baseline.result == CheckSatResult::Sat);
+  assert(baseline.statistics.get(":lia.branching.initial-bound-lemmas") == 0);
+  assert(baseline.statistics.get(":lia.branching.split-bound-lemmas") == 0);
+  options.lia_bound_lemmas = true;
+  const auto linked = check_sat_smtlib(input, options);
+  assert(linked.result == CheckSatResult::Sat);
+  assert(linked.statistics.get(":lia.branching.initial-bound-lemmas") == 1);
+  assert(linked.statistics.get(":lia.branching.split-bound-lemmas") == 2);
+  assert(options.lia_bound_lemma_cutoff == 50);
+  for (const std::size_t cutoff : {0U, 1U, 2U}) {
+    options.lia_bound_lemma_cutoff = cutoff;
+    const auto limited = check_sat_smtlib(input, options);
+    assert(limited.result == CheckSatResult::Sat);
+    assert(limited.statistics.get(":lia.branching.initial-bound-lemmas") == 1);
+    assert(limited.statistics.get(":lia.branching.unique-atoms") == 1);
+    assert(limited.statistics.get(":lia.branching.split-bound-lemmas") == (cutoff == 1 ? 0U : 2U));
+    assert(limited.statistics.get(":lia.branching.skipped-bound-links") == (cutoff == 1 ? 1U : 0U));
+  }
+  options.lia_bound_lemma_cutoff = 1;
+  const auto gaps = check_sat_smtlib(R"(
+    (set-logic QF_LIA)
+    (declare-const x Int) (declare-const y Int)
+    (assert (<= x 1)) (assert (<= x 9)) (assert (<= x 5))
+    (assert (<= y 1)) (assert (<= y 5)) (check-sat)
+  )",
+                                     options);
+  assert(gaps.result == CheckSatResult::Sat);
+  assert(gaps.statistics.get(":lia.branching.initial-bound-lemmas") == 2);
+  assert(gaps.statistics.get(":lia.branching.skipped-bound-links") == 1);
+  assert(gaps.statistics.get(":lia.branching.initial-bound-terms") == 2);
+  assert(gaps.statistics.get(":lia.branching.initial-clipped-terms") == 1);
+  options.lia.hybrid_branching = false;
+  const auto disabled = check_sat_smtlib(input, options);
+  assert(disabled.result == CheckSatResult::Sat);
+  assert(disabled.statistics.get(":lia.branching.initial-bound-lemmas") == 0);
+}
+
 }  // namespace
 
 int main() {
+  neighbouring_bound_closure();
+  clipped_bound_endpoints();
+  hybrid_bound_lemmas();
   {
     auto options = engine_defaults();
     options.preprocessing_mode = primo::smt::PreprocessingMode::Off;

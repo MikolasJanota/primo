@@ -544,6 +544,11 @@ primo_enable_sanitizers(primo_lra_tableau_tests)
 target_link_libraries(primo_lra_tableau_tests PRIVATE primo_core)
 add_test(NAME primo_lra_tableau_tests COMMAND primo_lra_tableau_tests)
 
+add_test(NAME primo_lia_bound_lemmas_cli
+  COMMAND ${CMAKE_COMMAND}
+    -DPRIMO_EXECUTABLE=$<TARGET_FILE:primo>
+    -P ${CMAKE_SOURCE_DIR}/tests/cmake/check_lia_bound_lemmas_cli.cmake)
+
 add_test(NAME primo_lia_cube_cli
   COMMAND ${CMAKE_COMMAND}
     -DPRIMO_EXECUTABLE=$<TARGET_FILE:primo>

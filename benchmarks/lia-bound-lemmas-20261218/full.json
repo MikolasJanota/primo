@@ -1,0 +1,1091 @@
+{
+  "all": {
+    "inputs": 200,
+    "off": {
+      "status": {
+        "sat": 196,
+        "timeout": 80,
+        "memory": 2,
+        "unsat": 122
+      },
+      "solved_every_repeat": 159,
+      "mean_par2_s": 54.507904421695,
+      "total_matched_s": 2123.161768678,
+      "completed_peak_kib": 5347652
+    },
+    "on": {
+      "status": {
+        "sat": 196,
+        "timeout": 80,
+        "memory": 2,
+        "unsat": 122
+      },
+      "solved_every_repeat": 159,
+      "mean_par2_s": 54.4837601822675,
+      "total_matched_s": 2113.504072907,
+      "completed_peak_kib": 5347848
+    },
+    "par2_delta_s_bootstrap_95": [
+      -0.10438813770249995,
+      0.053291656630000024
+    ],
+    "complete_inputs": 159,
+    "geomean": 0.9952768319138052,
+    "median": 1.0004829860092308,
+    "faster": 77,
+    "bootstrap_95": [
+      0.9838950952711598,
+      1.0048384081868103
+    ]
+  },
+  "outside_pilot": {
+    "inputs": 184,
+    "off": {
+      "status": {
+        "sat": 186,
+        "timeout": 76,
+        "memory": 2,
+        "unsat": 104
+      },
+      "solved_every_repeat": 145,
+      "mean_par2_s": 56.485673601970106,
+      "total_matched_s": 2066.727885525,
+      "completed_peak_kib": 5347652
+    },
+    "on": {
+      "status": {
+        "sat": 186,
+        "timeout": 76,
+        "memory": 2,
+        "unsat": 104
+      },
+      "solved_every_repeat": 145,
+      "mean_par2_s": 56.46007945602174,
+      "total_matched_s": 2057.309239816,
+      "completed_peak_kib": 5347848
+    },
+    "par2_delta_s_bootstrap_95": [
+      -0.11437441311684786,
+      0.057008016339673784
+    ],
+    "complete_inputs": 145,
+    "geomean": 0.9945281094620175,
+    "median": 1.0004829860092308,
+    "faster": 70,
+    "bootstrap_95": [
+      0.9821251346790906,
+      1.0049488543874203
+    ]
+  },
+  "complete_subsets": {
+    "no_links": {
+      "inputs": 72,
+      "off": {
+        "status": {
+          "sat": 116,
+          "unsat": 28
+        },
+        "solved_every_repeat": 72,
+        "mean_par2_s": 4.119649724604167,
+        "total_matched_s": 593.229560343,
+        "completed_peak_kib": 103032
+      },
+      "on": {
+        "status": {
+          "sat": 116,
+          "unsat": 28
+        },
+        "solved_every_repeat": 72,
+        "mean_par2_s": 4.107070650680556,
+        "total_matched_s": 591.418173698,
+        "completed_peak_kib": 104196
+      },
+      "par2_delta_s_bootstrap_95": [
+        -0.06453647311111123,
+        0.022087223215277674
+      ],
+      "complete_inputs": 72,
+      "geomean": 1.0015203936457016,
+      "median": 1.0013444326867353,
+      "faster": 32,
+      "bootstrap_95": [
+        0.9982507269631927,
+        1.0047650644609312
+      ]
+    },
+    "initial_only": {
+      "inputs": 69,
+      "off": {
+        "status": {
+          "sat": 64,
+          "unsat": 74
+        },
+        "solved_every_repeat": 69,
+        "mean_par2_s": 9.680839052014493,
+        "total_matched_s": 1335.955789178,
+        "completed_peak_kib": 5347652
+      },
+      "on": {
+        "status": {
+          "sat": 64,
+          "unsat": 74
+        },
+        "solved_every_repeat": 69,
+        "mean_par2_s": 9.62385743957971,
+        "total_matched_s": 1328.092326662,
+        "completed_peak_kib": 5347848
+      },
+      "par2_delta_s_bootstrap_95": [
+        -0.2744051073043477,
+        0.16108557488405761
+      ],
+      "complete_inputs": 69,
+      "geomean": 0.987385384913852,
+      "median": 0.9991695446063084,
+      "faster": 37,
+      "bootstrap_95": [
+        0.962867663215237,
+        1.0089363047395523
+      ]
+    },
+    "split_links": {
+      "inputs": 18,
+      "off": {
+        "status": {
+          "sat": 16,
+          "unsat": 20
+        },
+        "solved_every_repeat": 18,
+        "mean_par2_s": 5.388233865472222,
+        "total_matched_s": 193.976419157,
+        "completed_peak_kib": 24192
+      },
+      "on": {
+        "status": {
+          "sat": 16,
+          "unsat": 20
+        },
+        "solved_every_repeat": 18,
+        "mean_par2_s": 5.388710348527778,
+        "total_matched_s": 193.993572547,
+        "completed_peak_kib": 24192
+      },
+      "par2_delta_s_bootstrap_95": [
+        -0.014695631722222479,
+        0.01918650744444572
+      ],
+      "complete_inputs": 18,
+      "geomean": 1.0007667901925072,
+      "median": 1.0012563180812066,
+      "faster": 8,
+      "bootstrap_95": [
+        0.9955506178179762,
+        1.0063094031779405
+      ]
+    },
+    "any_links": {
+      "inputs": 87,
+      "off": {
+        "status": {
+          "sat": 80,
+          "unsat": 94
+        },
+        "solved_every_repeat": 87,
+        "mean_par2_s": 8.792713841005748,
+        "total_matched_s": 1529.932208335,
+        "completed_peak_kib": 5347652
+      },
+      "on": {
+        "status": {
+          "sat": 80,
+          "unsat": 94
+        },
+        "solved_every_repeat": 87,
+        "mean_par2_s": 8.747620110396552,
+        "total_matched_s": 1522.085899209,
+        "completed_peak_kib": 5347848
+      },
+      "par2_delta_s_bootstrap_95": [
+        -0.2250450602413793,
+        0.1286467507413789
+      ],
+      "complete_inputs": 87,
+      "geomean": 0.9901391920504609,
+      "median": 0.9993550538604183,
+      "faster": 45,
+      "bootstrap_95": [
+        0.9701223042026986,
+        1.0073611460565748
+      ]
+    },
+    "at_least_one_second": {
+      "inputs": 44,
+      "off": {
+        "status": {
+          "sat": 40,
+          "unsat": 48
+        },
+        "solved_every_repeat": 44,
+        "mean_par2_s": 23.840018423272728,
+        "total_matched_s": 2097.921621248,
+        "completed_peak_kib": 5347652
+      },
+      "on": {
+        "status": {
+          "sat": 40,
+          "unsat": 48
+        },
+        "solved_every_repeat": 44,
+        "mean_par2_s": 23.72881172659091,
+        "total_matched_s": 2088.13543194,
+        "completed_peak_kib": 5347848
+      },
+      "par2_delta_s_bootstrap_95": [
+        -0.47173056315909095,
+        0.24534162459090797
+      ],
+      "complete_inputs": 44,
+      "geomean": 0.976290624399717,
+      "median": 0.998810158767461,
+      "faster": 25,
+      "bootstrap_95": [
+        0.93931402077252,
+        1.007508544540499
+      ]
+    }
+  },
+  "counters_on_complete_inputs": {
+    "lia.branching.initial-bound-lemmas": [
+      0,
+      94862
+    ],
+    "lia.branching.split-bound-lemmas": [
+      0,
+      810
+    ],
+    "lra.bound-notifications": [
+      197101764,
+      196255678
+    ],
+    "lra.propagation-candidates": [
+      533886380,
+      531685166
+    ],
+    "lra.propagation-discarded-assigned": [
+      481877590,
+      480794092
+    ],
+    "lra.theory-propagations": [
+      51869550,
+      50794468
+    ],
+    "sat.conflicts": [
+      59392,
+      58034
+    ],
+    "sat.decisions": [
+      105918440,
+      106274850
+    ]
+  },
+  "families": {
+    "20180326-Bromberger": {
+      "inputs": 17,
+      "off": {
+        "status": {
+          "sat": 24,
+          "timeout": 8,
+          "unsat": 2
+        },
+        "solved_every_repeat": 13,
+        "mean_par2_s": 56.49425608294118,
+        "total_matched_s": 0.80470682,
+        "completed_peak_kib": 19712
+      },
+      "on": {
+        "status": {
+          "sat": 24,
+          "timeout": 8,
+          "unsat": 2
+        },
+        "solved_every_repeat": 13,
+        "mean_par2_s": 56.494186456,
+        "total_matched_s": 0.802339504,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 13,
+      "geomean": 0.9990119861146141,
+      "median": 0.9955815009671609,
+      "faster": 7
+    },
+    "2019-cmodelsdiff": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.09264235925,
+        "total_matched_s": 0.370569437,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.093094235,
+        "total_matched_s": 0.37237694,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 2,
+      "geomean": 1.0045341248169057,
+      "median": 1.0045383308380167,
+      "faster": 0
+    },
+    "2019-ezsmt": {
+      "inputs": 7,
+      "off": {
+        "status": {
+          "sat": 10,
+          "unsat": 4
+        },
+        "solved_every_repeat": 7,
+        "mean_par2_s": 5.014841067,
+        "total_matched_s": 70.207774938,
+        "completed_peak_kib": 20708
+      },
+      "on": {
+        "status": {
+          "sat": 10,
+          "unsat": 4
+        },
+        "solved_every_repeat": 7,
+        "mean_par2_s": 5.0165315947142854,
+        "total_matched_s": 70.231442326,
+        "completed_peak_kib": 20436
+      },
+      "complete_inputs": 7,
+      "geomean": 1.00106729624465,
+      "median": 1.001278870364641,
+      "faster": 3
+    },
+    "20210219-Dartagnan": {
+      "inputs": 8,
+      "off": {
+        "status": {
+          "sat": 4,
+          "timeout": 4,
+          "memory": 2,
+          "unsat": 6
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 111.982280474875,
+        "total_matched_s": 351.716487598,
+        "completed_peak_kib": 389200
+      },
+      "on": {
+        "status": {
+          "sat": 4,
+          "timeout": 4,
+          "memory": 2,
+          "unsat": 6
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 112.7271875190625,
+        "total_matched_s": 363.635000305,
+        "completed_peak_kib": 387708
+      },
+      "complete_inputs": 5,
+      "geomean": 1.0087070976470962,
+      "median": 1.0218587596828586,
+      "faster": 2
+    },
+    "20220307-SMPT": {
+      "inputs": 10,
+      "off": {
+        "status": {
+          "sat": 12,
+          "unsat": 8
+        },
+        "solved_every_repeat": 10,
+        "mean_par2_s": 0.77311758765,
+        "total_matched_s": 15.462351753,
+        "completed_peak_kib": 101716
+      },
+      "on": {
+        "status": {
+          "sat": 12,
+          "unsat": 8
+        },
+        "solved_every_repeat": 10,
+        "mean_par2_s": 0.7708276197,
+        "total_matched_s": 15.416552394,
+        "completed_peak_kib": 101864
+      },
+      "complete_inputs": 10,
+      "geomean": 0.9986465897035123,
+      "median": 0.9993414986266073,
+      "faster": 6
+    },
+    "20230321-UltimateAutomizerSvcomp2023": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.021971057000000002,
+        "total_matched_s": 0.087884228,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.0218112505,
+        "total_matched_s": 0.087245002,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 2,
+      "geomean": 0.9932699986629162,
+      "median": 0.9933276490168124,
+      "faster": 1
+    },
+    "20231117-c_inference": {
+      "inputs": 8,
+      "off": {
+        "status": {
+          "sat": 10,
+          "unsat": 6
+        },
+        "solved_every_repeat": 8,
+        "mean_par2_s": 36.0050017943125,
+        "total_matched_s": 576.080028709,
+        "completed_peak_kib": 38720
+      },
+      "on": {
+        "status": {
+          "sat": 10,
+          "unsat": 6
+        },
+        "solved_every_repeat": 8,
+        "mean_par2_s": 35.8953346714375,
+        "total_matched_s": 574.325354743,
+        "completed_peak_kib": 38724
+      },
+      "complete_inputs": 8,
+      "geomean": 0.9992351750279759,
+      "median": 1.0014274286614153,
+      "faster": 2
+    },
+    "Averest": {
+      "inputs": 8,
+      "off": {
+        "status": {
+          "sat": 10,
+          "unsat": 6
+        },
+        "solved_every_repeat": 8,
+        "mean_par2_s": 1.015981219625,
+        "total_matched_s": 16.255699514,
+        "completed_peak_kib": 206128
+      },
+      "on": {
+        "status": {
+          "sat": 10,
+          "unsat": 6
+        },
+        "solved_every_repeat": 8,
+        "mean_par2_s": 1.02041683225,
+        "total_matched_s": 16.326669316,
+        "completed_peak_kib": 204520
+      },
+      "complete_inputs": 8,
+      "geomean": 1.0055524130508708,
+      "median": 0.9962181013810713,
+      "faster": 5
+    },
+    "CAV_2009_benchmarks": {
+      "inputs": 13,
+      "off": {
+        "status": {
+          "sat": 20,
+          "unsat": 6
+        },
+        "solved_every_repeat": 13,
+        "mean_par2_s": 0.032876776192307694,
+        "total_matched_s": 0.854796181,
+        "completed_peak_kib": 19712
+      },
+      "on": {
+        "status": {
+          "sat": 20,
+          "unsat": 6
+        },
+        "solved_every_repeat": 13,
+        "mean_par2_s": 0.03297927153846154,
+        "total_matched_s": 0.85746106,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 13,
+      "geomean": 1.0038673558306719,
+      "median": 1.0016968787396803,
+      "faster": 4
+    },
+    "CIRC": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "unsat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.0240226345,
+        "total_matched_s": 0.096090538,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.024051146,
+        "total_matched_s": 0.096204584,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 2,
+      "geomean": 1.0010590128891563,
+      "median": 1.0010607994179848,
+      "faster": 1
+    },
+    "RTCL": {
+      "inputs": 1,
+      "off": {
+        "status": {
+          "sat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.079047762,
+        "total_matched_s": 0.158095524,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "sat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.079389553,
+        "total_matched_s": 0.158779106,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 1,
+      "geomean": 1.0043743717691698,
+      "median": 1.0043743717691698,
+      "faster": 0
+    },
+    "RWS": {
+      "inputs": 1,
+      "off": {
+        "status": {
+          "sat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.10120891,
+        "total_matched_s": 0.20241782,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "sat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.12372950599999999,
+        "total_matched_s": 0.247459012,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 1,
+      "geomean": 1.222499793520156,
+      "median": 1.222499793520156,
+      "faster": 0
+    },
+    "bofill-scheduling": {
+      "inputs": 4,
+      "off": {
+        "status": {
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 6.55710355875,
+        "total_matched_s": 52.45682847,
+        "completed_peak_kib": 28356
+      },
+      "on": {
+        "status": {
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 4.52562510575,
+        "total_matched_s": 36.205000846,
+        "completed_peak_kib": 26348
+      },
+      "complete_inputs": 4,
+      "geomean": 0.7729928555224211,
+      "median": 0.687885628382658,
+      "faster": 3
+    },
+    "calypto": {
+      "inputs": 4,
+      "off": {
+        "status": {
+          "timeout": 4,
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 120.01697402825,
+        "total_matched_s": 0.135792226,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "timeout": 4,
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 120.016440974875,
+        "total_matched_s": 0.131527799,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 2,
+      "geomean": 0.9684663678271968,
+      "median": 0.9685070934824368,
+      "faster": 2
+    },
+    "check": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "unsat": 2,
+          "sat": 2
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.02117756125,
+        "total_matched_s": 0.084710245,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 2,
+          "sat": 2
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.020606482,
+        "total_matched_s": 0.082425928,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 2,
+      "geomean": 0.9732017873743276,
+      "median": 0.973207154995127,
+      "faster": 2
+    },
+    "convert": {
+      "inputs": 12,
+      "off": {
+        "status": {
+          "sat": 18,
+          "unsat": 6
+        },
+        "solved_every_repeat": 12,
+        "mean_par2_s": 0.39820749066666666,
+        "total_matched_s": 9.556979776,
+        "completed_peak_kib": 44056
+      },
+      "on": {
+        "status": {
+          "sat": 18,
+          "unsat": 6
+        },
+        "solved_every_repeat": 12,
+        "mean_par2_s": 0.39830396808333335,
+        "total_matched_s": 9.559295234,
+        "completed_peak_kib": 44052
+      },
+      "complete_inputs": 12,
+      "geomean": 1.000169798828561,
+      "median": 1.0012563180812066,
+      "faster": 4
+    },
+    "cut_lemmas": {
+      "inputs": 11,
+      "off": {
+        "status": {
+          "timeout": 14,
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 152.890591229,
+        "total_matched_s": 3.593007038,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "timeout": 14,
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 152.8867369599091,
+        "total_matched_s": 3.508213118,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 4,
+      "geomean": 0.9959840006840343,
+      "median": 0.9982733303773279,
+      "faster": 3
+    },
+    "dillig": {
+      "inputs": 11,
+      "off": {
+        "status": {
+          "sat": 22
+        },
+        "solved_every_repeat": 11,
+        "mean_par2_s": 0.03711031059090909,
+        "total_matched_s": 0.816426833,
+        "completed_peak_kib": 19712
+      },
+      "on": {
+        "status": {
+          "sat": 22
+        },
+        "solved_every_repeat": 11,
+        "mean_par2_s": 0.037324963,
+        "total_matched_s": 0.821149186,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 11,
+      "geomean": 1.0063517617903073,
+      "median": 1.0079801119096918,
+      "faster": 4
+    },
+    "fft": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "unsat": 2,
+          "sat": 2
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.039286035250000004,
+        "total_matched_s": 0.157144141,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 2,
+          "sat": 2
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.04085855175,
+        "total_matched_s": 0.163434207,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 2,
+      "geomean": 1.0257691635958566,
+      "median": 1.026808160834644,
+      "faster": 1
+    },
+    "mathsat": {
+      "inputs": 3,
+      "off": {
+        "status": {
+          "sat": 4,
+          "unsat": 2
+        },
+        "solved_every_repeat": 3,
+        "mean_par2_s": 1.0776972795,
+        "total_matched_s": 6.466183677,
+        "completed_peak_kib": 103032
+      },
+      "on": {
+        "status": {
+          "sat": 4,
+          "unsat": 2
+        },
+        "solved_every_repeat": 3,
+        "mean_par2_s": 1.0737437145,
+        "total_matched_s": 6.442462287,
+        "completed_peak_kib": 104196
+      },
+      "complete_inputs": 3,
+      "geomean": 0.9934019340556365,
+      "median": 0.9963910132430731,
+      "faster": 2
+    },
+    "miplib2003": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 10.84626782325,
+        "total_matched_s": 43.385071293,
+        "completed_peak_kib": 66536
+      },
+      "on": {
+        "status": {
+          "sat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 10.876424361749999,
+        "total_matched_s": 43.505697447,
+        "completed_peak_kib": 65856
+      },
+      "complete_inputs": 2,
+      "geomean": 1.0083828187762889,
+      "median": 1.008399743157666,
+      "faster": 0
+    },
+    "nec-smt": {
+      "inputs": 9,
+      "off": {
+        "status": {
+          "sat": 8,
+          "unsat": 10
+        },
+        "solved_every_repeat": 9,
+        "mean_par2_s": 41.07779557577778,
+        "total_matched_s": 739.400320364,
+        "completed_peak_kib": 5347652
+      },
+      "on": {
+        "status": {
+          "sat": 8,
+          "unsat": 10
+        },
+        "solved_every_repeat": 9,
+        "mean_par2_s": 40.8589712345,
+        "total_matched_s": 735.461482221,
+        "completed_peak_kib": 5347848
+      },
+      "complete_inputs": 9,
+      "geomean": 0.9927566039107977,
+      "median": 0.9928826046223415,
+      "faster": 7
+    },
+    "pb2010": {
+      "inputs": 6,
+      "off": {
+        "status": {
+          "sat": 8,
+          "unsat": 2,
+          "timeout": 2
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 43.825092681,
+        "total_matched_s": 45.901112172,
+        "completed_peak_kib": 224432
+      },
+      "on": {
+        "status": {
+          "sat": 8,
+          "unsat": 2,
+          "timeout": 2
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 43.83792359275,
+        "total_matched_s": 46.055083113,
+        "completed_peak_kib": 226352
+      },
+      "complete_inputs": 5,
+      "geomean": 1.0017413224622447,
+      "median": 1.0054398015897497,
+      "faster": 2
+    },
+    "pidgeons": {
+      "inputs": 2,
+      "off": {
+        "status": {
+          "unsat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.020078858249999998,
+        "total_matched_s": 0.080315433,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 4
+        },
+        "solved_every_repeat": 2,
+        "mean_par2_s": 0.01978127425,
+        "total_matched_s": 0.079125097,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 2,
+      "geomean": 0.985481493799605,
+      "median": 0.9854958124865005,
+      "faster": 2
+    },
+    "prime-cone": {
+      "inputs": 11,
+      "off": {
+        "status": {
+          "timeout": 10,
+          "unsat": 8,
+          "sat": 4
+        },
+        "solved_every_repeat": 6,
+        "mean_par2_s": 109.11799019654545,
+        "total_matched_s": 0.595784324,
+        "completed_peak_kib": 19712
+      },
+      "on": {
+        "status": {
+          "timeout": 10,
+          "unsat": 8,
+          "sat": 4
+        },
+        "solved_every_repeat": 6,
+        "mean_par2_s": 109.11801525472727,
+        "total_matched_s": 0.596335604,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 6,
+      "geomean": 1.0085922487274184,
+      "median": 1.007559470849794,
+      "faster": 3
+    },
+    "rings": {
+      "inputs": 11,
+      "off": {
+        "status": {
+          "unsat": 10,
+          "timeout": 12
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 137.12555022618182,
+        "total_matched_s": 136.762104976,
+        "completed_peak_kib": 24192
+      },
+      "on": {
+        "status": {
+          "unsat": 10,
+          "timeout": 12
+        },
+        "solved_every_repeat": 5,
+        "mean_par2_s": 137.13728671722728,
+        "total_matched_s": 137.020307779,
+        "completed_peak_kib": 24192
+      },
+      "complete_inputs": 5,
+      "geomean": 1.0042353094384049,
+      "median": 1.0022385576286243,
+      "faster": 1
+    },
+    "rings_preprocessed": {
+      "inputs": 11,
+      "off": {
+        "status": {
+          "unsat": 8,
+          "timeout": 14
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 154.528126753,
+        "total_matched_s": 39.618788566,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 8,
+          "timeout": 14
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 154.52117254613637,
+        "total_matched_s": 39.465796015,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 4,
+      "geomean": 0.9916208494613628,
+      "median": 0.996717959609923,
+      "faster": 3
+    },
+    "slacks": {
+      "inputs": 9,
+      "off": {
+        "status": {
+          "sat": 18
+        },
+        "solved_every_repeat": 9,
+        "mean_par2_s": 0.05140905438888889,
+        "total_matched_s": 0.925362979,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "sat": 18
+        },
+        "solved_every_repeat": 9,
+        "mean_par2_s": 0.05143120727777778,
+        "total_matched_s": 0.925761731,
+        "completed_peak_kib": 19712
+      },
+      "complete_inputs": 9,
+      "geomean": 0.9994579020825864,
+      "median": 0.9991711165973549,
+      "faster": 5
+    },
+    "tightrhombus": {
+      "inputs": 10,
+      "off": {
+        "status": {
+          "timeout": 12,
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 144.53739305455,
+        "total_matched_s": 10.747861091,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "timeout": 12,
+          "unsat": 8
+        },
+        "solved_every_repeat": 4,
+        "mean_par2_s": 144.5371317697,
+        "total_matched_s": 10.742635394,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 4,
+      "geomean": 1.0066411841027025,
+      "median": 1.004430900867053,
+      "faster": 2
+    },
+    "wisa": {
+      "inputs": 1,
+      "off": {
+        "status": {
+          "unsat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.090536007,
+        "total_matched_s": 0.181072014,
+        "completed_peak_kib": 19264
+      },
+      "on": {
+        "status": {
+          "unsat": 2
+        },
+        "solved_every_repeat": 1,
+        "mean_par2_s": 0.0907278045,
+        "total_matched_s": 0.181455609,
+        "completed_peak_kib": 19264
+      },
+      "complete_inputs": 1,
+      "geomean": 1.0021595318183032,
+      "median": 1.0021595318183032,
+      "faster": 0
+    }
+  }
+}

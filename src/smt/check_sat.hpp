@@ -372,6 +372,8 @@ struct CheckSatOptions {
   // them per solver route with resolve_lia_settings (lia_settings_policy.hpp),
   // and each LIA solver step carries its resolved LiaSettings by value.
   LiaSettingOverrides lia;
+  bool lia_bound_lemmas = false;
+  std::size_t lia_bound_lemma_cutoff = 50;
   // The same declared-QF_LRA rebuild policy as lra_model_phase. Assumptions
   // sessions cannot use assertion-dependent elimination; their automatic policy
   // is off and explicit enabling remains rejected. See docs/arithmetic.md.
