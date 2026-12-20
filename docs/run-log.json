@@ -3,6 +3,27 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-20",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-20-qflra-prefix-vs-complete",
+      "kind": "Historical route diagnostic on the ten slowest downstream replay cases",
+      "um": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "build": "SLURM Primo 544176, uM 567614. 567615 stopped before export when /usr/bin/time was absent. Python timer used on retries.",
+      "tools_sha256": [
+        "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+        "606c9ce71ee6fd1c2d68074233eab29249e4b07f8a2ce50ba0596acd2940a5a8",
+        "fc2bf88c1460e84efab4e0d5b2b69dbe59700ef4f470a2f7a97138369749273d"
+      ],
+      "inputs": "qflra-witness-527759.csv.gz zero-based rows 422..430 and 607, pinned source, original challenge and proof. Tools in order Primo, prove-lra, check-solution.",
+      "resources": "Jobs 567625 (9 blending, 40 GiB), 567626 (vpm2-10, 80 GiB), 1 CPU each, 80 min. Alternate route order by task. No paired speed comparison possible.",
+      "command": "build-lra-challenge AXIOMS SOURCE CHALLENGE (60 s). primo --quiet --export-source-prefix PREFIX SOURCE (300 s). prove-lra CHALLENGE PREFIX SOLUTION --source-prefix --cadical CADICAL or prove-lra CHALLENGE ARCHIVED_PROOF SOLUTION --alethe --cadical /nonexistent (1800 s). check-solution CHALLENGE SOLUTION (360 s).",
+      "results": "Alethe 10/10 challenge proven, no timeout or error. Prefix 0/10. Nine unsupported clause derivations, one unknown export returning zero without a prefix. Exclude its consequent missing-file error from timings. No claim about historical v24 solving these cases. Proof production excluded from archived Alethe timings.",
+      "artifacts": "SLURM primo-merge-aea6098d/umpair20/{pair.py,pair.sbatch,cases,JOB/TASK,slurm-JOB_TASK.out}",
+      "receipts": {
+        "docs/evidence/data/qflra-prefix-vs-complete-567625.json": "2c85702e8f5913b936b5cd604bbe086a5bdc190ed50111b86fc6921cc32fc53c"
+      }
+    },
+    {
       "id": "2026-12-20-uf-prepared-v40",
       "date": "2026-12-20",
       "kind": "Prepared single-sort EUF direct replay and legacy equivalence gate",
