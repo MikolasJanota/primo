@@ -130,6 +130,69 @@ def check_complete(args, d, challenge, prepared, sidecar, controls):
     proof.write_text(original)
 
 
+def grouped_source(text, index):
+    """Wrap the existing ground equality generator's assertions without reordering."""
+    commands = parse("(" + text + "\n)")
+    prefix = [cmd for cmd in commands if cmd[0] not in ("assert", "check-sat")]
+    bodies = [cmd[1] for cmd in commands if cmd[0] == "assert"]
+    if index % 3 == 1 and len(bodies) > 2:
+        prefix.append(["assert", bodies.pop(0)])
+    if index % 3 != 0 and len(bodies) > 2:
+        bodies = [bodies[0], ["and", *bodies[1:]]]
+    return "\n".join(
+        map(spelling, [*prefix, ["assert", ["and", *bodies]], ["check-sat"]])
+    )
+
+
+def check_source(args, d, source, sidecar, controls):
+    from complete_uf_alethe import complete
+
+    proof, challenge, solution = (
+        d / name for name in ("source.alethe", "source.ch", "source.ump")
+    )
+    complete(source, sidecar, proof, args.cadical, args.carcara, source=True)
+    build = [
+        args.um / "smt/build-challenge",
+        d.parent / "axioms.umd",
+        source,
+        challenge,
+        "--source",
+    ]
+    run(build)
+    cmd = [
+        args.um / "smt/translate-alethe-uf",
+        source,
+        proof,
+        solution,
+        "--complete",
+        "--source",
+        "--replay",
+        challenge,
+        "--cadical",
+        "/nonexistent",
+    ]
+    run(cmd, "challenge proven")
+    run([args.um / "check-solution", challenge, solution], "challenge proven")
+    if controls:
+        initial = digest(solution)
+        text = proof.read_text()
+        mutated = text.replace(":args (0)", ":args (1)", 1)
+        require(mutated != text, "missing source projection")
+        proof.write_text(mutated)
+        run(cmd, "incorrect source projection", 1)
+        proof.write_text(text)
+        original = source.read_text()
+        changed = original.replace("(= b a)", "(= b b)", 1)
+        require(changed != original, "ineffective source change")
+        source.write_text(changed)
+        run(cmd, "incorrect source assumption", 1)
+        run(build)
+        source.write_text(original)
+        run([args.um / "check-solution", challenge, solution], "invalid solution", 1)
+        run(cmd, code=1)
+        require(digest(solution) == initial, "published a mismatched proof")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
@@ -143,6 +206,11 @@ def main():
         action="store_true",
         help="check full prepared EUF proofs without a replay solver",
     )
+    parser.add_argument(
+        "--source-uf",
+        action="store_true",
+        help="also replay projected original EUF assertions",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -150,6 +218,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.source_uf:
+        args.complete_uf = True
     if args.complete_uf:
         args.direct_uf = True
     require(not (args.direct_uf and lra), "--direct-uf requires --logic uf")
@@ -193,6 +263,8 @@ def main():
                 if lra
                 else uf_case(rng, i)
             )
+            if args.source_uf:
+                source.write_text(grouped_source(source.read_text(), i))
             prepared, native, challenge, sol = (
                 d / name
                 for name in ("prepared.smt2", "native", "challenge", "solution")
@@ -314,6 +386,11 @@ def main():
                             report["complete_uf_verified"] = (
                                 report.get("complete_uf_verified", 0) + 1
                             )
+                    if args.source_uf:
+                        check_source(args, d, source, sidecar, i < 0)
+                        report["source_uf_verified"] = (
+                            report.get("source_uf_verified", 0) + 1
+                        )
                     if i < 0:
                         require(len(lemmas) == 1, "fixture must need one theory clause")
                         complete = d / "complete.alethe"

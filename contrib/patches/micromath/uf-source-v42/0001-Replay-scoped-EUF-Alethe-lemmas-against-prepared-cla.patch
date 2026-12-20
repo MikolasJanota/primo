@@ -1,0 +1,480 @@
+From 0a6ce27f8f61f84c624ef40f5e58460dfdec9c46 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 20 Dec 2026 09:09:38 +0100
+Subject: [PATCH 1/3] Replay scoped EUF Alethe lemmas against prepared clauses
+ without v1 serialization
+
+---
+ Makefile                  |  2 ++
+ smt/PreparedUF.md         | 34 ++++++++++++++++++++++++++
+ smt/build-challenge.c     | 37 +++++++++++++++++++---------
+ smt/prepared-uf.inc       | 39 ++++++++++++++++++++++++++++++
+ smt/primo.c               | 46 ++++++++++++++++++++++++++++++++++-
+ smt/primo.h               |  2 ++
+ smt/prove-cnf.c           |  8 +++---
+ smt/prove-lrat.c          |  6 +++--
+ smt/translate-alethe-uf   | 37 +++++++++++++++++++++++++++-
+ tests/test-prepared-uf.py | 51 +++++++++++++++++++++++++++++++++++++++
+ 10 files changed, 244 insertions(+), 18 deletions(-)
+ create mode 100644 smt/PreparedUF.md
+ create mode 100644 smt/prepared-uf.inc
+ create mode 100644 tests/test-prepared-uf.py
+
+diff --git a/Makefile b/Makefile
+index 70d90ee..4564eb9 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,6 +178,8 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
++build/smt/primo.o build/smt/build-challenge.o: smt/prepared-uf.inc
++
+ build/smt/prove-lra.o: smt/alethe-body.inc smt/alethe-boolean.inc smt/alethe-resolution.inc smt/alethe-scope.inc smt/alethe-equality.inc smt/alethe-structural.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+ smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+new file mode 100644
+index 0000000..7a286b4
+--- /dev/null
++++ b/smt/PreparedUF.md
+@@ -0,0 +1,34 @@
++# Replay of prepared ground equality clauses
++
++Design based on the ground object equalities checklist in Primo
++docs/leads/alethe-certificate-coverage.md and the native conflict and LRAT
++invariants in Primo.md. This adapter implements no new inference rules.
++
++Build the challenge independently of the proof. Parse the prepared statement
++in order, sharing the command grammar but using the challenge builder's own
++symbol construction. Name assertion i (zero based) cl(i+1), preserving
++multiplicity, order, empty clauses and signed literals. Reject non-CNF input.
++The Python reader checks every scoped lemma, including unused steps, before
++any search. Pass only the checked final Alethe clauses to both native stages.
++They intern statement and proof terms in one arena per invocation, complement
++the literals in order, and check every resulting conflict by congruence.
++These clauses never become challenge assertions. Reuse the same projection
++for SAT and proof generation. A different or corrupt projection still has
++to pass congruence, LRAT replay and the independent kernel.
++
++The adapter scans the statement and conclusions linearly apart from term
++indexing and the existing equality checks. Python holds input text and spools the
++projection to a private temporary file. Each native parser frees command trees after conversion.
++This is a prepared single-sort fragment with Boolean auxiliaries. The sidecar
++has no Boolean refutation, so CaDiCaL is needed. No preprocessing proof.
++
++From a uM build with the equality axioms, run
++
++    smt/build-challenge axioms.umd prepared.smt2 challenge.umd --prepared
++    smt/translate-alethe-uf prepared.smt2 prepared.smt2.alethe solution.ump --replay challenge.umd --cadical cadical
++
++The first command reads no proof. The second publishes the plain .ump only
++after check-solution succeeds. Without --replay the translator still writes
++the legacy v1 file. The two --prepared prover subcommands consume one
++Alethe (cl ...) per lemma on stdin. They do not validate scoped steps on
++their own. Use the Python entry point for that check.
+diff --git a/smt/build-challenge.c b/smt/build-challenge.c
+index dcae07f..ca3c1bf 100644
+--- a/smt/build-challenge.c
++++ b/smt/build-challenge.c
+@@ -373,13 +373,29 @@ static Symbol named_tree(Symbol op, const Symbol *items, size_t count, Symbol em
+   }
+   label(s,name,2,2); return s;
+ }
+-static Symbol read_problem(FILE *file, const char *path) {
++#include "prepared-uf.inc"
++static Symbol *clauses;
++static size_t count, capacity;
++static void add_clause(Expr **literals,size_t n,size_t line) {
++  (void)line;
++  Symbol *items=allocate(n,sizeof(*items));
++  for (size_t i=0; i<n; ++i) items[i]=literal(literals[i]);
++  clauses=reserve(clauses,&capacity,count+1,sizeof(*clauses));
++  char name[64]; snprintf(name,sizeof(name),"cl%zu",count+1);
++  clauses[count++]=named_tree(Or,items,n,False,name);
++  free(items);
++}
++static Symbol read_problem(FILE *file, const char *path,bool prepared) {
+   reader=(Reader){.file=file,.path=path,.line=1}; take(); next();
++  if (prepared) {
++    read_prepared(build_signature,add_clause);
++    goto finish;
++  }
+   expect_kind(OPEN,"expected (primo-conflicts ...)");
+   if (!word("primo-conflicts")) error(reader.token_line,"expected primo-conflicts wrapper");
+   next();
+   bool version=false, logic=false, signature=false, cnf=false, conflicts=false;
+-  Symbol *clauses=NULL; size_t count=0, capacity=0;
++
+   while (reader.kind != CLOSE) {
+     expect_kind(OPEN,"expected a problem section");
+     if (conflicts) error(reader.token_line,"conflicts must be the last section");
+@@ -403,12 +419,8 @@ static Symbol read_problem(FILE *file, const char *path) {
+       while (reader.kind != CLOSE) {
+         Expr *e=expression(0);
+         if (!form(e,"clause")) error(e->line,"expected (clause LITERAL ...)");
+-        size_t n=e->count-1; Symbol *items=allocate(n,sizeof(*items));
+-        for (size_t i=0; i<n; ++i) items[i]=literal(e->items[i+1]);
+-        clauses=reserve(clauses,&capacity,count+1,sizeof(*clauses));
+-        char name[64]; snprintf(name,sizeof(name),"cl%zu",count+1);
+-        clauses[count++]=named_tree(Or,items,n,False,name);
+-        free(items); free_expr(e);
++        add_clause(e->items+1,e->count-1,e->line);
++        free_expr(e);
+       }
+       cnf=true;
+     } else if (word("conflicts")) {
+@@ -426,6 +438,7 @@ static Symbol read_problem(FILE *file, const char *path) {
+   }
+   next(); if (reader.kind != END) error(reader.token_line,"data after problem");
+   if (!cnf) error(reader.line,"missing cnf section");
++finish: ;
+   Symbol result=named_tree(And,clauses,count,True,"cnf");
+   free(clauses); free(reader.word); return result;
+ }
+@@ -438,14 +451,16 @@ static Symbol named(const char *name) {
+   return s;
+ }
+ static void usage(FILE *out) {
+-  fputs("Usage: smt/build-challenge AXIOMS.umd INPUT.primo CHALLENGE.umd\n"
++  fputs("Usage: smt/build-challenge AXIOMS.umd INPUT CHALLENGE.umd [--prepared]\n"
++        "Use --prepared for Primo prepared QF_UF SMT-LIB.\n"
+         "Encode object equalities and Boolean-variable clauses from primo-conflicts version 1.\n"
+         "Load at least the equality fragment; trailing conflicts are optional and ignored.\n"
+         "Any path may be -; at most one input may use stdin.\n",out);
+ }
+ int main(int argc, char **argv) {
+   if (argc == 2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout); return 0; }
+-  if (argc != 4) { usage(stderr); return EXIT_FAILURE; }
++  bool prepared=argc==5 && !strcmp(argv[4],"--prepared");
++  if (!prepared && argc != 4) { usage(stderr); return EXIT_FAILURE; }
+   require(strcmp(argv[1],"-") || strcmp(argv[2],"-"),"the two inputs cannot both use stdin");
+   FILE *in=!strcmp(argv[1],"-") ? stdin : cli_fopen(argv[1],"rb");
+   if (!in) return EXIT_FAILURE;
+@@ -465,7 +480,7 @@ int main(int argc, char **argv) {
+   next_theorem=get_thm_used_space(); if (!next_theorem) next_theorem=1;
+   in=!strcmp(argv[2],"-") ? stdin : cli_fopen(argv[2],"rb");
+   if (!in) return EXIT_FAILURE;
+-  Symbol cnf=read_problem(in,argv[2]);
++  Symbol cnf=read_problem(in,argv[2],prepared);
+   if (in != stdin) require(fclose(in) == 0,"close problem input");
+   require(!metadata.roles.challenge,"input already has a challenge");
+   Symbol challenge=fresh(Not,cnf,cnf);
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+new file mode 100644
+index 0000000..1c2515f
+--- /dev/null
++++ b/smt/prepared-uf.inc
+@@ -0,0 +1,39 @@
++/* PreparedUF.md. The two clients independently encode the same ordered
++ * assertion stream. No proof input is consulted by the challenge builder. */
++static void read_prepared(void (*begin)(void),void (*add)(Expr **,size_t,size_t)) {
++  Expr *e=expression(0);
++  if (!form(e,"set-logic") || e->count!=2 || !atom(e->items[1],"QF_UF"))
++    error(e->line,"expected QF_UF statement");
++  free_expr(e);
++  e=expression(0);
++  if (!form(e,"set-info") || e->count!=3 || !atom(e->items[1],":primo-input-refs") ||
++      !atom(e->items[2],"true")) error(e->line,"missing prepared input references");
++  free_expr(e);
++  bool started=false;
++  while (reader.kind!=END) {
++    e=expression(0);
++    if (!started && (form(e,"declare-sort") || form(e,"declare-fun"))) {
++      if (form(e,"declare-sort") && e->count==3 && e->items[1]->text && !*e->items[1]->text)
++        error(e->line,"empty sort name");
++      if (form(e,"declare-fun") && (!sort_name || !*sort_name)) {
++        if (e->count!=4 || !atom(e->items[3],"Bool") || e->items[2]->text ||
++            e->items[2]->count) error(e->line,"missing object sort");
++        if (!sort_name) sort_name=copy(""); /* Boolean-only signature */
++      }
++      declaration(e);
++    } else {
++      if (!started) { begin(); started=true; }
++      if (form(e,"check-sat") && e->count==1 && reader.kind==END) {
++        free_expr(e); return;
++      }
++      if (!form(e,"assert") || e->count!=2) error(e->line,"expected assertion or final check-sat");
++      Expr *a=e->items[1];
++      if (form(a,"or")) {
++        if (a->count<3) error(a->line,"expected at least two disjuncts");
++        add(a->items+1,a->count-1,a->line);
++      } else add(e->items+1,atom(a,"false") ? 0 : 1,a->line);
++    }
++    free_expr(e);
++  }
++  error(reader.line,"missing check-sat");
++}
+diff --git a/smt/primo.c b/smt/primo.c
+index 19952f3..20e4919 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -267,11 +267,47 @@ static PrimoLiteral literal(const Expr *e) {
+   size_t a=data_term(e->items[1],false), b=data_term(e->items[2],false);
+   return (PrimoLiteral){neg ? PRIMO_NEQ : PRIMO_EQ,a,b};
+ }
+-Primo primo_load(const char *path, bool read_conflicts) {
++#include "prepared-uf.inc"
++static size_t prepared_capacity;
++static void begin_prepared(void) { prepared_capacity=0; }
++static void prepared_clause(Expr **items,size_t n,size_t line) {
++  PrimoClause c={.line=line,.count=n,.literals=primo_alloc(n,sizeof(PrimoLiteral))};
++  for (size_t i=0;i<n;++i) c.literals[i]=literal(items[i]);
++  problem.clauses=primo_grow(problem.clauses,&prepared_capacity,problem.clause_count+1,sizeof(c));
++  problem.clauses[problem.clause_count++]=c;
++}
++/* Read the checked lemma conclusions only. Both callers independently
++ * check the complements by congruence before using any SAT clause. */
++static void read_conclusions(void) {
++  size_t capacity=0;
++  free(reader.word);
++  reader=(Reader){.file=stdin,.path="<Alethe conclusions>",.line=1}; take(); next();
++  while (reader.kind!=END) {
++    Expr *e=expression(0);
++    if (!form(e,"cl") || e->count<2) error(e->line,"expected a theory clause");
++    PrimoClause c={.count=e->count-1,.line=e->line};
++    c.literals=primo_alloc(c.count,sizeof(*c.literals));
++    for (size_t i=0;i<c.count;++i) {
++      PrimoLiteral l=literal(e->items[i+1]);
++      if (l.kind!=PRIMO_EQ && l.kind!=PRIMO_NEQ) error(e->line,"expected signed equality");
++      l.kind^=1;
++      c.literals[i]=l;
++    }
++    problem.conflicts=primo_grow(problem.conflicts,&capacity,problem.conflict_count+1,sizeof(c));
++    problem.conflicts[problem.conflict_count++]=c;
++    free_expr(e);
++  }
++}
++static Primo load_input(const char *path,bool read_conflicts,bool prepared) {
+   FILE *file=!strcmp(path,"-") ? stdin : cli_fopen(path,"rb");
+   if (!file) exit(EXIT_FAILURE);
+   problem=(Primo){.path=path};
+   reader=(Reader){.file=file,.path=path,.line=1}; take(); next();
++  if (prepared) {
++    read_prepared(begin_prepared,prepared_clause);
++    read_conclusions();
++    goto finish;
++  }
+   expect_kind(OPEN,"expected (primo-conflicts ...)");
+   if (!word("primo-conflicts")) error(reader.token_line,"expected primo-conflicts wrapper");
+   next(); bool version=false, logic=false, signature=false, cnf=false, conflicts=false;
+@@ -327,6 +363,7 @@ Primo primo_load(const char *path, bool read_conflicts) {
+   }
+   next(); if (reader.kind!=END) error(reader.token_line,"data after problem");
+   if (!cnf) error(reader.line,"missing cnf section");
++finish:
+   if (file!=stdin) primo_require(!fclose(file),"close input");
+   free(reader.word); free(sort_name); sort_name=NULL;
+   free(source_names.entries); source_names=(Index){0};
+@@ -335,6 +372,13 @@ Primo primo_load(const char *path, bool read_conflicts) {
+   declarations=NULL; declaration_count=declaration_capacity=0;
+   return problem;
+ }
++Primo primo_load(const char *path,bool read_conflicts) {
++  return load_input(path,read_conflicts,false);
++}
++Primo primo_prepared(const char *path) {
++  primo_require(strcmp(path,"-")!=0,"stdin reserved for Alethe conclusions");
++  return load_input(path,true,true);
++}
+ void primo_free(Primo *p) {
+   for (size_t i=0;i<p->decl_count;++i) free(p->decls[i].name);
+   for (size_t i=0;i<p->term_count;++i) free(p->terms[i].args);
+diff --git a/smt/primo.h b/smt/primo.h
+index 2629a6b..687d699 100644
+--- a/smt/primo.h
++++ b/smt/primo.h
+@@ -21,6 +21,8 @@ typedef struct {
+ 
+ /* Fatal errors include the input path and line. No kernel dependencies. */
+ Primo primo_load(const char *path, bool read_conflicts);
++/* Prepared statement plus Alethe theory clauses on stdin. */
++Primo primo_prepared(const char *path);
+ void primo_free(Primo *p);
+ /* Detect existing hard-link aliases and normalized output-path aliases. */
+ bool primo_same_file(const char *a, const char *b);
+diff --git a/smt/prove-cnf.c b/smt/prove-cnf.c
+index 19002cc..a20facb 100644
+--- a/smt/prove-cnf.c
++++ b/smt/prove-cnf.c
+@@ -14,17 +14,19 @@ static char *temporary(const char *path,int *fd) {
+   *fd=mkstemp(name); return name;
+ }
+ int main(int argc,char **argv) {
++  bool prepared=argc>1 && !strcmp(argv[1],"--prepared");
++  if(prepared) { --argc; ++argv; }
+   if(argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) {
+-    puts("usage: smt/prove-cnf INPUT.primo OUTPUT.cnf OUTPUT.lrat [--cadical PATH]"); return 0;
++    puts("usage: smt/prove-cnf [--prepared] INPUT.primo OUTPUT.cnf OUTPUT.lrat [--cadical PATH]"); return 0;
+   }
+   if(argc!=4 && (argc!=6 || strcmp(argv[4],"--cadical"))) {
+-    fputs("Usage: smt/prove-cnf INPUT.primo OUTPUT.cnf OUTPUT.lrat [--cadical PATH]\n",stderr);return 1;
++    fputs("Usage: smt/prove-cnf [--prepared] INPUT.primo OUTPUT.cnf OUTPUT.lrat [--cadical PATH]\n",stderr);return 1;
+   }
+   if(!strcmp(argv[2],"-") || !strcmp(argv[3],"-")) { fputs("Outputs must be file paths\n",stderr);return 1; }
+   if(primo_same_file(argv[2],argv[3]) || (strcmp(argv[1],"-") && (primo_same_file(argv[1],argv[2]) || primo_same_file(argv[1],argv[3])))) {
+     fputs("Input and output paths must be distinct\n",stderr);return 1;
+   }
+-  Primo p=primo_load(argv[1],true); Congruence *cc=cc_new(&p);
++  Primo p=prepared ? primo_prepared(argv[1]) : primo_load(argv[1],true); Congruence *cc=cc_new(&p);
+   for(size_t i=0;i<p.conflict_count;++i) if(!cc_check(cc,p.conflicts+i,false).contradiction) {
+     fprintf(stderr,"%s:%zu: conflict %zu is consistent under congruence closure\n",p.path,p.conflicts[i].line,i+1);return 1;
+   }
+diff --git a/smt/prove-lrat.c b/smt/prove-lrat.c
+index a86f924..dedc3ad 100644
+--- a/smt/prove-lrat.c
++++ b/smt/prove-lrat.c
+@@ -79,19 +79,21 @@ static Symbol *load(const char *path,const Primo *p,SatClauses *s) {
+   return decls;
+ }
+ static void usage(FILE *out) {
+-  fputs("Usage: smt/prove-lrat CHALLENGE.umd INPUT.primo INPUT.lrat SOLUTION.ump[.zst] [--raw] [--zstd-level N]\n"
++  fputs("Usage: smt/prove-lrat [--prepared] CHALLENGE.umd INPUT.primo INPUT.lrat SOLUTION.ump[.zst] [--raw] [--zstd-level N]\n"
+         "Prove the original CNF unsatisfiable using global congruence clauses and RUP hints.\n"
+         "  --raw           Stream steps without certificate slicing.\n"
+         "  --zstd-level N  Compression level 1 (fast) to 19 (default); .zst output only.\n",out);
+ }
+ int main(int argc,char **argv) {
++  bool prepared=argc>1 && !strcmp(argv[1],"--prepared");
++  if(prepared) { --argc; ++argv; }
+   if(argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout); return 0; }
+   bool raw; int level;
+   if(argc<5 || !proof_file_export_options(argc,argv,5,&raw,&level)) { usage(stderr); return 1; }
+   for(int i=1;i<4;++i) if(strcmp(argv[4],"-") && strcmp(argv[i],"-") && primo_same_file(argv[4],argv[i])) {
+     fputs("Proof output must differ from every input path\n",stderr); return 1;
+   }
+-  Primo p=primo_load(argv[2],true); Congruence *cc=cc_new(&p);
++  Primo p=prepared ? primo_prepared(argv[2]) : primo_load(argv[2],true); Congruence *cc=cc_new(&p);
+   for(size_t i=0;i<p.conflict_count;++i) if(!cc_check(cc,p.conflicts+i,false).contradiction) {
+     fprintf(stderr,"%s:%zu: conflict %zu is consistent under congruence closure\n",p.path,p.conflicts[i].line,i+1);
+     return 1;
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index 967390e..5d5f853 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -3,6 +3,7 @@
+ import argparse
+ import os
+ import re
++import subprocess
+ import tempfile
+ from pathlib import Path
+ 
+@@ -192,16 +193,50 @@ def lemma(first, items, index, terms):
+         raise ValueError(f"step {step_id}: {error or 'premature end of proof'}") from error
+ 
+ 
++def replay(args, terms, items):
++    """Pass only final signed Alethe clauses. No v1 serialization."""
++    smt = Path(__file__).resolve().parent
++    with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
++        work = Path(tmp)
++        solution = work / "solution.ump"
++        cnf, lrat = work / "boolean.cnf", work / "boolean.lrat"
++        with tempfile.TemporaryFile(mode="w+", dir=work) as clauses:
++            for i, first in enumerate(items):
++                _, *facts = lemma(first, items, i, terms)
++                print(sexpr(("cl", *map(complement, facts))), file=clauses)
++            clauses.seek(0)
++            subprocess.run([smt / "prove-cnf", "--prepared", args.statement, cnf, lrat,
++                            "--cadical", args.cadical], stdin=clauses, check=True)
++            clauses.seek(0)
++            subprocess.run([smt / "prove-lrat", "--prepared", args.replay, args.statement,
++                            lrat, solution], stdin=clauses, check=True)
++        verdict = subprocess.run([smt.parent / "check-solution", args.replay, solution],
++                                 stdout=subprocess.PIPE, check=True)
++        require(verdict.stdout.splitlines() == [b"challenge proven"], "expected challenge proven")
++        os.replace(solution, args.output)
++        print("challenge proven")
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     for name in ("statement", "proof", "output"):
+         parser.add_argument(name, type=Path)
++    parser.add_argument("--replay", type=Path, metavar="CHALLENGE",
++                        help="prove and independently check a prepared challenge instead of emitting v1")
++    parser.add_argument("--cadical", default="cadical")
+     args = parser.parse_args()
++    if args.replay:
++        require(args.output.suffix == ".ump", "expected uncompressed .ump output")
++        require(args.output.resolve() != args.replay.resolve() and
++                not (args.output.exists() and args.output.samefile(args.replay)),
++                "output aliases challenge")
+     require(all(args.output.resolve() != x.resolve() and not (args.output.exists() and
+                 os.path.samefile(args.output, x)) for x in (args.statement, args.proof)), "output aliases input")
+     signature, cnf = statement(args.statement)
+     terms = ObjectTerms(signature)
+     items = iter(commands(args.proof))
++    if args.replay:
++        return replay(args, terms, items)
+     with tempfile.NamedTemporaryFile(mode="w", dir=args.output.parent, delete=False) as out:
+         path = Path(out.name)
+         try:
+@@ -219,5 +254,5 @@ def main():
+ if __name__ == "__main__":
+     try:
+         main()
+-    except (ValueError, OSError) as exc:
++    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+         raise SystemExit(str(exc)) from exc
+diff --git a/tests/test-prepared-uf.py b/tests/test-prepared-uf.py
+new file mode 100644
+index 0000000..f3e21d8
+--- /dev/null
++++ b/tests/test-prepared-uf.py
+@@ -0,0 +1,51 @@
++"""Run from the uM root after building the prepared UF tools."""
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import tempfile
++
++
++def run(*cmd, success=True, data=b''):
++    p = subprocess.run(cmd, input=data, capture_output=True, timeout=30)
++    if (p.returncode == 0) != success:
++        raise AssertionError((cmd, p.stdout, p.stderr))
++    return p
++
++
++with tempfile.TemporaryDirectory() as tmp:
++    root = Path(tmp)
++    smt = root / 'smt'
++    smt.mkdir()
++    for tool in ('prove-cnf', 'prove-lrat'):
++        (smt / tool).symlink_to(Path('smt', tool).resolve())
++    driver = smt / 'translate-alethe-uf'
++    shutil.copy2('smt/translate-alethe-uf', driver)
++    checker = root / 'check-solution'
++    axioms, stmt, proof, challenge, out = (root / n for n in ('ax', 'stmt', 'proof', 'ch', 'out.ump'))
++    run('./build-axioms', '--fragment', 'equality', axioms)
++    build = ['smt/build-challenge', axioms, stmt, challenge, '--prepared']
++    header = '(set-logic QF_UF)(set-info :primo-input-refs true)'
++    stmt.write_text(header + '(declare-fun p () Bool)(assert p)(assert (not p))(check-sat)')
++    proof.write_text('')
++    run(*build)
++    replay = [driver, stmt, proof, out, '--replay', challenge, '--cadical', os.environ['CADICAL']]
++    out.write_bytes(b'old')
++    checker.write_text('#!/bin/sh\necho "challenge disproven"\n')
++    checker.chmod(0o755)
++    assert b'expected challenge proven' in run(*replay, success=False).stderr
++    assert out.read_bytes() == b'old'
++    checker.unlink()
++    checker.symlink_to(Path('check-solution').resolve())
++    run(*replay)
++    assert b'challenge proven' in run(checker, challenge, out).stdout
++    for bad in ('(assert false)', '(check-sat)(assert false)', '(assert (or))(check-sat)',
++                '(assert (= x x))(check-sat)', '(declare-sort U 0)(assert false)(declare-fun p () Bool)(check-sat)'):
++        stmt.write_text(header + bad)
++        run(*build, success=False)
++    stmt.write_text(header + '(declare-sort U 0)(declare-fun a () U)(declare-fun b () U)(assert false)(check-sat)')
++    run(*build)
++    run(*replay)
++    p = run(smt / 'prove-cnf', '--prepared', stmt, root / 'cnf', root / 'lrat',
++            success=False, data=b'(cl (= a b))')
++    assert b'consistent under congruence' in p.stderr
+-- 
+2.53.0
+

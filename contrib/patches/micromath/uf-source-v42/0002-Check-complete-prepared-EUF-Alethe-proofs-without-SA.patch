@@ -1,0 +1,180 @@
+From b1d8330369992acbd3ebaf5bc63ae1a4699b0793 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Sun, 20 Dec 2026 09:20:18 +0100
+Subject: [PATCH 2/3] Check complete prepared EUF Alethe proofs without SAT
+ search
+
+---
+ smt/PreparedUF.md       | 37 +++++++++++++++++
+ smt/translate-alethe-uf | 88 +++++++++++++++++++++++++++++++++++++----
+ 2 files changed, 117 insertions(+), 8 deletions(-)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 7a286b4..a1ed9a2 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -32,3 +32,40 @@ after check-solution succeeds. Without --replay the translator still writes
+ the legacy v1 file. The two --prepared prover subcommands consume one
+ Alethe (cl ...) per lemma on stdin. They do not validate scoped steps on
+ their own. Use the Python entry point for that check.
++
++## Complete prepared proof contract
++
++Follow the Primo design note docs/leads/alethe-certificate-coverage.md,
++sections “Optional complete Alethe output from LRAT” and “Replaying named
++resolution with the SAT checker”. The producer numbers signed atoms by
++first appearance and keeps one ordered clause and proof label per live
++trace ID. For each positive RUP addition, falsify the target and record
++unit reasons through the first contradiction. Traverse those reasons
++backwards, resolving only literals still present. A stronger derived
++subclause can stand in for the target in subsequent propagations. Require
++the last conclusion to be empty. No RAT, new variables or weakening.
++
++The complete reader binds iN to the exact assertion at ordinal N and
++cN to its disjunction expansion. It checks every scoped lemma as above.
++For each binary rN step require two earlier, ordered labels, one signed
++complementary pair, and the exact stable deduplicated residual. No proof
++is accepted after an empty conclusion. Map atoms as in abstraction.c.
++Each ordinary resolution gives a two-hint derivation for the existing native checker:
++falsifying the residual forces the pivot in the first parent and conflicts
++in the second. The private LRAT plan contains no solver-supplied evidence.
++An empty input clause is special. The reader checks the false rule and
++its closing resolution against the first false assertion. The private
++plan stays empty because that assertion already closes the native proof.
++No SAT search occurs on this path. Live proof tables use space proportional
++to stored literals. Time includes each scanned hint clause and each
++intermediate residual. Binary expansion can be quadratic in chain length.
++
++Use the v40 challenge command above and supply a complete prepared proof:
++
++    smt/translate-alethe-uf prepared.smt2 full.alethe solution.ump --complete --replay challenge.umd
++
++In this mode the driver skips prove-cnf. It validates the complete proof,
++writes its own private two-parent RUP plan, and invokes prove-lrat.
++The caller supplies neither a trace nor a SAT solver. Publication requires
++a successful check-solution exit and the single line "challenge proven".
++The single-sort and original-source limitations above still apply.
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index 5d5f853..1fc8f15 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -193,7 +193,73 @@ def lemma(first, items, index, terms):
+         raise ValueError(f"step {step_id}: {error or 'premature end of proof'}") from error
+ 
+ 
+-def replay(args, terms, items):
++def complete_plan(items, cnf, terms, clauses, lrat):
++    """Validate the written proof before generating private replay hints (PreparedUF.md)."""
++    table, atoms = {}, {}
++
++    def number(lit):
++        negated = form(lit, "not", 2)
++        key = lit[1] if negated else lit
++        require(key not in ("true", "false") and not form(key, "not"), "unsupported constant or sign")
++        v = atoms.setdefault(key, len(atoms) + 1)
++        return -v if negated else v
++
++    split = []
++    empty = None
++    for i, (_, *lits) in enumerate(cnf[1:]):
++        name = f"i{i}"
++        expr = ("or", *lits) if len(lits) > 1 else lits[0] if lits else "false"
++        require(next(items, None) == ("assume", name, expr), "incorrect prepared assumption")
++        if not lits and empty is None:
++            empty = name
++        if len(lits) > 1:
++            split.append(("step", f"c{i}", ("cl", *lits), ":rule", "or", ":premises", (name,)))
++            name = f"c{i}"
++        table[name] = (i+1, tuple(map(number, lits)))
++    for expected in split:
++        require(next(items, None) == expected, "incorrect disjunction expansion")
++    item = next(items, None)
++    index = 0
++    while form(item, "anchor"):
++        _, *facts = lemma(item, items, index, terms)
++        lits = tuple(map(complement, facts))
++        print(sexpr(("cl", *lits)), file=clauses)
++        table[f"lemma.{index}"] = (len(table)+1, tuple(map(number, lits)))
++        index += 1
++        item = next(items, None)
++    with lrat.open("w") as plan:
++        if empty is not None:
++            require(item == ("step", "f", ("cl", neg("false")), ":rule", "false") and
++                    next(items, None) == ("step", "r0", ("cl",), ":rule", "resolution",
++                                          ":premises", (empty, "f")) and next(items, None) is None,
++                    "invalid false closure")
++            return
++        serial = 0
++        while item is not None:
++            label = f"r{serial}"
++            require(form(item, "step", 7) and item[1] == label and form(item[2], "cl") and
++                    item[3:6] == (":rule", "resolution", ":premises") and
++                    isinstance(item[6], tuple) and len(item[6]) == 2 and
++                    all(ref in table for ref in item[6]), "expected two earlier resolution premises")
++            (a, left), (b, right) = (table[ref] for ref in item[6])
++            pivots = set(left).intersection(-x for x in right)
++            require(len(pivots) == 1, "expected a unique signed pivot")
++            pivot = pivots.pop()
++            result = tuple(dict.fromkeys([x for x in left if x != pivot] +
++                                         [x for x in right if x != -pivot]))
++            require(tuple(map(number, item[2][1:])) == result, "incorrect resolution residual")
++            step = len(table)+1
++            print(step, *result, 0, a, b, 0, file=plan)
++            table[label] = step, result
++            serial += 1
++            item = next(items, None)
++            if not result:
++                require(item is None, "data after empty clause")
++                return
++    raise ValueError("missing final empty clause")
++
++
++def replay(args, terms, items, cnf_rows):
+     """Pass only final signed Alethe clauses. No v1 serialization."""
+     smt = Path(__file__).resolve().parent
+     with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
+@@ -201,12 +267,15 @@ def replay(args, terms, items):
+         solution = work / "solution.ump"
+         cnf, lrat = work / "boolean.cnf", work / "boolean.lrat"
+         with tempfile.TemporaryFile(mode="w+", dir=work) as clauses:
+-            for i, first in enumerate(items):
+-                _, *facts = lemma(first, items, i, terms)
+-                print(sexpr(("cl", *map(complement, facts))), file=clauses)
+-            clauses.seek(0)
+-            subprocess.run([smt / "prove-cnf", "--prepared", args.statement, cnf, lrat,
+-                            "--cadical", args.cadical], stdin=clauses, check=True)
++            if args.complete:
++                complete_plan(items, cnf_rows, terms, clauses, lrat)
++            else:
++                for i, first in enumerate(items):
++                    _, *facts = lemma(first, items, i, terms)
++                    print(sexpr(("cl", *map(complement, facts))), file=clauses)
++                clauses.seek(0)
++                subprocess.run([smt / "prove-cnf", "--prepared", args.statement, cnf, lrat,
++                                "--cadical", args.cadical], stdin=clauses, check=True)
+             clauses.seek(0)
+             subprocess.run([smt / "prove-lrat", "--prepared", args.replay, args.statement,
+                             lrat, solution], stdin=clauses, check=True)
+@@ -224,7 +293,10 @@ def main():
+     parser.add_argument("--replay", type=Path, metavar="CHALLENGE",
+                         help="prove and independently check a prepared challenge instead of emitting v1")
+     parser.add_argument("--cadical", default="cadical")
++    parser.add_argument("--complete", action="store_true",
++                        help="require a complete prepared Alethe proof and skip SAT search")
+     args = parser.parse_args()
++    require(not args.complete or args.replay, "--complete requires --replay")
+     if args.replay:
+         require(args.output.suffix == ".ump", "expected uncompressed .ump output")
+         require(args.output.resolve() != args.replay.resolve() and
+@@ -236,7 +308,7 @@ def main():
+     terms = ObjectTerms(signature)
+     items = iter(commands(args.proof))
+     if args.replay:
+-        return replay(args, terms, items)
++        return replay(args, terms, items, cnf)
+     with tempfile.NamedTemporaryFile(mode="w", dir=args.output.parent, delete=False) as out:
+         path = Path(out.name)
+         try:
+-- 
+2.53.0
+

@@ -1643,6 +1643,49 @@ Replay needs neither CaDiCaL nor an external
 trace. The prepared statement is still the trust boundary. This does
 not prove the original preprocessing or clausification.
 
+### Original EUF assertions with conjunctions
+
+The {download}`v42 queue <../../contrib/patches/micromath/uf-source-v42/README.md>`
+adds a restricted source mode. Use its rebuilt tools for both commands
+that read the original statement. Set `um`, `out` and `primo` as above.
+
+```sh
+src=docs/examples/alethe/uf-source/nested.smt2
+"$primo" --quiet --preprocessing-mode=off --export-alethe-fragment "$out/prepared" "$src"
+python3 scripts/complete_uf_alethe.py "$src" "$out/prepared.alethe" "$out/source.alethe" --source
+"$um/build-axioms" --fragment equality "$out/ax"
+"$um/smt/build-challenge" "$out/ax" "$src" "$out/source.ch" --source
+"$um/smt/translate-alethe-uf" "$src" "$out/source.alethe" "$out/source.ump" --source --complete --replay "$out/source.ch"
+```
+
+In this {download}`example <../examples/alethe/uf-source/nested.smt2>`,
+one assertion groups three clauses. The
+{download}`complete proof <../examples/alethe/uf-source/nested.alethe>`
+projects the disjunction at index 0 and the two disequalities under
+index 1. Two congruence lemmas rule out the alternatives. The producer
+uses the fragment for its lemmas and constructs Boolean premises directly
+from the source. Carcara checks the result against the original file.
+
+In the {download}`uM source reader <../../contrib/patches/micromath/uf-source-v42/0003-Derive-EUF-clauses-from-original-assertion-conjuncti.patch>`,
+`source_tree` assigns a named root to each original assertion.
+It preserves each nested conjunction as a balanced tree. The Python
+reader checks the exact parent, child and zero-based index of every
+`and` step. Independently, `project` in `smt/prove-lrat.c` descends the
+challenge definitions with `meet_descend_both`. It retains each leaf
+theorem under the original guard, the conjunction of all source assertions,
+for SAT import. The unchanged kernel checks the negation of that guard
+in the encoded challenge. We trust the challenge builder to translate the
+SMT-LIB input faithfully.
+
+Use one QF_UF query with declarations before assertions and at most
+one object sort, declared first if present. Use binary ground object
+equalities and nullary Boolean variables. Both `and` and `or` require
+at least two operands. Source assertions can
+be signed literals, flat disjunctions of literals, `false` or nested
+conjunctions of these forms. The producer needs enough matching theory
+lemmas to close this source abstraction. It does not derive general
+Tseitin clauses, expand definitions, lower ITEs, or certify preprocessing.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

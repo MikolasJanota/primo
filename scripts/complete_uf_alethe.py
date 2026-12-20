@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Close a Primo prepared EUF Alethe fragment, then check it with Carcara."""
+"""Close an EUF fragment against a prepared or restricted original statement."""
 
 import argparse
 import os
@@ -95,7 +95,22 @@ def close(work, rows, atoms, cadical, out):
     raise ValueError("no closing empty clause")
 
 
-def complete(statement, fragment, output, cadical, carcara):
+def projections(out, label, expr):
+    """Emit indexed Alethe and steps in source order. See the EUF source design note."""
+    if isinstance(expr, list) and expr[0] == "and":
+        require(len(expr) >= 3, "expected at least two conjuncts")
+        for i, child in enumerate(expr[1:]):
+            name = f"{label}.{i}"
+            print(
+                f"(step {name} (cl {spelling(child)}) :rule and :premises ({label}) :args ({i}))",
+                file=out,
+            )
+            yield from projections(out, name, child)
+    else:
+        yield label, expr
+
+
+def complete(statement, fragment, output, cadical, carcara, source=False):
     for path in (statement, fragment):
         require(
             output.resolve() != path.resolve()
@@ -104,11 +119,24 @@ def complete(statement, fragment, output, cadical, carcara):
         )
     commands = parse("(" + statement.read_text() + "\n)")
     require(
-        commands[:2]
-        == [["set-logic", "QF_UF"], ["set-info", ":primo-input-refs", "true"]]
+        commands
+        and commands[0] == ["set-logic", "QF_UF"]
         and commands[-1] == ["check-sat"],
-        "expected a prepared QF_UF statement",
+        "expected a QF_UF statement",
     )
+    if source:
+        require(
+            all(
+                cmd[0] in ("declare-sort", "declare-fun", "declare-const", "assert")
+                for cmd in commands[1:-1]
+            ),
+            "unsupported source command",
+        )
+    else:
+        require(
+            commands[1] == ["set-info", ":primo-input-refs", "true"],
+            "expected prepared statement",
+        )
     assertions = [x[1] for x in commands if x[0] == "assert"]
     text = fragment.read_text()
     steps = parse("(" + text + "\n)")
@@ -132,23 +160,31 @@ def complete(statement, fragment, output, cadical, carcara):
         with proof.open("w") as out:
             for i, expr in enumerate(assertions):
                 print(f"(assume i{i} {spelling(expr)})", file=out)
-            for i, expr in enumerate(assertions):
+            leaves = [(f"i{i}", expr) for i, expr in enumerate(assertions)]
+            if source:
+                leaves = [
+                    leaf
+                    for label, expr in leaves
+                    for leaf in projections(out, label, expr)
+                ]
+            empty = next((name for name, expr in leaves if expr == "false"), None)
+            for i, (name, expr) in enumerate(leaves):
                 if isinstance(expr, list) and expr[0] == "or":
                     body = " ".join(map(spelling, expr[1:]))
                     print(
-                        f"(step c{i} (cl {body}) :rule or :premises (i{i}))", file=out
+                        f"(step c{i} (cl {body}) :rule or :premises ({name}))", file=out
                     )
                     add(f"c{i}", expr[1:])
                 elif expr != "false":
-                    add(f"i{i}", [expr])
+                    add(name, [expr])
             print(text, file=out)
             for step in steps:
                 if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):
                     add(step[1], step[2][1:])
-            if "false" in assertions:
+            if empty is not None:
                 print("(step f (cl (not false)) :rule false)", file=out)
                 print(
-                    f"(step r0 (cl) :rule resolution :premises (i{assertions.index('false')} f))",
+                    f"(step r0 (cl) :rule resolution :premises ({empty} f))",
                     file=out,
                 )
             else:
@@ -170,6 +206,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("statement", "fragment", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument(
+        "--source", action="store_true", help="use original conjunctions of EUF clauses"
+    )
     parser.add_argument("--cadical", default="cadical")
     parser.add_argument("--carcara", default="carcara")
     try:

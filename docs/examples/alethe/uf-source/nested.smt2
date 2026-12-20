@@ -1,0 +1,7 @@
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-const a U)(declare-const b U)(declare-const c U)
+(declare-fun f (U) U)
+(assert (and (or (= a b) (= a c))
+             (and (not (= (f a) (f b))) (not (= (f a) (f c))))))
+(check-sat)

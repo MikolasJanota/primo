@@ -5,6 +5,46 @@
     {
       "date": "2026-12-20",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-20-uf-source-v42",
+      "kind": "Original QF_UF source projections",
+      "um": "8a22082fec452b9718dede0418d12f1d1b18a390",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-source-v42",
+      "recovery": "Offline clone, fsck and bundle verification passed. Three patches applied to base reproduce tree 322cef04346a67968215387ac65947af49c3c541.",
+      "build": "Primo release 544176 unchanged. Native uM initial build 567917 had timestamp skew. Smoke 567922 nested and units passed. Fresh unpack ignoring timestamps for 567938 release and 567940 ASan/UBSan tests/test-prepared-uf.py. Sanitized nested and units replay passed with leak detection disabled. Documentation clarified after testing.",
+      "archive_sha256": "2fe952bde246c6175786beb8d41c83b86c20f654355fc880fd30082c635ca61e",
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "372721d78912a42a4bb4e6d2318bd37c847978598f90333097024dd6d16c75a0",
+        "scripts/qualify_alethe_fragments.py": "bc5741d2cfb04ef90fd8d4636d686271668b815de195cbf04f9db190b4e33230"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --source-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612420 + SLURM_ARRAY_TASK_ID)) --count 100 --out gate-JOB/TASK",
+      "generator": "uf_case and grouped_source, seeds 202612420 through 202612429, reference Z3 INPUT",
+      "resources": "SLURM 567939 tasks 0 through 9 on compute,gpu, CPU only, 1 CPU 5 GiB 20 min per shard, driver timeout 30 s per stage",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 250,
+        "unsat": 750,
+        "carcara_valid": 750,
+        "kernel_verified_unsat": 750,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard also checks one nested fixture, excluded from generated counts. Reject wrong projection, changed source assumption, solution for changed challenge and mismatched replay. Preserve published output.",
+      "scope": "Preprocessing off. Original conjunctions of flat clauses. Complete Alethe replay without SAT search. SAT status comparison only.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf42/gate-567939/TASK/{summary.json,failure/} (no failures), smoke-567922 and asan-smoke-567940",
+      "receipts": {
+        "docs/evidence/data/uf-source-v42.json": "72dc77b270793432734d39d94fa693ee2efed540afc1dff89a895e8453f665eb"
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-20-uf-complete-v41",
       "kind": "Complete Alethe relative to prepared single-sort QF_UF statements",
       "um": "b1d8330369992acbd3ebaf5bc63ae1a4699b0793",
