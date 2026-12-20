@@ -110,6 +110,90 @@ def projections(out, label, expr):
         yield label, expr
 
 
+def gate_rows(leaves, out):
+    """Signed Boolean clauses from Replay::boolean in src/smt/alethe_replay.cpp."""
+    seen = set()
+    serial = 0
+
+    def visit(expr):
+        nonlocal serial
+        if not isinstance(expr, list) or expr[0] == "=":
+            return
+        op, *args = expr
+        if op == "not":
+            require(len(args) == 1, "expected unary not")
+            yield from visit(args[0])
+            return
+        key = spelling(expr)
+        if key in seen:
+            return
+        seen.add(key)
+        require(op in ("and", "or", "=>", "xor", "ite"), "unsupported Boolean gate")
+        require(len(args) == (3 if op == "ite" else 2), "wrong gate arity")
+        for child in args:
+            yield from visit(child)
+        # Signed positions in [gate, *operands], numbered from one.
+        schemas = {
+            "and": [("and_pos", -1, 2), ("and_pos", -1, 3), ("and_neg", 1, -2, -3)],
+            "or": [("or_neg", 1, -2), ("or_neg", 1, -3), ("or_pos", -1, 2, 3)],
+            "=>": [
+                ("implies_pos", -1, -2, 3),
+                ("implies_neg1", 1, 2),
+                ("implies_neg2", 1, -3),
+            ],
+            "xor": [
+                ("xor_pos1", -1, 2, 3),
+                ("xor_pos2", -1, -2, -3),
+                ("xor_neg1", 1, 2, -3),
+                ("xor_neg2", 1, -2, 3),
+            ],
+            "ite": [
+                ("ite_pos1", -1, 2, 4),
+                ("ite_pos2", -1, -2, 3),
+                ("ite_neg1", 1, 2, -4),
+                ("ite_neg2", 1, -2, -3),
+            ],
+        }
+        terms = [expr, *args]
+        for i, (rule, *positions) in enumerate(schemas[op]):
+            name = f"g{serial}"
+            serial += 1
+            lits = [
+                terms[abs(p) - 1] if p > 0 else ["not", terms[-p - 1]]
+                for p in positions
+            ]
+            extra = f" :args ({i})" if rule in ("and_pos", "or_neg") else ""
+            print(
+                f"(step {name} {spelling(['cl', *lits])} :rule {rule}{extra})", file=out
+            )
+            for j, lit in enumerate(lits):
+                if (
+                    isinstance(lit, list)
+                    and lit[0] == "not"
+                    and isinstance(lit[1], list)
+                    and lit[1][0] == "not"
+                ):
+                    tag = f"{name}.nn{j}"
+                    lits[j] = lit[1][1]
+                    print(
+                        f"(step {tag} (cl (not {spelling(lit)}) {spelling(lits[j])}) :rule not_not)",
+                        file=out,
+                    )
+                    print(
+                        f"(step {tag}.r {spelling(['cl', *lits])} :rule resolution :premises ({name} {tag}))",
+                        file=out,
+                    )
+                    name = tag + ".r"
+            yield name, lits
+
+    for _, expr in leaves:
+        if isinstance(expr, list) and expr[0] == "or":
+            for child in expr[1:]:
+                yield from visit(child)
+        else:
+            yield from visit(expr)
+
+
 def complete(statement, fragment, output, cadical, carcara, source=False):
     for path in (statement, fragment):
         require(
@@ -177,6 +261,9 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
                     add(f"c{i}", expr[1:])
                 elif expr != "false":
                     add(name, [expr])
+            if source:
+                for name, lits in gate_rows(leaves, out):
+                    add(name, lits)
             print(text, file=out)
             for step in steps:
                 if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):
@@ -207,7 +294,9 @@ if __name__ == "__main__":
     for name in ("statement", "fragment", "output"):
         parser.add_argument(name, type=Path)
     parser.add_argument(
-        "--source", action="store_true", help="use original conjunctions of EUF clauses"
+        "--source",
+        action="store_true",
+        help="use original EUF assertions with Boolean gates",
     )
     parser.add_argument("--cadical", default="cadical")
     parser.add_argument("--carcara", default="carcara")

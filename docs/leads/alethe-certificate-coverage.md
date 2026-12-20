@@ -1683,8 +1683,52 @@ equalities and nullary Boolean variables. Both `and` and `or` require
 at least two operands. Source assertions can
 be signed literals, flat disjunctions of literals, `false` or nested
 conjunctions of these forms. The producer needs enough matching theory
-lemmas to close this source abstraction. It does not derive general
+lemmas to close this source abstraction. Version 42 does not derive general
 Tseitin clauses, expand definitions, lower ITEs, or certify preprocessing.
+
+### Boolean gates in original EUF assertions
+
+Use the {download}`v43 queue <../../contrib/patches/micromath/uf-gates-v43/README.md>`
+with the same commands and set `src=docs/examples/alethe/uf-gates/mixed.smt2`.
+In the {download}`input <../examples/alethe/uf-gates/mixed.smt2>`,
+`p` and `(xor p q)` force `q` false. The implication therefore requires
+the true branch of the Boolean conditional. This forces `a = b`,
+contradicting the disequality of their images under `f`.
+In the {download}`proof <../examples/alethe/uf-gates/mixed.alethe>`,
+step `g14` contains `(not (not q))`. Steps `g14.nn1` and `g14.nn1.r`
+justify replacing that literal by `q` before propositional replay.
+
+The v42 signature and projection restrictions still apply. At a literal
+position v43 also admits a signed gate. Gates take signed literals as
+operands, so they can nest. The supported gates are binary `and`, `or`,
+`=>`, `xor` and ternary Boolean `ite`. Projected conjunctions and top-level
+clause disjunctions still accept more than two operands. Use at most
+one explicit `not` per literal. Embedded constants, Boolean equality,
+object-valued conditionals, definitions and preprocessing remain outside
+this fragment. Missing theory lemmas can still prevent closure.
+
+The design follows {download}`Replay::boolean <../../src/smt/alethe_replay.cpp>`.
+The producer’s {download}`gate_rows <../../scripts/complete_uf_alethe.py>` visits operands first
+and emits one set of Tseitin clauses per distinct gate spelling.
+Each formula itself names its SAT variable in the proof. The uM reader
+reconstructs every signed row, including unused rows, and checks the
+references for double-negation elimination. Its private stream contains
+gate rows followed by EUF clauses. The native reader obtains projected
+inputs directly from the original statement. SAT numbering places
+those inputs first, then the gate rows and finally the EUF conflicts.
+
+The trusted challenge builder translates the original formulas without
+reading the proof. It expands XOR to a disjunction conjoined with the
+negation of the corresponding conjunction. It expands a conditional to
+the disjunction of its two guarded branches. During replay the native
+`Primo` structure owns the array of `PrimoGate` descriptors until
+`primo_free`. Operands refer to atoms or earlier gates. For each needed
+gate row, {download}`prove_gate in the uM patch <../../contrib/patches/micromath/uf-gates-v43/0004-Prove-signed-Boolean-gate-clauses-during-original-EU.patch>`
+uses `boolean_tautology`
+to prove the clause with the operand atoms treated as opaque. Only
+then can the SAT replay import it as a global fact. The number of rows
+is linear in distinct gates. Repeated printing of subterms and linear
+descriptor searches can be quadratic in their respective inputs.
 
 ### Historical v12 fragment checks
 

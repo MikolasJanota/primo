@@ -3,6 +3,52 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "date": "2026-12-21",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-21-uf-gates-v43",
+      "kind": "Original QF_UF Boolean gate proofs",
+      "um": "6d021027899a148128a57095a96e3d2aee41cf4c",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-gates-v43",
+      "recovery": "Offline clone, fsck and bundle verification passed. Four patches applied to base reproduce tree 8d61e22d824c4d23d1ac6bef0c8824c070383966.",
+      "build": "Unchanged Primo release 544176. Native uM build and smoke 568921. ASan/UBSan 568933 with leak detection disabled and final release 568934 from archived uM commit both passed tests/test-prepared-uf.py including forged gate rejection. All three produced identical mixed.alethe. Since the array build only comments, a docstring, tests and docs changed in uM.",
+      "pilot": "568922 stopped at index 9. The mutation targeted a theory step and got the correct rejection with a different diagnostic. Limited mutations to the gate prefix and varied all ten shapes across both SAT and UNSAT before restarting.",
+      "archive_sha256": {
+        "check43.tar.gz": "ae8ab9578f1380abd91fc54eb5c11fd685501b63d886f12b46ba12543177846e",
+        "check43asan.tar.gz": "99319fa07abb8c0f125ffe9212848ea71ee8969723c499904ae69e72b05d536c",
+        "tip43.tar.gz": "c14a555d74910bf1118604470bbdedaa42e66e589e016d540ec719e63d535f6b"
+      },
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "f4ab3da01dd180adc4ede3802bbecb61773bc2029479978bc775d4e3208823e9",
+        "scripts/qualify_alethe_fragments.py": "f6097255c303ba81880c476e1d38ee4081a7f9c885d71baf09ce7c8a9ec8ca12"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --gates-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612430 + SLURM_ARRAY_TASK_ID)) --count 100 --out gate-JOB/TASK",
+      "generator": "uf_case and gate_source, seeds 202612430 through 202612439, reference Z3 INPUT",
+      "resources": "SLURM 568923 tasks 0 through 9 on compute,gpu, CPU only, 1 CPU 5 GiB 20 min per shard, driver timeout 30 s per subprocess, producer 120 s per external command",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 250,
+        "unsat": 750,
+        "carcara_valid": 750,
+        "kernel_verified_unsat": 750,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard also checks one v42 fixture excluded from generated counts. Four additional gate mutations per shard alter polarity, schema, index or double negation. All 40 rejected, preserving published proof.",
+      "scope": "Preprocessing off. Binary conjunction, disjunction, implication, XOR and Boolean ite inside original clauses. Complete Alethe replay without SAT search. SAT status comparison only.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf43/gate-568923/TASK/{summary.json,failure/} (no failures), gate-568922/0/failure for pilot, smoke-{568921,568933,568934}",
+      "receipts": {
+        "docs/evidence/data/uf-gates-v43.json": "4ba2a113698bacfd87c5e2506a0d44d3df40bce418ea3b79a6c1925264da746a",
+        "docs/examples/alethe/uf-gates/mixed.alethe": "2f60805a256f7981ddcfec474db442aefdb8b8691e054af0808e8e945d584f6b"
+      }
+    },
+    {
       "date": "2026-12-20",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-20-uf-source-v42",

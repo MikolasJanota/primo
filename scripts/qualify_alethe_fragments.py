@@ -144,7 +144,39 @@ def grouped_source(text, index):
     )
 
 
-def check_source(args, d, source, sidecar, controls):
+def gate_source(text, index):
+    """Force one original EUF obligation through Boolean gates, preserving SAT status."""
+    commands = parse("(" + text + "\n)")
+    prefix = [cmd for cmd in commands if cmd[0] not in ("assert", "check-sat")]
+    bodies = [cmd[1] for cmd in commands if cmd[0] == "assert"]
+    atom = bodies.pop(index % len(bodies))
+    prefix.extend([["declare-const", name, "Bool"] for name in ("p", "q")])
+    # p is true and q is false. Exercise each branch and both signs of gates.
+    pos = ["and", "p", atom]
+    alt = ["or", pos, "q"]
+    choices = [
+        ["=>", ["not", "q"], ["ite", "p", alt, "q"]],
+        ["not", ["=>", alt, "q"]],
+        ["not", ["xor", atom, "p"]],
+        ["ite", "q", "q", alt],
+        ["not", ["or", "q", ["xor", "p", atom]]],
+        ["or", ["and", "q", atom], pos],
+        ["xor", "q", alt],
+        ["not", ["ite", "p", ["xor", atom, "p"], "p"]],
+        ["not", ["and", "p", ["=>", atom, "q"]]],
+        ["=>", ["or", "q", "p"], ["and", alt, alt]],
+    ]
+    formula = [
+        "and",
+        "p",
+        ["xor", "p", "q"],
+        choices[(index // 4) % len(choices)],
+        *bodies,
+    ]
+    return "\n".join(map(spelling, [*prefix, ["assert", formula], ["check-sat"]]))
+
+
+def check_source(args, d, source, sidecar, controls, gate_controls):
     from complete_uf_alethe import complete
 
     proof, challenge, solution = (
@@ -173,6 +205,29 @@ def check_source(args, d, source, sidecar, controls):
     ]
     run(cmd, "challenge proven")
     run([args.um / "check-solution", challenge, solution], "challenge proven")
+    if gate_controls:
+        initial = digest(solution)
+        text = proof.read_text()
+        for old, new, error in (
+            (
+                "(cl (not (xor p q)) p q)",
+                "(cl (not (xor p q)) p (not q))",
+                "incorrect source gate",
+            ),
+            (":rule implies_pos", ":rule implies_neg1", "incorrect source gate"),
+            (
+                ":rule and_pos :args (0)",
+                ":rule and_pos :args (1)",
+                "incorrect source gate",
+            ),
+            (":rule not_not", ":rule false", "incorrect double negation"),
+        ):
+            prefix, marker, suffix = text.partition("(anchor ")
+            require(old in prefix, "missing gate mutation target")
+            proof.write_text(prefix.replace(old, new, 1) + marker + suffix)
+            run(cmd, error, 1)
+            require(digest(solution) == initial, "failed gate replay replaced output")
+        proof.write_text(text)
     if controls:
         initial = digest(solution)
         text = proof.read_text()
@@ -211,6 +266,9 @@ def main():
         action="store_true",
         help="also replay projected original EUF assertions",
     )
+    parser.add_argument(
+        "--gates-uf", action="store_true", help="wrap EUF obligations in Boolean gates"
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -218,6 +276,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.gates_uf:
+        args.source_uf = True
     if args.source_uf:
         args.complete_uf = True
     if args.complete_uf:
@@ -263,7 +323,9 @@ def main():
                 if lra
                 else uf_case(rng, i)
             )
-            if args.source_uf:
+            if args.gates_uf and i >= 0:
+                source.write_text(gate_source(source.read_text(), i))
+            elif args.source_uf:
                 source.write_text(grouped_source(source.read_text(), i))
             prepared, native, challenge, sol = (
                 d / name
@@ -387,7 +449,10 @@ def main():
                                 report.get("complete_uf_verified", 0) + 1
                             )
                     if args.source_uf:
-                        check_source(args, d, source, sidecar, i < 0)
+                        gate_controls = args.gates_uf and i == 1
+                        check_source(args, d, source, sidecar, i < 0, gate_controls)
+                        if gate_controls:
+                            report["gate_mutations_rejected"] = 4
                         report["source_uf_verified"] = (
                             report.get("source_uf_verified", 0) + 1
                         )
