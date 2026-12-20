@@ -133,15 +133,217 @@ remain beyond this baseline. The main solver's
 {lraexportsource}`LiaExplanation <src/theory/arithmetic/lia_explanation.hpp>`, which stores
 antecedent literals from cuts, GCD checks and exhausted branches, without an
 external derivation. Reconstruction uses the selected original premises rather
-than retaining main-search history. Direct branch-and-bound replay needs a
-scoped integer split rule and verification of both closed branches; it is not
-defined by this initial syntax.
+than retaining main-search history. The current exporter does not replay the
+branch-and-bound derivation. An explicit scoped split instruction would be one
+extension, but the existing flat theory-lemma format offers another route:
+certify each closed leaf with its path assumptions, then let the propositional
+proof discharge those assumptions, as described below.
 
 Keep the existing post-CORE/MUS objective: select complete theory clauses first,
 then generate the derivation only for retained clauses. The implementation
 requires integer tightening/elimination in addition to rescaling LRA witnesses.
 The old starter archive contains actual version-2 outputs and remains unchanged;
 the files linked here are explicitly hand-written version-3 proposals.
+
+(lia-flat-branch-certificates)=
+## Proposed branch replay through flat leaf certificates
+
+**Status: design proposal; not implemented by the native exporter.** This route
+uses existing version-3 arithmetic records and propositional resolution rather
+than adding a scoped split instruction. It still requires checked proofs for
+every leaf and support for the split atoms at the export/checker boundary.
+
+Suppose integer search splits on $B\equiv(x\le k)$, with integer $k$. Its other
+branch is $\neg B$, normalized in integer arithmetic to $x\ge k+1$. If
+$\Gamma_L$ and $\Gamma_R$ are the original premise sets used in the two closed
+branches, their checked refutations establish
+
+$$
+\Gamma_L,B\vdash\bot,
+\qquad
+\Gamma_R,\neg B\vdash\bot.
+$$
+
+Simply deleting the split premise from either derivation invalidates its
+arithmetic steps. Instead, keep it in the leaf's `premises` list. By the existing
+conflict-record semantics, the two refutations justify the clauses
+
+$$
+\left(\bigvee_{A\in\Gamma_L}\neg A\right)\lor\neg B,
+\qquad
+\left(\bigvee_{A\in\Gamma_R}\neg A\right)\lor B.
+$$
+
+Resolution on $B$ gives the parent theory clause
+$\bigvee_{A\in\Gamma_L\cup\Gamma_R}\neg A$. This is discharge of an assumption:
+the leaf proves a conditional conclusion, and the Boolean proof combines the
+two alternatives. Neither split assumption becomes a unit clause in the
+original CNF. For a deeper DFS tree, each leaf lists the split literals along
+its whole path; resolving complementary branches from the bottom up eliminates
+those literals until only the original antecedents remain.
+
+For example, let $x,y$ be integers and let the original premises be
+
+$$
+a:\ x+y\le1,\quad b:\ -x-y\le-1,\quad
+c:\ x-y\le0,\quad d:\ -x+y\le0.
+$$
+
+They express $x+y=1$ and $x=y$, whose rational solution is $x=y=1/2$.
+Split on $B\equiv(x\le0)$. The following two illustrative records already use
+the current arithmetic grammar; they are not current native branch-replay
+output:
+
+```lisp
+(conflict-lia
+  (premises
+    (b (<= 1 (+ x y)))
+    (d (<= y x))
+    (lo (<= x 0)))
+  (proof
+    (cut clash 1 (b 1) (d 1) (lo 2))
+    (contradiction clash)))
+
+(conflict-lia
+  (premises
+    (a (<= (+ x y) 1))
+    (c (<= x y))
+    (hi (not (<= x 0))))
+  (proof
+    (cut clash 1 (a 1) (c 1) (hi 2))
+    (contradiction clash)))
+```
+
+The first sum is $(-2x\le-1)+(2x\le0)$; the second is
+$(2x\le1)+(-2x\le-2)$. Both yield $0\le-1$. The resulting theory clauses are
+$\neg b\lor\neg d\lor\neg B$ and $\neg a\lor\neg c\lor B$.
+Their resolvent is $\neg a\lor\neg b\lor\neg c\lor\neg d$, which contradicts
+the original CNF's four unit premises. Although this small example also has a
+short cut-only refutation, it illustrates how to preserve the branching proof.
+
+Use the same serialized atom `(<= x 0)` and its literal negation in both
+records. Writing `(<= 1 x)` as an unrelated Boolean atom would require an
+additional justification connecting the two encodings. Local names such as
+`lo`, `hi` and `clash` remain record-local references, not SAT variable names.
+Every intermediate integer cut used by a branch must also be derived from
+that leaf's premises; it cannot be silently admitted as an extra fact.
+
+The missing implementation is proof capture or regeneration plus integration.
+The current {lraexportsource}`LiaExplanation <src/theory/arithmetic/lia_explanation.hpp>`
+retains antecedent literals, not leaf derivations, and the
+{liaexportsource}`collector <src/smt/cnf_export.hpp>` seals its atom bindings
+after initial preparation. A branch-replay implementation must obtain the leaf
+witnesses, map any new split-bound terms through the SMT abstraction, and make
+their complementary literals available to the certificate's Boolean check.
+One selected parent theory clause may expand into several leaf records. To
+retain the post-CORE/MUS design, regenerate this family only for retained
+parent clauses; storing complete proof strings during main search is not
+required. The number of leaves can still be exponential, and a search or
+reconstruction limit must remain inconclusive rather than omit a branch.
+
+(lia-cut-split-elimination)=
+## Eliminating a split with integer cuts
+
+**Status: proposed proof transformation; not implemented as branch replay.**
+Passing through Boolean clauses is not necessary when the branch refutations
+can be converted into opposing bounds on the split variable. Assume the split
+is $x\le k$ versus $x\ge k+1$, and each child refutation is a nonnegative linear
+combination of branch-independent inequalities and its split assumption.
+After clearing multiplier denominators, let the split assumptions have positive
+integer weights $\alpha$ and $\beta$. Removing their contributions from the
+two sums leaves valid consequences of the branch-independent inequalities:
+
+$$
+-\alpha x\le c_L,\qquad \beta x\le c_R,
+\qquad c_L+\alpha k<0,\quad c_R-\beta(k+1)<0.
+$$
+
+These residual sums are not themselves contradictions. Divide and round them
+using the existing integer `cut` rule:
+
+$$
+-x\le\left\lfloor c_L/\alpha\right\rfloor\le-k-1,
+\qquad
+x\le\left\lfloor c_R/\beta\right\rfloor\le k.
+$$
+
+A final divisor-one cut adds these bounds, eliminates $x$, and yields
+$0\le-1$ or a stronger contradiction. If a split assumption has weight zero,
+that child already gives a refutation without it. This transformation needs
+the arithmetic weights, not just the union of antecedent literals.
+
+For the preceding $x+y=1, x=y$ example, the residual sums are
+$-2x\le-1$ and $2x\le1$. Adding them immediately gives only $0\le0$.
+First round them to $-x\le-1$ and $x\le0$, then add. In one ordinary record
+with the four original premises `a`, `b`, `c`, `d`, the proof is simply:
+
+```lisp
+(proof
+  (cut lower 2 (b 1) (d 1))
+  (cut upper 2 (a 1) (c 1))
+  (cut impossible 1 (lower 1) (upper 1))
+  (contradiction impossible))
+```
+
+This argument covers linear child refutations, including combinations of
+earlier cuts that are independent of the split. A child proof may instead
+round an intermediate inequality that depends on a path assumption. There is
+then no general justification for subtracting that assumption using the same
+weighted-sum argument: rounding is not linear. Its interaction with the path
+assumption needs a separate justification. In particular, do not assume the construction applies
+recursively to every DFS tree after processing its lowest split. Flat leaf
+certificates remain an alternative for retaining such conditional derivations.
+
+(lia-reconstruction-failure-example)=
+## A reconstruction failure with a cut-only certificate
+
+The existing {liaexportsource}`incompleteness regression <tests/unit/lia_certificate_tests.cpp#L83>`
+uses the following inequalities over integer $x,y$:
+
+$$
+27\le11x+13y\le45,\qquad -10\le7x-9y\le4.
+$$
+
+The rational point $x=y=3/2$ satisfies them. Integer tightening of projected
+bounds gives $1\le x,y\le2$, but all four integer candidates fail: $(1,1)$
+and $(2,2)$ violate the first interval, while $(1,2)$ and $(2,1)$ violate the
+second. Eliminating $x$ leaves the bounds $1\le y\le2$ after rounding. Those
+surviving integer values cannot be lifted to an integer $x$; the current
+projection baseline does not recover that missing restriction. The regression
+expects `NotFound`; its exporter counterpart checks main UNSAT followed by
+export `unknown` without replacing an existing output file.
+
+The failure concerns finding a derivation, not the expressiveness of the cut
+format. Here is a hand-constructed certificate for the same four inequalities,
+using only existing instructions and no split atoms:
+
+```lisp
+(conflict-lia
+  (premises
+    (a (<= (+ (* 11 x) (* 13 y)) 45))
+    (b (<= 27 (+ (* 11 x) (* 13 y))))
+    (c (<= (- (* 7 x) (* 9 y)) 4))
+    (d (<= (- 10) (- (* 7 x) (* 9 y)))))
+  (proof
+    (cut x-lower 190 (b 9) (d 13))
+    (cut x-upper 190 (a 9) (c 13))
+    (cut sum-lower 13 (b 1) (x-lower 2))
+    (cut sum-upper 13 (a 1) (x-upper 2))
+    (cut difference-upper 8 (c 1) (sum-upper 1))
+    (cut difference-lower 8 (d 1) (sum-lower 1))
+    (cut upper 2 (sum-upper 1) (difference-upper 1))
+    (cut lower 2 (sum-lower 1) (difference-lower 1))
+    (cut impossible 1 (upper 1) (lower 1))
+    (contradiction impossible)))
+```
+
+The first two cuts give $x\ge1$ and $x\le2$. The next pair gives $x+y=3$,
+and the difference cuts give $x-y=0$. Combining their two directions and
+rounding gives $x\le1$ and $x\ge2$. The final cut eliminates $x$ to obtain
+$0\le-1$. This manually chosen sequence reuses original constraints after
+deriving new bounds, whereas the current elimination baseline projects
+variables away. It is not a proof emitted by that baseline, nor a guarantee
+that an arbitrary failed reconstruction has such a short cut proof.
 
 ## Sources and implementation status
 
@@ -153,6 +355,10 @@ combines those operations into one explicit, checked inference; this is not an
 implementation of the Omega algorithm. Names, record layout and the example
 are our format design. A native serializer, bounded reconstructor and separate
 Python checker are implemented. The [qualification record](../reference/qf-lia-certificates.md#independent-checks-and-qualification) reports the bounded checks and native-search limits.
+The flat leaf-certificate proposal, the linear split-elimination transformation
+and the hand-constructed regression certificate above are original design and
+derivations. Branch replay and its proof transformations are future work, not
+implemented parts of the Omega-based reconstruction subset.
 
 ## Implementation checklist: bounded reconstruction
 

@@ -126,6 +126,23 @@ Dark shadows, splinters and scoped branch replay are absent. A real shadow can
 have integer points even when the original system has none, so no contradiction
 found means **inconclusive**, never satisfiable. Pugh's §2.3.3 example is an
 explicit regression for this limitation. No full QF_LIA coverage is claimed.
+The {ref}`worked reconstruction failure <lia-reconstruction-failure-example>`
+spells out that regression and gives a hand-constructed nine-cut certificate
+which the current reconstruction strategy does not find.
+
+The absence of branch replay is an implementation limitation, not a requirement
+to add a new arithmetic instruction. The
+{ref}`flat leaf-certificate proposal <lia-flat-branch-certificates>` keeps each
+branch's split assumptions in its ordinary `conflict-lia` premise list, then
+uses SAT resolution on complementary split literals to derive the parent
+clause. It includes a two-leaf example. Native capture/regeneration of those
+leaf proofs and split-atom integration are not implemented; simply removing
+the assumptions from a branch proof would be invalid.
+Alternatively, {ref}`linear split elimination <lia-cut-split-elimination>` can
+extract opposing bounds from suitable child refutations, round them and
+combine them in a final cut without split atoms. This transformation is also
+proposed; its stated preconditions do not cover arbitrary branch-dependent
+rounding inside a DFS proof.
 
 Default per-attempt limits are 8,192 generated cuts, 4,096 active rows, 65,536
 generated bound pairs and 1,024 decimal digits per integer. Original premises
