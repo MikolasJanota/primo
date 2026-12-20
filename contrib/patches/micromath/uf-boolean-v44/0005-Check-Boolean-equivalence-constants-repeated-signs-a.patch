@@ -1,0 +1,430 @@
+From 8a15a170e15ad01ab23a7172edb9a7a22f8a30b2 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Mon, 21 Dec 2026 00:40:12 +0100
+Subject: [PATCH 5/6] Check Boolean equivalence, constants, repeated signs and
+ variadic source gates
+
+---
+ smt/PreparedUF.md         | 23 +++++++++++++
+ smt/build-challenge.c     | 27 +++++++++++----
+ smt/prepared-uf.inc       | 18 ++++++++++
+ smt/primo.c               | 39 ++++++++++++++-------
+ smt/primo.h               |  6 ++--
+ smt/prove-lrat.c          | 28 +++++++++++----
+ smt/translate-alethe-uf   | 71 ++++++++++++++++++++++++++++-----------
+ tests/test-prepared-uf.py | 13 +++++++
+ 8 files changed, 179 insertions(+), 46 deletions(-)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 223a935..548c335 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -115,3 +115,26 @@ must still connect every projected leaf to the original guard. Test
+ altered indices, polarity and wrong challenges. Storage is linear in
+ distinct gates and rows plus syntax. Linear descriptor lookup may cost
+ quadratic time in the expanded input including the written gate clauses.
++
++## Boolean operands and equality (v44 design)
++
++Extend v43 using Replay::boolean and Replay::add from Primo's
++src/smt/alethe_replay.cpp. Classify binary equality from the declared
++sorts and Boolean syntax of both arguments. Reject mixed sorts. Preserve
++object equality in congruence closure. For Boolean equivalence use the
++four signed equiv rows and encode both implications in a conjunction.
++Use nullary gates for Boolean constants with a checked unit each. Remove
++pairs of literal negations with explicit not_not and resolution before
++SAT numbering. In the statement encoding remove such pairs by parity.
++Use an owned operand vector per distinct gate. Visit each operand before
++interning its parent, free duplicate vectors immediately and release
++retained ones with primo_free. For conjunctions and disjunctions of n
++operands, build balanced trees, require n indexed clauses and one full
++clause. Clause text repeats the gate n times. Kernel tautology search
++remains subject to its existing budget. Test all signs, changed indices,
++mixed sorts and an attempted equivalence forgery without the Python reader.
++
++An operand's sign depth is part of the descriptor key. For instance
++(and p q) and (and (not (not p)) q) have different SAT identifiers in
++the written proof even though their kernel meanings coincide. Keep
++these depths alongside each operand vector until the gate is freed.
+diff --git a/smt/build-challenge.c b/smt/build-challenge.c
+index 9b3d122..d33a62e 100644
+--- a/smt/build-challenge.c
++++ b/smt/build-challenge.c
+@@ -388,12 +388,26 @@ static void add_clause(Expr **literals,size_t n,size_t line) {
+ /* PreparedUF.md. Gate definitions depend only on the source. */
+ static Symbol source_literal(const Expr *e) {
+   if (form(e,"not")) {
+-    if (e->count!=2) error(e->line,"expected unary not");
+-    Symbol a=source_literal(e->items[1]);
+-    return term(Not,a,a);
++    bool negative=false;
++    while (form(e,"not")) {
++      if (e->count!=2) error(e->line,"expected unary not");
++      negative=!negative;
++      e=e->items[1];
++    }
++    Symbol a=source_literal(e);
++    return negative ? term(Not,a,a) : a;
++  }
++  if (form(e,"and") || form(e,"or")) {
++    if (e->count<3) error(e->line,"expected at least two operands");
++    size_t n=e->count-1;
++    Symbol *items=allocate(n,sizeof(*items));
++    for (size_t i=0;i<n;++i) items[i]=source_literal(e->items[i+1]);
++    Symbol result=balanced(form(e,"and") ? And : Or,items,n);
++    free(items);
++    return result;
+   }
+-  bool ite=form(e,"ite");
+-  if (!ite && !form(e,"and") && !form(e,"or") && !form(e,"=>") && !form(e,"xor"))
++  bool ite=form(e,"ite"), iff=equivalence(e);
++  if (!ite && !iff && !form(e,"=>") && !form(e,"xor"))
+     return literal(e);
+   if (e->count!=(ite ? 4u : 3u)) error(e->line,"wrong gate arity");
+   Symbol a=source_literal(e->items[1]);
+@@ -407,7 +421,8 @@ static Symbol source_literal(const Expr *e) {
+     Symbol either=term(Or,a,b), both=term(And,a,b);
+     return term(And,either,term(Not,both,both));
+   }
+-  return term(form(e,"and") ? And : form(e,"or") ? Or : Impl,a,b);
++  Symbol forward=term(Impl,a,b);
++  return iff ? term(And,forward,term(Impl,b,a)) : forward;
+ }
+ /* Preserve the source conjunctions. Only a source assertion gets a clN
+  * label. Nested roots have their own definitions for meet descent. */
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+index 2b4b1be..afedd58 100644
+--- a/smt/prepared-uf.inc
++++ b/smt/prepared-uf.inc
+@@ -1,5 +1,23 @@
+ /* PreparedUF.md. The two clients independently encode the same ordered
+  * assertion stream. No proof input is consulted by the challenge builder. */
++/* Source mode distinguishes Boolean equivalence from object equality
++ * before compiling either operand. Recursive readers check domain/arity. */
++static bool boolean_operand(const Expr *e) {
++  if (atom(e,"true") || atom(e,"false") || form(e,"not") || form(e,"and") ||
++      form(e,"or") || form(e,"=>") || form(e,"xor") || form(e,"ite") || form(e,"="))
++    return true;
++  const Expr *head=e->text ? e : e->count ? e->items[0] : NULL;
++  size_t id=head && head->text ? lookup(&source_names,head->text) : 0;
++  if (!id) error(e->line,"unknown equality operand");
++  return declarations[id-1].boolean;
++}
++static bool equivalence(const Expr *e) {
++  if (!form(e,"=")) return false;
++  if (e->count!=3) error(e->line,"expected binary equality");
++  bool left=boolean_operand(e->items[1]);
++  if (left!=boolean_operand(e->items[2])) error(e->line,"mixed equality sorts");
++  return left;
++}
+ typedef void (*UfClause)(Expr **,size_t,size_t);
+ static void project_source(Expr *e,UfClause add) {
+   if (form(e,"and")) {
+diff --git a/smt/primo.c b/smt/primo.c
+index a5d4c97..a9680f5 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -267,44 +267,55 @@ static PrimoLiteral literal(const Expr *e) {
+   size_t a=data_term(e->items[1],false), b=data_term(e->items[2],false);
+   return (PrimoLiteral){neg ? PRIMO_NEQ : PRIMO_EQ,a,b};
+ }
++#include "prepared-uf.inc"
+ /* PreparedUF.md. Children are interned before the parent. No pointer
+  * into the gate array crosses a recursive call. */
+ static size_t gate_capacity;
+ static PrimoLiteral source_literal(const Expr *e) {
+-  bool neg=form(e,"not");
+-  if (neg) {
++  bool neg=false;
++  while (form(e,"not")) {
++    neg=!neg;
+     if (e->count!=2) error(e->line,"expected unary not");
+     e=e->items[1];
+   }
+   unsigned op=form(e,"and") ? UF_AND : form(e,"or") ? UF_OR :
+-    form(e,"=>") ? UF_IMPL : form(e,"xor") ? UF_XOR : UF_ITE;
++    form(e,"=>") ? UF_IMPL : form(e,"xor") ? UF_XOR :
++    atom(e,"true") ? UF_TOP : atom(e,"false") ? UF_BOTTOM :
++    equivalence(e) ? UF_IFF : UF_ITE;
+   if (op==UF_ITE && !form(e,"ite")) {
+     PrimoLiteral v=literal(e);
+     v.kind^=neg;
+     return v;
+   }
+-  size_t n=op==UF_ITE ? 3 : 2;
+-  if (e->count!=n+1) error(e->line,"wrong gate arity");
+-  PrimoGate g={.op=op};
+-  for (size_t j=0;j<n;++j) g.args[j]=source_literal(e->items[j+1]);
++  size_t n=e->text ? 0 : e->count-1;
++  if ((op==UF_AND || op==UF_OR) ? n<2 : n!=(op==UF_ITE ? 3u : e->text ? 0u : 2u))
++    error(e->line,"wrong gate arity");
++  PrimoGate g={op,n,primo_alloc(n,sizeof(PrimoLiteral)),primo_alloc(n,sizeof(size_t))};
++  for (size_t j=0;j<n;++j) {
++    const Expr *child=e->items[j+1];
++    g.args[j]=source_literal(child);
++    while (form(child,"not")) {
++      ++g.depths[j];
++      child=child->items[1];
++    }
++  }
+   size_t i=0;
+   for (;i<problem.gate_count;++i) {
+     PrimoGate h=problem.gates[i];
+-    if (h.op!=op) continue;
++    if (h.op!=op || h.count!=n) continue;
+     size_t j=0;
+     for (;j<n;++j) {
+       PrimoLiteral a=g.args[j],b=h.args[j];
+-      if (a.kind!=b.kind || a.a!=b.a || a.b!=b.b) break;
++      if (g.depths[j]!=h.depths[j] || a.kind!=b.kind || a.a!=b.a || a.b!=b.b) break;
+     }
+     if (j==n) break;
+   }
+   if (i==problem.gate_count) {
+     problem.gates=primo_grow(problem.gates,&gate_capacity,i+1,sizeof(g));
+     problem.gates[problem.gate_count++]=g;
+-  }
++  } else { free(g.args); free(g.depths); }
+   return (PrimoLiteral){PRIMO_GATE+neg,i,0};
+ }
+-#include "prepared-uf.inc"
+ static size_t prepared_capacity;
+ static void begin_prepared(void) { prepared_capacity=gate_capacity=0; }
+ static void append_clause(Expr **items,size_t n,size_t line,bool source) {
+@@ -328,7 +339,7 @@ static void read_conclusions(bool source) {
+   while (reader.kind!=END) {
+     Expr *e=expression(0);
+     if (source && !problem.conflict_count && form(e,"gate")) {
+-      if (e->count<3 || e->count>4) error(e->line,"invalid gate row");
++      if (e->count<2) error(e->line,"invalid gate row");
+       source_clause(e->items+1,e->count-1,e->line);
+       free_expr(e);
+       continue;
+@@ -438,6 +449,10 @@ void primo_free(Primo *p) {
+   for (size_t i=0;i<p->term_count;++i) free(p->terms[i].args);
+   for (size_t i=0;i<p->clause_count;++i) free(p->clauses[i].literals);
+   for (size_t i=0;i<p->conflict_count;++i) free(p->conflicts[i].literals);
++  for (size_t i=0;i<p->gate_count;++i) {
++    free(p->gates[i].args);
++    free(p->gates[i].depths);
++  }
+   free(p->gates); free(p->decls); free(p->terms); free(p->clauses); free(p->conflicts); *p=(Primo){0};
+ }
+ static void output_char(FILE *out, unsigned char c, bool json) {
+diff --git a/smt/primo.h b/smt/primo.h
+index 2c5568a..9104df9 100644
+--- a/smt/primo.h
++++ b/smt/primo.h
+@@ -12,8 +12,10 @@ enum { PRIMO_FALSE, PRIMO_TRUE, PRIMO_EQ, PRIMO_NEQ, PRIMO_BOOL, PRIMO_NOT_BOOL,
+  * zero-argument term ID, gates use a as descriptor index. Both leave b
+  * unused. Conflicts only admit kinds through NEQ. */
+ typedef struct { unsigned kind; size_t a, b; } PrimoLiteral;
+-enum { UF_AND, UF_OR, UF_IMPL, UF_XOR, UF_ITE };
+-typedef struct { unsigned op; PrimoLiteral args[3]; } PrimoGate;
++enum { UF_AND, UF_OR, UF_IMPL, UF_XOR, UF_ITE, UF_IFF, UF_TOP, UF_BOTTOM };
++/* Operand signs reduce by parity for proof construction. Keep the full
++ * depth in the interning key so written gates retain distinct SAT IDs. */
++typedef struct { unsigned op; size_t count; PrimoLiteral *args; size_t *depths; } PrimoGate;
+ typedef struct { PrimoLiteral *literals; size_t count, line; } PrimoClause;
+ typedef struct {
+   const char *path;
+diff --git a/smt/prove-lrat.c b/smt/prove-lrat.c
+index bf79bc6..74085f5 100644
+--- a/smt/prove-lrat.c
++++ b/smt/prove-lrat.c
+@@ -120,7 +120,18 @@ static Symbol literal_value(PrimoLiteral l,const Symbol *values,const Symbol *ga
+   Symbol s=atom_value(l,values,gates);
+   return l.kind&1 ? term(boolean.Not,s,s) : s;
+ }
++static Symbol gate_tree(Symbol op,const PrimoLiteral *args,size_t n,
++                        const Symbol *values,const Symbol *gates) {
++  if (n==1) return literal_value(args[0],values,gates);
++  size_t k=n/2+n%2;
++  Symbol left=gate_tree(op,args,k,values,gates);
++  Symbol right=gate_tree(op,args+k,n-k,values,gates);
++  return term(op,left,right);
++}
+ static Symbol gate_value(PrimoGate g,const Symbol *values,const Symbol *gates) {
++  if (g.op==UF_TOP || g.op==UF_BOTTOM) return g.op==UF_TOP ? boolean.True : boolean.False;
++  if (g.op==UF_AND || g.op==UF_OR)
++    return gate_tree(g.op==UF_AND ? boolean.And : boolean.Or,g.args,g.count,values,gates);
+   Symbol a=literal_value(g.args[0],values,gates);
+   Symbol b=literal_value(g.args[1],values,gates);
+   if (g.op==UF_ITE) {
+@@ -132,7 +143,8 @@ static Symbol gate_value(PrimoGate g,const Symbol *values,const Symbol *gates) {
+     Symbol either=term(boolean.Or,a,b), both=term(boolean.And,a,b);
+     return term(boolean.And,either,term(boolean.Not,both,both));
+   }
+-  return term(g.op==UF_AND ? boolean.And : g.op==UF_OR ? boolean.Or : boolean.Impl,a,b);
++  Symbol forward=term(boolean.Impl,a,b);
++  return g.op==UF_IFF ? term(boolean.And,forward,term(boolean.Impl,b,a)) : forward;
+ }
+ static void prove_gate(const Primo *p,size_t i,const PrimoAbstraction *a,
+                        const Symbol *values,const Symbol *gates) {
+@@ -140,13 +152,15 @@ static void prove_gate(const Primo *p,size_t i,const PrimoAbstraction *a,
+   PrimoLiteral first=row.literals[0];
+   primo_require((first.kind&~1u)==PRIMO_GATE,"expected gate as first literal");
+   PrimoGate g=p->gates[first.a];
+-  size_t n=g.op==UF_ITE ? 3 : 2;
+-  Symbol atoms[3];
+-  for (size_t j=0;j<n;++j) atoms[j]=atom_value(g.args[j],values,gates);
+-  Symbol body=literal_value(first,values,gates);
+-  for (size_t j=1;j<row.count;++j)
+-    body=term(boolean.Or,body,literal_value(row.literals[j],values,gates));
++  size_t n=0;
++  Symbol *atoms=primo_alloc(g.count,sizeof(*atoms));
++  for (size_t j=0;j<g.count;++j) {
++    Symbol s=atom_value(g.args[j],values,gates);
++    if (s!=boolean.True && s!=boolean.False) atoms[n++]=s;
++  }
++  Symbol body=gate_tree(boolean.Or,row.literals,row.count,values,gates);
+   Theorem proof=boolean_tautology(body,n,atoms);
++  free(atoms);
+   sat_lrat_add(i+1,a->clauses[i].literals,row.count,body,proof,true);
+ }
+ static void usage(FILE *out) {
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index 6c2bb8c..5e9f61f 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -232,19 +232,50 @@ def input_clauses(items, cnf, source):
+             yield name, () if expr == "false" else (expr,)
+ 
+ 
+-def gate_rows(roots, items):
++def reduce_signs(items, name, lits):
++    for j, lit in enumerate(lits):
++        while form(lit, "not", 2) and form(lit[1], "not", 2):
++            tag = f"{name}.nn{j}"
++            lits[j] = lit[1][1]
++            require(next(items, None) == ("step", tag, ("cl", neg(lit), lits[j]), ":rule", "not_not"),
++                    "incorrect double negation")
++            require(next(items, None) == ("step", tag + ".r", ("cl", *lits), ":rule", "resolution",
++                                          ":premises", (name, tag)), "incorrect sign reduction")
++            name = tag + ".r"
++            lit = lits[j]
++    return name
++
++
++def gate_rows(roots, items, terms):
+     """Reconstruct the source definitions before accepting any gate row (PreparedUF.md)."""
+     seen = set()
+ 
++    def boolean(expr):
++        head = expr if isinstance(expr, str) else expr[0]
++        if head in ("true","false","and","or","not","=>","xor","ite","="):
++            return True
++        require(head in terms.declared, "unknown equality operand")
++        return terms.declared[head][1] == "Bool"
++
+     def visit(expr):
+         if form(expr, "not", 2):
+             yield from visit(expr[1])
+             return
+-        if isinstance(expr, str) or form(expr, "=", 3) or expr in seen:
++        if expr in seen:
+             return
+         seen.add(expr)
++        if isinstance(expr, str):
++            if expr in ("true", "false"):
++                yield expr, [expr if expr == "true" else neg(expr)], ()
++            return
++        if form(expr, "=", 3):
++            require(boolean(expr[1]) == boolean(expr[2]), "mixed equality sorts")
++            if not boolean(expr[1]):
++                terms.check(expr[1])
++                terms.check(expr[2])
++                return
+         op, *args = expr
+-        require(len(args) == (3 if op == "ite" else 2), "wrong gate arity")
++        require(len(args)>=2 if op in ("and","or") else len(args) == (3 if op == "ite" else 2), "wrong gate arity")
+         for arg in args:
+             yield from visit(arg)
+         a, b = args[:2]
+@@ -254,7 +285,12 @@ def gate_rows(roots, items):
+                 yield ("and_pos" if conj else "or_neg",
+                        [neg(expr), child] if conj else [expr, neg(child)], (":args", (str(i),)))
+             yield ("and_neg" if conj else "or_pos",
+-                   [expr, neg(a), neg(b)] if conj else [neg(expr), a, b], ())
++                   [expr, *map(neg,args)] if conj else [neg(expr), *args], ())
++        elif op == "=":
++            yield "equiv_pos1", [neg(expr), a, neg(b)], ()
++            yield "equiv_pos2", [neg(expr), neg(a), b], ()
++            yield "equiv_neg1", [expr, neg(a), neg(b)], ()
++            yield "equiv_neg2", [expr, a, b], ()
+         elif op == "=>":
+             yield "implies_pos", [neg(expr), neg(a), b], ()
+             yield "implies_neg1", [expr, a], ()
+@@ -273,15 +309,7 @@ def gate_rows(roots, items):
+         name = f"g{i}"
+         require(next(items, None) == ("step", name, ("cl", *lits), ":rule", rule, *extra),
+                 "incorrect source gate")
+-        for j, lit in enumerate(lits):
+-            if form(lit, "not", 2) and form(lit[1], "not", 2):
+-                tag = f"{name}.nn{j}"
+-                lits[j] = lit[1][1]
+-                require(next(items, None) == ("step", tag, ("cl", neg(lit), lits[j]), ":rule", "not_not"),
+-                        "incorrect double negation")
+-                require(next(items, None) == ("step", tag + ".r", ("cl", *lits), ":rule", "resolution",
+-                                              ":premises", (name, tag)), "incorrect sign reduction")
+-                name = tag + ".r"
++        name = reduce_signs(items, name, lits)
+         yield name, lits
+ 
+ 
+@@ -292,7 +320,7 @@ def complete_plan(items, cnf, terms, clauses, lrat, source):
+     def number(lit):
+         negated = form(lit, "not", 2)
+         key = lit[1] if negated else lit
+-        require(key not in ("true", "false") and not form(key, "not"), "unsupported constant or sign")
++        require((source or key not in ("true", "false")) and not form(key, "not"), "unsupported constant or sign")
+         v = atoms.setdefault(key, len(atoms) + 1)
+         return -v if negated else v
+ 
+@@ -305,12 +333,17 @@ def complete_plan(items, cnf, terms, clauses, lrat, source):
+         if not lits and empty is None:
+             empty = name
+         if len(lits) > 1:
+-            split.append(("step", f"c{i}", ("cl", *lits), ":rule", "or", ":premises", (name,)))
+-            name = f"c{i}"
++            expected = ("step", f"c{i}", ("cl", *lits), ":rule", "or", ":premises", (name,))
++            split.append((f"c{i}", list(lits), expected))
++        else:
++            split.append((name, list(lits), None))
++    for i, (name, lits, expected) in enumerate(split):
++        if expected:
++            require(next(items, None) == expected, "incorrect disjunction expansion")
++        if source:
++            name = reduce_signs(items, name, lits)
+         table[name] = (i+1, tuple(map(number, lits)))
+-    for expected in split:
+-        require(next(items, None) == expected, "incorrect disjunction expansion")
+-    for name, lits in gate_rows(roots, items):
++    for name, lits in gate_rows(roots, items, terms):
+         print(sexpr(("gate", *lits)), file=clauses)
+         table[name] = (len(table)+1, tuple(map(number, lits)))
+     item = next(items, None)
+diff --git a/tests/test-prepared-uf.py b/tests/test-prepared-uf.py
+index 18f1448..70b68b2 100644
+--- a/tests/test-prepared-uf.py
++++ b/tests/test-prepared-uf.py
+@@ -60,3 +60,16 @@ with tempfile.TemporaryDirectory() as tmp:
+     bad = run(smt / 'prove-lrat', '--source', challenge, stmt, plan, root / 'fake.ump',
+               success=False, data=b'(gate (not (=> p q)) (not p) (not q))')
+     assert b'not a tautology' in bad.stderr, bad.stderr
++
++    stmt.write_text('(set-logic QF_UF)(declare-const p Bool)(declare-const q Bool)'
++                    '(assert (= p q))(assert p)(assert q)(check-sat)')
++    run(*build[:-1], '--source')
++    bad = run(smt / 'prove-lrat', '--source', challenge, stmt, plan, root / 'fake-equiv.ump',
++              success=False, data=b'(gate (not (= p q)) (not p) (not q))')
++    assert b'not a tautology' in bad.stderr, bad.stderr
++
++    for lhs, rhs in (('a', 'p'), ('p', 'a'), ('(= a a)', 'a')):
++        stmt.write_text('(set-logic QF_UF)(declare-sort U 0)(declare-const a U)'
++                        f'(declare-const p Bool)(assert (= {lhs} {rhs}))(check-sat)')
++        bad = run(*build[:-1], '--source', success=False)
++        assert b'mixed equality sorts' in bad.stderr
+-- 
+2.53.0
+

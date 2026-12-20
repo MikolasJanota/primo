@@ -144,7 +144,7 @@ def grouped_source(text, index):
     )
 
 
-def gate_source(text, index):
+def gate_source(text, index, extended=False):
     """Force one original EUF obligation through Boolean gates, preserving SAT status."""
     commands = parse("(" + text + "\n)")
     prefix = [cmd for cmd in commands if cmd[0] not in ("assert", "check-sat")]
@@ -166,9 +166,29 @@ def gate_source(text, index):
         ["not", ["and", "p", ["=>", atom, "q"]]],
         ["=>", ["or", "q", "p"], ["and", alt, alt]],
     ]
+    if extended:
+        # The first case exercises every new proof rule. Alternate which
+        # side is pinned, which sign is needed and whether operands repeat.
+        yes = ["and", "p", "true", ["not", "q"]]
+        no = ["or", "q", "false", ["not", "p"]]
+        same = ["=", "p", ["not", "q"]]
+        choices = [
+            ["=", yes, ["or", "q", "false", atom]],
+            ["=", atom, "true"],
+            ["not", ["=", "false", atom]],
+            ["not", ["=", atom, no]],
+            ["=", same, atom],
+            ["=", ["not", atom], no],
+            ["not", ["=", ["not", atom], "true"]],
+            ["not", ["not", ["not", ["not", atom]]]],
+            ["=", ["or", "q", atom, "q", "false"], "p"],
+            ["ite", same, ["and", "true", atom, "p", atom], "q"],
+            # Two distinct SAT names denote the same kernel formula.
+            ["or", ["and", "p", atom], ["and", ["not", ["not", "p"]], atom]],
+        ]
     formula = [
         "and",
-        "p",
+        ["not", ["not", "p"]] if extended else "p",
         ["xor", "p", "q"],
         choices[(index // 4) % len(choices)],
         *bodies,
@@ -208,7 +228,7 @@ def check_source(args, d, source, sidecar, controls, gate_controls):
     if gate_controls:
         initial = digest(solution)
         text = proof.read_text()
-        for old, new, error in (
+        mutations = (
             (
                 "(cl (not (xor p q)) p q)",
                 "(cl (not (xor p q)) p (not q))",
@@ -221,7 +241,23 @@ def check_source(args, d, source, sidecar, controls, gate_controls):
                 "incorrect source gate",
             ),
             (":rule not_not", ":rule false", "incorrect double negation"),
-        ):
+        )
+        if args.boolean_uf:
+            mutations = (
+                (":rule equiv_pos1", ":rule equiv_pos2", "incorrect source gate"),
+                (
+                    "(cl true) :rule true",
+                    "(cl false) :rule true",
+                    "incorrect source gate",
+                ),
+                (
+                    ":rule or_neg :args (2)",
+                    ":rule or_neg :args (0)",
+                    "incorrect source gate",
+                ),
+                (":rule not_not", ":rule false", "incorrect double negation"),
+            )
+        for old, new, error in mutations:
             prefix, marker, suffix = text.partition("(anchor ")
             require(old in prefix, "missing gate mutation target")
             proof.write_text(prefix.replace(old, new, 1) + marker + suffix)
@@ -248,6 +284,31 @@ def check_source(args, d, source, sidecar, controls, gate_controls):
         require(digest(solution) == initial, "published a mismatched proof")
 
 
+def check_boolean_fixtures(args):
+    """Exercise empty source clauses separately from constant SAT atoms."""
+    formulas = {
+        "empty": "false",
+        "nested": "(and p (and q false))",
+        "both": "(and false (= p false))",
+        "embedded": "(and (or false false p) (= p false))",
+        "signs": "(and (or (not (not (not (not p)))) q) (not p) (not q))",
+        "aliases": "(and (not (and p q)) (= (and (not (not p)) q) true))",
+        "symmetry": "(and (= p q) (not (= q p)))",
+    }
+    for name, formula in formulas.items():
+        work = args.out / name
+        work.mkdir()
+        source, sidecar = work / "input.smt2", work / "empty.alethe"
+        source.write_text(
+            "(set-logic QF_UF)(declare-const p Bool)(declare-const q Bool)"
+            f"(assert {formula})(check-sat)\n"
+        )
+        sidecar.write_text("")
+        require(run([args.reference, source]) == "unsat", "invalid Boolean fixture")
+        check_source(args, work, source, sidecar, False, False)
+    return list(formulas)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
@@ -269,6 +330,11 @@ def main():
     parser.add_argument(
         "--gates-uf", action="store_true", help="wrap EUF obligations in Boolean gates"
     )
+    parser.add_argument(
+        "--boolean-uf",
+        action="store_true",
+        help="exercise Boolean equivalence, constants, signs and variadic gates",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -276,6 +342,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.boolean_uf:
+        args.gates_uf = True
     if args.gates_uf:
         args.source_uf = True
     if args.source_uf:
@@ -306,6 +374,8 @@ def main():
     }
     axioms = args.out / "axioms.umd"
     run([u / "build-axioms", "--fragment", "finitary" if lra else "equality", axioms])
+    if args.boolean_uf:
+        report["boolean_fixtures"] = check_boolean_fixtures(args)
     generate_real = runpy.run_path(str(ROOT / "tests/lra_export_cli.py"))["generate"]
     fixture = (
         ROOT
@@ -324,7 +394,7 @@ def main():
                 else uf_case(rng, i)
             )
             if args.gates_uf and i >= 0:
-                source.write_text(gate_source(source.read_text(), i))
+                source.write_text(gate_source(source.read_text(), i, args.boolean_uf))
             elif args.source_uf:
                 source.write_text(grouped_source(source.read_text(), i))
             prepared, native, challenge, sol = (

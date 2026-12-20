@@ -110,16 +110,63 @@ def projections(out, label, expr):
         yield label, expr
 
 
-def gate_rows(leaves, out):
+def reduce_signs(name, lits, out):
+    """Resolve each written pair of negations before using a SAT literal."""
+    for j, lit in enumerate(lits):
+        while (
+            isinstance(lit, list)
+            and lit[0] == "not"
+            and isinstance(lit[1], list)
+            and lit[1][0] == "not"
+        ):
+            tag = f"{name}.nn{j}"
+            lits[j] = lit[1][1]
+            print(
+                f"(step {tag} (cl (not {spelling(lit)}) {spelling(lits[j])}) :rule not_not)",
+                file=out,
+            )
+            print(
+                f"(step {tag}.r {spelling(['cl', *lits])} :rule resolution :premises ({name} {tag}))",
+                file=out,
+            )
+            name = tag + ".r"
+            lit = lits[j]
+    return name
+
+
+def gate_rows(leaves, out, commands):
     """Signed Boolean clauses from Replay::boolean in src/smt/alethe_replay.cpp."""
     seen = set()
     serial = 0
 
+    sorts = {c[1]: c[-1] for c in commands if c[0] in ("declare-const", "declare-fun")}
+
+    def boolean(expr):
+        head = expr[0] if isinstance(expr, list) else expr
+        if head in ("true", "false", "=", "and", "or", "not", "ite", "xor", "=>"):
+            return True
+        require(head in sorts, "undeclared equality operand")
+        return sorts[head] == "Bool"
+
     def visit(expr):
         nonlocal serial
-        if not isinstance(expr, list) or expr[0] == "=":
+        if not isinstance(expr, list):
+            if expr in ("true", "false") and expr not in seen:
+                seen.add(expr)
+                name = f"g{serial}"
+                serial += 1
+                lit = expr if expr == "true" else ["not", expr]
+                print(f"(step {name} (cl {spelling(lit)}) :rule {expr})", file=out)
+                yield name, [lit]
             return
         op, *args = expr
+        if op == "=":
+            require(
+                len(args) == 2 and boolean(args[0]) == boolean(args[1]),
+                "invalid equality sorts or arity",
+            )
+            if not boolean(args[0]):
+                return
         if op == "not":
             require(len(args) == 1, "expected unary not")
             yield from visit(args[0])
@@ -128,14 +175,25 @@ def gate_rows(leaves, out):
         if key in seen:
             return
         seen.add(key)
-        require(op in ("and", "or", "=>", "xor", "ite"), "unsupported Boolean gate")
-        require(len(args) == (3 if op == "ite" else 2), "wrong gate arity")
+        require(
+            op in ("and", "or", "=>", "xor", "ite", "="), "unsupported Boolean gate"
+        )
+        require(
+            len(args) >= 2
+            if op in ("and", "or")
+            else len(args) == (3 if op == "ite" else 2),
+            "wrong gate arity",
+        )
         for child in args:
             yield from visit(child)
         # Signed positions in [gate, *operands], numbered from one.
         schemas = {
-            "and": [("and_pos", -1, 2), ("and_pos", -1, 3), ("and_neg", 1, -2, -3)],
-            "or": [("or_neg", 1, -2), ("or_neg", 1, -3), ("or_pos", -1, 2, 3)],
+            "=": [
+                ("equiv_pos1", -1, 2, -3),
+                ("equiv_pos2", -1, -2, 3),
+                ("equiv_neg1", 1, -2, -3),
+                ("equiv_neg2", 1, 2, 3),
+            ],
             "=>": [
                 ("implies_pos", -1, -2, 3),
                 ("implies_neg1", 1, 2),
@@ -154,6 +212,14 @@ def gate_rows(leaves, out):
                 ("ite_neg2", 1, -2, -3),
             ],
         }
+        if op in ("and", "or"):
+            sign = 1 if op == "and" else -1
+            positions = range(2, len(args) + 2)
+            indexed, full = (
+                ("and_pos", "and_neg") if op == "and" else ("or_neg", "or_pos")
+            )
+            schemas[op] = [(indexed, -sign, sign * j) for j in positions]
+            schemas[op].append((full, sign, *(-sign * j for j in positions)))
         terms = [expr, *args]
         for i, (rule, *positions) in enumerate(schemas[op]):
             name = f"g{serial}"
@@ -166,27 +232,14 @@ def gate_rows(leaves, out):
             print(
                 f"(step {name} {spelling(['cl', *lits])} :rule {rule}{extra})", file=out
             )
-            for j, lit in enumerate(lits):
-                if (
-                    isinstance(lit, list)
-                    and lit[0] == "not"
-                    and isinstance(lit[1], list)
-                    and lit[1][0] == "not"
-                ):
-                    tag = f"{name}.nn{j}"
-                    lits[j] = lit[1][1]
-                    print(
-                        f"(step {tag} (cl (not {spelling(lit)}) {spelling(lits[j])}) :rule not_not)",
-                        file=out,
-                    )
-                    print(
-                        f"(step {tag}.r {spelling(['cl', *lits])} :rule resolution :premises ({name} {tag}))",
-                        file=out,
-                    )
-                    name = tag + ".r"
+            name = reduce_signs(name, lits, out)
             yield name, lits
 
     for _, expr in leaves:
+        # A projected false is already the empty input clause. Only
+        # embedded constants require a gate and a separate unit proof.
+        if expr == "false":
+            continue
         if isinstance(expr, list) and expr[0] == "or":
             for child in expr[1:]:
                 yield from visit(child)
@@ -232,7 +285,8 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
             neg = isinstance(lit, list) and lit[0] == "not"
             atom = spelling(lit[1] if neg else lit)
             require(
-                atom not in ("true", "false"), "embedded constant in prepared clause"
+                source or atom not in ("true", "false"),
+                "embedded constant in prepared clause",
             )
             var = ids.setdefault(atom, len(ids) + 1)
             clause.append(-var if neg else var)
@@ -258,11 +312,16 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
                     print(
                         f"(step c{i} (cl {body}) :rule or :premises ({name}))", file=out
                     )
-                    add(f"c{i}", expr[1:])
-                elif expr != "false":
-                    add(name, [expr])
+                    name, lits = f"c{i}", expr[1:]
+                elif expr == "false":
+                    continue
+                else:
+                    lits = [expr]
+                if source:
+                    name = reduce_signs(name, lits, out)
+                add(name, lits)
             if source:
-                for name, lits in gate_rows(leaves, out):
+                for name, lits in gate_rows(leaves, out, commands):
                     add(name, lits)
             print(text, file=out)
             for step in steps:

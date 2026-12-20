@@ -1730,6 +1730,58 @@ then can the SAT replay import it as a global fact. The number of rows
 is linear in distinct gates. Repeated printing of subterms and linear
 descriptor searches can be quadratic in their respective inputs.
 
+### Boolean equality and constants in EUF source proofs
+
+Use the {download}`v44 queue <../../contrib/patches/micromath/uf-boolean-v44/README.md>`
+with the original-source commands above. Set
+`src=docs/examples/alethe/uf-boolean/equivalence.smt2`.
+In this {download}`example <../examples/alethe/uf-boolean/equivalence.smt2>`,
+the first assertion forces `p` true and `q` false. Equating a
+three-operand conjunction with a three-operand disjunction then forces
+`a = b`. The second assertion says their images under `f` differ.
+The {download}`proof <../examples/alethe/uf-boolean/equivalence.alethe>`
+uses `equiv_pos1` through `equiv_neg2` in steps `g1`–`g4` for
+`(= q false)`. The equality of objects remains an atom for congruence
+closure. The readers reject equality between an object and a Boolean.
+
+The {download}`producer <../../scripts/complete_uf_alethe.py>` follows
+{download}`Replay::boolean and Replay::add <../../src/smt/alethe_replay.cpp>`.
+The {download}`uM reader and prover <../../contrib/patches/micromath/uf-boolean-v44/0005-Check-Boolean-equivalence-constants-repeated-signs-a.patch>`
+check the following extensions to v43.
+
+* Binary Boolean equality is encoded as the conjunction of the two
+  implications. The four signed clauses constrain both truth values.
+* Embedded `true` and `false` have checked unit clauses. An assertion
+  or projected conjunct equal to `false` is already an empty input
+  clause and needs no gate of its own. Each nested
+  `and` or `or` with $n\ge 2$ children has $n$ indexed clauses and one
+  full clause. The native prover uses balanced trees. Repeating the
+  gate in each step can take quadratic space even with atomic children.
+* Repeated literal negations are eliminated in pairs by `not_not` and
+  resolution. The trusted challenge builder reduces signs by parity.
+  The prover retains the written negation depth of each operand in
+  the `PrimoGate` key. In the
+  {download}`Boolean-only example <../examples/alethe/uf-boolean/signs.smt2>`,
+  `(and p q)` and `(and (not (not p)) q)` have the same meaning but
+  distinct internal SAT identifiers. The formulas name them in the
+  {download}`proof <../examples/alethe/uf-boolean/signs.alethe>`.
+  Each gate owns its operand and depth arrays until `primo_free`.
+
+This fragment still requires nullary Boolean declarations. Functions
+with Boolean arguments and predicates with arguments are outside both
+the {download}`Primo Alethe export signature <../../src/smt/cnf_export.cpp>`
+and the uM EUF reader. Use binary equality, implication and XOR.
+Object-valued conditionals, definitions and preprocessing remain
+unsupported. A gate proof can also exceed the uM Boolean prover's
+search budget. Run the {download}`qualification script <../../scripts/qualify_alethe_fragments.py>`
+in a SLURM allocation with a fresh output directory.
+
+```sh
+python3 scripts/qualify_alethe_fragments.py --logic uf --boolean-uf \
+  --solver "$primo" --um "$um" --reference "$Z3" --cadical "$CADICAL" \
+  --carcara "$CARCARA" --seed 202612460 --count 50 --out "$out/boolean"
+```
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

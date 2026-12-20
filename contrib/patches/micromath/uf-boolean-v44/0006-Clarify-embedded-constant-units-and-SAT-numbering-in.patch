@@ -1,0 +1,41 @@
+From 3542f01a23e1f8ef70998b34343cab5138957d0d Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Mon, 21 Dec 2026 00:42:35 +0100
+Subject: [PATCH 6/6] Clarify embedded constant units and SAT numbering in
+ source replay
+
+---
+ smt/PreparedUF.md | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 548c335..afe06ca 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -123,18 +123,19 @@ src/smt/alethe_replay.cpp. Classify binary equality from the declared
+ sorts and Boolean syntax of both arguments. Reject mixed sorts. Preserve
+ object equality in congruence closure. For Boolean equivalence use the
+ four signed equiv rows and encode both implications in a conjunction.
+-Use nullary gates for Boolean constants with a checked unit each. Remove
++Use nullary gates for embedded constants with a checked unit each.
++A projected false is already an empty input clause. Remove
+ pairs of literal negations with explicit not_not and resolution before
+ SAT numbering. In the statement encoding remove such pairs by parity.
+ Use an owned operand vector per distinct gate. Visit each operand before
+ interning its parent, free duplicate vectors immediately and release
+ retained ones with primo_free. For conjunctions and disjunctions of n
+ operands, build balanced trees, require n indexed clauses and one full
+-clause. Clause text repeats the gate n times. Kernel tautology search
++clause. Clause text repeats the gate n times. The Boolean prover’s search
+ remains subject to its existing budget. Test all signs, changed indices,
+ mixed sorts and an attempted equivalence forgery without the Python reader.
+ 
+ An operand's sign depth is part of the descriptor key. For instance
+-(and p q) and (and (not (not p)) q) have different SAT identifiers in
+-the written proof even though their kernel meanings coincide. Keep
++(and p q) and (and (not (not p)) q) receive separate internal SAT
++identifiers for their distinct written formulas even though their kernel meanings coincide. Keep
+ these depths alongside each operand vector until the gate is freed.
+-- 
+2.53.0
+

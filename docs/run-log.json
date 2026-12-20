@@ -5,6 +5,53 @@
     {
       "date": "2026-12-21",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-21-uf-boolean-v44",
+      "kind": "Original QF_UF Boolean equivalence and variadic gate proofs",
+      "um": "3542f01a23e1f8ef70998b34343cab5138957d0d",
+      "tested_um": "8a15a170e15ad01ab23a7172edb9a7a22f8a30b2",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-boolean-v44",
+      "recovery": "Offline clone, fsck and bundle verification passed. Six patches applied to base reproduce tree c117d63d1b442c7089742a9a036269c80a7910af.",
+      "build": "Unchanged Primo release 544176. Native uM build and smoke 568949. ASan/UBSan 568961 with leak detection disabled and final release 568962 from archived uM commit both passed tests/test-prepared-uf.py including forged gate rejection. Both passed four additional Boolean-only tests with empty theory fragments. All three builds produced identical equivalence.alethe.",
+      "pilot": "Job 568950 used seeds 202612440 through 202612449 with count 100 per shard. 250 SAT and 750 certified UNSAT. Added explicit operand negation depths to the gate key and an eleventh generator shape for spelling aliases. Job 568963 repeated 100 per shard on seeds 202612450 to 202612459, also 250 SAT and 750 certified UNSAT. Review identified a standalone false regression outside those generators. Fixed the producer and included seven Boolean fixtures per shard. uM 3542f01 changes only documentation. Only the fresh final array counts toward the results.",
+      "archive_sha256": {
+        "check44.tar.gz": "f7b9ed935bc1a6486b0c4001c8ee0169c863d1830863e50469bed71c17e92a66",
+        "check44asan.tar.gz": "faa00f3d99593f739957094d7a61b7d78646b91e89349509624528cfbce43380",
+        "tip44.tar.gz": "e0a7b915cd8cd55da639ca336205797bff867d9cd0da0e3450b1508038679495"
+      },
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "4fdddaab7e3aa7fca380b529b0a131259c8edf7158a3df5d4fc2115701d2aed4",
+        "scripts/qualify_alethe_fragments.py": "8d13377443b8ba38945de6cab9a197f10acbf6d3fd3694e7fee57b813c2b0f8a"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --boolean-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612460 + SLURM_ARRAY_TASK_ID)) --count 50 --out gate-JOB/TASK",
+      "generator": "uf_case and gate_source, seeds 202612460 through 202612479, reference Z3 INPUT",
+      "resources": "SLURM 568973 tasks 0 through 19 on compute,gpu, CPU only, 1 CPU 5 GiB 20 min per shard, driver timeout 30 s per subprocess, producer 120 s per external command",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "carcara_valid": 740,
+        "kernel_verified_unsat": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard also checks one v42 fixture excluded from generated counts. Four additional gate mutations per shard alter equivalence schema, constant, variadic index or double negation. All 80 rejected, preserving published proof.",
+      "scope": "Preprocessing off. Boolean equivalence, constants, repeated signs and variadic conjunction and disjunction inside original clauses. Complete Alethe replay without SAT search. SAT status comparison only.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf44/gate-568973/TASK/{summary.json,failure/} (no failures), gate-568950/TASK/summary.json for pilot, gate-568963/TASK/summary.json before false correction, smoke-{568949,568961,568962}",
+      "receipts": {
+        "docs/evidence/data/uf-boolean-v44.json": "8a4f4dd0ff94a6e9083339c722e441b6aed1d62bdf3484dc01f6823e79043261",
+        "docs/examples/alethe/uf-boolean/equivalence.alethe": "1ac05b6ef13b91090d7ddc51e39f5936a1a7567552e15d35f8af3afb3d46c9ca"
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-21-uf-gates-v43",
       "kind": "Original QF_UF Boolean gate proofs",
       "um": "6d021027899a148128a57095a96e3d2aee41cf4c",
