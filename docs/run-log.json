@@ -5,6 +5,46 @@
     {
       "date": "2026-12-20",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-20-uf-complete-v41",
+      "kind": "Complete Alethe relative to prepared single-sort QF_UF statements",
+      "um": "b1d8330369992acbd3ebaf5bc63ae1a4699b0793",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-complete-v41",
+      "recovery": "Offline shallow clone including base, fsck and bundle verified. Both patches reapplied to base reproduced tree 58f5986eeec023ff18b2b0650ad3d0d2fccf4523. No kernel changes.",
+      "tools": "Release Primo build 544176 and v40 native tools 567666 with updated Python reader. Driver and producer below. Python 3.11. See receipts for tool hashes.",
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "ea02b0081c14e76167fd6d67e40e2646d34592a4e0267b2c43cfef5cd39808a4",
+        "scripts/qualify_alethe_fragments.py": "a22c5446e1485c1a546df900c04c4d4c8062d40ec804c045723736067f6c143a",
+        "tests/python/test_complete_uf_alethe.py": "5f2aa2576a5be23395edde104e081d3404c94d948c4373d279252859fdcdab2b"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --complete-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612410 + SLURM_ARRAY_TASK_ID)) --count 100 --out gate-JOB/TASK",
+      "generator": "uf_case, seeds 202612410..202612419, shards 0..9. Z3 INPUT. --preprocessing-mode=off, --export-cnf and --export-alethe-fragment. Reduction none/core/mus cycled. Separate EUF fixture per shard with six complete-proof mutations.",
+      "resources": "567685 on SLURM compute,gpu CPU only. One CPU, 5 GiB and 20 min per shard. Driver commands 30 s each, producer CaDiCaL and Carcara 120 s each. No timing comparison.",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 250,
+        "unsat": 750,
+        "carcara_valid": 750,
+        "kernel_verified_unsat": 750,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "567684 focused EUF, Boolean square and false. 567698 python3.11 -m unittest -v test_complete_uf_alethe with PRIMO_ALETHE_UM, CADICAL, CARCARA, 3/3. 567699 two conflicts with disjunctive premise, docs/examples/alethe/uf-complete. Complete replay used --cadical /nonexistent.",
+      "scope": "No SAT search during complete replay. Producer uses CaDiCaL. SAT agreement only. No original-source preprocessing or clausification certification.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf41/gate-567685/TASK/{summary.json,failure/} (no failures), smoke-567684 and smoke-567699.",
+      "receipts": {
+        "docs/evidence/data/uf-complete-v41.json": "041fea73e34b158a50cfb54749a62a9588726d5b07c7e5a0a9c1caa390d4646c"
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-20-qflra-prefix-vs-complete",
       "kind": "Historical route diagnostic on the ten slowest downstream replay cases",
       "um": "c8c99628e1133074274bbe82f8b7e52c086bba3a",

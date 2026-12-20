@@ -82,6 +82,54 @@ def compare(native, prepared, sidecar, logic):
     return assertions, lemmas
 
 
+def check_complete(args, d, challenge, prepared, sidecar, controls):
+    from complete_uf_alethe import complete
+
+    proof = d / "full.alethe"
+    complete(prepared, sidecar, proof, args.cadical, args.carcara)
+    solution = d / "full.ump"
+    replay = [
+        args.um / "smt/translate-alethe-uf",
+        prepared,
+        proof,
+        solution,
+        "--complete",
+        "--replay",
+        challenge,
+        "--cadical",
+        "/nonexistent",
+    ]
+    run(replay, "challenge proven")
+    run([args.um / "check-solution", challenge, solution], "challenge proven")
+    if not controls:
+        return
+    original = proof.read_text()
+    expected = digest(solution)
+    end = original.rindex("(step r")
+    for broken, diagnostic in (
+        (original.replace("(assume i0 ", "(assume bad ", 1), "assumption"),
+        (original[:end], "missing final empty"),
+        (original + original[end:], "after empty"),
+        (original[:end] + original[end:].replace("(cl)", "(cl bad)", 1), "residual"),
+        (
+            original[:end]
+            + original[end:].replace(":premises (", ":premises (unknown ", 1),
+            "premises",
+        ),
+        (
+            original.replace(
+                ":rule trans :premises (", ":rule trans :premises (unbound ", 1
+            ),
+            "reference",
+        ),
+    ):
+        require(original != broken, "ineffective mutation")
+        proof.write_text(broken)
+        run(replay, diagnostic, 1)
+        require(digest(solution) == expected, "rejected proof replaced output")
+    proof.write_text(original)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
@@ -90,6 +138,11 @@ def main():
     parser.add_argument(
         "--direct-uf", action="store_true", help="compare v40 prepared replay with v1"
     )
+    parser.add_argument(
+        "--complete-uf",
+        action="store_true",
+        help="check full prepared EUF proofs without a replay solver",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -97,6 +150,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.complete_uf:
+        args.direct_uf = True
     require(not (args.direct_uf and lra), "--direct-uf requires --logic uf")
     rng = random.Random(args.seed)
     counts = Counter()
@@ -254,6 +309,11 @@ def main():
                         report["direct_uf_verified"] = (
                             report.get("direct_uf_verified", 0) + 1
                         )
+                        if args.complete_uf:
+                            check_complete(args, d, direct, prepared, sidecar, i < 0)
+                            report["complete_uf_verified"] = (
+                                report.get("complete_uf_verified", 0) + 1
+                            )
                     if i < 0:
                         require(len(lemmas) == 1, "fixture must need one theory clause")
                         complete = d / "complete.alethe"

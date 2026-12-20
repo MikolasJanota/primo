@@ -1,0 +1,272 @@
+[
+  {
+    "job": "567686",
+    "seed": 202612410,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567687",
+    "seed": 202612411,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567688",
+    "seed": 202612412,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567689",
+    "seed": 202612413,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567690",
+    "seed": 202612414,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567691",
+    "seed": 202612415,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567692",
+    "seed": 202612416,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567693",
+    "seed": 202612417,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567694",
+    "seed": 202612418,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  },
+  {
+    "job": "567685",
+    "seed": 202612419,
+    "count": 100,
+    "logic": "uf",
+    "timeout_per_stage": 30,
+    "solver_version": "primo 0.2.0\ngit: aea6098d\nbuild: Release, sanitizers: none\ncadical: cadical-3.0.0-7b99c07",
+    "binary_sha256": {
+      "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+      "z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+      "cadical": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+      "carcara": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "check-solution": "e478208f488fc7001eaee7a4aa3c855f260136f3e345a0519411448954c04876",
+      "translate-alethe-uf": "2ca417b1e9045f41ffad1c5c5305bf5e2bde1ac49c07e9d2293f0274b8b576e7"
+    },
+    "direct_uf_verified": 76,
+    "complete_uf_verified": 76,
+    "fixture": {
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "negative_reference": "rejected"
+    },
+    "counts": {
+      "sat": 25,
+      "unsat": 75
+    }
+  }
+]

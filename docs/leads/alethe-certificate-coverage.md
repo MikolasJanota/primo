@@ -1609,6 +1609,40 @@ refutation, so the driver still calls CaDiCaL and replays LRAT. The kernel
 is unchanged. This path does not certify preprocessing or clausification
 of the original SMT-LIB assertions.
 
+### Complete Alethe for a prepared EUF statement
+
+Use the {download}`v41 queue <../../contrib/patches/micromath/uf-complete-v41/README.md>`
+and set `um` to the built checkout. From the Primo root with CaDiCaL and
+Carcara on PATH, run the following in a fresh output directory by setting
+`out` to its absolute path. Set `primo` to the solver executable.
+
+```sh
+"$primo" --quiet --preprocessing-mode=off --export-alethe-fragment "$out/statement" docs/examples/alethe/uf-equality.smt2
+python3 scripts/complete_uf_alethe.py "$out/statement" "$out/statement.alethe" "$out/full.alethe"
+"$um/build-axioms" --fragment equality "$out/ax"
+"$um/smt/build-challenge" "$out/ax" "$out/statement" "$out/challenge" --prepared
+"$um/smt/translate-alethe-uf" "$out/statement" "$out/full.alethe" "$out/proof.ump" --complete --replay "$out/challenge"
+```
+
+The {download}`Python producer <../../scripts/complete_uf_alethe.py>` closes the clause set with CaDiCaL. Following the
+[LRAT design](#optional-complete-alethe-output-from-lrat), it traverses
+unit reasons backwards from each conflict, keeping only pivots still
+present. It emits binary resolutions and can reuse a stronger subclause.
+The output replaces its destination only after Carcara reports `valid`.
+RAT additions, extension variables and constants inside disjunctions are
+outside this subset. An assertion of `false` has a separate closing rule.
+
+The {download}`complete uM reader <../../contrib/patches/micromath/uf-complete-v41/0002-Check-complete-prepared-EUF-Alethe-proofs-without-SA.patch>` checks the ordered assertion list, disjunction
+expansions, scoped equality lemmas and every named binary resolution.
+It requires a unique signed pivot, the ordered residual with duplicates
+removed, and a final empty clause. It converts each ordinary resolution to two private LRAT hints for
+`prove-lrat`. For an empty input clause the reader checks the false rule
+and closing resolution against the first false assertion. That assertion
+already closes the native proof, so the hint file stays empty.
+Replay needs neither CaDiCaL nor an external
+trace. The prepared statement is still the trust boundary. This does
+not prove the original preprocessing or clausification.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0
