@@ -1584,6 +1584,33 @@ clauses used by the direct LRAT trace. Input ordinal
 `N` maps to the native symbol `cl(N+1)`. The original source-to-CNF
 derivation remains open. See the [v12 recovery and handoff](https://github.com/MikolasJanota/primo/tree/integration/alethe-real-uf/contrib/patches/micromath/alethe-real-uf-v12).
 
+### Prepared EUF replay without a version-1 file
+
+Follow the {download}`v40 recovery instructions <../../contrib/patches/micromath/uf-alethe-v40/README.md>`
+and set `um` to that built checkout. Start from the same prepared statement
+and its Alethe theory lemmas. Use a fresh directory for these outputs.
+
+```sh
+"$um/build-axioms" --fragment equality axioms.umd
+"$um/smt/build-challenge" axioms.umd statement challenge.umd --prepared
+"$um/smt/translate-alethe-uf" statement statement.alethe solution.ump --replay challenge.umd --cadical cadical
+```
+
+The challenge builder reads only the prepared declarations and assertions.
+The Python reader checks each scoped equality derivation and writes the
+signed Alethe conclusions to a temporary file. The native tools `prove-cnf` and
+`prove-lrat` read those clauses on standard input. Each builds its own `Primo` term table and
+checks the complementary facts by congruence closure. Only the prepared
+assertions define the challenge. The reader publishes the solution only when
+`check-solution` returns success and prints exactly `challenge proven`.
+
+This removes the intermediate `.primo` file. The sidecar omits the Boolean
+refutation, so the driver still calls CaDiCaL and replays LRAT. The kernel
+is unchanged. This path does not certify preprocessing or clausification
+of the original SMT-LIB assertions.
+
+### Historical v12 fragment checks
+
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0
 at `5d817d8` rejects that spelling during parsing and reports rule 33
 (`weakening`) as unknown. The independent fractional check therefore

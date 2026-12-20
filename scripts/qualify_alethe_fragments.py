@@ -87,6 +87,9 @@ def main():
     for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--logic", choices=("lra", "uf"), required=True)
+    parser.add_argument(
+        "--direct-uf", action="store_true", help="compare v40 prepared replay with v1"
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -94,6 +97,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    require(not (args.direct_uf and lra), "--direct-uf requires --logic uf")
     rng = random.Random(args.seed)
     counts = Counter()
     report = {
@@ -202,6 +206,54 @@ def main():
                             ]
                         )
                     run([u / "check-solution", challenge, sol], "challenge proven")
+                    if args.direct_uf:
+                        direct = d / "direct.umd"
+                        run(
+                            [
+                                u / "smt/build-challenge",
+                                axioms,
+                                prepared,
+                                direct,
+                                "--prepared",
+                            ]
+                        )
+                        require(
+                            digest(challenge) == digest(direct),
+                            "prepared challenge changed",
+                        )
+                        replay = [
+                            u / "smt/translate-alethe-uf",
+                            prepared,
+                            sidecar,
+                            d / "direct.ump",
+                            "--replay",
+                            direct,
+                            "--cadical",
+                            args.cadical,
+                        ]
+                        run(replay, "challenge proven")
+                        require(
+                            digest(sol) == digest(d / "direct.ump"),
+                            "different uM proof",
+                        )
+                        if i < 0:
+                            original = sidecar.read_text()
+                            sidecar.write_text(
+                                original.replace(
+                                    ":rule trans :premises (",
+                                    ":rule trans :premises (bad ",
+                                    1,
+                                )
+                            )
+                            run(replay, "reference", 1)
+                            require(
+                                digest(sol) == digest(d / "direct.ump"),
+                                "failed replay replaced output",
+                            )
+                            sidecar.write_text(original)
+                        report["direct_uf_verified"] = (
+                            report.get("direct_uf_verified", 0) + 1
+                        )
                     if i < 0:
                         require(len(lemmas) == 1, "fixture must need one theory clause")
                         complete = d / "complete.alethe"

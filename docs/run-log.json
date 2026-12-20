@@ -3,6 +3,41 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-20-uf-prepared-v40",
+      "date": "2026-12-20",
+      "kind": "Prepared single-sort EUF direct replay and legacy equivalence gate",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "um": "0a6ce27f8f61f84c624ef40f5e58460dfdec9c46",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-alethe-v40",
+      "recovery": "Offline clone, fsck, bundle verified. Single ordered patch applied at the base reproduced tree 9ec62b1fd6d249cadbcf05de050bb5392e5b902b. Shallow history includes base and pending commit. Kernel files unchanged.",
+      "build": "Release Primo via --build-via-slurm job 544176. uM build and tests/test-prepared-uf.py job 567666, 4 CPUs 8 GiB 10 min. make -j4 build-axioms smt/build-challenge smt/prove-cnf smt/prove-lrat check-solution, gcc -O2 -g -Wall -Wextra. Snapshot SHA256 12a01482f4d1d4f9fa2b9d7925f3bb102dd182126764545011ee96ff09b6bf0a. Focused test also passed ASan/UBSan with leak detection off in 567663. Superseded slow extraction 567661 and pending 567662 cancelled. Cluster timestamp warnings on archive extraction.",
+      "driver_sha256": "af73bdb3bd24d65a9e9cff95f0fe16d5e34c22b7fd77cdd8b36ef12030bb1b6b",
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --direct-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612200 + SLURM_ARRAY_TASK_ID)) --count 100 --out gate-JOB/TASK",
+      "generator": "uf_case, 10 shards 0..9, seeds 202612200..202612209. Z3 INPUT. Primo --quiet --preprocessing-mode=off with --export-cnf and --export-alethe-fragment. Reduction none/core/mus cycled. Each shard adds a separate nested equality fixture and rejection controls.",
+      "resources": "SLURM 567667 compute,gpu CPU only. One CPU, 5 GiB, 20 min per shard, 30 s per child command. No speed claims.",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 250,
+        "unsat": 750,
+        "kernel_verified_unsat": 750,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "scope": "Prepared statement and solution digests match v1 for every UNSAT. Carcara checks the focused fixture only. SAT cases check agreement and absence of an export. No claim for original preprocessing, clausification or a complete Boolean Alethe proof.",
+      "pilot": "Build 567648 and gate 567649 on the same seeds before requiring an exact positive checker verdict. Same counts, excluded from final totals.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf40/gate-JOB/TASK/{summary.json,failure/} (no failures). Build and runner scripts fast.sbatch, fastgate.sbatch and asan.sbatch in uf40/.",
+      "receipts": {
+        "docs/evidence/data/uf-prepared-v40.json": "722c513d2f7d8a0241ae82f28b692725e1f43ed6d28f590e7c717ae2fe8fc043"
+      }
+    },
+    {
       "id": "2026-12-18-qflra-default-532181",
       "date": "2026-12-18",
       "kind": "Automatic CaDiCaL tracer selection in checked QF_LRA export",
