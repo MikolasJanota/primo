@@ -304,8 +304,8 @@ and the same root ID.
 (assert (= (f true x) (f true x)))
 ```
 
-In {smtlibcsource}`contrib/smtlibc/typed.c`, the builder replays declarations
-and assertions from a saved reader position after the command parser
+In {smtlibcsource}`contrib/smtlibc/typed.c`, the builder replays declarations,
+definitions and assertions from a saved reader position after the command parser
 validates their syntax. Sorts and functions
 occupy separate slots for each name. Quoted and bare spellings share
 a name after removing the bars. A `let` frame records a mark in the
@@ -326,13 +326,61 @@ uses linear space and expected linear time under ordinary hashing.
 A long collision chain can cause quadratic work.
 
 The typed subset accepts an optional initial `(set-logic QF_UF)`,
-nullary sort declarations, constant and function declarations, assertions,
+nullary sort declarations, constant and function declarations,
+nonrecursive definitions, assertions,
 at most one final `check-sat` and an optional `exit`. It ignores
 `set-info` metadata before exit. It supports Core Boolean operations,
 equality, `distinct`, `ite` and uninterpreted functions including Boolean
-arguments. It rejects annotations, definitions, options, incremental
+arguments. It rejects recursive definitions, options, incremental
 queries and arithmetic syntax such as numerals. It checks sorts and
 bindings only. Neither satisfiability nor proof validity follows.
+
+#### Definitions and annotations
+
+The graph keeps one typed body for each nonrecursive definition.
+For example, a consumer of the following script can visit the body of
+`pick` once, regardless of how often it is called.
+
+```text
+(declare-sort U 0)
+(declare-const a U)
+(define-fun pick ((b Bool) (x U)) U (ite b x a))
+(assert (= (! (pick true a) :named chosen) chosen))
+```
+
+The signature for `pick` has kind `SMT_DEFINITION`. Its `body` points to
+an `SMT_ITE` node. Starting at `first_parameter`, the next `arity`
+consecutive node IDs denote fresh `SMT_PARAMETER` leaves in argument
+order. The builder installs formals on the binding trail, types the body,
+restores the outer scope, checks the declared result sort and only then
+publishes the signature. This prevents recursive calls. `define-const`
+uses the same representation with zero parameters.
+
+For `SMT_CALL`, use the node's `function` ID to look up the signature.
+Interpret its body with each formal bound to the corresponding child.
+The reader leaves this substitution to the consumer. A call and its
+expanded body can therefore have different node IDs. `SMT_USER` is
+reserved for uninterpreted declarations. A proof consumer must account
+for the definitions of calls.
+
+Each `(! ...)` occurrence gets a separate `smt_annotation` in closing
+order. Its `source` spans the entire occurrence and `term` identifies
+the underlying node. The optional `label` is a signature ID or
+`(size_t)-1`. Here `chosen` becomes a nullary `SMT_LABEL` signature
+whose body is the call to `pick`. The second argument of the equality
+is a call to that label. Labels become available at the close of the
+annotation, including to later subterms of the same command.
+
+A named term must be closed. The annotation frame saves the current
+binding trail length. During traversal the builder tracks the smallest
+trail index referenced within the annotation, merging minima on return
+from nested annotations. An index below the saved length identifies a
+free variable, even if a surrounding `let` bound it to a constant.
+The reader rejects duplicate labels, multiple `:named` attributes on
+one occurrence and `:pattern` in QF_UF. Other attributes are retained
+in the span without interpretation. The definition and annotation
+tests in {smtlibcsource}`contrib/smtlibc/test_typed.c` exercise these
+rules and check sharing across a chain of 512 definitions.
 
 ### Sources and implementation status
 
@@ -341,8 +389,9 @@ per RFC 3629 §4. Onderka, Biere and Böving, *Blazing-Fast SMT-LIB Parsing
 for Rust and Lean* (arXiv 2611.00185v1, §§3–4), motivate the event
 interface. The raw layer pulls tokens and list boundaries. The command layer uses
 a predictive stack for a subset of SMT-LIB 2.7 Appendix B, pp. 104–109. The C
-builder implements parallel binding from §3.6, equation (3.5), and
-checks the SMT-LIB Core signatures of July 2024. The explicit stacks,
+builder implements parallel binding from §3.6, equation (3.5),
+inline definitions from §4.1.6, nonrecursive definitions from §4.2
+(pp. 68–69) and the SMT-LIB Core signatures of July 2024. The explicit stacks,
 binding trail and hash tables are local design choices. The paper’s
 typed handler interface, token batching and chunked input remain outside
 this slice.

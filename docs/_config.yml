@@ -216,7 +216,7 @@ sphinx:
         - "https://github.com/primo-solver/primo/blob/ea618ba9bc8f2909ff87aa70f53c04a5bc81dd1b/%s"
         - "%s"
       smtlibcsource:
-        - "https://github.com/MikolasJanota/primo/blob/294a4745f83f034bef7fa72c060cd9e22fd242ad/%s"
+        - "https://github.com/MikolasJanota/primo/blob/3b98d3e0d36cfedc6f47749eb8891d1bd548bc30/%s"
         - "%s"
       source:
         - "https://github.com/primo-solver/primo/blob/c944fa790c2043ebac93b8d6f63c7b02b0c2c235/%s"
