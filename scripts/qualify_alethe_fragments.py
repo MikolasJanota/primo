@@ -239,13 +239,44 @@ def object_ite_source(text, index):
     return "\n".join(map(spelling, commands))
 
 
+def let_source(text, index):
+    """Preserve each formula while shadowing Boolean and object bindings."""
+    commands = parse("(" + text + "\n)")
+    for cmd in commands:
+        if cmd[0] != "assert":
+            continue
+        body = cmd[1]
+        if isinstance(body, list) and body[0] == "not" and isinstance(body[1], list):
+            app = body[1][1]
+            if isinstance(app, list) and app[0] == "f":
+                # Resolve an object before shadowing its local name.
+                arg = app[2]
+                app[2] = ["let", [["x", arg]], ["let", [["x", "q"], ["y", "x"]], "y"]]
+        # In the inner frame p sees the previous value of saved.
+        saved = "|saved|" if index % 2 else "saved"
+        cmd[1] = [
+            "let",
+            [[saved, "p"], ["p", "q"]],
+            ["let", [["p", saved], [saved, "p"]], body],
+        ]
+    return "\n".join(map(spelling, commands))
+
+
 def check_source(args, d, source, sidecar, controls, gate_controls):
     from complete_uf_alethe import complete
 
     proof, challenge, solution = (
         d / name for name in ("source.alethe", "source.ch", "source.ump")
     )
-    complete(source, sidecar, proof, args.cadical, args.carcara, source=True)
+    complete(
+        source,
+        sidecar,
+        proof,
+        args.cadical,
+        args.carcara,
+        source=True,
+        uf_reader=args.um / "smt/build-challenge",
+    )
     build = [
         args.um / "smt/build-challenge",
         d.parent / "axioms.umd",
@@ -393,6 +424,9 @@ def main():
         action="store_true",
         help="exercise object-valued conditional terms",
     )
+    parser.add_argument(
+        "--let-uf", action="store_true", help="exercise simultaneous EUF let bindings"
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -400,6 +434,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.let_uf:
+        args.object_ite_uf = True
     if args.object_ite_uf:
         args.boolean_uf = True
     if args.boolean_uf:
@@ -454,7 +490,8 @@ def main():
                 else uf_case(rng, i)
             )
             if args.object_ite_uf and i >= 0:
-                source.write_text(object_ite_source(source.read_text(), i))
+                text = object_ite_source(source.read_text(), i)
+                source.write_text(let_source(text, i) if args.let_uf else text)
             elif args.gates_uf and i >= 0:
                 source.write_text(gate_source(source.read_text(), i, args.boolean_uf))
             elif args.source_uf:

@@ -337,7 +337,46 @@ def gate_rows(leaves, out, commands, choices):
             yield from visit(expr)
 
 
-def complete(statement, fragment, output, cadical, carcara, source=False):
+def source_assertions(commands, statement, uf_reader):
+    """Read the same resolved assertions as native EUF replay (PreparedUF.md)."""
+    roots = [cmd[1] for cmd in commands if cmd[0] == "assert"]
+    pending = roots.copy()
+    while pending:
+        term = pending.pop()
+        if not isinstance(term, list):
+            continue
+        if term and term[0] == "let":
+            proc = subprocess.run(
+                [uf_reader, "--expand-lets", statement],
+                stdout=subprocess.PIPE,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+            require(proc.returncode == 0, "EUF source reader rejected let bindings")
+            rows = parse("(" + proc.stdout + "\n)")
+            require(
+                len(rows) == len(roots)
+                and all(
+                    isinstance(r, list) and len(r) == 2 and r[0] == "assert"
+                    for r in rows
+                ),
+                "invalid expanded assertion stream",
+            )
+            return [r[1] for r in rows], True
+        pending.extend(term)
+    return roots, False
+
+
+def complete(
+    statement,
+    fragment,
+    output,
+    cadical,
+    carcara,
+    source=False,
+    uf_reader="build-challenge",
+):
     for path in (statement, fragment):
         require(
             output.resolve() != path.resolve()
@@ -364,7 +403,11 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
             commands[1] == ["set-info", ":primo-input-refs", "true"],
             "expected prepared statement",
         )
-    assertions = [x[1] for x in commands if x[0] == "assert"]
+    if source:
+        assertions, expanded = source_assertions(commands, statement, uf_reader)
+    else:
+        assertions = [x[1] for x in commands if x[0] == "assert"]
+        expanded = False
     text = fragment.read_text()
     steps = parse("(" + text + "\n)")
     rows, ids = {}, {}
@@ -432,7 +475,13 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
             else:
                 close(work, rows, {i: a for a, i in ids.items()}, cadical, out)
         check = subprocess.run(
-            [carcara, "check", proof, statement],
+            [
+                carcara,
+                "check",
+                *(["--expand-let-bindings"] if expanded else []),
+                proof,
+                statement,
+            ],
             stdout=subprocess.PIPE,
             check=False,
             timeout=120,
@@ -452,6 +501,11 @@ if __name__ == "__main__":
         "--source",
         action="store_true",
         help="use original EUF assertions with Boolean gates",
+    )
+    parser.add_argument(
+        "--uf-reader",
+        default="build-challenge",
+        help="uM smt/build-challenge for source let expansion",
     )
     parser.add_argument("--cadical", default="cadical")
     parser.add_argument("--carcara", default="carcara")

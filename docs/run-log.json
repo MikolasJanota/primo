@@ -5,6 +5,54 @@
     {
       "date": "2026-12-21",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-21-uf-let-v46",
+      "kind": "Original QF_UF shared simultaneous let proofs",
+      "um": "03bfb9ee08c8c1b470a712d912e50c9ec9251635",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-let-v46",
+      "recovery": "Offline clone, fsck and bundle verification passed. Eight patches applied to base reproduce tree a1e1e7f0e1666a3491e7d278cf5361b679df8a83.",
+      "build": "Primo release 544176 unchanged. Job 569603 omitted print-dump required by the LRA tests. Release 569607 added that target and passed tests/smt/test-lra-encoding.py. Both 569607 and ASan/UBSan 569604 (leak detection disabled) passed tests/test-prepared-uf.py and produced identical scope.alethe from tree a1e1e7f0e1666a3491e7d278cf5361b679df8a83. No kernel changes.",
+      "pilot": "SLURM 569608. Same command with count 12 and seed 202612600. 3 SAT and 9 certified UNSAT. Pilot excluded from totals.",
+      "negative_scope": "SLURM 569636, 1 CPU 3 GiB 3 min. Split x=b into an enclosing let so y=x denotes b. Z3 changed from unsat to sat. Carcara check --expand-let-bindings rejected the original scope.alethe at i1, translate-alethe-uf --complete --source --replay rejected the assumption, and check-solution rejected the original solution against the new challenge. Exact changed source and outputs in receipts.",
+      "diagnostic": "SLURM 569630. UF_UM=final python3.11 uf_source_probe.py QF_UF PRIMO. Same four v45 files with only unused U declaration removed. All four validated by Carcara and uM. CPU 1, 9 GiB, address space 8 GiB, 45 min, same stage timeouts as v45. Excluded from totals.",
+      "archive_sha256": {
+        "tip46.tar.gz": "98a045151c5d4fc30bae1321521bf70ff95c127087494dc9b7eb3d85c8c9693d"
+      },
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "0c2a83f57624ec4751b5ca2a49493cbda05ee67633c1fbee55abf240873f5f43",
+        "scripts/qualify_alethe_fragments.py": "76e33ee8e348926208f89682ec103fabbc6ae311260f4d9c75952f9f7ac3502f",
+        "scripts/uf_source_probe.py": "4a0610c78c75e66d8b35b36c8c7898a2762f3ce296fe987a3f574929bb126a33",
+        "scripts/uf_source_audit.py": "a7ed1433e7e04d5b88074fe4c1230d5c30c32f3add40656d98fb8675209e0ae8"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --let-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612610 + SLURM_ARRAY_TASK_ID)) --count 50 --out gate-JOB/TASK",
+      "generator": "uf_case, object_ite_source and let_source, seeds 202612610 through 202612629, reference Z3 INPUT",
+      "resources": "SLURM 569610 tasks 0 through 19 on compute,gpu, CPU only, 1 CPU 5 GiB 20 min per shard, driver timeout 30 s per subprocess, producer 120 s per external command",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "carcara_valid": 740,
+        "kernel_verified_unsat": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard also checks seven Boolean-only cases and the v42 fixture, excluded from generated counts. Four mutations per shard change an assumption, a substituted condition, simplification rule or discharge. All 80 rejected, preserving the published proof.",
+      "scope": "Preprocessing off. Simultaneous scoped Boolean and object bindings. Nested and shared object ite under functions, both arms, multiple guard forms and a fresh-name collision. Complete Alethe replay without SAT search. SAT status comparison only.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf46/gate-569610/TASK/{summary.json,failure/} (no failures), gate-569608/0/summary.json and smoke-{569607,569604}",
+      "receipts": {
+        "docs/evidence/data/uf-let-v46.json": "316e1e85a6701935d68b960fa431658672bc042c3f947506d517fbcb8d0a97e7",
+        "docs/examples/alethe/uf-let/scope.alethe": "d6379256d91a8d774d7245eed33ac6227158c6293d0987ed8bc6f3b34abda7a5"
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-21-uf-source-corpus-v45",
       "kind": "QF_UF nonincremental original-source certification coverage with optional preprocessing off",
       "um": "1959c318a043a29da41a92978e96c72bd7471e9a",

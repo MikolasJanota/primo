@@ -103,6 +103,8 @@ def certify(row, path, solver, um, ax, work):
             fragment,
             proof,
             "--source",
+            "--uf-reader",
+            um / "smt/build-challenge",
             "--cadical",
             os.environ["CADICAL"],
             "--carcara",
@@ -112,7 +114,8 @@ def certify(row, path, solver, um, ax, work):
     ):
         return
     row["proof_bytes"] = proof.stat().st_size
-    if not stage(row, "carcara", [car, "check", proof, path], b"valid"):
+    options = ["--expand-let-bindings"] if "let" in row["features"] else []
+    if not stage(row, "carcara", [car, "check", *options, proof, path], b"valid"):
         return
     if not stage(
         row, "challenge", [um / "smt/build-challenge", ax, source, ch, "--source"]
@@ -194,7 +197,7 @@ def main():
                 )
             )
         return
-    um = Path("../uf45/final").resolve()
+    um = Path(os.environ.get("UF_UM", "../uf45/final")).resolve()
     with (
         tempfile.TemporaryDirectory() as tmp,
         (base / (shard + ".jsonl")).open("x", buffering=1) as stream,

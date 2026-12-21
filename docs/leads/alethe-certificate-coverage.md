@@ -1833,7 +1833,7 @@ command. The single object sort, restrictions on function signatures
 and matching theory lemma requirement still apply. Optional
 preprocessing remains disabled.
 
-### Original-source coverage on SMT-LIB QF_UF
+### Original-source coverage on SMT-LIB QF_UF (v45)
 
 The v45 {download}`corpus audit <../../scripts/uf_source_audit.py>`
 runs after ordinary solving with optional preprocessing off. It attempts
@@ -1871,10 +1871,44 @@ removing only that declaration allowed fragment export on four examples,
 one each from qg5, qg6, qg7 and loops6. All four then reached the
 unsupported Boolean gate check in
 {download}`gate_rows <../../scripts/complete_uf_alethe.py>`. Their assertions use
-`let`, which the producer cannot expand. These modified inputs are
-excluded from coverage. To support the originals, preserve their
-declarations and give the producer and challenge builder the same
-scope and simultaneous binding semantics for `let`.
+`let`, which the v45 producer could not expand. These modified inputs
+are excluded from coverage.
+
+### Shared let bindings in EUF source proofs
+
+Use the {download}`v46 queue <../../contrib/patches/micromath/uf-let-v46/README.md>`
+and the original-source commands above. Set
+`src=docs/examples/alethe/uf-let/scope.smt2` and add
+`--uf-reader "$um/smt/build-challenge"` to `complete_uf_alethe.py`.
+The {download}`example <../examples/alethe/uf-let/scope.smt2>`
+binds `x` to `a`. An inner frame introduces `x=b`, `y=x`, `q=p` and
+`p=(not p)` simultaneously. Every right-hand side sees the outer
+scope, so the {download}`proof <../examples/alethe/uf-let/scope.alethe>`
+uses `(ite p a b)`. Sequential binding in the written order would
+give `(ite p b b)`. The binding of `q` comes before the new `p`,
+but `y` would already see the new `x`.
+
+The {download}`shared implementation <../../contrib/patches/micromath/uf-let-v46/0008-Share-arithmetic-binding-scopes-with-original-EUF-le.patch>`
+extracts binding checks, lookup and frame construction from the
+arithmetic reader into `smt/source-bindings.inc`. Both readers check
+all right-hand sides before calling `bind_values`. Each frame owns a
+linked array of `Local` records. Duplicate checks take quadratic time
+in the frame width and lookup scans active bindings. Arithmetic keeps
+its own exact-value cache. EUF resolves Boolean and object terms using
+application nodes that borrow tokens until the assertion callback
+returns. A term with `let` is limited to 1,000,000 expanded term nodes
+and depth 1,024. Other parser and proof resource limits still apply.
+
+When source assertions contain `let`, the producer and translator run
+`build-challenge --expand-lets` to obtain the assertion stream. The
+translator looks for `build-challenge` beside its own script.
+Carcara checks the proof with
+`--expand-let-bindings` against the original statement. The native
+challenge builder and replay reader each elaborate the original input.
+Use `--let-uf` for the generated qualification. The
+{download}`v46 receipts <../evidence/data/uf-let-v46.json>` also
+record successful replay on the four modified quasigroup examples.
+The original files still fail the sort check.
 
 ### Historical v12 fragment checks
 

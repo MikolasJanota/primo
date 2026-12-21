@@ -22,7 +22,7 @@ EXAMPLES = (
 def main():
     output = Path("probe-" + os.environ["SLURM_JOB_ID"] + ".json")
     root, solver = sys.argv[1:]
-    um = Path("../uf45/final").resolve()
+    um = Path(os.environ.get("UF_UM", "../uf45/final")).resolve()
     tools = {
         key: hashlib.sha256(Path(os.environ[key]).read_bytes()).hexdigest()
         for key in ("CARCARA", "CADICAL")
