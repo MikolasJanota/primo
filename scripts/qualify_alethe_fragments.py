@@ -239,7 +239,7 @@ def object_ite_source(text, index):
     return "\n".join(map(spelling, commands))
 
 
-def let_source(text, index):
+def let_source(text, index, reflexive=False):
     """Preserve each formula while shadowing Boolean and object bindings."""
     commands = parse("(" + text + "\n)")
     for cmd in commands:
@@ -252,6 +252,10 @@ def let_source(text, index):
                 # Resolve an object before shadowing its local name.
                 arg = app[2]
                 app[2] = ["let", [["x", arg]], ["let", [["x", "q"], ["y", "x"]], "y"]]
+                if reflexive:
+                    # The source abstraction can ignore the disequality until
+                    # it receives a checked unit for this reflexive atom.
+                    body = ["or", ["not", ["=", "a0", "a0"]], body]
         # In the inner frame p sees the previous value of saved.
         saved = "|saved|" if index % 2 else "saved"
         cmd[1] = [
@@ -262,7 +266,9 @@ def let_source(text, index):
     return "\n".join(map(spelling, commands))
 
 
-def check_source(args, d, source, sidecar, controls, gate_controls):
+def check_source(
+    args, d, source, sidecar, controls, gate_controls, *, expect_refl=False
+):
     from complete_uf_alethe import complete
 
     proof, challenge, solution = (
@@ -299,6 +305,16 @@ def check_source(args, d, source, sidecar, controls, gate_controls):
     ]
     run(cmd, "challenge proven")
     run([args.um / "check-solution", challenge, solution], "challenge proven")
+    if expect_refl:
+        original = proof.read_text()
+        target = "(cl (= a0 a0)) :rule refl"
+        require(target in original, "missing reflexivity lemma")
+        if gate_controls:
+            initial = digest(solution)
+            proof.write_text(original.replace(target, "(cl (= a0 a1)) :rule refl", 1))
+            run(cmd, "invalid reflexivity", 1)
+            require(digest(solution) == initial, "published invalid reflexivity")
+            proof.write_text(original)
     if gate_controls:
         initial = digest(solution)
         text = proof.read_text()
@@ -427,6 +443,16 @@ def main():
     parser.add_argument(
         "--let-uf", action="store_true", help="exercise simultaneous EUF let bindings"
     )
+    parser.add_argument(
+        "--unused-sort-uf",
+        action="store_true",
+        help="preserve spare object sort declarations in EUF let cases",
+    )
+    parser.add_argument(
+        "--reflexive-uf",
+        action="store_true",
+        help="require missing object reflexivity units in the source proof",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -434,6 +460,10 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.reflexive_uf:
+        args.unused_sort_uf = True
+    if args.unused_sort_uf:
+        args.let_uf = True
     if args.let_uf:
         args.object_ite_uf = True
     if args.object_ite_uf:
@@ -491,7 +521,15 @@ def main():
             )
             if args.object_ite_uf and i >= 0:
                 text = object_ite_source(source.read_text(), i)
-                source.write_text(let_source(text, i) if args.let_uf else text)
+                if args.let_uf:
+                    text = let_source(text, i, args.reflexive_uf)
+                if args.unused_sort_uf:
+                    commands = parse("(" + text + "\n)")
+                    commands.insert(1 + i % 3, ["declare-sort", "Spare", "0"])
+                    if i % 2:
+                        commands.insert(1, ["declare-sort", "|unused sort|", "0"])
+                    text = "\n".join(map(spelling, commands))
+                source.write_text(text)
             elif args.gates_uf and i >= 0:
                 source.write_text(gate_source(source.read_text(), i, args.boolean_uf))
             elif args.source_uf:
@@ -619,9 +657,19 @@ def main():
                             )
                     if args.source_uf:
                         gate_controls = args.gates_uf and i == 1
-                        check_source(args, d, source, sidecar, i < 0, gate_controls)
+                        check_source(
+                            args,
+                            d,
+                            source,
+                            sidecar,
+                            i < 0,
+                            gate_controls,
+                            expect_refl=args.reflexive_uf and i >= 0,
+                        )
                         if gate_controls:
-                            report["gate_mutations_rejected"] = 4
+                            report["gate_mutations_rejected"] = (
+                                5 if args.reflexive_uf else 4
+                            )
                         report["source_uf_verified"] = (
                             report.get("source_uf_verified", 0) + 1
                         )

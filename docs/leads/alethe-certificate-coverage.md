@@ -1927,6 +1927,54 @@ Explicit experimental sort erasure remains a separate option.
 The {download}`CLI tests <../../tests/cnf_export_cli.py>` check that
 a rejected signature leaves the previous statement and proof intact.
 
+Use the {download}`v47 queue <../../contrib/patches/micromath/uf-sort-v47/README.md>`
+for the original-source commands and `--unused-sort-uf` for qualification.
+The {download}`shared native reader <../../contrib/patches/micromath/uf-sort-v47/0009-Accept-spare-sorts-in-source-and-prepared-EUF-signat.patch>`
+indexes declared sort names until the first assertion or final query.
+It copies the first non-Boolean result sort for use through replay.
+Since predicates with arguments are unsupported, any supported
+function with an object argument also has an object result. The
+reader checks all argument sorts against that result. Spare sorts
+add no symbols to the challenge. The translator projects the signature
+to one sort for its proof-term checks and legacy serialization.
+
+The four quasigroup examples now pass both Carcara and uM with
+both declarations intact. The
+{download}`corpus driver <../../scripts/qualify_uf_qg.py>` checks
+each input hash against the v45 records before invoking the exporter.
+It uses the same metadata handling and final original-file check as
+the v45 audit.
+
+### Reflexive equalities in the source abstraction
+
+An equality like `(= a a)` is true in EUF. Primo can simplify it before
+collecting any conflict. The source abstraction can still give the
+corresponding propositional atom either truth value. When CaDiCaL
+reports SAT, retry once only if at least one reflexive object equality
+from the assertions already has an atom number and lacks a positive
+unit clause. Keep the first refutation unchanged when it succeeds.
+
+Collect syntactically identical object operands during the existing gate
+walk, deduplicating by printed equality. For each missing unit, append
+one numbered EUF lemma after the fragment. Assume the disequality,
+prove reflexivity by `refl`, resolve to contradiction and discharge the
+assumption. Remove the double negation and false literal as for any
+other scoped lemma. The unit uses the original atom number. Rebuild
+the LRAT trace from the extended clause list. Each added EUF lemma has a constant
+number of steps and copies its equality a constant number of times.
+This gives no size bound on the new propositional refutation.
+Boolean equivalence stays on the gate path. Carcara checks the complete
+proof and uM independently proves the equality clauses before SAT import.
+
+The {download}`diagnostic <../../scripts/diagnose_uf_closure.py>`
+compares reflexivity and symmetry with both core reduction and all
+exported lemmas. On `qg5/iso_brn188`, `qg5/iso_brn153` and
+`loops6/iso_icl096`, reflexivity sufficed in both configurations.
+Symmetry alone left the abstraction satisfiable. The diagnostic adds
+clauses only to test this hypothesis. The
+{download}`producer <../../scripts/complete_uf_alethe.py>` must prove
+the units for certification. Use `--reflexive-uf` for generated tests.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

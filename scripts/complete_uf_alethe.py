@@ -39,7 +39,32 @@ def derive(target, hints, emit):
     return label, clause
 
 
-def close(work, rows, atoms, cadical, out):
+def reflexive_lemma(out, index, eq):
+    """Use the scoped lemma grammar in PreparedUF.md, with one negative premise."""
+    label = f"lemma.{index}"
+    print(f"(anchor :step {label}.discharge)", file=out)
+    print(f"(assume {label}.p0 (not {eq}))", file=out)
+    print(f"(step {label}.e0 (cl {eq}) :rule refl)", file=out)
+    print(
+        f"(step {label}.empty (cl) :rule resolution :premises ({label}.e0 {label}.p0))",
+        file=out,
+    )
+    print(
+        f"(step {label}.discharge (cl (not (not {eq})) false) :rule subproof :discharge ({label}.p0))",
+        file=out,
+    )
+    print(f"(step {label}.false (cl (not false)) :rule false)", file=out)
+    print(
+        f"(step {label}.p0.dn (cl (not (not (not {eq}))) {eq}) :rule not_not)", file=out
+    )
+    print(
+        f"(step {label} (cl {eq}) :rule resolution :premises ({label}.discharge {label}.false {label}.p0.dn))",
+        file=out,
+    )
+    return label
+
+
+def close(work, rows, atoms, cadical, out, retry=None):
     cnf, trace = work / "query.cnf", work / "query.lrat"
     with cnf.open("w") as stream:
         print("p cnf", len(atoms), len(rows), file=stream)
@@ -51,6 +76,14 @@ def close(work, rows, atoms, cadical, out):
         check=False,
         timeout=120,
     )
+    if (
+        retry
+        and proc.returncode == 10
+        and b"s SATISFIABLE" in proc.stdout.splitlines()
+        and retry()
+    ):
+        trace.unlink(missing_ok=True)
+        return close(work, rows, atoms, cadical, out)
     require(
         proc.returncode == 20 and b"s UNSATISFIABLE" in proc.stdout.splitlines(),
         "prepared abstraction was not refuted",
@@ -202,7 +235,7 @@ def lift_choices(steps, choices, commands):
             step[2] = expand(step[2])
 
 
-def gate_rows(leaves, out, commands, choices):
+def gate_rows(leaves, out, commands, choices, reflexive):
     """Signed Boolean clauses from Replay::boolean in src/smt/alethe_replay.cpp."""
     seen = set()
     serial = 0
@@ -254,6 +287,8 @@ def gate_rows(leaves, out, commands, choices):
                 "invalid equality sorts or arity",
             )
             if not boolean(args[0]):
+                if args[0] == args[1]:
+                    reflexive.setdefault(spelling(expr), None)
                 for child in args:
                     yield from objects(child)
                 return
@@ -453,9 +488,10 @@ def complete(
                 if source:
                     name = reduce_signs(name, lits, out)
                 add(name, lits)
+            reflexive = {}
             if source:
                 choices = {}
-                for name, lits in gate_rows(leaves, out, commands, choices):
+                for name, lits in gate_rows(leaves, out, commands, choices, reflexive):
                     add(name, lits)
                 if choices:
                     for name, lits in choice_rows(choices, out):
@@ -463,9 +499,23 @@ def complete(
                     lift_choices(steps, choices, commands)
                     text = "\n".join(map(spelling, steps))
             print(text, file=out)
+            lemma_count = 0
             for step in steps:
                 if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):
                     add(step[1], step[2][1:])
+                    lemma_count += 1
+
+            def add_reflexive_units():
+                # Only reuse atoms already numbered in the source abstraction.
+                units = {clause[0] for _, clause in rows.values() if len(clause) == 1}
+                index = lemma_count
+                for eq in reflexive:
+                    if eq in ids and ids[eq] not in units:
+                        label = reflexive_lemma(out, index, eq)
+                        rows[len(rows) + 1] = label, (ids[eq],)
+                        index += 1
+                return index > lemma_count
+
             if empty is not None:
                 print("(step f (cl (not false)) :rule false)", file=out)
                 print(
@@ -473,7 +523,14 @@ def complete(
                     file=out,
                 )
             else:
-                close(work, rows, {i: a for a, i in ids.items()}, cadical, out)
+                close(
+                    work,
+                    rows,
+                    {i: a for a, i in ids.items()},
+                    cadical,
+                    out,
+                    add_reflexive_units if reflexive else None,
+                )
         check = subprocess.run(
             [
                 carcara,

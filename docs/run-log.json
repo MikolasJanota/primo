@@ -4,6 +4,58 @@
   "entries": [
     {
       "date": "2026-12-21",
+      "commit": "56aba9712d88b396aff613c06000fe123f6f506f",
+      "id": "2026-12-21-uf-sort-v47",
+      "verification": "SLURM Primo Debug ASan build 569790 (569772 missing sanitizer linker path). ASAN_OPTIONS=detect_leaks=1:strict_init_order=1 ctest --test-dir build-slurm-rel --output-on-failure -j2 569875 passed 55/55 after restoring missing benchmark fixtures from run 569862. make python-test PYTHON=python3.11 569983 passed 580, skipped 14 after restoring source, fixtures and Ruff missing in 569892.",
+      "kind": "Original QF_UF spare sorts and source reflexivity",
+      "um": "3e93b4935c15765dd910ddffa021f0640c7f0e03",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-sort-v47",
+      "recovery": "Offline clone, fsck, checksums and bundle verification passed. Nine patches applied to base reproduce tree b0747eb56d4eeeb10224c8395968e6e8b72cb785.",
+      "build": "SLURM Primo release 569641, CLI regressions 569643. uM release 569644 with EUF and LRA regressions and ASan/UBSan 569646 (leak detection disabled) with EUF regressions, both with end-to-end source proof. Tested uM tree 6a8320ca015fd142dbf0b71f81d8b8401c1be3bf differs from tip only in smt/PreparedUF.md.",
+      "archive_sha256": {
+        "tip47.tar.gz": "247f2e137797268324da5e45d33f2135643c6b78f97acacc26491dc16061cf52"
+      },
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "d6697eaf7c3d72d96387305a075f36749471ca3434119d62cf5f800352eab684",
+        "scripts/qualify_alethe_fragments.py": "8c730cd8aae62e4ae5e8ab1759521c19e1a91b3b18ddd5a12ab77280d74e811f",
+        "scripts/uf_source_audit.py": "a7ed1433e7e04d5b88074fe4c1230d5c30c32f3add40656d98fb8675209e0ae8",
+        "scripts/diagnose_uf_closure.py": "bd07a51fcc849b7cf5bbd110ea15ecd400cb91bb94d26c35f2518f13b40db48c",
+        "scripts/qualify_uf_qg.py": "bc209c9e2cb6385498a7134c9662445190a609bbebd4c65b19875a0cb6cca67d"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py FLAG --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((SEED + SLURM_ARRAY_TASK_ID)) --count 50 --out gate-JOB/TASK",
+      "generator": "uf_case with spare sorts, scoped let and conditional terms. SLURM 569649 --unused-sort-uf SEED=202612710 with original producer from 56aba971. SLURM 569802 --reflexive-uf SEED=202612810 with retry producer and required reflexivity step. Reference Z3 INPUT.",
+      "drivers": {
+        "first_gate_sha256": "3380c68a3b091feee4d3545d50780a6eae3d5a7853ee903787b100f16382e79c",
+        "first_producer_sha256": "0c2a83f57624ec4751b5ca2a49493cbda05ee67633c1fbee55abf240873f5f43"
+      },
+      "pilots": "569647 and 569795 issued 12 cases each with base seed minus 10. 3 SAT, 9 certified UNSAT each, excluded. 569792 discarded when its reflexivity expectation incorrectly included Boolean-only controls. Restricted expectation to generated UNSAT and corrected module path before 569795.",
+      "resources": "Tasks 0 through 19 per gate, compute,gpu CPU only, 1 CPU 5 GiB 20 min per shard, driver 30 s per subprocess and producer 120 s per external command. Preprocessing off.",
+      "results_per_gate": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "carcara_valid": 740,
+        "kernel_verified_unsat": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard checks seven Boolean controls and one fixed EUF case outside generated totals. 80 choice mutations rejected per gate, plus 20 forged reflexivity steps on the second gate. SAT status comparison only.",
+      "originals": "SLURM 569669 tasks 0-3, python3.11 qualify_uf_qg.py MANIFEST QF_UF_ROOT PRIMO UM --examples. Original inputs, including both declarations. All four matched the proof hashes of the reduced v46 diagnostics.",
+      "diagnostic": "SLURM 569774 tasks 0-2, python3.11 diagnose_uf_closure.py PRIMO UM/smt/build-challenge INPUT for qg5/iso_brn188, qg5/iso_brn153 and loops6/iso_icl096 with .smt2 extension. CaDiCaL SAT with core or none until reflexive units added. Job 569783 --selection three.txt with these same three paths passed Carcara and uM. 9 GiB allocation, 8 GiB address space per process. 120 s per command except 300 s for producer on replay.",
+      "artifacts": "SLURM primo-uf47-20261221/uf47/gate-JOB/TASK/{summary.json,failure/} (no failures on either gate), qg-569669 and refl/qg-569783",
+      "receipts": {
+        "docs/evidence/data/uf-sort-v47.json": "9febc24cff02279e0825751bf04d52431e355c97ac35a64f9b0d0a9d4869f33d"
+      }
+    },
+    {
+      "date": "2026-12-21",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-21-uf-let-v46",
       "kind": "Original QF_UF shared simultaneous let proofs",
