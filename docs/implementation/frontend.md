@@ -171,7 +171,7 @@ this rewrite does not rerun or extend their qualification.
 
 ## Independent C reader for proof inputs
 
-The standalone C11 library in `contrib/smtlibc/smtlib.h` exposes
+The standalone C11 library in {smtlibcsource}`contrib/smtlibc/smtlib.h` exposes
 lexical events and command boundaries. Neither Primo nor uM uses it yet.
 It is intended to let a checker read the original statement independently
 of solver rewriting. For example, a consumer can count complete commands
@@ -204,20 +204,68 @@ byte offset and byte count, including any quotes and doubled string
 quotes. On error, read the event offset and `reader.error` (static
 text). EOF and errors repeat. Discard unfinished commands on error.
 
-In `contrib/smtlibc/smtlib.c`, depth counts unmatched opens.
+In {smtlibcsource}`contrib/smtlibc/smtlib.c`, depth counts unmatched opens.
 Only the outer list requires an unquoted word as its first element.
 The cursor moves forward without recursion or allocation, taking linear
 time and constant space beyond the input. Callers supply the whole buffer.
 Reserved words share the word category. A keyword must begin with a
 letter or permitted punctuation character after the colon. Bare atoms require a separator before
-another bare atom. The reader accepts unknown command names and does
+another bare atom. The raw reader accepts unknown command names and does
 not check arity, binding, sorts or theory rules. Even `(assert)` passes
 this layer. Never use framing success as proof of a valid statement.
+
+### Reading structured commands
+
+At a command boundary, call `smt_next_command(&reader)` instead of
+collecting raw events. For example, this loop visits assertion bodies
+in source order. The caller must keep the buffer alive and inspect the
+return value before trusting the whole script.
+
+```c
+#include "smtlib.h"
+
+bool assertions(const char* bytes, size_t size,
+                void (*visit)(const char*, size_t)) {
+  smt_reader reader = smt_read(bytes, size);
+  for (;;) {
+    smt_command c = smt_next_command(&reader);
+    if (c.kind == SMT_CMD_ERROR) return false;
+    if (c.kind == SMT_CMD_EOF) return true;
+    if (c.kind == SMT_CMD_ASSERT)
+      visit(bytes + c.args[0].offset, c.args[0].length);
+  }
+}
+```
+
+For `(define-fun f ((x U)) Bool (distinct x y))`, the returned
+`smt_command` has kind `SMT_CMD_DEFINE_FUN`, a `source` span covering
+the entire command, a `head` span for `define-fun`, and `count` equal
+to four. Its `args` spans select `f`, `((x U))`, `Bool` and
+`(distinct x y)`. Offsets always refer to the original buffer.
+The command is returned only after its final parenthesis. An error
+returns `SMT_CMD_ERROR` with `source.offset` and `reader.error`.
+It persists on subsequent reads, including after allocation failure.
+
+In {smtlibcsource}`contrib/smtlibc/command.c`, the `commands` table specifies the
+fields of 27 commands, including declarations, nonrecursive definitions,
+assertions, stack operations and queries. The parser checks compound sorts,
+nonempty applications, simultaneous binding **syntax** for `let`, and
+annotations. An explicit stack of pending syntax checks grows with nesting
+depth and is freed before each return. The parser copies tasks by value and keeps no pointers into the stack
+across reallocations.
+Scanning takes linear time. Compile `smtlib.c` and `command.c` together.
+
+This layer rejects unknown commands, indexed or qualified identifiers,
+quantifiers, lambdas, pattern matching, datatype declarations and recursive
+definitions. It treats options as generic attributes. It does not check
+option-specific values, scopes, signatures, theory rules or session state.
+For instance, the example above parses even if `y` is undeclared.
 
 ### Sources and implementation status
 
 The lexical subset follows SMT-LIB 2.7 §§3.1–3.2 with UTF-8 validation
 per RFC 3629 §4. Onderka, Biere and Böving, *Blazing-Fast SMT-LIB Parsing
 for Rust and Lean* (arXiv 2611.00185v1, §§3–4), motivate the event
-interface. This baseline pulls raw tokens and list boundaries. Typed
+interface. The raw layer pulls tokens and list boundaries. The command layer uses
+a predictive stack for a subset of SMT-LIB 2.7 Appendix B, pp. 104–109. Typed
 handlers, token batching and chunked input are outside this slice.
