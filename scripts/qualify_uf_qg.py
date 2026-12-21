@@ -1,4 +1,4 @@
-"""Check unchanged QG UNSAT inputs from the v45 manifest with complete EUF replay."""
+"""Check unchanged QG or eq_diamond UNSAT inputs with complete EUF replay."""
 
 import argparse
 import gzip
@@ -13,13 +13,10 @@ from uf_source_audit import certify
 from uf_source_probe import EXAMPLES
 
 
-def cases(manifest):
+def cases(manifest, family):
     with gzip.open(manifest, "rt") as stream:
         for row in map(json.loads, stream):
-            if (
-                row["path"].startswith("QG-classification/")
-                and row["expected"] == "unsat"
-            ):
+            if row["path"].startswith(family + "/") and row["expected"] == "unsat":
                 yield row["path"], row["sha256"]
 
 
@@ -31,12 +28,21 @@ def main():
         "--preprocessing", choices=("off", "basic", "auto"), default="off"
     )
     subset = parser.add_mutually_exclusive_group()
+    parser.add_argument(
+        "--direct",
+        action="store_true",
+        help="export conditional proofs and forbid residual solving",
+    )
+    subset.add_argument("--diamonds", action="store_true")
     subset.add_argument("--examples", action="store_true")
     subset.add_argument("--selection", type=Path, help="one relative QG path per line")
     args = parser.parse_args()
-    entries = list(cases(args.manifest))
-    if len(entries) != 3859 or len(dict(entries)) != 3859:
-        raise ValueError("unexpected QG manifest")
+    family, count = (
+        ("eq_diamond", 100) if args.diamonds else ("QG-classification", 3859)
+    )
+    entries = list(cases(args.manifest, family))
+    if len(entries) != count or len(dict(entries)) != count:
+        raise ValueError("unexpected family manifest")
     if args.examples or args.selection:
         hashes = dict(entries)
         paths = (
@@ -72,6 +78,7 @@ def main():
                     ax,
                     Path(work),
                     preprocessing=args.preprocessing,
+                    direct=args.direct,
                 )
             print(json.dumps(row), file=stream)
 

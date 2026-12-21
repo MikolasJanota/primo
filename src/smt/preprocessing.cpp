@@ -20,6 +20,7 @@
 #include "core/symbol_table.hpp"
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
+#include "sat/lit.hpp"
 #include "smt/model_reconstruction.hpp"
 #include "smt/source_facts.hpp"
 #include "theory/arithmetic/linear_polynomial.hpp"
@@ -237,6 +238,7 @@ struct BranchEqualityClosure {
   std::unordered_set<core::TermId> nodes;
 
   std::unordered_map<core::TermId, std::vector<core::TermId>> edges;
+  std::map<std::pair<core::TermId, core::TermId>, core::TermId> edge_atoms;
 
   std::vector<core::TermId> path(core::TermId lhs, core::TermId rhs) const {
     std::vector<core::TermId> pending{lhs};
@@ -1341,7 +1343,7 @@ void collect_applications(const core::TermManager& terms, core::TermId root,
 }
 
 void collect_branch_equalities(const core::TermManager& terms, core::TermId branch,
-                               BranchEqualityClosure& closure, bool record_edges) {
+                               BranchEqualityClosure& closure, const SourceFacts* facts) {
   std::vector<core::TermId> work{branch};
   while (!work.empty()) {
     const core::TermId term = work.back();
@@ -1350,7 +1352,9 @@ void collect_branch_equalities(const core::TermManager& terms, core::TermId bran
     if (node.kind == core::TermKind::Equality) {
       const auto lhs = node.children.at(0), rhs = node.children.at(1);
       closure.unite(lhs, rhs);
-      if (record_edges) {
+      if (facts) {
+        if (facts->recording_implications())
+          closure.edge_atoms.try_emplace(ordered_pair(lhs, rhs), term);
         closure.edges[lhs].push_back(rhs);
         closure.edges[rhs].push_back(lhs);
       }
@@ -1406,7 +1410,7 @@ void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeR
 
   std::vector<BranchEqualityClosure> closures(branches.size());
   for (std::size_t i = 0; i < branches.size(); ++i) {
-    collect_branch_equalities(terms, branches[i], closures[i], facts != nullptr);
+    collect_branch_equalities(terms, branches[i], closures[i], facts);
   }
 
   std::unordered_set<core::TermId> shared = closures.front().nodes;
@@ -1444,10 +1448,21 @@ void bridge_or_node(core::TermManager& terms, core::TermId term, EqualityBridgeR
       }
       if (common && emitted.insert(ordered_pair(lhs, rhs)).second) {
         result.equalities.push_back(terms.mk_eq(lhs, rhs));
-        if (facts && terms.get(lhs).sort == terms.symbols().real_sort()) {
+        if (facts && terms.get(lhs).sort != terms.symbols().bool_sort() &&
+            (facts->recording_implications() ||
+             terms.get(lhs).sort == terms.symbols().real_sort())) {
           for (std::size_t b = 0; b < branches.size(); ++b) {
             auto path = closures[b].path(lhs, rhs);
-            if (path.size() > 2) facts->add_case_path({term, branches[b], std::move(path)});
+            if (facts->recording_implications()) {
+              // Keep the original orientation, even for a one-edge path.
+              std::vector<core::TermId> premises;
+              for (std::size_t edge = 1; edge < path.size(); ++edge)
+                premises.push_back(
+                    closures[b].edge_atoms.at(ordered_pair(path[edge - 1], path[edge])));
+              facts->add_implication(std::move(premises), result.equalities.back());
+            } else if (path.size() > 2) {
+              facts->add_case_path({term, branches[b], std::move(path)});
+            }
           }
         }
       }
@@ -3655,7 +3670,9 @@ EqualityBridgeResult EqualityBridge::bridge(const std::vector<core::TermId>& ass
                                             SourceFacts* facts) {
   EqualityBridgeResult result;
   for (const core::TermId assertion : assertions) {
-    collect_equality_bridges(terms_, assertion, result, facts && facts->native() ? facts : nullptr);
+    collect_equality_bridges(
+        terms_, assertion, result,
+        facts && (facts->native() || facts->recording_implications()) ? facts : nullptr);
   }
   return result;
 }
@@ -4805,6 +4822,9 @@ SolvedConstantSubstitutionResult substitute_solved_constants(
       continue;
     }
     const bool inserted = replacements.emplace(candidate.variable, candidate.definition).second;
+    if (inserted && accepted_real_equalities && candidate.direct_equality != core::kInvalidTermId &&
+        terms.get(candidate.variable).sort != terms.symbols().real_sort())
+      result.proof_definitions.emplace(candidate.variable, candidate.direct_equality);
     if (inserted && accepted_real_equalities &&
         terms.get(candidate.variable).sort == terms.symbols().real_sort()) {
       SolvedRealEquality witness{candidate.variable, candidate.definition, {}};
@@ -4926,8 +4946,17 @@ ForcedAtomPropagationResult propagate_forced_atoms(core::TermManager& terms,
   }
 
   theory::equality::IncrementalCongruenceClosure closure(terms);
-  for (const auto& [lhs, rhs] : assignments.equalities) {
-    closure.assert_equal(lhs, rhs);
+  // Local one-based reason IDs refer to the unit vector, never to term IDs.
+  const bool explain = facts && facts->recording_implications() &&
+                       !assignments.disequalities.empty() &&
+                       assignments.equalities.size() <=
+                           static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max());
+  for (std::size_t i = 0; i < assignments.equalities.size(); ++i) {
+    const auto [lhs, rhs] = assignments.equalities[i];
+    if (explain)
+      closure.assert_equal(lhs, rhs, {sat::Lit{static_cast<std::int32_t>(i + 1)}});
+    else
+      closure.assert_equal(lhs, rhs);
   }
   for (const auto& [lhs, rhs] : assignments.disequalities) {
     closure.add_term(lhs);
@@ -4952,6 +4981,18 @@ ForcedAtomPropagationResult propagate_forced_atoms(core::TermManager& terms,
   }
   for (const auto& [lhs, rhs] : assignments.disequalities) {
     if (closure.are_equal(lhs, rhs) && emitted.insert(terms.mk_bool(false)).second) {
+      if (explain && terms.get(lhs).sort != terms.symbols().bool_sort()) {
+        if (const auto support = closure.explain_equal(lhs, rhs)) {
+          std::vector<core::TermId> premises;
+          for (const auto reason : *support) {
+            const auto [a, b] =
+                assignments.equalities.at(static_cast<std::size_t>(reason.value) - 1);
+            premises.push_back(terms.mk_eq(a, b));
+          }
+          const auto conclusion = terms.mk_eq(lhs, rhs);
+          facts->add_implication(std::move(premises), conclusion);
+        }
+      }
       result.assertions.push_back(terms.mk_bool(false));
     }
   }

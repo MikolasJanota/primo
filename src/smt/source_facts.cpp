@@ -91,10 +91,16 @@ void SourceFacts::record_domain_clause(const core::TermManager& terms, TermId cl
       }
 }
 
+void SourceFacts::add_implication(std::vector<TermId> premises, TermId conclusion) {
+  if (premises.empty() || std::ranges::find(premises, conclusion) != premises.end()) return;
+  implications_.push_back({std::move(premises), conclusion});
+}
+
 void SourceFacts::record_solved(core::TermManager& terms, const std::vector<TermId>& before,
                                 const SolvedConstantSubstitutionResult& after,
                                 const std::vector<SolvedRealEquality>& witnesses) {
-  if (witnesses.empty() && (!native_ || after.substitutions.empty())) return;
+  if (witnesses.empty() && ((!native_ && !record_implications_) || after.substitutions.empty()))
+    return;
   struct Definition {
     std::size_t fact;
     TermId replacement;
@@ -115,7 +121,7 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
     }
     definitions.emplace(w.variable, Definition{add(std::move(fact)), w.definition});
   }
-  if (definitions.empty() && !native_) return;
+  if (definitions.empty() && !native_ && !record_implications_) return;
   std::unordered_set<TermId> replaced;
   for (const auto& substitution : after.substitutions) replaced.insert(substitution.first);
   const auto selected_variables = [&](TermId original, bool guarded) {
@@ -141,14 +147,16 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
     std::ranges::sort(variables);
     return variables;
   };
-  if (native_) {
+  if (native_ || record_implications_) {
     std::vector<TermId> changed_atoms;
     for (const auto& [from, to] : after.proof_rewrites) {
       if (from == to) continue;
       const auto& node = terms.get(from);
-      if (node.kind == TermKind::Le || node.kind == TermKind::Lt ||
+      if ((!record_implications_ && (node.kind == TermKind::Le || node.kind == TermKind::Lt)) ||
           (node.kind == TermKind::Equality &&
-           terms.get(node.children.front()).sort == terms.symbols().real_sort()))
+           (record_implications_
+                ? terms.get(node.children.front()).sort != terms.symbols().bool_sort()
+                : terms.get(node.children.front()).sort == terms.symbols().real_sort())))
         changed_atoms.push_back(from);
     }
     std::ranges::sort(changed_atoms);
@@ -156,7 +164,31 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
                                                           after.substitutions.end());
     for (auto from : changed_atoms) {
       AtomRewrite rewrite{from, after.proof_rewrites.at(from), {}};
-      for (const auto var : selected_variables(from, true)) {
+      const auto variables = selected_variables(from, true);
+      if (record_implications_) {
+        // Transport either polarity through the actual source orientation
+        // of the definitions. Do not treat a solved variable as an axiom.
+        std::vector<TermId> guards;
+        for (auto var : variables) {
+          const auto definition = after.proof_definitions.find(var);
+          if (definition == after.proof_definitions.end()) break;
+          guards.push_back(definition->second);
+        }
+        // A theory-specific substitution may have no direct equality witness.
+        if (guards.empty() || guards.size() != variables.size()) continue;
+        const auto& target = terms.get(rewrite.to);
+        if (target.kind == TermKind::Equality) {
+          auto forward = guards;
+          forward.push_back(from);
+          add_implication(std::move(forward), rewrite.to);
+          guards.push_back(rewrite.to);
+        } else if (target.kind != TermKind::BoolValue || !target.bool_value) {
+          continue;
+        }
+        add_implication(std::move(guards), from);
+        continue;
+      }
+      for (const auto var : variables) {
         const auto eq = terms.mk_eq(var, replacements.at(var));
         const auto it = definitions.find(var);
         rewrite.equalities.push_back(
@@ -165,6 +197,7 @@ void SourceFacts::record_solved(core::TermManager& terms, const std::vector<Term
       if (!rewrite.equalities.empty()) atom_rewrites_.push_back(std::move(rewrite));
     }
   }
+  if (record_implications_) return;
   std::vector<TermId> pending(before.rbegin(), before.rend());
   std::unordered_set<TermId> visited;
   while (!pending.empty()) {

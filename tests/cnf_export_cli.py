@@ -705,6 +705,43 @@ def alethe_regressions(solver: str, directory: Path) -> None:
             saved == (statement.read_bytes(), sidecar.read_bytes()),
             "changed rejected pair",
         )
+    direct = [*command, "--export-preprocessing-lemmas", "--no-uf-symmetry-breaking"]
+    diamond = (
+        unused
+        + """
+(declare-const c U)(declare-const d U)(declare-const e U)
+(declare-const g U)(declare-const h U)
+(assert (and (or (and (= b a) (= b c)) (and (= a d) (= c d)))
+             (or (and (= c e) (= e g)) (and (= h c) (= g h)))
+             (not (= a g))))
+(check-sat)"""
+    )
+    result = invoke(
+        [
+            *direct,
+            "--preprocessing-mode=auto",
+            "--eq-bridge",
+            "--no-solved-constant-substitution",
+            "--stats",
+        ],
+        diamond,
+    )
+    require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
+    fragment = sidecar.read_text()
+    require(":export.preprocessing-lemmas 5\n" in result.stderr, result.stderr)
+    require(":rule trans" in fragment and ":rule symm" in fragment, fragment)
+    require(
+        invoke(direct, source).returncode != 0,
+        "accepted arithmetic preprocessing lemmas",
+    )
+    result = invoke(
+        [*direct, "--preprocessing-mode=off", "--stats"], unused + CONGRUENCE
+    )
+    require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
+    require(
+        not re.search(r":export.preprocessing-lemmas [1-9]", result.stderr),
+        result.stderr,
+    )
     for mode in ("none", "core", "mus"):
         result = invoke([*command, "--export-cnf-reduction", mode], source)
         require(

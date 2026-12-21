@@ -883,6 +883,7 @@ enum class StatKey : std::size_t {
   ExportFormatConflictsUs,
   ExportFormatInputUs,
   ExportMainUnsat,
+  ExportPreprocessingLemmas,
   ExportPreprocessingUnsat,
   ExportReconstructionAttempted,
   ExportReconstructionCompleted,

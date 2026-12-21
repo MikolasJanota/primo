@@ -467,6 +467,57 @@ def check_preprocessing_controls(args):
     return "two conflicts verified, SAT control rejected"
 
 
+def check_direct_controls(args):
+    """Both polarities need the defining equality, including when written backwards."""
+    from complete_uf_alethe import complete
+
+    d = args.out / "substitution"
+    d.mkdir()
+    source, fragment, proof = (
+        d / n for n in ("input.smt2", "pre.alethe", "source.alethe")
+    )
+    definition = "(assert (= (f a) b))"
+    text = f"""(set-logic QF_UF)
+(declare-sort U 0)
+(declare-const a U)
+(declare-const b U)
+(declare-const c U)
+(declare-fun f (U) U)
+(declare-const p Bool)
+{definition}
+(assert (or p (= (f b) c)))
+(assert (or (not p) (= (f b) c)))
+(assert (or p (not (= (f (f a)) c))))
+(assert (or (not p) (not (= (f (f a)) c))))
+(check-sat)
+"""
+    source.write_text(text)
+    require(run([args.reference, source]) == "unsat", "invalid substitution fixture")
+    check_preprocessed(args, d, source, "unsat", {}, False)
+    require(
+        fragment.read_text().count(":rule cong") >= 2, "missing guarded congruences"
+    )
+    expected = digest(proof)
+    source.write_text(text.replace(definition, ""))
+    require(run([args.reference, source]) == "sat", "invalid substitution control")
+    try:
+        complete(
+            source,
+            fragment,
+            proof,
+            args.cadical,
+            args.carcara,
+            source=True,
+            uf_reader=args.um / "smt/build-challenge",
+        )
+    except ValueError as exc:
+        require("abstraction was not refuted" in str(exc), str(exc))
+    else:
+        raise ValueError("unguarded substitution")
+    require(digest(proof) == expected, "failed completion replaced output")
+    return "guarded congruences verified, SAT control rejected"
+
+
 def check_preprocessed(args, d, source, answer, report, fixture):
     pre = d / "pre"
     fragment = pre.with_suffix(".alethe")
@@ -475,6 +526,7 @@ def check_preprocessed(args, d, source, answer, report, fixture):
             args.solver,
             "--quiet",
             "--preprocessing-mode=" + args.preprocess_uf,
+            *(["--export-preprocessing-lemmas"] if args.direct_preprocessing else []),
             "--no-uf-symmetry-breaking",
             "--export-cnf-reduction=core",
             "--export-alethe-fragment",
@@ -490,14 +542,28 @@ def check_preprocessed(args, d, source, answer, report, fixture):
             "preprocessed SAT published proof",
         )
     else:
-        check_source(args, d, source, fragment, False, False, refine=True)
+        check_source(
+            args,
+            d,
+            source,
+            fragment,
+            False,
+            False,
+            refine=not args.direct_preprocessing,
+        )
         proof = (d / "source.alethe").read_text()
         extra = proof.count("(anchor :step lemma.") - fragment.read_text().count(
             "(anchor :step lemma."
         )
+        if args.direct_preprocessing:
+            require(extra == 0, "unexpected residual lemma")
         if fixture:
             require(
-                not fragment.stat().st_size and extra == 1,
+                (
+                    fragment.stat().st_size > 0
+                    if args.direct_preprocessing
+                    else not fragment.stat().st_size and extra == 1
+                ),
                 "expected early EUF closure",
             )
             report["early_fixture"] = "verified"
@@ -559,6 +625,11 @@ def main():
         choices=("basic", "auto"),
         help="also certify a preprocessed source export without symmetry breaking",
     )
+    parser.add_argument(
+        "--direct-preprocessing",
+        action="store_true",
+        help="require a source proof without residual solving",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -566,6 +637,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.direct_preprocessing and not args.preprocess_uf:
+        parser.error("--direct-preprocessing requires --preprocess-uf")
     if args.preprocess_uf:
         args.source_uf = True
     if args.reflexive_uf:
@@ -608,7 +681,9 @@ def main():
     }
     axioms = args.out / "axioms.umd"
     run([u / "build-axioms", "--fragment", "finitary" if lra else "equality", axioms])
-    if args.preprocess_uf:
+    if args.direct_preprocessing:
+        report["direct"] = check_direct_controls(args)
+    elif args.preprocess_uf:
         report["refinement_controls"] = check_preprocessing_controls(args)
     if args.boolean_uf:
         report["boolean_fixtures"] = check_boolean_fixtures(args)

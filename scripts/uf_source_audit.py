@@ -69,12 +69,18 @@ def stage(row, name, cmd, expected=None, timeout=120):
         return False
 
 
-def certify(row, path, solver, um, ax, work, *, preprocessing="off"):
+def certify(row, path, solver, um, ax, work, *, preprocessing="off", direct=False):
     options, refinement = [], []
     if preprocessing != "off":
         row["preprocessing"] = preprocessing
         options = ["--no-uf-symmetry-breaking"]
-        refinement = ["--refine-with", solver]
+        if direct:
+            options.append("--export-preprocessing-lemmas")
+            row["direct"] = True
+        else:
+            refinement = ["--refine-with", solver]
+    elif direct:
+        raise ValueError("direct replay requires preprocessing")
     prepared, proof, source, ch, sol = (
         work / n for n in ("prepared", "full.alethe", "src.smt2", "ch", "proof.ump")
     )
@@ -98,6 +104,8 @@ def certify(row, path, solver, um, ax, work, *, preprocessing="off"):
         return
     fragment = work / "prepared.alethe"
     row["fragment_bytes"] = fragment.stat().st_size
+    if direct:
+        row["scopes"] = fragment.read_bytes().count(b"(anchor :step lemma.")
     car = os.environ["CARCARA"]
     if not stage(
         row,

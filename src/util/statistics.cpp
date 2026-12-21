@@ -884,6 +884,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(StatKey::Count)>
     ":export.format-conflicts.us"sv,
     ":export.format-input.us"sv,
     ":export.main-unsat"sv,
+    ":export.preprocessing-lemmas"sv,
     ":export.preprocessing-unsat"sv,
     ":export.reconstruction.attempted"sv,
     ":export.reconstruction.completed"sv,

@@ -286,6 +286,8 @@ struct SolvedRealEquality {
 
 struct SolvedConstantSubstitutionResult {
   std::unordered_map<core::TermId, core::TermId> proof_rewrites;
+  // Accepted non-Real direct definitions keyed by eliminated variable, in input orientation.
+  std::unordered_map<core::TermId, core::TermId> proof_definitions;
   std::vector<core::TermId> assertions;
   std::vector<std::pair<core::TermId, core::TermId>> substitutions;
   std::size_t candidates = 0;

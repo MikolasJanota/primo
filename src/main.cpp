@@ -404,6 +404,9 @@ int run_main(int argc, char** argv) {
          "proofs to FILE.alethe")
       ->type_name("FILE")
       ->excludes("--export-cnf");
+  app.add_flag("--export-preprocessing-lemmas", solver_options.export_preprocessing_lemmas,
+               "Include conditional equality proofs for QF_UF source replay")
+      ->needs("--export-alethe-fragment");
   std::string source_prefix_path;
   app.add_option("--export-source-prefix", source_prefix_path,
                  "EXPERIMENTAL: export signed QF_LRA clause obligations for original-source replay")
@@ -1099,9 +1102,10 @@ int run_main(int argc, char** argv) {
     // unclassified.
     if (name == "-q" || name == "--quiet" || name == "--stats" || name == "--version" ||
         name == "--help" || name == "--preprocess-only" || name == "--cancel-grace-seconds" ||
-        name == "--check-model" || starts_with(name, "--export-cnf") ||
-        starts_with(name, "--export-alethe") || name == "--export-source-prefix" ||
-        name == "--experimental-export-erase-sorts" || name == "files") {
+        name == "--check-model" || name == "--export-preprocessing-lemmas" ||
+        starts_with(name, "--export-cnf") || starts_with(name, "--export-alethe") ||
+        name == "--export-source-prefix" || name == "--experimental-export-erase-sorts" ||
+        name == "files") {
       return kGroupProcedural;
     }
     if (starts_with(name, "--experimental-")) {

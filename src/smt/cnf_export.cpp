@@ -421,19 +421,37 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
   if (theory_ == ExportCnfTheory::Uf) {
     const auto retained = selected ? selected->size() : numeric_->size();
     statistics.set(util::StatKey::ExportReconstructionSelected, retained);
+    // The writer consumes the signed assumptions synchronously. Reuse the
+    // buffer and numbering across prepared conflicts and source implications.
+    std::vector<std::pair<core::TermId, bool>> facts;
+    const auto emit = [&](std::size_t index) {
+      bool complete = false;
+      document_.conflict([&](std::ostream& out) {
+        complete = write_alethe_equality_lemma(out, index, terms_, facts, cancelled);
+      });
+      return complete;
+    };
     for (std::size_t i = 0; i < retained; ++i) {
       if (cancelled && cancelled()) return false;
-      std::vector<std::pair<core::TermId, bool>> facts;
+      facts.clear();
       for (const auto lit : numeric_->read(selected ? (*selected)[i] : i)) {
         const auto [term, positive] = atoms_.at(lit.value > 0 ? lit.value : -lit.value);
         facts.emplace_back(term, lit.value == positive);
       }
-      bool complete = false;
-      document_.conflict([&](std::ostream& out) {
-        complete = write_alethe_equality_lemma(out, i, terms_, facts, cancelled);
-      });
-      if (!complete) return false;
+      if (!emit(i)) return false;
       statistics.set(util::StatKey::ExportReconstructionLemmas, i + 1);
+    }
+    // Source lemmas supplement the selected prepared core. The equality
+    // writer reconstructs each conditional proof before publication.
+    std::size_t extra = 0;
+    for (const auto& implication : source_facts_.implications()) {
+      if (cancelled && cancelled()) return false;
+      facts.clear();
+      facts.reserve(implication.premises.size() + 1);
+      for (const auto premise : implication.premises) facts.emplace_back(premise, false);
+      facts.emplace_back(implication.conclusion, true);
+      if (!emit(retained + extra)) return false;
+      statistics.set(util::StatKey::ExportPreprocessingLemmas, ++extra);
     }
     statistics.set(util::StatKey::ExportReconstructionCompleted, 1);
     return true;
@@ -802,6 +820,11 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
     if (!logic || !checked)
       throw UnsupportedInput("--export-cnf requires an admitted logic and one check-sat");
 
+    if (options.export_preprocessing_lemmas) {
+      if (!options.export_alethe || theory != ExportCnfTheory::Uf)
+        throw UnsupportedInput("preprocessing lemmas require a QF_UF Alethe fragment");
+      original_facts.enable_equality_implications();
+    }
     if (theory != ExportCnfTheory::Uf && options.experimental_export_erase_sorts)
       throw UnsupportedInput("sort erasure is only supported for QF_UF export");
     if (options.export_source_prefix) {

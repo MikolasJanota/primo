@@ -21,10 +21,21 @@ struct SolvedConstantSubstitutionResult;
 struct SolvedRealEquality;
 
 // A query owns a graph. IDs in the prefix are one-based; source assertion
-// ordinals are zero-based. Only facts reachable from a clause use are written.
+// ordinals are zero-based. Only reachable prefix facts are written.
+// Conditional equality lemmas are a separate collection exported after core reduction.
 class SourceFacts {
  public:
   explicit SourceFacts(bool native = false) : native_(native) {}
+  // See "Conditional equality proofs from preprocessing" in the certificate notes.
+  // No implication is an assertion. Consumers must justify every antecedent.
+  struct EqualityImplication {
+    std::vector<core::TermId> premises;
+    core::TermId conclusion;
+  };
+  void enable_equality_implications() { record_implications_ = true; }
+  bool recording_implications() const { return record_implications_; }
+  void add_implication(std::vector<core::TermId> premises, core::TermId conclusion);
+  const auto& implications() const { return implications_; }
   struct RewriteEquality {
     core::TermId formula;
     std::optional<std::size_t> fact;
@@ -87,6 +98,8 @@ class SourceFacts {
  private:
   std::size_t add(Fact fact);
   bool native_;
+  bool record_implications_ = false;
+  std::vector<EqualityImplication> implications_;
   std::vector<std::pair<core::TermId, BoundSupport>> bounds_;
   std::vector<std::array<core::TermId, 3>> domain_paths_;
   std::vector<CasePath> case_paths_;
