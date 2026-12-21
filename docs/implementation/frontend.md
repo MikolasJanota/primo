@@ -172,7 +172,8 @@ this rewrite does not rerun or extend their qualification.
 ## Independent C reader for proof inputs
 
 The standalone C11 library in {smtlibcsource}`contrib/smtlibc/smtlib.h` exposes
-lexical events and command boundaries. Neither Primo nor uM uses it yet.
+lexical events and command boundaries. The optional uM challenge builder uses this
+library. Primo itself keeps its independent C++ frontend.
 It is intended to let a checker read the original statement independently
 of solver rewriting. For example, a consumer can count complete commands
 in a caller-owned UTF-8 buffer without constructing terms.
@@ -381,6 +382,63 @@ one occurrence and `:pattern` in QF_UF. Other attributes are retained
 in the span without interpretation. The definition and annotation
 tests in {smtlibcsource}`contrib/smtlibc/test_typed.c` exercise these
 rules and check sharing across a chain of 512 definitions.
+
+### Building an original UF challenge in uM
+
+The {download}`v48 recovery instructions <../../contrib/patches/micromath/uf-typed-v48/README.md>`
+explain how to restore the optional challenge builder. With the checkout in
+`contrib/src/micromath-primo-memory`, run these commands from its root.
+
+```sh
+make SMTLIBC_DIR=../../smtlibc build-axioms smt/build-typed-challenge
+./build-axioms --fragment equality equality.umd
+smt/build-typed-challenge equality.umd input.smt2 challenge.umd --typed-source
+```
+
+This entry point requires explicit `set-logic QF_UF` and `check-sat`.
+It reads the original statement, including metadata and optional exit.
+It has no proof input. The regular `smt/build-challenge --source` path
+remains available. The proof translator and native prover still use
+their existing readers. A successful build therefore establishes only
+that uM constructed a challenge.
+
+In the recovered checkout,
+{download}`smt/typed-uf.inc in patch 10 <../../contrib/patches/micromath/uf-typed-v48/0010-Build-optional-typed-QF_UF-challenges-with-the-share.patch>`
+borrows the typed problem
+and input until the last assertion has been translated. `TypedInput`
+maintains a name view per signature. Only uninterpreted declarations
+occupy input slots. `typed_term` binds each formal ID to an evaluated
+argument in a fresh call environment. Applications borrow their children
+from the assertion arena or longer-lived name storage. The source
+encoder consumes the resulting expression before the arena is freed.
+It preserves declaration order, repeated assertion roots and the
+final negated conjunction. Its limitations include a depth bound of
+1,024 and per-assertion limits of one million visits, applications and
+expanded expression size. A shared graph can exceed these limits during
+conversion. Pairwise `distinct` expansion has quadratic size.
+
+After checking every signature and application, the adapter drops
+object-sort IDs. For example, `h : A × B → B` uses the same tuple
+layout as a binary function over a single carrier. Distinct declarations
+retain distinct slots. To see why this works, inject each nonempty
+object domain into a disjoint part of a common carrier. Transport
+functions on well-sorted tuples and choose arbitrary results elsewhere.
+Every well-sorted object term then evaluates to the image of its
+original value. Equality within one sort is preserved. Conversely,
+every object sort can use the same nonempty carrier. This reasoning
+applies to uninterpreted sorts without cardinality constraints.
+
+Boolean positions remain distinct. Nullary propositions keep the existing
+comparison with `True`. Positive-arity predicates round the result of
+`context.Let` with `ite.RoundBool`, following the interpretation layout in
+uM's `tptp/Encoding.md`. Boolean arguments are rounded before tuple
+construction. Thus an uninterpreted function sees Boolean values in
+those positions, even for compound formulas. The adapter adds no axioms
+or kernel rules. See `smt/TypedUF.md` in the queue for the translation
+checklist and
+{download}`the Boolean encoding and snapshot test in patch 11 <../../contrib/patches/micromath/uf-typed-v48/0011-Encode-predicates-and-Boolean-domains-using-existing.patch>`
+for the saved definitions
+checked by the mixed-domain test.
 
 ### Sources and implementation status
 
