@@ -168,3 +168,56 @@ categories, owned syntax, malformed input, and command parsing. The
 definition validation and scope restoration. Historical repairs and external
 comparisons are retained in the [preservation map](../coverage/frontend-sessions.md);
 this rewrite does not rerun or extend their qualification.
+
+## Independent C reader for proof inputs
+
+The standalone C11 library in `contrib/smtlibc/smtlib.h` exposes
+lexical events and command boundaries. Neither Primo nor uM uses it yet.
+It is intended to let a checker read the original statement independently
+of solver rewriting. For example, a consumer can count complete commands
+in a caller-owned UTF-8 buffer without constructing terms.
+
+```c
+#include "smtlib.h"
+
+bool count_commands(const char* bytes, size_t size, size_t* count) {
+  smt_reader reader = smt_read(bytes, size);
+  size_t n = 0;
+  for (;;) {
+    smt_event e = smt_next(&reader);
+    if (e.kind == SMT_ERROR) return false;
+    if (e.kind == SMT_EOF) {
+      *count = n;
+      return true;
+    }
+    if (e.kind == SMT_END_COMMAND) ++n;
+  }
+}
+```
+
+For `(assert (p |λ|))` the events are `SMT_OPEN`, `SMT_HEAD` for
+`assert`, `SMT_OPEN`, `SMT_WORD` for `p`, `SMT_QUOTED`, `SMT_CLOSE`
+and `SMT_END_COMMAND`. The last event consumes the outer closing
+parenthesis. The next call checks for more input. Keep the buffer
+immutable while reading or using spans. Each span gives a zero-based
+byte offset and byte count, including any quotes and doubled string
+quotes. On error, read the event offset and `reader.error` (static
+text). EOF and errors repeat. Discard unfinished commands on error.
+
+In `contrib/smtlibc/smtlib.c`, depth counts unmatched opens.
+Only the outer list requires an unquoted word as its first element.
+The cursor moves forward without recursion or allocation, taking linear
+time and constant space beyond the input. Callers supply the whole buffer.
+Reserved words share the word category. A keyword must begin with a
+letter or permitted punctuation character after the colon. Bare atoms require a separator before
+another bare atom. The reader accepts unknown command names and does
+not check arity, binding, sorts or theory rules. Even `(assert)` passes
+this layer. Never use framing success as proof of a valid statement.
+
+### Sources and implementation status
+
+The lexical subset follows SMT-LIB 2.7 §§3.1–3.2 with UTF-8 validation
+per RFC 3629 §4. Onderka, Biere and Böving, *Blazing-Fast SMT-LIB Parsing
+for Rust and Lean* (arXiv 2611.00185v1, §§3–4), motivate the event
+interface. This baseline pulls raw tokens and list boundaries. Typed
+handlers, token batching and chunked input are outside this slice.
