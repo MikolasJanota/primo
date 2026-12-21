@@ -4,6 +4,58 @@
   "entries": [
     {
       "date": "2026-12-21",
+      "id": "2026-12-21-uf-preprocessing-v48",
+      "commit": "56aba9712d88b396aff613c06000fe123f6f506f",
+      "workflow_commit": "015d53b88aa37e99f68e6b2cd4e42c45f5c1e99f",
+      "kind": "Original EUF source proof completion after Basic and Auto without symmetry breaking",
+      "um": "3e93b4935c15765dd910ddffa021f0640c7f0e03",
+      "build": "Reuse v47 release jobs 569641 and 569644. No solver or checker changes. v48 identifies the producer workflow only.",
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "8e47791bd9ea35bc39aafd4d41bd37a80d4a3fa1e0d0920503ce0133eaf36657",
+        "scripts/qualify_alethe_fragments.py": "0127b154812d824bdec5ab27f411995823adf4bf54968a037689bdb488ceac99",
+        "scripts/qualify_uf_qg.py": "99e334476557c46297d1a05a1f3ea65d0d0bb2a9a22da4ce040891e65657f11f",
+        "scripts/uf_source_audit.py": "6e1522a67046dca3eae1251acf2926cd470d926698c10bbc8241b29c9450a59c",
+        "scripts/diagnose_uf_closure.py": "b88c36ea483cee61aa01e5abcc7836a04756d420179a7332d2925b1af50a6bd9"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --preprocess-uf MODE --unused-sort-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612910 + SLURM_ARRAY_TASK_ID)) --count 50 --out gate-JOB/TASK",
+      "generator": "uf_case with object_ite_source, let_source and spare sorts. Same 1000 inputs in each mode. Reference Z3 INPUT. Each shard also checks the Off route, seven Boolean fixtures, one early closure and a two-conflict disjunction with a SAT control.",
+      "jobs": {
+        "basic": 570940,
+        "auto": 570964,
+        "qg_basic": 570960,
+        "qg_auto": 570984,
+        "python": 570989,
+        "example": 570990
+      },
+      "resources": "SLURM compute,gpu CPU only. Generated tasks 0-19, 1 CPU 5 GiB 20 min, driver commands 30 s, proof producer child commands 120 s. Real examples tasks 0-3, 1 CPU 9 GiB 20 min with 8 GiB address space and 120 s per stage except 300 s for completion.",
+      "results_per_mode": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "carcara_valid": 740,
+        "kernel_verified_unsat": 740,
+        "empty_fragments": 740,
+        "added_lemmas": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "originals": "python3.11 qualify_uf_qg.py uf-source-corpus-v45.jsonl.gz QF_UF_ROOT PRIMO UM --examples --preprocessing MODE. Four unchanged inputs per mode, all verified against original assertions. Three retained nonempty fragments per mode. Off proof sizes from uf-qg-v47.jsonl.gz by hash. No timing or whole-corpus claim.",
+      "scope": "Optional proof completion calls Primo at most once on source rows including retained lemmas after propositional closure and reflexivity fail. This may repeat substantial search. Symmetry breaking disabled. SAT status comparison only.",
+      "diagnostics": "570877 early closure. Initial staging failures 570878 and 570879 missing fixture paths. Rejected per-model variant pilots 570882/570883 and generated runs 570888/570912 excluded. The 32-conflict budget exhausted on all eight QG runs 570884/570908. Replaced by one residual query. Intermediate probes 570932/570936 before atom inventory check excluded.",
+      "verification": "make python-test PYTHON=python3.11 580 passed and 14 skipped. Documentation example using python3.11 from staged scripts reached challenge proven in translator and kernel.",
+      "artifacts": "SLURM primo-uf47-20261221/uf47/gate-JOB/TASK/{summary.json,failure/} (no failures on final gates), uf48/gate48MODE/qg-JOB/*.jsonl under same workspace. Raw failure rows for rejected approach included in receipts.",
+      "receipts": {
+        "docs/evidence/data/uf-preprocessing-v48.json": "99d167c86b3296b7197dae006a6153b1a297e189b49ad0abd44eda6f5b01965c"
+      }
+    },
+    {
+      "date": "2026-12-21",
       "commit": "56aba9712d88b396aff613c06000fe123f6f506f",
       "id": "2026-12-21-uf-qg-v47",
       "kind": "QF_UF complete source proof coverage on QG-classification",
