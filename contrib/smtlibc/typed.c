@@ -60,6 +60,7 @@ struct smt_problem {
   VECTOR(smt_signature) functions;
   VECTOR(smt_node) nodes;
   VECTOR(smt_assertion) assertions;
+  VECTOR(smt_annotation) annotations;
 };
 
 typedef struct {
@@ -72,10 +73,10 @@ typedef struct {
   size_t symbol, value, previous, offset;
 } binding;
 
-typedef enum { APP, RHS, BODY } phase;
+typedef enum { APP, RHS, BODY, ANNOTATED } phase;
 typedef struct {
   phase state;
-  size_t mark, offset, symbol;
+  size_t mark, offset, symbol, outer_ref;
 } frame;
 
 typedef struct {
@@ -88,6 +89,7 @@ typedef struct {
   VECTOR(binding) trail;
   VECTOR(frame) frames;
   VECTOR(size_t) domain;
+  size_t min_ref;
 } builder;
 
 static bool fail(builder* b, size_t offset, const char* message) {
@@ -169,7 +171,49 @@ static size_t* copy_ids(const size_t* ids, size_t n) {
   return copy;
 }
 
-static bool declare(builder* b, smt_command_kind kind) {
+static bool term(builder* b, smt_span source, size_t* root);
+
+static void restore(builder* b, size_t mark) {
+  while (b->trail.n > mark) {
+    binding item = b->trail.data[--b->trail.n];
+    b->names.data[item.symbol].active = item.previous;
+  }
+}
+
+static bool publish(builder* b, size_t id, smt_signature sig) {
+  if (b->names.data[id].function != NONE || b->names.data[id].op != SMT_USER)
+    return fail(b, sig.name.offset, "duplicate function");
+  size_t f = b->p->functions.n;
+  PUSH(b->p->functions, sig);
+  if (sig.arity) {
+    size_t* domain = copy_ids(b->domain.data, sig.arity);
+    if (!domain) return fail(b, sig.name.offset, "out of memory");
+    b->p->functions.data[f].domain = domain;
+  }
+  b->names.data[id].function = f;
+  return true;
+}
+
+// A fresh leaf per formal keeps different templates disjoint even when the
+// name and sort coincide. Applications refer to a template without copying it.
+static bool formal(builder* b) {
+  smt_event e = smt_next(&b->input);
+  size_t id, sort;
+  if (!intern(b, e, &id) || !sort_id(b, smt_next(&b->input), &sort)) return false;
+  if (b->names.data[id].op != SMT_USER) return fail(b, e.offset, "cannot bind Core symbol");
+  if (b->names.data[id].active != NONE) return fail(b, e.offset, "duplicate parameter");
+  smt_next(&b->input);  // End of sorted parameter.
+  binding arg = {id, b->p->nodes.n, NONE, e.offset};
+  smt_node node = {.op = SMT_PARAMETER, .sort = sort, .function = NONE};
+  PUSH(b->p->nodes, node);
+  PUSH(b->domain, sort);
+  b->names.data[id].active = b->trail.n;
+  PUSH(b->trail, arg);
+  return true;
+}
+
+static bool declare(builder* b, smt_command c) {
+  smt_command_kind kind = c.kind;
   smt_event e = smt_next(&b->input);
   size_t id;
   if (!intern(b, e, &id)) return false;
@@ -187,22 +231,34 @@ static bool declare(builder* b, smt_command_kind kind) {
   }
   if (n.op != SMT_USER || n.function != NONE) return fail(b, e.offset, "duplicate function");
   b->domain.n = 0;
-  if (kind == SMT_CMD_DECLARE_FUN) {
+  bool definition = kind == SMT_CMD_DEFINE_FUN || kind == SMT_CMD_DEFINE_CONST;
+  smt_signature sig = {.name = declared,
+                       .source = c.source,
+                       .first_parameter = p->nodes.n,
+                       .kind = definition ? SMT_DEFINITION : SMT_DECLARATION};
+  if (kind == SMT_CMD_DECLARE_FUN || kind == SMT_CMD_DEFINE_FUN) {
     smt_next(&b->input);
     while ((e = smt_next(&b->input)).kind != SMT_CLOSE) {
-      size_t sort;
-      if (!sort_id(b, e, &sort)) return false;
-      PUSH(b->domain, sort);
+      if (definition) {
+        if (!formal(b)) return false;
+      } else {
+        size_t sort;
+        if (!sort_id(b, e, &sort)) return false;
+        PUSH(b->domain, sort);
+      }
     }
   }
-  smt_signature sig = {.name = declared, .arity = b->domain.n};
+  sig.arity = b->domain.n;
   if (!sort_id(b, smt_next(&b->input), &sig.result)) return false;
-  size_t f = p->functions.n;
-  PUSH(p->functions, sig);
-  p->functions.data[f].domain = copy_ids(b->domain.data, sig.arity);
-  if (sig.arity && !p->functions.data[f].domain) return fail(b, e.offset, "out of memory");
-  b->names.data[id].function = f;
-  return true;
+  if (definition) {
+    smt_span body = c.args[c.count - 1];
+    if (!term(b, body, &sig.body)) return false;
+    restore(b, 0);
+    if (p->nodes.data[sig.body].sort != sig.result)
+      return fail(b, body.offset, "definition result sort mismatch");
+  }
+  // SMT-LIB 2.7 section 4.2. The body cannot refer to its own definition.
+  return publish(b, id, sig);
 }
 
 static size_t child_sort(const builder* b, const smt_node* node, size_t i) {
@@ -214,6 +270,9 @@ static bool rank(builder* b, smt_node* node, size_t offset) {
   size_t n = node->arity;
   node->sort = 0;
   switch (node->op) {
+    case SMT_PARAMETER:
+      return fail(b, offset, "unexpected formal application");
+    case SMT_CALL:
     case SMT_USER: {
       smt_signature sig = b->p->functions.data[node->function];
       if (n != sig.arity) return fail(b, offset, "wrong function arity");
@@ -256,12 +315,15 @@ static bool apply(builder* b, frame f) {
   size_t arity = b->values.n - f.mark;
   if (n.active != NONE) {
     if (arity) return fail(b, f.offset, "bound variable used as function");
+    if (n.active < b->min_ref) b->min_ref = n.active;
     size_t value = b->trail.data[n.active].value;
     PUSH(b->values, value);
     return true;
   }
   if (n.op == SMT_USER && n.function == NONE) return fail(b, f.offset, "undeclared function");
   smt_node node = {n.op, n.function, 0, arity, arity ? b->values.data + f.mark : NULL};
+  if (n.op == SMT_USER && b->p->functions.data[n.function].kind != SMT_DECLARATION)
+    node.op = SMT_CALL;
   if (!rank(b, &node, f.offset)) return false;
   size_t hash = mix((size_t)n.op, n.function);
   for (size_t j = 0; j < arity; ++j) hash = mix(hash, node.children[j]);
@@ -322,12 +384,60 @@ static bool finish_rhs(builder* b, frame f) {
   return true;
 }
 
-static bool assertion(builder* b, smt_span source) {
+// Section 4.1.6. Attach metadata to occurrences, never to shared nodes.
+// The minimum referenced binding index detects free variables even after
+// let aliases have been replaced by the ID of a closed value.
+static bool annotate(builder* b, frame f, smt_event e) {
+  size_t depth = b->input.depth;
+  size_t id = NONE;
+  smt_span label = {0};
+  for (;;) {
+    if (e.kind == SMT_CLOSE && b->input.depth < depth) break;
+    if (e.kind == SMT_ERROR || e.kind == SMT_EOF || e.kind == SMT_END_COMMAND)
+      return fail(b, e.offset, "incomplete annotation");
+    if (b->input.depth == depth && e.kind == SMT_KEYWORD) {
+      if (equal(b, spelling(e), ":pattern"))
+        return fail(b, e.offset, "pattern unsupported in QF_UF");
+      if (equal(b, spelling(e), ":named")) {
+        if (id != NONE) return fail(b, e.offset, "multiple :named attributes");
+        if (b->min_ref < f.mark) return fail(b, e.offset, "named term must be closed");
+        smt_event symbol = smt_next(&b->input);
+        if (!intern(b, symbol, &id)) return false;
+        label = spelling(symbol);
+      }
+    }
+    e = smt_next(&b->input);
+  }
+  if (f.outer_ref < b->min_ref) b->min_ref = f.outer_ref;
+  if (!b->values.n) return fail(b, f.offset, "missing annotated term");
+  smt_annotation a = {{f.offset, b->input.pos - f.offset}, b->values.data[b->values.n - 1], NONE};
+  if (id != NONE) {
+    smt_signature sig = {.name = label,
+                         .result = b->p->nodes.data[a.term].sort,
+                         .kind = SMT_LABEL,
+                         .body = a.term,
+                         .source = a.source};
+    a.label = b->p->functions.n;
+    if (!publish(b, id, sig)) return false;
+  }
+  PUSH(b->p->annotations, a);
+  return true;
+}
+
+static bool term(builder* b, smt_span source, size_t* root) {
+  size_t base = b->trail.n;
+  b->min_ref = NONE;
   b->values.n = 0;
   for (;;) {
     smt_event e = smt_next(&b->input);
     if (e.kind == SMT_ERROR) return fail(b, e.offset, b->input.error);
     if (e.kind == SMT_END_COMMAND) break;
+    if (e.kind == SMT_KEYWORD && b->frames.n &&
+        b->frames.data[b->frames.n - 1].state == ANNOTATED) {
+      frame f = b->frames.data[--b->frames.n];
+      if (!annotate(b, f, e)) return false;
+      continue;
+    }
     if (e.kind == SMT_CLOSE) {
       if (!b->frames.n) return fail(b, e.offset, "unexpected closing parenthesis");
       frame f = b->frames.data[--b->frames.n];
@@ -335,36 +445,44 @@ static bool assertion(builder* b, smt_span source) {
         if (!apply(b, f)) return false;
       } else if (f.state == RHS) {
         if (!finish_rhs(b, f)) return false;
-      } else {
-        while (b->trail.n > f.mark) {
-          binding item = b->trail.data[--b->trail.n];
-          b->names.data[item.symbol].active = item.previous;
-        }
-      }
+      } else if (f.state == BODY) {
+        restore(b, f.mark);
+      } else
+        return fail(b, e.offset, "missing annotation keyword");
       continue;
     }
     bool open = e.kind == SMT_OPEN;
+    size_t start = e.offset;
     if (open) e = smt_next(&b->input);
-    frame f = {APP, b->values.n, e.offset, 0};
+    frame f = {.state = APP, .mark = b->values.n, .offset = e.offset};
     if (open && e.kind == SMT_WORD && equal(b, (smt_span){e.offset, e.length}, "let")) {
       f.state = RHS;
       f.mark = b->trail.n;
       smt_next(&b->input);  // Binding list.
       smt_next(&b->input);  // First pair.
       if (!binder(b, &f)) return false;
-    } else {
-      if (e.kind == SMT_WORD && equal(b, (smt_span){e.offset, e.length}, "!"))
-        return fail(b, e.offset, "annotations unsupported");
-      if (!intern(b, e, &f.symbol)) return false;
-    }
+    } else if (open && e.kind == SMT_WORD && equal(b, spelling(e), "!")) {
+      f.state = ANNOTATED;
+      f.offset = start;
+      f.mark = b->trail.n;
+      f.outer_ref = b->min_ref;
+      b->min_ref = NONE;
+    } else if (!intern(b, e, &f.symbol))
+      return false;
     if (open) {
       PUSH(b->frames, f);
     } else if (!apply(b, f))
       return false;
   }
-  if (b->values.n != 1 || b->frames.n || b->trail.n)
-    return fail(b, source.offset, "incomplete assertion");
-  size_t root = b->values.data[0];
+  if (b->values.n != 1 || b->frames.n || b->trail.n != base)
+    return fail(b, source.offset, "incomplete term");
+  *root = b->values.data[0];
+  return true;
+}
+
+static bool assertion(builder* b, smt_span source) {
+  size_t root;
+  if (!term(b, source, &root)) return false;
   if (b->p->nodes.data[root].sort != 0) return fail(b, source.offset, "assertion must be Boolean");
   smt_assertion a = {source, root};
   PUSH(b->p->assertions, a);
@@ -404,7 +522,9 @@ static bool script(builder* b) {
       case SMT_CMD_DECLARE_SORT:
       case SMT_CMD_DECLARE_CONST:
       case SMT_CMD_DECLARE_FUN:
-        if (!declare(b, c.kind)) return false;
+      case SMT_CMD_DEFINE_FUN:
+      case SMT_CMD_DEFINE_CONST:
+        if (!declare(b, c)) return false;
         break;
       case SMT_CMD_ASSERT:
         if (!assertion(b, c.args[0])) return false;
@@ -423,6 +543,7 @@ void smt_problem_free(smt_problem* p) {
   free(p->functions.data);
   free(p->nodes.data);
   free(p->assertions.data);
+  free(p->annotations.data);
   free(p);
 }
 
@@ -460,4 +581,9 @@ const smt_node* smt_get_node(const smt_problem* p, size_t i) {
 }
 const smt_assertion* smt_get_assertion(const smt_problem* p, size_t i) {
   return i < p->assertions.n ? &p->assertions.data[i] : NULL;
+}
+
+size_t smt_annotation_count(const smt_problem* p) { return p->annotations.n; }
+const smt_annotation* smt_get_annotation(const smt_problem* p, size_t i) {
+  return i < p->annotations.n ? &p->annotations.data[i] : NULL;
 }

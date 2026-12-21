@@ -25,8 +25,12 @@ typedef enum {
   SMT_IMPLIES,
   SMT_EQ,
   SMT_DISTINCT,
-  SMT_ITE
+  SMT_ITE,
+  SMT_PARAMETER,
+  SMT_CALL
 } smt_operator;
+
+typedef enum { SMT_DECLARATION, SMT_DEFINITION, SMT_LABEL } smt_signature_kind;
 
 // All IDs are zero-based and local to one problem. Sort 0 is Bool.
 // Names are source spans without surrounding bars.
@@ -34,11 +38,15 @@ typedef struct {
   smt_span name;
   size_t result, arity;
   const size_t* domain;
+  smt_signature_kind kind;
+  size_t body;             // Root node for definitions and labels.
+  size_t first_parameter;  // First of arity consecutive formal node IDs for definitions.
+  smt_span source;         // Declaration or definition command, or the enclosing (!) occurrence.
 } smt_signature;
 
 typedef struct {
   smt_operator op;
-  size_t function;  // Signature ID for SMT_USER only.
+  size_t function;  // Signature ID for SMT_USER and SMT_CALL.
   size_t sort, arity;
   const size_t* children;  // Earlier term IDs in source order.
 } smt_node;
@@ -47,6 +55,13 @@ typedef struct {
   smt_span source;  // Original assertion body, including any let binders.
   size_t root;
 } smt_assertion;
+
+// Each (!) occurrence is recorded separately, in closing order.
+typedef struct {
+  smt_span source;
+  size_t term;
+  size_t label;  // Signature ID, or (size_t)-1 if there is no :named attribute.
+} smt_annotation;
 
 // Borrow immutable input until smt_problem_free. The result owns all views.
 // Returns NULL on failure, with a static message and byte offset if diag is supplied.
@@ -57,11 +72,13 @@ void smt_problem_free(smt_problem* problem);
 size_t smt_sort_count(const smt_problem* problem);
 size_t smt_signature_count(const smt_problem* problem);
 size_t smt_node_count(const smt_problem* problem);
+size_t smt_annotation_count(const smt_problem* problem);
 size_t smt_assertion_count(const smt_problem* problem);
 // Invalid indices return NULL. Bool has no declaration span and also returns NULL.
 const smt_span* smt_sort_name(const smt_problem* problem, size_t id);
 const smt_signature* smt_get_signature(const smt_problem* problem, size_t id);
 const smt_node* smt_get_node(const smt_problem* problem, size_t id);
+const smt_annotation* smt_get_annotation(const smt_problem* problem, size_t id);
 const smt_assertion* smt_get_assertion(const smt_problem* problem, size_t id);
 
 #ifdef __cplusplus
