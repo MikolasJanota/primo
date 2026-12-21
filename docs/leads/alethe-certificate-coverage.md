@@ -1771,7 +1771,7 @@ This fragment still requires nullary Boolean declarations. Functions
 with Boolean arguments and predicates with arguments are outside both
 the {download}`Primo Alethe export signature <../../src/smt/cnf_export.cpp>`
 and the uM EUF reader. Use binary equality, implication and XOR.
-Object-valued conditionals, definitions and preprocessing remain
+In v44, object-valued conditionals, definitions and preprocessing remain
 unsupported. A gate proof can also exceed the uM Boolean prover's
 search budget. Run the {download}`qualification script <../../scripts/qualify_alethe_fragments.py>`
 in a SLURM allocation with a fresh output directory.
@@ -1781,6 +1781,57 @@ python3 scripts/qualify_alethe_fragments.py --logic uf --boolean-uf \
   --solver "$primo" --um "$um" --reference "$Z3" --cadical "$CADICAL" \
   --carcara "$CARCARA" --seed 202612460 --count 50 --out "$out/boolean"
 ```
+
+### Object-valued conditionals in EUF source proofs
+
+Use the {download}`v45 queue <../../contrib/patches/micromath/uf-ite-v45/README.md>`
+with the original-source commands above and
+`src=docs/examples/alethe/uf-ite/choice.smt2`.
+The {download}`example <../examples/alethe/uf-ite/choice.smt2>`
+asserts `p` and denies that `f(ite(p,a,b))` equals `f(a)`.
+In the {download}`proof <../examples/alethe/uf-ite/choice.alethe>`,
+`choice0.true` derives the clause
+$\neg p \lor \operatorname{ite}(p,a,b)=a$. Resolving it with `i0`
+gives the branch equality. Congruence and `i1` give its negation.
+
+Primo's {download}`term lowering <../../src/smt/preprocessing.cpp>`
+replaces each distinct object conditional with a fresh constant,
+even with optional preprocessing off. The
+{download}`proof producer <../../scripts/complete_uf_alethe.py>`
+visits the original terms in postorder and reconstructs the
+{download}`fresh names <../../src/smt/frontend.cpp>` while skipping
+declared symbols. It substitutes the conditional itself into lemma
+formulas. For each arm it follows
+{download}`Replay::real_ite <../../src/smt/alethe_replay.cpp>` at the
+object sort. It assumes the signed guard, equates the guard to the
+corresponding truth value, uses congruence and `ite_simplify`, then
+discharges the assumption. Carcara checks the resulting proof against
+the original input. A mismatch in lowering order can prevent closure.
+
+The {download}`uM implementation <../../contrib/patches/micromath/uf-ite-v45/0007-Check-object-ite-selections-against-original-EUF-ter.patch>`
+checks both scopes including the unused arm. In source mode the trusted
+challenge builder represents each declared Boolean variable by equality
+of its underlying value to true, so the guard can be proved to be a
+proposition. Rebuild source challenges with the matching tools.
+The challenge contains the original conditional with its guard and
+both branches. No fresh object or branch equation is added as a premise.
+
+For congruence closure only, the native reader assigns a separate
+nullary symbol to each distinct choice. The `Primo` instance owns
+its `PrimoChoice` array through `primo_free`. Each record stores the
+signed guard and its negation depth, both branch term IDs and the
+number of gates built so far. Replay builds those gates before the
+choice, which allows nested choices and guards containing equalities.
+For a needed branch clause, `prove_choice` proves selection under the
+guard with `ite_same_then` and `ite_diagonal`, using `ite_swap` for
+the false arm. It converts the result to a guarded equality and checks
+the signed clause before SAT import. Linear lookup of choices can cost
+quadratic time in the number of occurrences.
+
+Use `--object-ite-uf` in place of `--boolean-uf` in the qualification
+command. The single object sort, restrictions on function signatures
+and matching theory lemma requirement still apply. Optional
+preprocessing remains disabled.
 
 ### Historical v12 fragment checks
 

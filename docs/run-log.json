@@ -5,6 +5,51 @@
     {
       "date": "2026-12-21",
       "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
+      "id": "2026-12-21-uf-ite-v45",
+      "kind": "Original QF_UF object conditional proofs",
+      "um": "1959c318a043a29da41a92978e96c72bd7471e9a",
+      "base": "c8c99628e1133074274bbe82f8b7e52c086bba3a",
+      "queue": "contrib/patches/micromath/uf-ite-v45",
+      "recovery": "Offline clone, fsck and bundle verification passed. Seven patches applied to base reproduce tree 9be4d0d74cbc80abf8bcb09b2c2612d63249449e.",
+      "build": "Unchanged Primo release 544176. Probe 569003 established the prepared fragment shape. Native uM initial build 569005. Final release 569009 and ASan/UBSan 569011 (leak detection disabled) built tip45.tar.gz and passed tests/test-prepared-uf.py including forged branch and mixed sort rejection. All three builds produced identical choice.alethe.",
+      "pilot": "SLURM 569006. Same command with count 32 and seed 202612500. Eight conditional shapes, 8 SAT and 24 certified UNSAT. Added object equality as ninth guard case, then ran the final array. Pilot excluded from totals.",
+      "archive_sha256": {
+        "check45.tar.gz": "db1cfb2141c43cfe0078a76d41b4b8f0b0165084b68cc2e4326cea5a19eefa8b",
+        "tip45.tar.gz": "9a6dc952c588b42adc0fc1a2a3d26c37e3e607f37bb6d8b2048a57cda6bb2645"
+      },
+      "scripts": {
+        "scripts/complete_uf_alethe.py": "a23a3cfb5664f16afbaa68111d4090ede0d6cbbe2bc1068da39df6217c6676b7",
+        "scripts/qualify_alethe_fragments.py": "c5091f3a1ebbe3946af27a21c285180d4fa001a96c1ee7c5c21bc141b27e5b64"
+      },
+      "command": "python3.11 scripts/qualify_alethe_fragments.py --object-ite-uf --solver PRIMO --um UM --reference Z3 --cadical CADICAL --carcara CARCARA --logic uf --seed $((202612510 + SLURM_ARRAY_TASK_ID)) --count 50 --out gate-JOB/TASK",
+      "generator": "uf_case and object_ite_source, seeds 202612510 through 202612529, reference Z3 INPUT",
+      "resources": "SLURM 569010 tasks 0 through 19 on compute,gpu, CPU only, 1 CPU 5 GiB 20 min per shard, driver timeout 30 s per subprocess, producer 120 s per external command",
+      "results": {
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "carcara_valid": 740,
+        "kernel_verified_unsat": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_proof": 0
+      },
+      "controls": "Each shard also checks seven Boolean-only cases and the v42 fixture, excluded from generated counts. Four mutations per shard change an assumption, a substituted condition, simplification rule or discharge. All 80 rejected, preserving the published proof.",
+      "scope": "Preprocessing off. Nested and shared object ite under functions, both arms, multiple guard forms and a fresh-name collision. Complete Alethe replay without SAT search. SAT status comparison only.",
+      "artifacts": "SLURM primo-merge-aea6098d/uf45/gate-569010/TASK/{summary.json,failure/} (no failures), gate-569006/0/summary.json and smoke-{569005,569009,569011}",
+      "receipts": {
+        "docs/evidence/data/uf-ite-v45.json": "f0cb07eb196b636d25b7a732e67cbb273274a9b72ecea298e7c30f8b4e6ac56d",
+        "docs/examples/alethe/uf-ite/choice.alethe": "d6379256d91a8d774d7245eed33ac6227158c6293d0987ed8bc6f3b34abda7a5"
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "commit": "aea6098dd7a513bf0c46bbd00c20b446eabf3f74",
       "id": "2026-12-21-uf-boolean-v44",
       "kind": "Original QF_UF Boolean equivalence and variadic gate proofs",
       "um": "3542f01a23e1f8ef70998b34343cab5138957d0d",

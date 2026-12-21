@@ -134,7 +134,75 @@ def reduce_signs(name, lits, out):
     return name
 
 
-def gate_rows(leaves, out, commands):
+def choice_rows(choices, out):
+    """Replay::real_ite, instantiated at the object sort, one scope per arm."""
+    for i, term in enumerate(choices.values()):
+        _, guard, yes, no = term
+        for positive, arm in ((True, yes), (False, no)):
+            value = "true" if positive else "false"
+            label = f"choice{i}.{value}"
+            test = guard if positive else ["not", guard]
+            fixed = ["ite", value, yes, no]
+            eq = ["=", term, arm]
+            bound = ["=", guard, value]
+            fact = "true" if positive else ["not", "false"]
+            other = ["not", "true"] if positive else "false"
+            clause = [bound, ["not", guard] if positive else guard, other]
+            rule = "equiv_neg1" if positive else "equiv_neg2"
+            print(f"(anchor :step {label})", file=out)
+            print(f"(assume {label}.a {spelling(test)})", file=out)
+
+            def step(suffix, lits, rule, refs=(), *, label=label):
+                premises = (
+                    " :premises (" + " ".join(label + "." + r for r in refs) + ")"
+                    if refs
+                    else ""
+                )
+                print(
+                    f"(step {label}.{suffix} {spelling(['cl', *lits])} :rule {rule}{premises})",
+                    file=out,
+                )
+
+            step("c", [fact], value)
+            step("g", clause, rule)
+            step("b", [bound], "resolution", ("g", "a", "c"))
+            step("h", [["=", term, fixed]], "cong", ("b",))
+            step("v", [["=", fixed, arm]], "ite_simplify")
+            step("r", [eq], "trans", ("h", "v"))
+            lits = [["not", test], eq]
+            print(
+                f"(step {label} {spelling(['cl', *lits])} :rule subproof :discharge ({label}.a))",
+                file=out,
+            )
+            yield reduce_signs(label, lits, out), lits
+
+
+def lift_choices(steps, choices, commands):
+    """Reconstruct fresh_auxiliary_constant names in lowering postorder.
+    The mapping only proposes a substitution. Both checkers see the source terms.
+    """
+    reserved = {
+        c[1].strip("|") for c in commands if c[0] in ("declare-const", "declare-fun")
+    }
+    mapping = {}
+    serial = 0
+    for term in choices.values():
+        while (key := f"$primo_ite_{serial}") in reserved:
+            serial += 1
+        mapping[key] = term
+        serial += 1
+
+    def expand(expr):
+        if isinstance(expr, list):
+            return [expand(x) for x in expr]
+        return mapping.get(expr, expr)
+
+    for step in steps:
+        if step[0] in ("assume", "step"):
+            step[2] = expand(step[2])
+
+
+def gate_rows(leaves, out, commands, choices):
     """Signed Boolean clauses from Replay::boolean in src/smt/alethe_replay.cpp."""
     seen = set()
     serial = 0
@@ -142,11 +210,31 @@ def gate_rows(leaves, out, commands):
     sorts = {c[1]: c[-1] for c in commands if c[0] in ("declare-const", "declare-fun")}
 
     def boolean(expr):
+        if isinstance(expr, list) and expr[0] == "ite":
+            require(len(expr) == 4, "invalid ite arity")
+            result = boolean(expr[2])
+            require(result == boolean(expr[3]), "mixed ite sorts")
+            return result
         head = expr[0] if isinstance(expr, list) else expr
         if head in ("true", "false", "=", "and", "or", "not", "ite", "xor", "=>"):
             return True
         require(head in sorts, "undeclared equality operand")
         return sorts[head] == "Bool"
+
+    def objects(expr):
+        if not isinstance(expr, list):
+            return
+        if expr[0] == "ite":
+            require(len(expr) == 4, "invalid object ite")
+            key = spelling(expr)
+            if key not in choices:
+                yield from visit(expr[1])
+                yield from objects(expr[2])
+                yield from objects(expr[3])
+                choices[key] = expr
+        else:
+            for child in expr[1:]:
+                yield from objects(child)
 
     def visit(expr):
         nonlocal serial
@@ -166,6 +254,8 @@ def gate_rows(leaves, out, commands):
                 "invalid equality sorts or arity",
             )
             if not boolean(args[0]):
+                for child in args:
+                    yield from objects(child)
                 return
         if op == "not":
             require(len(args) == 1, "expected unary not")
@@ -321,8 +411,14 @@ def complete(statement, fragment, output, cadical, carcara, source=False):
                     name = reduce_signs(name, lits, out)
                 add(name, lits)
             if source:
-                for name, lits in gate_rows(leaves, out, commands):
+                choices = {}
+                for name, lits in gate_rows(leaves, out, commands, choices):
                     add(name, lits)
+                if choices:
+                    for name, lits in choice_rows(choices, out):
+                        add(name, lits)
+                    lift_choices(steps, choices, commands)
+                    text = "\n".join(map(spelling, steps))
             print(text, file=out)
             for step in steps:
                 if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):

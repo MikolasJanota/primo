@@ -196,6 +196,49 @@ def gate_source(text, index, extended=False):
     return "\n".join(map(spelling, [*prefix, ["assert", formula], ["check-sat"]]))
 
 
+def object_ite_source(text, index):
+    """Keep the original EUF chain, selecting its original endpoint under f."""
+    commands = parse("(" + text + "\n)")
+    body = next(c[1][1] for c in commands if c[0] == "assert" and c[1][0] == "not")
+    left = body[1][2]
+    mode = (index // 4) % 9
+    p, q = "p", "q"
+    fresh = "$primo_ite_0" if mode == 7 else "spare"
+    conditions = [
+        p,
+        q,
+        ["not", q],
+        ["and", p, ["not", q]],
+        p,
+        p,
+        ["=", p, q],
+        p,
+        ["=", fresh, "extra"],
+    ]
+    guard = conditions[mode]
+    yes, no = (fresh, left) if mode in (1, 6) else (left, fresh)
+    if mode == 4:
+        yes = ["ite", q, fresh, left]
+    term = ["ite", guard, yes, no]
+    body[1][2] = term
+    if mode == 5:
+        # The original obligation remains equivalent under the forced guard.
+        body[2][1] = body[1][1] = term
+    start = next(i for i, c in enumerate(commands) if c[0] == "assert")
+    if mode == 8:
+        commands.insert(start, ["declare-const", "extra", "U"])
+        start += 1
+        commands.insert(start, ["assert", guard])
+    commands[start:start] = [
+        ["declare-const", fresh, "U"],
+        ["declare-const", p, "Bool"],
+        ["declare-const", q, "Bool"],
+        ["assert", p],
+        ["assert", ["not", q]],
+    ]
+    return "\n".join(map(spelling, commands))
+
+
 def check_source(args, d, source, sidecar, controls, gate_controls):
     from complete_uf_alethe import complete
 
@@ -257,8 +300,18 @@ def check_source(args, d, source, sidecar, controls, gate_controls):
                 ),
                 (":rule not_not", ":rule false", "incorrect double negation"),
             )
+        if args.object_ite_uf:
+            mutations = [
+                (old, new, "incorrect object ite step")
+                for old, new in (
+                    ("(assume choice0.true.a p)", "(assume choice0.true.a q)"),
+                    ("(ite true ", "(ite false "),
+                    (":rule ite_simplify", ":rule refl"),
+                    (":discharge (choice0.true.a)", ":discharge (i0)"),
+                )
+            ]
         for old, new, error in mutations:
-            prefix, marker, suffix = text.partition("(anchor ")
+            prefix, marker, suffix = text.partition("(anchor :step lemma.")
             require(old in prefix, "missing gate mutation target")
             proof.write_text(prefix.replace(old, new, 1) + marker + suffix)
             run(cmd, error, 1)
@@ -335,6 +388,11 @@ def main():
         action="store_true",
         help="exercise Boolean equivalence, constants, signs and variadic gates",
     )
+    parser.add_argument(
+        "--object-ite-uf",
+        action="store_true",
+        help="exercise object-valued conditional terms",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -342,6 +400,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.object_ite_uf:
+        args.boolean_uf = True
     if args.boolean_uf:
         args.gates_uf = True
     if args.gates_uf:
@@ -393,7 +453,9 @@ def main():
                 if lra
                 else uf_case(rng, i)
             )
-            if args.gates_uf and i >= 0:
+            if args.object_ite_uf and i >= 0:
+                source.write_text(object_ite_source(source.read_text(), i))
+            elif args.gates_uf and i >= 0:
                 source.write_text(gate_source(source.read_text(), i, args.boolean_uf))
             elif args.source_uf:
                 source.write_text(grouped_source(source.read_text(), i))
