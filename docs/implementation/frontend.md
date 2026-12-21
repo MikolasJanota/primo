@@ -261,11 +261,88 @@ definitions. It treats options as generic attributes. It does not check
 option-specific values, scopes, signatures, theory rules or session state.
 For instance, the example above parses even if `y` is undeclared.
 
+### Building a typed QF_UF graph
+
+For a complete nonincremental input, compile `typed.c` alongside the
+two reader files. {smtlibcsource}`contrib/smtlibc/typed.h` exposes an
+immutable graph. A consumer can inspect the root of each Boolean
+assertion without expanding shared subterms.
+
+```c
+#include "typed.h"
+
+bool visit_assertions(const char* bytes, size_t size, smt_diagnostic* error,
+                      void (*visit)(const smt_problem*, const smt_assertion*)) {
+  smt_problem* p = smt_parse_uf(bytes, size, error);
+  if (!p) return false;
+  for (size_t i = 0; i < smt_assertion_count(p); ++i)
+    visit(p, smt_get_assertion(p, i));
+  smt_problem_free(p);
+  return true;
+}
+```
+
+Keep the input immutable until the problem is freed. Node, signature,
+sort and assertion IDs are zero-based and local to that problem.
+Pointers returned by the accessors expire with it. Sort zero denotes
+`Bool` and has no declaration span. Use `smt_get_node(p, a->root)` to
+inspect an assertion `a`. The `a->source` span addresses the original body,
+including binding syntax. Each node records its result sort, operator
+and ordered child IDs. For `SMT_USER`, the function ID selects a
+signature with the name, domain and result sort. Sort and signature
+name spans exclude surrounding bars. On failure no graph
+escapes. The optional diagnostic holds a byte offset and static text.
+
+For example, the two assertions below have different source spans
+and the same root ID.
+
+```text
+(declare-sort U 0)
+(declare-const x U)
+(declare-fun f (Bool U) U)
+(assert (let ((x true) (y x)) (= (f x y) (f true |y|))))
+(assert (= (f true x) (f true x)))
+```
+
+In {smtlibcsource}`contrib/smtlibc/typed.c`, the builder replays declarations
+and assertions from a saved reader position after the command parser
+validates their syntax. Sorts and functions
+occupy separate slots for each name. Quoted and bare spellings share
+a name after removing the bars. A `let` frame records a mark in the
+binding trail. Each right-hand side sees the outer environment, so
+`y` above gets the original constant of sort `U`. The builder installs
+the whole group before reading the body, rejects duplicate names, and
+restores the previous bindings on exit. Bound occurrences reuse the
+node ID of their right-hand side.
+Even unused right-hand sides undergo sort checking and may leave
+unreachable nodes in the graph.
+
+Application frames collect children on a value stack. After checking
+the signature, the builder interns each application by operator, function
+ID and ordered child IDs, comparing the full key on hash collisions.
+Children precede parents. No equality simplification or expansion of
+`distinct` takes place. Array growth preserves indices. The builder
+uses linear space and expected linear time under ordinary hashing.
+A long collision chain can cause quadratic work.
+
+The typed subset accepts an optional initial `(set-logic QF_UF)`,
+nullary sort declarations, constant and function declarations, assertions,
+at most one final `check-sat` and an optional `exit`. It ignores
+`set-info` metadata before exit. It supports Core Boolean operations,
+equality, `distinct`, `ite` and uninterpreted functions including Boolean
+arguments. It rejects annotations, definitions, options, incremental
+queries and arithmetic syntax such as numerals. It checks sorts and
+bindings only. Neither satisfiability nor proof validity follows.
+
 ### Sources and implementation status
 
 The lexical subset follows SMT-LIB 2.7 §§3.1–3.2 with UTF-8 validation
 per RFC 3629 §4. Onderka, Biere and Böving, *Blazing-Fast SMT-LIB Parsing
 for Rust and Lean* (arXiv 2611.00185v1, §§3–4), motivate the event
 interface. The raw layer pulls tokens and list boundaries. The command layer uses
-a predictive stack for a subset of SMT-LIB 2.7 Appendix B, pp. 104–109. Typed
-handlers, token batching and chunked input are outside this slice.
+a predictive stack for a subset of SMT-LIB 2.7 Appendix B, pp. 104–109. The C
+builder implements parallel binding from §3.6, equation (3.5), and
+checks the SMT-LIB Core signatures of July 2024. The explicit stacks,
+binding trail and hash tables are local design choices. The paper’s
+typed handler interface, token batching and chunked input remain outside
+this slice.
