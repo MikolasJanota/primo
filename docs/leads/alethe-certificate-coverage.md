@@ -2041,6 +2041,98 @@ to Off and disable symmetry breaking for the new modes. The existing
 source fragment restrictions still apply. No symmetry-breaking step is
 certified by this procedure.
 
+### Conditional equality proofs from preprocessing
+
+For QF_UF, try recording equality implications during preprocessing.
+This can avoid the extra Primo search above even when preprocessing
+closes the goal before SAT. With the same variables and a fresh output
+directory, use these first two commands, then run the same uM checks.
+
+```bash
+src=docs/examples/alethe/uf-equality.smt2
+"$primo" --quiet --preprocessing-mode=auto --no-uf-symmetry-breaking \
+  --export-cnf-reduction=core --export-alethe-fragment "$out/prepared" \
+  --export-preprocessing-lemmas "$src"
+python3 scripts/complete_uf_alethe.py "$src" "$out/prepared.alethe" "$out/source.alethe" \
+  --source --uf-reader "$um/smt/build-challenge"
+```
+
+The second command still uses CaDiCaL and Carcara. Omitting
+`--refine-with` makes an insufficient set of lemmas visible as a
+completion failure. The flag on the first command requires Alethe
+fragment export. Use this extended fragment for source replay. Its
+extra scopes need not correspond to clauses in the prepared core.
+
+The design reuses the LRA branch paths and substitution traversal in
+{download}`preprocessing.cpp <../../src/smt/preprocessing.cpp>` and
+{download}`source_facts.cpp <../../src/smt/source_facts.cpp>`.
+The collector owns the query's
+{download}`SourceFacts <../../src/smt/source_facts.hpp>`. Each implication owns a
+vector of premise term IDs and one conclusion ID in the same term
+manager. A future theory can reuse this representation for conditional
+ground equalities. It must supply evidence for any additional theory
+rules. Only QF_UF enables this export today.
+
+* For each non-Boolean equality that `EqualityBridge` derives from a
+  disjunction within its size limits, it recovers one path per arm. It looks up the
+  original equality for each undirected edge to preserve orientation.
+  For example, the arm containing `b = a` and `b = c` can justify
+  `a = c` only under those two premises. The Boolean proof accounts
+  for the choice of arm.
+* When forced equalities contradict a disequality, the incremental
+  congruence closure explains the equality. Temporary reason numbers
+  index the local list of positive units. Only term IDs survive.
+* For a non-Boolean equality rewritten to another equality or to
+  true by solved constants, `SourceFacts::record_solved`
+  collects the definitions used in the atom. Under those equalities,
+  the old atom implies the new one and conversely. If the new atom is
+  true, only the implication back to the old atom is needed.
+
+Recording takes space proportional to the stored premises and
+conclusions, plus temporary path and rewrite data. Path search can
+visit the whole arm graph for each shared pair. After core reduction,
+{download}`CnfConflictCollector::reconstruct <../../src/smt/cnf_export.cpp>`
+continues the lemma numbering and runs the ground equality writer
+separately on each set of premises with its conclusion denied.
+Failure to derive a contradiction prevents export. The counter
+`:export.preprocessing-lemmas` counts these additional proofs
+separately from retained theory conflicts. The original assertions,
+Boolean clauses and scoped lemmas must still yield a checked refutation.
+There is no general guarantee that these three sources cover every
+simplification. Symmetry breaking remains outside this procedure.
+
+**Retrospective on equality diamonds.** Janota and Olšák,
+[LLM2SMT, §3.2, pp. 3–4](https://arxiv.org/pdf/2603.06931),
+explain why missing endpoint equalities can force a lazy solver to
+enumerate all $2^d$ branch combinations in a chain of $d$ diamonds.
+Primo already derives those equalities during preprocessing. The proof
+problem arises when the prepared goal is false and the fragment loses
+the reasons. A second search without the endpoint equalities faces the
+same problem. Recording two conditional proofs per diamond lets the
+Boolean proof establish each endpoint equality locally. One final
+transitivity argument contradicts the endpoint disequality. This counts
+equality lemmas for the chain, without bounding the size of the complete
+serialized proof or counting other preprocessing steps.
+
+In the {download}`checked proof of eq_diamond3 <../evidence/data/eq-diamond3-v50.alethe>`,
+`lemma.0` and `lemma.1` derive the same endpoint equality via
+different arms. Each subproof uses `trans` under local assumptions.
+The rule `subproof` discharges them. Resolution yields the unit
+`(= x1 x2)` at `r12` and the empty clause at `r14`.
+This two-diamond example disables solved-constant substitution to
+isolate the five equality lemmas. The
+{download}`100-input comparison <../evidence/data/uf-preprocessing-v50.json>`
+records both lemma counts. Auto with symmetry breaking disabled
+certified all 100 original inputs through Carcara and uM without
+residual search. Only the Auto run covers the full family end to end.
+The run without substitution compares export counts across the family.
+
+Use `--direct-preprocessing` with `--preprocess-uf auto` in the
+qualification driver, or `--diamonds --preprocessing auto --direct`
+with the QG driver in a SLURM array and the
+{download}`v49 manifest <../evidence/data/uf-auto-v49.jsonl.gz>`,
+to exclude residual search.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

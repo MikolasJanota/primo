@@ -3,6 +3,250 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-21-uf-preprocessing-v50",
+      "date": "2026-12-21",
+      "kind": "QF_UF direct conditional equality proof qualification",
+      "commit": "ec40bde1648d229c50f256a2d948a1ef021cf4f7",
+      "um": "3e93b4935c15765dd910ddffa021f0640c7f0e03",
+      "root": "primo-uf50-checked-20261221/uf50",
+      "setup": "SLURM builds via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --sync-mode rsync --reuse-dependencies --reuse-dependencies-from ../primo-merge-aea6098d --cxx-header-manifest /home/janotmik/primo-symmetry-headers.txt. Release -j6, Debug ASan -j4 with all targets in sibling -tests workspace. CaDiCaL 3.0.0 7b99c07. Reuse uM release 569644 (final symlink). Copy scripts/{uf_source_audit,complete_uf_alethe,qualify_uf_qg}.py and v49 manifest to root. Evidence contains binary hashes, seeds, input hashes, resource outcomes, and proof hashes.",
+      "jobs": {
+        "release": 572397,
+        "asan_build": 572398,
+        "generated": 572402,
+        "diamonds": 572422,
+        "cli": 572442,
+        "docs_example": 572443,
+        "worked_proof": 572445,
+        "export_counts": 572447,
+        "asan_ctest": 572451,
+        "python": 572452
+      },
+      "corpus": {
+        "source": "All 100 eq_diamond UNSAT rows matching v49 hashes. The original file is given to Primo and to a separate Carcara check. Source completion and uM drop only metadata and terminal exit. Auto with symmetry breaking disabled, core reduction, no residual Primo search. No default change or full-division extrapolation.",
+        "limits": "20 tasks, 1 CPU and 9 GiB per task, 8 GiB address space, 3 hours. 120 seconds per stage except 300 seconds for completion. No proof costs included in ordinary solver timings.",
+        "previous": {
+          "manifest": "docs/evidence/data/uf-auto-v49.jsonl.gz",
+          "carcara": 16,
+          "kernel": 13,
+          "residual_timeouts": 82,
+          "other_completion_timeouts": 1,
+          "replay_timeouts": 3,
+          "completion_allocation_failure": 1
+        },
+        "direct": {
+          "carcara": 100,
+          "kernel": 100,
+          "errors": 0,
+          "timeouts": 0,
+          "previous_residual_timeouts_verified": 82
+        },
+        "wall_seconds_and_sizes": {
+          "export_s": {
+            "median": 0.0088,
+            "maximum": 0.0455
+          },
+          "complete_s": {
+            "median": 0.208,
+            "maximum": 0.2761
+          },
+          "carcara_s": {
+            "median": 0.0089,
+            "maximum": 0.0174
+          },
+          "challenge_s": {
+            "median": 0.0018,
+            "maximum": 0.0032
+          },
+          "replay_s": {
+            "median": 0.272,
+            "maximum": 0.4235
+          },
+          "kernel_s": {
+            "median": 0.0052,
+            "maximum": 0.0088
+          },
+          "proof_bytes": {
+            "median": 190788.5,
+            "maximum": 413343
+          },
+          "solution_bytes": {
+            "median": 661444.0,
+            "maximum": 1256819
+          }
+        },
+        "counts": "For d=0..99 disjunctions, d bridges and zero selected solver conflicts. With solved-constant substitution suppressed, exactly 2d+1 equality lemmas for d>0. Auto exports 2d+21 for d>=4. Both export zero on d=0. Export counts only in the ablation, except the two-diamond worked proof which also passed both checkers. No claim of linear serialized size."
+      },
+      "fuzz": {
+        "generator": "scripts/qualify_alethe_fragments.py uf_case + grouped_source, Auto direct and Off, source replay, SAT nonpublication and substitution controls",
+        "seeds": "202612950..202612969 inclusive, 50 cases per seed",
+        "reference": "$Z3 source.smt2",
+        "count": 1000,
+        "passed": 1000,
+        "sat": 260,
+        "unsat": 740,
+        "verified": 740,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_errors": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "residual_lemmas": 0,
+        "limits": "20 tasks, 1 CPU, 5 GiB, 20 minutes per task. 30 s per run() call, 120 s per external command in source completion.",
+        "artifacts": "gate-572402/{0..19}/summary.json and failure/ on error. Fixed fixtures excluded from counts."
+      },
+      "verification": "make lint, ASan CTest with detect_leaks=1:strict_init_order=1 and -j2, Python tests, CLI regressions, rendered documentation example, proof mutation and satisfiable missing-definition controls.",
+      "pilots": "Release 572303, ASan build 572304, pilot 572316 and diamonds 572318 on 23ec0c46. Regression 572317 counted substitution lemmas too. Isolated the bridge using --no-solved-constant-substitution and ran 572326 plus separate substitution control 572325. Fixed CLI grouping and guarded missing witnesses. Builds 572343/572344 survived SSH disconnect. On 09efe8d9 jobs 572349/572369/572389/572390/572391/572393 passed. ASan 572392 lacked fixture directories. Restored benchmarks/{regression,regressions,seeds} and all 55 passed on 572396. Final shared writer and reserved buffer reproduce all 100 Alethe proof hashes from 572369.",
+      "artifacts": {
+        "docs/evidence/data/uf-preprocessing-v50.json": "20e6ab4f26655f0ff5a8abd0b1aa7ad3ae92295bfa057ee700e479e9d5db007b",
+        "docs/evidence/data/eq-diamond3-v50.alethe": "f96d87dcd0dccc68f028a25d8160e3657669c7705172f852bc0c7795a277845e"
+      },
+      "commands": {
+        "final50": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:20:00",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=5G",
+          "#SBATCH --array=0-19",
+          "set -eu",
+          "source \"$HOME/primo-native-qual-final-80f907b0/env\"",
+          "export PYTHONPATH=\"$PWD:$PWD/../scripts\"",
+          "python3.11 -P ../scripts/qualify_alethe_fragments.py --preprocess-uf auto --direct-preprocessing --source-uf --solver \"$PWD/../build-slurm-rel/primo\" --um \"$PWD/final\" --reference \"$Z3\" --cadical \"$CADICAL\" --carcara \"$CARCARA\" --logic uf --seed \"$((202612950 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$PWD/gate-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\""
+        ],
+        "diamond50": [
+          "#!/bin/bash",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=9G",
+          "#SBATCH --time=03:00:00",
+          "set -eu",
+          "ulimit -c 0",
+          "ulimit -v 8388608",
+          "source \"$HOME/primo-native-qual-final-80f907b0/env\"",
+          "export PYTHONPATH=\"$PWD/../scripts\"",
+          "python3.11 qualify_uf_qg.py uf-auto-v49.jsonl.gz \"$HOME/primo-qfuf-eval/tmp/QF_UF\" \"$PWD/../build-slurm-rel/primo\" final --diamonds --preprocessing auto --direct"
+        ],
+        "scales50": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:06:00",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=4G",
+          "set -eu",
+          "ulimit -c 0",
+          "python3.11 - <<'PY'",
+          "import hashlib,json,re,subprocess,tempfile",
+          "from pathlib import Path",
+          "with tempfile.TemporaryDirectory() as d:",
+          "    pre=Path(d)/'pre'",
+          "    for row in sorted(Path('qg-572422').glob('*.jsonl')):",
+          "        for r in map(json.loads,row.read_text().splitlines()):",
+          "            p=Path.home()/'primo-qfuf-eval/tmp/QF_UF'/r['path']",
+          "            assert hashlib.sha256(p.read_bytes()).hexdigest()==r['sha256']",
+          "            n=p.read_text().count('(or ')",
+          "            assert n+1==int(p.stem[10:])",
+          "            a=['../build-slurm-rel/primo','--quiet','--preprocessing-mode=auto','--no-uf-symmetry-breaking','--export-cnf-reduction=core','--export-preprocessing-lemmas','--export-alethe-fragment',pre,'--stats']",
+          "            values=[]",
+          "            for extra in ([],['--no-solved-constant-substitution']):",
+          "                x=subprocess.run([*a,*extra,p],capture_output=True,text=True,check=True,timeout=10)",
+          "                assert x.stdout.strip()=='unsat'",
+          "                keys=dict(re.findall(r'^:(\\S+) (\\d+)$',x.stderr,re.M))",
+          "                values.append([int(keys.get(k,0)) for k in ('preprocessing.eq-bridge.equalities','export.preprocessing-lemmas','export.reconstruction.selected')])",
+          "            print(json.dumps([n,*values]))",
+          "PY"
+        ],
+        "trace50": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:05:00",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=4G",
+          "set -eu",
+          "source \"$HOME/primo-native-qual-final-80f907b0/env\"",
+          "export PATH=\"$(dirname \"$CADICAL\"):$(dirname \"$CARCARA\"):$PATH\"",
+          "export PYTHONPATH=\"$PWD/../scripts\"",
+          "um=\"$PWD/final\"",
+          "primo=\"$PWD/../build-slurm-rel/primo\"",
+          "out=\"$PWD/example-$SLURM_JOB_ID\"",
+          "mkdir \"$out\"",
+          "cd ..",
+          "src=\"$out/chain.smt2\"",
+          "original=\"$HOME/primo-qfuf-eval/tmp/QF_UF/eq_diamond/eq_diamond3.smt2\"",
+          "python3.11 -c \"from uf_source_audit import source_copy;import sys;print(source_copy(open(sys.argv[1]).read(),{}))\" \"$original\" >\"$src\"",
+          "\"$primo\" --quiet --no-solved-constant-substitution --preprocessing-mode=auto --no-uf-symmetry-breaking \\",
+          "  --export-preprocessing-lemmas --export-cnf-reduction=core --export-alethe-fragment \"$out/prepared\" \"$src\"",
+          "python3.11 scripts/complete_uf_alethe.py \"$src\" \"$out/prepared.alethe\" \"$out/source.alethe\" \\",
+          "  --source --uf-reader \"$um/smt/build-challenge\"",
+          "\"$um/build-axioms\" --fragment equality \"$out/ax\"",
+          "\"$um/smt/build-challenge\" \"$out/ax\" \"$src\" \"$out/source.ch\" --source",
+          "\"$um/smt/translate-alethe-uf\" \"$src\" \"$out/source.alethe\" \"$out/source.ump\" \\",
+          "  --source --complete --replay \"$out/source.ch\" --cadical /nonexistent",
+          "\"$um/check-solution\" \"$out/source.ch\" \"$out/source.ump\"",
+          "\"$CARCARA\" check \"$out/source.alethe\" \"$original\""
+        ],
+        "docs50": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:05:00",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=4G",
+          "set -eu",
+          "source \"$HOME/primo-native-qual-final-80f907b0/env\"",
+          "export PATH=\"$(dirname \"$CADICAL\"):$(dirname \"$CARCARA\"):$PATH\"",
+          "export PYTHONPATH=\"$PWD/../scripts\"",
+          "um=\"$PWD/final\"",
+          "primo=\"$PWD/../build-slurm-rel/primo\"",
+          "out=\"$PWD/example-$SLURM_JOB_ID\"",
+          "mkdir \"$out\"",
+          "cd ..",
+          "src=docs/examples/alethe/uf-equality.smt2",
+          "\"$primo\" --quiet --preprocessing-mode=auto --no-uf-symmetry-breaking \\",
+          "  --export-preprocessing-lemmas --export-cnf-reduction=core --export-alethe-fragment \"$out/prepared\" \"$src\"",
+          "python3.11 scripts/complete_uf_alethe.py \"$src\" \"$out/prepared.alethe\" \"$out/source.alethe\" \\",
+          "  --source --uf-reader \"$um/smt/build-challenge\"",
+          "\"$um/build-axioms\" --fragment equality \"$out/ax\"",
+          "\"$um/smt/build-challenge\" \"$out/ax\" \"$src\" \"$out/source.ch\" --source",
+          "\"$um/smt/translate-alethe-uf\" \"$src\" \"$out/source.alethe\" \"$out/source.ump\" \\",
+          "  --source --complete --replay \"$out/source.ch\" --cadical /nonexistent",
+          "\"$um/check-solution\" \"$out/source.ch\" \"$out/source.ump\""
+        ],
+        "regress": [
+          "#!/bin/bash",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=4G",
+          "#SBATCH --time=00:08:00",
+          "set -eu",
+          "cd ..",
+          "python3.11 tests/cnf_export_cli.py --solver \"$PWD/build-slurm-rel/primo\""
+        ],
+        "test": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:20:00",
+          "#SBATCH --cpus-per-task=2",
+          "#SBATCH --mem=8G",
+          "set -eu",
+          "export PATH=\"$HOME/primo-cadical-profile/.venv-build/bin:$PATH\"",
+          "export LD_LIBRARY_PATH=\"/export/eb/software/GCCcore/11.3.0/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"",
+          "export ASAN_OPTIONS=detect_leaks=1:strict_init_order=1",
+          "ctest --test-dir build-slurm-rel --output-on-failure -j2"
+        ],
+        "python50": [
+          "#!/bin/bash",
+          "#SBATCH --time=00:15:00",
+          "#SBATCH --cpus-per-task=1",
+          "#SBATCH --mem=4G",
+          "set -eu",
+          "mkdir -p \"py-$SLURM_JOB_ID\"",
+          "cd \"py-$SLURM_JOB_ID\"",
+          "tar xzf ../checks.tar.gz",
+          "tar xzf ../extras.tar.gz",
+          "tar xzf ../uf50scripts.tar.gz",
+          "export RUFF=\"$PWD/.venv/bin/ruff\"",
+          "mkdir bin",
+          "ln -s /usr/bin/python3.11 bin/python3",
+          "export PATH=\"$PWD/bin:$PATH\"",
+          "make python-test PYTHON=python3.11"
+        ]
+      }
+    },
+    {
       "id": "2026-12-21-uf-auto-v49",
       "date": "2026-12-21",
       "kind": "QF_UF full nonincremental Auto proof qualification without symmetry breaking",
