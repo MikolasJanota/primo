@@ -1908,7 +1908,24 @@ challenge builder and replay reader each elaborate the original input.
 Use `--let-uf` for the generated qualification. The
 {download}`v46 receipts <../evidence/data/uf-let-v46.json>` also
 record successful replay on the four modified quasigroup examples.
-The original files still fail the sort check.
+With the v46 exporter the original files still fail the sort check.
+
+### Unused sort declarations in EUF proofs
+
+The {download}`QF_UF exporter <../../src/smt/cnf_export.cpp>` preserves
+every declared object sort in the prepared statement. Before solving,
+it scans all symbol results and arguments. A local optional
+`core::SortId` records the first uninterpreted sort encountered. Each
+later object sort must match it, even on a function that appears in
+no assertion. Boolean-only signatures need no object sort. This check
+takes linear time in the signature and constant extra space.
+
+For example, declaring both `U` and `I` is harmless if all constants
+and functions use only `I`. Adding an unused function of type
+`U → I` requires two object sorts and fails ordinary Alethe export.
+Explicit experimental sort erasure remains a separate option.
+The {download}`CLI tests <../../tests/cnf_export_cli.py>` check that
+a rejected signature leaves the previous statement and proof intact.
 
 ### Historical v12 fragment checks
 

@@ -674,6 +674,37 @@ def alethe_regressions(solver: str, directory: Path) -> None:
     statement = directory / "prepared.smt2"
     sidecar = statement.with_suffix(".smt2.alethe")
     command = [solver, "--quiet", "--export-alethe-fragment", str(statement)]
+    unused = """(set-logic QF_UF)
+(declare-sort Spare 0)
+(declare-sort U 0)
+(declare-fun a () U)
+(declare-fun b () U)
+(declare-fun f (U) U)
+(declare-sort Last 0)
+"""
+    for prefix, body in (
+        (unused, CONGRUENCE),
+        (
+            "(set-logic QF_UF)(declare-sort Spare 0)(declare-sort Last 0)",
+            "(assert false)(check-sat)",
+        ),
+    ):
+        result = invoke([*command, "--preprocessing-mode=off"], prefix + body)
+        require(
+            result.returncode == 0 and result.stdout.strip() == "unsat", str(result)
+        )
+        for sort in ("Spare", "Last"):
+            require(
+                f"(declare-sort {sort} 0)" in statement.read_text(), "lost unused sort"
+            )
+    saved = statement.read_bytes(), sidecar.read_bytes()
+    for extra in ("(declare-fun dead (Last) U)", "(declare-const dead Spare)"):
+        result = invoke(command, unused + extra + CONGRUENCE)
+        require("one object sort" in result.stderr, str(result))
+        require(
+            saved == (statement.read_bytes(), sidecar.read_bytes()),
+            "changed rejected pair",
+        )
     for mode in ("none", "core", "mus"):
         result = invoke([*command, "--export-cnf-reduction", mode], source)
         require(

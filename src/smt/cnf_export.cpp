@@ -828,12 +828,22 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       }
     }
     if (options.export_alethe && theory == ExportCnfTheory::Uf) {
-      const auto count = std::ranges::count_if(symbols.sorts(), [](const auto& sort) {
-        return sort.kind == core::SortKind::Uninterpreted;
-      });
-      if (count > 1 && !options.experimental_export_erase_sorts)
-        throw UnsupportedInput(
-            "Alethe UF replay requires one object sort or explicit sort erasure");
+      // See "Unused sort declarations" in alethe-certificate-coverage.md.
+      // The signature is preserved. Only sorts used by symbols need a carrier.
+      if (!options.experimental_export_erase_sorts) {
+        std::optional<core::SortId> carrier;
+        const auto check_carrier = [&](core::SortId sort) {
+          if (symbols.get_sort(sort).kind != core::SortKind::Uninterpreted) return;
+          if (carrier && *carrier != sort)
+            throw UnsupportedInput(
+                "Alethe UF replay requires one object sort or explicit sort erasure");
+          carrier = sort;
+        };
+        for (const auto& symbol : symbols.symbols()) {
+          check_carrier(symbol.result_sort);
+          for (const auto sort : symbol.arg_sorts) check_carrier(sort);
+        }
+      }
       for (const auto& symbol : symbols.symbols()) {
         if (!symbol.arg_sorts.empty() &&
             (symbol.result_sort == symbols.bool_sort() ||
