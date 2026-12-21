@@ -1,0 +1,70 @@
+#ifndef SMTLIBC_TYPED_H
+#define SMTLIBC_TYPED_H
+
+#include "smtlib.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct smt_problem smt_problem;
+
+typedef struct {
+  const char* message;
+  size_t offset;
+} smt_diagnostic;
+
+typedef enum {
+  SMT_USER,
+  SMT_TRUE,
+  SMT_FALSE,
+  SMT_NOT,
+  SMT_AND,
+  SMT_OR,
+  SMT_XOR,
+  SMT_IMPLIES,
+  SMT_EQ,
+  SMT_DISTINCT,
+  SMT_ITE
+} smt_operator;
+
+// All IDs are zero-based and local to one problem. Sort 0 is Bool.
+// Names are source spans without surrounding bars.
+typedef struct {
+  smt_span name;
+  size_t result, arity;
+  const size_t* domain;
+} smt_signature;
+
+typedef struct {
+  smt_operator op;
+  size_t function;  // Signature ID for SMT_USER only.
+  size_t sort, arity;
+  const size_t* children;  // Earlier term IDs in source order.
+} smt_node;
+
+typedef struct {
+  smt_span source;  // Original assertion body, including any let binders.
+  size_t root;
+} smt_assertion;
+
+// Borrow immutable input until smt_problem_free. The result owns all views.
+// Returns NULL on failure, with a static message and byte offset if diag is supplied.
+// Nonincremental QF_UF only. See docs/implementation/frontend.md for the subset.
+smt_problem* smt_parse_uf(const char* data, size_t size, smt_diagnostic* diag);
+void smt_problem_free(smt_problem* problem);
+
+size_t smt_sort_count(const smt_problem* problem);
+size_t smt_signature_count(const smt_problem* problem);
+size_t smt_node_count(const smt_problem* problem);
+size_t smt_assertion_count(const smt_problem* problem);
+// Invalid indices return NULL. Bool has no declaration span and also returns NULL.
+const smt_span* smt_sort_name(const smt_problem* problem, size_t id);
+const smt_signature* smt_get_signature(const smt_problem* problem, size_t id);
+const smt_node* smt_get_node(const smt_problem* problem, size_t id);
+const smt_assertion* smt_get_assertion(const smt_problem* problem, size_t id);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
