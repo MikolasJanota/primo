@@ -69,7 +69,12 @@ def stage(row, name, cmd, expected=None, timeout=120):
         return False
 
 
-def certify(row, path, solver, um, ax, work):
+def certify(row, path, solver, um, ax, work, *, preprocessing="off"):
+    options, refinement = [], []
+    if preprocessing != "off":
+        row["preprocessing"] = preprocessing
+        options = ["--no-uf-symmetry-breaking"]
+        refinement = ["--refine-with", solver]
     prepared, proof, source, ch, sol = (
         work / n for n in ("prepared", "full.alethe", "src.smt2", "ch", "proof.ump")
     )
@@ -81,7 +86,8 @@ def certify(row, path, solver, um, ax, work):
         [
             solver,
             "--quiet",
-            "--preprocessing-mode=off",
+            "--preprocessing-mode=" + preprocessing,
+            *options,
             "--export-cnf-reduction=core",
             "--export-alethe-fragment",
             prepared,
@@ -103,6 +109,7 @@ def certify(row, path, solver, um, ax, work):
             fragment,
             proof,
             "--source",
+            *refinement,
             "--uf-reader",
             um / "smt/build-challenge",
             "--cadical",

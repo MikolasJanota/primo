@@ -64,26 +64,129 @@ def reflexive_lemma(out, index, eq):
     return label
 
 
-def close(work, rows, atoms, cadical, out, retry=None):
-    cnf, trace = work / "query.cnf", work / "query.lrat"
-    with cnf.open("w") as stream:
-        print("p cnf", len(atoms), len(rows), file=stream)
-        for _, clause in rows.values():
-            print(*clause, 0, file=stream)
+def missing_conflicts(work, solver, commands, equalities, ids, rows, offset):
+    """Lift source rows back to EUF. See Original EUF proofs after Basic or Auto preprocessing."""
+    declarations = [c for c in commands if c[0].startswith("declare-")]
+    reserved = {c[1].strip("|") for c in declarations}
+    # A conditional is opaque to congruence. Its arm equalities are ordinary
+    # atoms in the residual problem, constrained by the choice clauses.
+    symbols = {c[1]: c[-1] for c in declarations if c[0] != "declare-sort"}
+    names, terms = {}, {}
+
+    def abstract(expr):
+        if not isinstance(expr, list):
+            return expr
+        if expr[0] != "ite":
+            return [abstract(x) for x in expr]
+        key = spelling(expr)
+        if key not in names:
+            arm = expr
+            while isinstance(arm, list) and arm[0] == "ite":
+                arm = arm[2]
+            sort = symbols[arm[0] if isinstance(arm, list) else arm]
+            name = f"$proof_choice_{len(names)}"
+            while name in reserved:
+                name += "_"
+            declarations.append(["declare-const", name, sort])
+            terms[name] = expr
+            names[key] = name
+        return names[key]
+
+    # Only the object equalities need theory semantics. All other SAT
+    # variables are constrained by the clauses already derived in the proof.
+    atoms = {}
+    for atom, var in ids.items():
+        if atom in equalities:
+            atoms[var] = abstract(equalities[atom])
+        else:
+            name = f"$proof_bool_{var}"
+            while name in reserved:
+                name += "_"
+            declarations.append(["declare-const", name, "Bool"])
+            atoms[var] = name
+    assertions = []
+    for _, clause in rows.values():
+        lits = [atoms[x] if x > 0 else ["not", atoms[-x]] for x in clause]
+        assertions.append(["assert", lits[0] if len(lits) == 1 else ["or", *lits]])
+    source = work / "residual.smt2"
+    prepared = work / "residual"
+    source.write_text(
+        "\n".join(
+            map(spelling, [commands[0], *declarations, *assertions, ["check-sat"]])
+        )
+        + "\n"
+    )
     proc = subprocess.run(
-        [cadical, "-q", "-n", "--lrat", "--no-binary", "--no-factor", cnf, trace],
+        [
+            solver,
+            "--quiet",
+            "--preprocessing-mode=off",
+            "--no-uf-symmetry-breaking",
+            "--export-cnf-reduction=core",
+            "--export-alethe-fragment",
+            prepared,
+            source,
+        ],
         stdout=subprocess.PIPE,
         check=False,
         timeout=120,
     )
-    if (
-        retry
-        and proc.returncode == 10
-        and b"s SATISFIABLE" in proc.stdout.splitlines()
-        and retry()
-    ):
+    require(
+        proc.returncode == 0 and proc.stdout.strip() == b"unsat",
+        "no EUF conflict for source clauses",
+    )
+    steps = parse("(" + prepared.with_suffix(".alethe").read_text() + "\n)")
+
+    # The formula field may itself contain a symbol named lemma.0.
+    def rename(node, formula=False):
+        if isinstance(node, list):
+            return [rename(x, formula) for x in node]
+        if formula:
+            return terms.get(node, node)
+        return re.sub(
+            r"^lemma\.(\d+)(?=\.|$)", lambda m: f"lemma.{offset + int(m[1])}", node
+        )
+
+    for step in steps:
+        require(step[0] in ("anchor", "assume", "step"), "unexpected EUF proof command")
+        for i, field in enumerate(step):
+            step[i] = rename(field, i == 2 and step[0] != "anchor")
+    return steps
+
+
+def close(work, rows, atoms, cadical, out, retry=None, *, refine=None):
+    cnf, trace = work / "query.cnf", work / "query.lrat"
+    while True:
+        with cnf.open("w") as stream:
+            print("p cnf", len(atoms), len(rows), file=stream)
+            for _, clause in rows.values():
+                print(*clause, 0, file=stream)
+        proc = subprocess.run(
+            [
+                cadical,
+                "-q",
+                "-n",
+                "--lrat",
+                "--no-binary",
+                "--no-factor",
+                cnf,
+                trace,
+            ],
+            stdout=subprocess.PIPE,
+            check=False,
+            timeout=120,
+        )
+        if proc.returncode != 10 or b"s SATISFIABLE" not in proc.stdout.splitlines():
+            break
+        if retry and retry():
+            retry = None
+        elif refine:
+            refine()
+            refine = None
+            retry = None
+        else:
+            break
         trace.unlink(missing_ok=True)
-        return close(work, rows, atoms, cadical, out)
     require(
         proc.returncode == 20 and b"s UNSATISFIABLE" in proc.stdout.splitlines(),
         "prepared abstraction was not refuted",
@@ -235,7 +338,7 @@ def lift_choices(steps, choices, commands):
             step[2] = expand(step[2])
 
 
-def gate_rows(leaves, out, commands, choices, reflexive):
+def gate_rows(leaves, out, commands, choices, reflexive, equalities):
     """Signed Boolean clauses from Replay::boolean in src/smt/alethe_replay.cpp."""
     seen = set()
     serial = 0
@@ -287,6 +390,8 @@ def gate_rows(leaves, out, commands, choices, reflexive):
                 "invalid equality sorts or arity",
             )
             if not boolean(args[0]):
+                if equalities is not None:
+                    equalities.setdefault(spelling(expr), expr)
                 if args[0] == args[1]:
                     reflexive.setdefault(spelling(expr), None)
                 for child in args:
@@ -411,7 +516,9 @@ def complete(
     carcara,
     source=False,
     uf_reader="build-challenge",
+    refine_with=None,
 ):
+    require(not refine_with or source, "refinement requires --source")
     for path in (statement, fragment):
         require(
             output.resolve() != path.resolve()
@@ -489,23 +596,43 @@ def complete(
                     name = reduce_signs(name, lits, out)
                 add(name, lits)
             reflexive = {}
+            equalities = {} if refine_with else None
             if source:
                 choices = {}
-                for name, lits in gate_rows(leaves, out, commands, choices, reflexive):
+                for name, lits in gate_rows(
+                    leaves, out, commands, choices, reflexive, equalities
+                ):
                     add(name, lits)
                 if choices:
                     for name, lits in choice_rows(choices, out):
+                        if equalities is not None:
+                            equalities.setdefault(spelling(lits[-1]), lits[-1])
                         add(name, lits)
                     lift_choices(steps, choices, commands)
                     text = "\n".join(map(spelling, steps))
             print(text, file=out)
             lemma_count = 0
-            for step in steps:
-                if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):
-                    add(step[1], step[2][1:])
-                    lemma_count += 1
+
+            def add_lemmas(proof_steps):
+                nonlocal lemma_count
+                for step in proof_steps:
+                    if step[0] == "step" and re.fullmatch(r"lemma\.\d+", step[1]):
+                        require(
+                            step[1] == f"lemma.{lemma_count}",
+                            "non-contiguous lemma IDs",
+                        )
+                        add(step[1], step[2][1:])
+                        if equalities is not None:
+                            for lit in step[2][1:]:
+                                eq = lit[1] if lit[0] == "not" else lit
+                                require(eq[0] == "=", "expected EUF equality")
+                                equalities.setdefault(spelling(eq), eq)
+                        lemma_count += 1
+
+            add_lemmas(steps)
 
             def add_reflexive_units():
+                nonlocal lemma_count
                 # Only reuse atoms already numbered in the source abstraction.
                 units = {clause[0] for _, clause in rows.values() if len(clause) == 1}
                 index = lemma_count
@@ -514,7 +641,20 @@ def complete(
                         label = reflexive_lemma(out, index, eq)
                         rows[len(rows) + 1] = label, (ids[eq],)
                         index += 1
-                return index > lemma_count
+                added = index > lemma_count
+                lemma_count = index
+                return added
+
+            def refine():
+                more = missing_conflicts(
+                    work, refine_with, commands, equalities, ids, rows, lemma_count
+                )
+                # close() has already frozen the SAT numbering.
+                size = len(ids)
+                add_lemmas(more)
+                require(len(ids) == size, "refinement introduced an unknown atom")
+                for step in more:
+                    print(spelling(step), file=out)
 
             if empty is not None:
                 print("(step f (cl (not false)) :rule false)", file=out)
@@ -530,6 +670,7 @@ def complete(
                     cadical,
                     out,
                     add_reflexive_units if reflexive else None,
+                    refine=refine if refine_with else None,
                 )
         check = subprocess.run(
             [
@@ -563,6 +704,12 @@ if __name__ == "__main__":
         "--uf-reader",
         default="build-challenge",
         help="uM smt/build-challenge for source let expansion",
+    )
+    parser.add_argument(
+        "--refine-with",
+        type=Path,
+        metavar="PRIMO",
+        help="derive missing source EUF conflicts after preprocessing",
     )
     parser.add_argument("--cadical", default="cadical")
     parser.add_argument("--carcara", default="carcara")

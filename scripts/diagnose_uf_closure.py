@@ -13,7 +13,9 @@ from complete_uf_alethe import complete
 from uf_source_audit import source_copy
 
 
-def analyze(work, rows, atoms, cadical, _out, _retry=None):
+def analyze(work, rows, atoms, cadical, _out, _retry=None, *, refine=None):
+    if refine is not None:
+        raise ValueError("diagnosis requires an unrefined abstraction")
     # Diagnostic variants only. A producer must still derive each extra clause.
     ids = {name: i for i, name in atoms.items()}
     symmetry, reflexive = [], []

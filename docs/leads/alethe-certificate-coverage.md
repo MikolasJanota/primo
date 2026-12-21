@@ -1975,6 +1975,72 @@ clauses only to test this hypothesis. The
 {download}`producer <../../scripts/complete_uf_alethe.py>` must prove
 the units for certification. Use `--reflexive-uf` for generated tests.
 
+### Original EUF proofs after Basic or Auto preprocessing
+
+Preprocessing can solve an equality and discard it, or close the whole
+goal before SAT. An empty fragment in that case supplies no evidence
+about the original assertions. To check the original statement, use the
+{download}`source proof producer <../../scripts/complete_uf_alethe.py>` with
+`--refine-with` and the same Primo executable. From the repository root,
+set `um` to the v47 checker directory, `primo` to the solver executable
+and `out` to an empty directory. Put CaDiCaL and Carcara on PATH.
+For this UNSAT example, run
+
+```bash
+src=docs/examples/alethe/uf-equality.smt2
+"$primo" --quiet --preprocessing-mode=basic --no-uf-symmetry-breaking \
+  --export-cnf-reduction=core --export-alethe-fragment "$out/prepared" "$src"
+python3 scripts/complete_uf_alethe.py "$src" "$out/prepared.alethe" "$out/source.alethe" \
+  --source --uf-reader "$um/smt/build-challenge" --refine-with "$primo"
+"$um/build-axioms" --fragment equality "$out/ax"
+"$um/smt/build-challenge" "$out/ax" "$src" "$out/source.ch" --source
+"$um/smt/translate-alethe-uf" "$src" "$out/source.alethe" "$out/source.ump" \
+  --source --complete --replay "$out/source.ch" --cadical /nonexistent
+"$um/check-solution" "$out/source.ch" "$out/source.ump"
+```
+
+For other inputs, continue past the first command only for UNSAT.
+
+The producer first tries the existing source clauses, Boolean gates,
+choice clauses and retained theory lemmas, including the reflexivity
+retry above. If the abstraction is still SAT, it makes one additional
+Primo call. This implements proof reconstruction from source clauses.
+It does not record a proof of each preprocessing transformation.
+
+* The producer keeps the signed clause rows, SAT numbers and object
+  equalities by spelling for this call. In the extra query, keep object
+  equalities and represent each other SAT variable by a fresh Boolean.
+  Its meaning for this search is constrained by the existing clauses.
+  Replace each distinct object conditional by a fresh object constant.
+  The choice clauses already connect that constant to the selected arm.
+* Ask Primo to solve these clauses with optional preprocessing and
+  symmetry breaking off. Request core reduction and use the existing
+  {download}`ground equality writer <../../src/smt/alethe_equality.cpp>` to
+  obtain the missing conflicts. Restore conditionals in the lemma
+  formulas. Substituting terms for fresh constants in a universally
+  valid EUF lemma preserves validity. Offset proof IDs and references
+  separately so a source symbol named `lemma.0` remains unchanged.
+* Import the scoped lemmas with the existing SAT numbering. Discard the
+  old trace and run CaDiCaL again. Only the final LRAT derivation closes
+  the proof. Unknown atoms, unsuccessful refinement or a failed Carcara
+  check prevent publication. Recovery uses temporary files and a 120 s
+  limit per external command. Reprinting repeated terms can expand the
+  query substantially. A second search can be as hard as solving the
+  original problem, especially when no theory lemmas survived.
+
+The {download}`qualification driver <../../scripts/qualify_alethe_fragments.py>`
+accepts `--preprocess-uf basic` or `--preprocess-uf auto` alongside
+`--unused-sort-uf`. It compares the preprocessed and Off answers with
+the configured reference (for example, Z3) and checks UNSAT proofs
+against the original assertions. Controls
+cover early closure, two conflicts under a disjunction and preservation
+of the previous proof on a satisfiable input. The
+{download}`QG driver <../../scripts/qualify_uf_qg.py>` accepts
+`--preprocessing basic` or `--preprocessing auto`. Both drivers default
+to Off and disable symmetry breaking for the new modes. The existing
+source fragment restrictions still apply. No symmetry-breaking step is
+certified by this procedure.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

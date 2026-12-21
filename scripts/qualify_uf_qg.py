@@ -27,6 +27,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("manifest", "root", "solver", "um"):
         parser.add_argument(name, type=Path)
+    parser.add_argument(
+        "--preprocessing", choices=("off", "basic", "auto"), default="off"
+    )
     subset = parser.add_mutually_exclusive_group()
     subset.add_argument("--examples", action="store_true")
     subset.add_argument("--selection", type=Path, help="one relative QG path per line")
@@ -61,7 +64,15 @@ def main():
                 raise ValueError(rel)
             row = {"path": rel, "sha256": digest, "stage": "source"}
             with tempfile.TemporaryDirectory(dir=tmp) as work:
-                certify(row, path, args.solver, um, ax, Path(work))
+                certify(
+                    row,
+                    path,
+                    args.solver,
+                    um,
+                    ax,
+                    Path(work),
+                    preprocessing=args.preprocessing,
+                )
             print(json.dumps(row), file=stream)
 
 

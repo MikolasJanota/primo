@@ -267,7 +267,15 @@ def let_source(text, index, reflexive=False):
 
 
 def check_source(
-    args, d, source, sidecar, controls, gate_controls, *, expect_refl=False
+    args,
+    d,
+    source,
+    sidecar,
+    controls,
+    gate_controls,
+    *,
+    expect_refl=False,
+    refine=False,
 ):
     from complete_uf_alethe import complete
 
@@ -282,6 +290,7 @@ def check_source(
         args.carcara,
         source=True,
         uf_reader=args.um / "smt/build-challenge",
+        refine_with=args.solver if refine else None,
     )
     build = [
         args.um / "smt/build-challenge",
@@ -409,6 +418,98 @@ def check_boolean_fixtures(args):
     return list(formulas)
 
 
+def check_preprocessing_controls(args):
+    """Exercise two independent conflicts, ID reuse, and failed publication."""
+    from complete_uf_alethe import complete
+
+    d = args.out / "preprocessing"
+    d.mkdir()
+    source, fragment, proof = (
+        d / name for name in ("input.smt2", "empty", "source.alethe")
+    )
+    text = """(set-logic QF_UF)
+(declare-sort U 0)
+(declare-const lemma.0 U)
+(declare-const b U)
+(declare-const c U)
+(declare-fun f (U) U)
+(assert (or (= lemma.0 b) (= lemma.0 c)))
+(assert (not (= (f lemma.0) (f b))))
+(assert (not (= (f lemma.0) (f c))))
+(check-sat)
+"""
+    source.write_text(text)
+    fragment.write_text("")
+    require(run([args.reference, source]) == "unsat", "invalid refinement fixture")
+    check_source(args, d, source, fragment, False, False, refine=True)
+    require(
+        proof.read_text().count("(anchor :step lemma.") == 2,
+        "expected two EUF conflicts",
+    )
+    expected = digest(proof)
+    source.write_text(text.replace("(assert (not (= (f lemma.0) (f c))))", ""))
+    require(run([args.reference, source]) == "sat", "invalid refinement control")
+    try:
+        complete(
+            source,
+            fragment,
+            proof,
+            args.cadical,
+            args.carcara,
+            source=True,
+            refine_with=args.solver,
+        )
+    except ValueError as exc:
+        require("no EUF conflict" in str(exc), "unexpected control failure")
+    else:
+        raise ValueError("accepted satisfiable source")
+    require(digest(proof) == expected, "failed refinement replaced output")
+    return "two conflicts verified, SAT control rejected"
+
+
+def check_preprocessed(args, d, source, answer, report, fixture):
+    pre = d / "pre"
+    fragment = pre.with_suffix(".alethe")
+    result = run(
+        [
+            args.solver,
+            "--quiet",
+            "--preprocessing-mode=" + args.preprocess_uf,
+            "--no-uf-symmetry-breaking",
+            "--export-cnf-reduction=core",
+            "--export-alethe-fragment",
+            pre,
+            source,
+        ]
+    )
+    require(result == answer, "preprocessing disagrees with reference")
+    report["preprocessing"] = args.preprocess_uf
+    if answer == "sat":
+        require(
+            not pre.exists() and not fragment.exists(),
+            "preprocessed SAT published proof",
+        )
+    else:
+        check_source(args, d, source, fragment, False, False, refine=True)
+        proof = (d / "source.alethe").read_text()
+        extra = proof.count("(anchor :step lemma.") - fragment.read_text().count(
+            "(anchor :step lemma."
+        )
+        if fixture:
+            require(
+                not fragment.stat().st_size and extra == 1,
+                "expected early EUF closure",
+            )
+            report["early_fixture"] = "verified"
+        else:
+            for key, value in (
+                ("preprocessed_verified", 1),
+                ("empty_fragments", int(not fragment.stat().st_size)),
+                ("added_lemmas", extra),
+            ):
+                report[key] = report.get(key, 0) + value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("solver", "um", "cadical", "reference", "carcara", "out"):
@@ -453,6 +554,11 @@ def main():
         action="store_true",
         help="require missing object reflexivity units in the source proof",
     )
+    parser.add_argument(
+        "--preprocess-uf",
+        choices=("basic", "auto"),
+        help="also certify a preprocessed source export without symmetry breaking",
+    )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
     args = parser.parse_args()
@@ -460,6 +566,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
     lra = args.logic == "lra"
+    if args.preprocess_uf:
+        args.source_uf = True
     if args.reflexive_uf:
         args.unused_sort_uf = True
     if args.unused_sort_uf:
@@ -500,9 +608,14 @@ def main():
     }
     axioms = args.out / "axioms.umd"
     run([u / "build-axioms", "--fragment", "finitary" if lra else "equality", axioms])
+    if args.preprocess_uf:
+        report["refinement_controls"] = check_preprocessing_controls(args)
     if args.boolean_uf:
         report["boolean_fixtures"] = check_boolean_fixtures(args)
-    generate_real = runpy.run_path(str(ROOT / "tests/lra_export_cli.py"))["generate"]
+    if lra:
+        generate_real = runpy.run_path(str(ROOT / "tests/lra_export_cli.py"))[
+            "generate"
+        ]
     fixture = (
         ROOT
         / "docs/examples/alethe"
@@ -556,6 +669,8 @@ def main():
                         ]
                     )
                     require(result == answer, f"reference {answer}, producer {result}")
+                if args.preprocess_uf:
+                    check_preprocessed(args, d, source, answer, report, i < 0)
                 if answer == "sat":
                     require(
                         not any(p.exists() for p in (native, prepared, sidecar)),
