@@ -488,12 +488,21 @@ def source_assertions(commands, statement, uf_reader):
         if term and term[0] == "let":
             proc = subprocess.run(
                 [uf_reader, "--expand-lets", statement],
-                stdout=subprocess.PIPE,
+                capture_output=True,
                 text=True,
                 timeout=120,
                 check=False,
             )
-            require(proc.returncode == 0, "EUF source reader rejected let bindings")
+            # The reader checks every application as well as binding scope.
+            # Keep its diagnostic in the failure receipt, including when the
+            # benchmark harness retains only the last line of stderr.
+            if proc.returncode:
+                detail = proc.stderr.strip().splitlines()
+                reason = detail[-1] if detail else f"exit {proc.returncode}"
+                reason = reason.removeprefix(f"{statement}:")
+                raise ValueError(
+                    f"EUF source reader failed during --expand-lets: {reason}"
+                )
             rows = parse("(" + proc.stdout + "\n)")
             require(
                 len(rows) == len(roots)

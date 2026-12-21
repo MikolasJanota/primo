@@ -5,12 +5,26 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from complete_uf_alethe import complete, derive
+from complete_uf_alethe import complete, derive, source_assertions
 
 
 class CompleteUf(unittest.TestCase):
+    @patch("complete_uf_alethe.subprocess.run")
+    def test_source_reader_preserves_application_error(self, run):
+        commands = [["assert", ["let", [["x", "a"]], ["distinct", "x", "b"]]]]
+        run.return_value.returncode = 1
+        run.return_value.stderr = "/tmp/source:11: expected declared object function\n"
+        with self.assertRaisesRegex(
+            ValueError, "--expand-lets: 11: expected declared object function"
+        ):
+            source_assertions(commands, Path("/tmp/source"), "reader")
+        run.return_value.stderr = ""
+        with self.assertRaisesRegex(ValueError, "--expand-lets: exit 1"):
+            source_assertions(commands, Path("/tmp/source"), "reader")
+
     def test_skip_irrelevant_and_already_satisfied_hints(self):
         emitted = []
 
