@@ -3,6 +3,32 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-21-smtlibc-reader",
+      "date": "2026-12-21",
+      "kind": "Standalone C lexical event and command framing smoke gate",
+      "commit": "0026640063fce246513680a80565c2fd4256e2a7",
+      "slurm_job": 574000,
+      "command": "cd contrib/smtlibc && export C_INCLUDE_PATH=$(paste -sd: $HOME/primo-symmetry-headers.txt) && asan=/export/eb/software/GCCcore/11.3.0/lib64 && export LD_LIBRARY_PATH=$asan:$LD_LIBRARY_PATH && cc -L$asan -std=c11 -Wall -Wextra -Wconversion -Werror -pedantic -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie smtlib.c test.c -o test && timeout 60 ./test",
+      "generator": "contrib/smtlibc/test.c generate(), 1000 lexical traces and one truncated control each",
+      "reference": "Expected event kind, byte offset and length recorded before scanning. No SMT solver or command grammar comparison.",
+      "seed": 20261221,
+      "count": 2000,
+      "timeout_seconds": 60,
+      "resources": "1 CPU, 1 GiB, 3 min SLURM limit",
+      "results": {
+        "passed": 2000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "unexpected_parser_errors": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "artifacts": "primo-reader-0026640063fce246513680a80565c2fd4256e2a7/slurm-574000.out",
+      "failures": "none",
+      "notes": "Also checked malformed bytes and 100000 nested lists. Initial build 573997 lacked headers. 573999 passed before documentation link repair."
+    },
+    {
       "id": "2026-12-21-uf-let-diagnosis",
       "date": "2026-12-21",
       "kind": "QF_UF original source reader isolation, no solving or proof claims",
