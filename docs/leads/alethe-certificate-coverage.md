@@ -1833,6 +1833,49 @@ command. The single object sort, restrictions on function signatures
 and matching theory lemma requirement still apply. Optional
 preprocessing remains disabled.
 
+### Original-source coverage on SMT-LIB QF_UF
+
+The v45 {download}`corpus audit <../../scripts/uf_source_audit.py>`
+runs after ordinary solving with optional preprocessing off. It attempts
+a proof for each UNSAT answer. It removes `set-info` commands and a final
+`exit` for the producer and uM challenge, preserving all logical commands.
+Carcara must also accept the complete proof against the unmodified file.
+A verified result requires successful uM replay and a separate
+`check-solution` invocation. The SAT pass checks models with Dolmen.
+The {download}`summary <../evidence/data/uf-source-corpus-v45.json>`
+counts the first failed stage per proof attempt. Solver timeouts never
+enter that denominator.
+
+With a 120-second solve limit, Primo `aea6098d` returned 3,142 SAT
+and 4,252 UNSAT answers. All 3,142 models passed Dolmen. The other
+109 files timed out, all labelled UNSAT. **21 proofs passed both
+checkers** out of 4,252 attempts and 4,361 files labelled UNSAT.
+
+| Stage | Passed | First failure |
+| --- | ---: | --- |
+| Fragment export | 109 | 4,070 sort checks, 62 signature checks, 6 interrupted reconstructions, 5 timeouts |
+| Complete Alethe and check with Carcara | 25 | 79 unsupported gates, 3 abstractions without a refutation, 2 memory errors |
+| Replay and check with uM | 21 | 3 replay timeouts, 1 Boolean proof budget exhausted |
+
+The {download}`signature scan <../../scripts/uf_source_signatures.py>`
+covers all 7,503 files, including timeouts. Among the 4,361 inputs
+labelled UNSAT, 29 declare a function with a Boolean argument and
+173 declare a non-nullary predicate. Twenty-one have both features.
+The {download}`exporter <../../src/smt/cnf_export.cpp>` checks the
+number of declared object sorts before either signature restriction,
+so its first diagnostic can hide a second limitation.
+
+All 3,859 quasigroup inputs labelled UNSAT declare `U` without another
+occurrence of that name. In a separate {download}`probe <../../scripts/uf_source_probe.py>`,
+removing only that declaration allowed fragment export on four examples,
+one each from qg5, qg6, qg7 and loops6. All four then reached the
+unsupported Boolean gate check in
+{download}`gate_rows <../../scripts/complete_uf_alethe.py>`. Their assertions use
+`let`, which the producer cannot expand. These modified inputs are
+excluded from coverage. To support the originals, preserve their
+declarations and give the producer and challenge builder the same
+scope and simultaneous binding semantics for `let`.
+
 ### Historical v12 fragment checks
 
 The v12 reader accepts Alethe rational tokens such as `1/2`. Carcara 1.1.0

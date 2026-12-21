@@ -1,0 +1,275 @@
+{
+  "counts": {
+    "boolean_argument": 105,
+    "carcara": 25,
+    "dolmen": 3142,
+    "expected_sat_boolean_argument": 76,
+    "expected_sat_both": 71,
+    "expected_sat_predicate": 517,
+    "expected_sat_unused_U": 2537,
+    "expected_unsat_boolean_argument": 29,
+    "expected_unsat_both": 21,
+    "expected_unsat_predicate": 173,
+    "expected_unsat_unused_U": 3859,
+    "exported": 109,
+    "inputs": 7503,
+    "multiple_sorts_one_in_signatures_and_let": 3859,
+    "predicate": 690,
+    "sat": 3142,
+    "timeout": 109,
+    "unsat": 4252,
+    "unused_U": 6396,
+    "verified": 21
+  },
+  "diagnostic_only": [
+    {
+      "code": 1,
+      "complete_s": 0.1747,
+      "export_s": 0.0136,
+      "features": [
+        "let"
+      ],
+      "fragment_bytes": 67161,
+      "input_bytes": 18985,
+      "original_sha256": "bdc31fbd3826a7d5f346906528d593a37ad19434bb4c78217a81b45658e589c3",
+      "path": "QG-classification/qg5/iso_icl068.smt2",
+      "reason": "cannot complete prepared proof: unsupported Boolean gate",
+      "sorts": 1,
+      "stage": "complete",
+      "used": 1
+    },
+    {
+      "code": 1,
+      "complete_s": 0.4743,
+      "export_s": 0.091,
+      "features": [
+        "let"
+      ],
+      "fragment_bytes": 1593344,
+      "input_bytes": 26904,
+      "original_sha256": "aa9dd2cfba8d83ef887bb369f7a90c03240418621f06d08212dd2cd43fc33c99",
+      "path": "QG-classification/qg6/iso_icl_sk006.smt2",
+      "reason": "cannot complete prepared proof: unsupported Boolean gate",
+      "sorts": 1,
+      "stage": "complete",
+      "used": 1
+    },
+    {
+      "code": 1,
+      "complete_s": 0.3376,
+      "export_s": 0.0677,
+      "features": [
+        "let"
+      ],
+      "fragment_bytes": 797969,
+      "input_bytes": 42569,
+      "original_sha256": "474b6e19359ebd4b3a648997aff7826140b9aed22b629fbe703f42902e491acd",
+      "path": "QG-classification/qg7/iso_brn_sk025.smt2",
+      "reason": "cannot complete prepared proof: unsupported Boolean gate",
+      "sorts": 1,
+      "stage": "complete",
+      "used": 1
+    },
+    {
+      "code": 1,
+      "complete_s": 0.2373,
+      "export_s": 0.027,
+      "features": [
+        "let"
+      ],
+      "fragment_bytes": 297226,
+      "input_bytes": 32420,
+      "original_sha256": "1f90147b2109d8a46376ff2fedd57aaedb75e83b07f520fa51150447f8d025ac",
+      "path": "QG-classification/loops6/iso_icl018.smt2",
+      "reason": "cannot complete prepared proof: unsupported Boolean gate",
+      "sorts": 1,
+      "stage": "complete",
+      "used": 1
+    }
+  ],
+  "families": {
+    "20170829-Rodin": {
+      "counts": {
+        "dolmen": 14,
+        "expected_sat_predicate": 2,
+        "exported": 17,
+        "inputs": 34,
+        "predicate": 2,
+        "sat": 14,
+        "unsat": 20
+      },
+      "first_failure": {
+        "complete: cannot complete prepared proof: unsupported Boolean gate": 17,
+        "export: unsupported\n Alethe UF replay requires one object sort or explicit sort erasure": 3
+      }
+    },
+    "20190906-CLEARSY": {
+      "counts": {
+        "boolean_argument": 46,
+        "dolmen": 35,
+        "expected_sat_boolean_argument": 35,
+        "expected_sat_both": 35,
+        "expected_sat_predicate": 35,
+        "expected_unsat_boolean_argument": 11,
+        "expected_unsat_both": 11,
+        "expected_unsat_predicate": 11,
+        "inputs": 46,
+        "predicate": 46,
+        "sat": 35,
+        "unsat": 11
+      },
+      "first_failure": {
+        "export: unsupported\n Alethe UF replay requires object-valued functions over object arguments": 11
+      }
+    },
+    "Goel": {
+      "counts": {
+        "boolean_argument": 59,
+        "carcara": 10,
+        "dolmen": 544,
+        "expected_sat_boolean_argument": 41,
+        "expected_sat_both": 36,
+        "expected_sat_predicate": 477,
+        "expected_unsat_boolean_argument": 18,
+        "expected_unsat_both": 10,
+        "expected_unsat_predicate": 108,
+        "exported": 20,
+        "inputs": 773,
+        "predicate": 585,
+        "sat": 544,
+        "unsat": 229,
+        "verified": 9
+      },
+      "first_failure": {
+        "complete: cannot complete prepared proof: prepared abstraction was not refuted": 2,
+        "complete: cannot complete prepared proof: unsupported Boolean gate": 8,
+        "export: unsupported\n Alethe UF replay requires object-valued functions over object arguments": 4,
+        "export: unsupported\n Alethe UF replay requires one object sort or explicit sort erasure": 205,
+        "replay: Logic failure: Boolean proof budget exceeded": 1
+      }
+    },
+    "NEQ": {
+      "counts": {
+        "expected_unsat_predicate": 48,
+        "inputs": 48,
+        "predicate": 48,
+        "timeout": 7,
+        "unsat": 41
+      },
+      "first_failure": {
+        "export: unsupported\n Alethe UF replay requires object-valued functions over object arguments": 41
+      }
+    },
+    "PEQ": {
+      "counts": {
+        "exported": 24,
+        "inputs": 47,
+        "timeout": 15,
+        "unsat": 32
+      },
+      "first_failure": {
+        "complete: MemoryError": 2,
+        "complete: cannot complete prepared proof: unsupported Boolean gate": 22,
+        "export: timeout": 2,
+        "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 6
+      }
+    },
+    "QG": {
+      "counts": {
+        "dolmen": 2537,
+        "expected_sat_unused_U": 2537,
+        "expected_unsat_unused_U": 3859,
+        "inputs": 6396,
+        "multiple_sorts_one_in_signatures_and_let": 3859,
+        "sat": 2537,
+        "unsat": 3859,
+        "unused_U": 6396
+      },
+      "first_failure": {
+        "export: unsupported\n Alethe UF replay requires one object sort or explicit sort erasure": 3859
+      }
+    },
+    "SEQ": {
+      "counts": {
+        "dolmen": 12,
+        "expected_sat_predicate": 3,
+        "expected_unsat_predicate": 6,
+        "exported": 32,
+        "inputs": 56,
+        "predicate": 9,
+        "sat": 12,
+        "timeout": 3,
+        "unsat": 41
+      },
+      "first_failure": {
+        "complete: cannot complete prepared proof: unsupported Boolean gate": 32,
+        "export: timeout": 3,
+        "export: unsupported\n Alethe UF replay requires object-valued functions over object arguments": 6
+      }
+    },
+    "TypeSafe": {
+      "counts": {
+        "inputs": 3,
+        "unsat": 3
+      },
+      "first_failure": {
+        "export: unsupported\n Alethe UF replay requires one object sort or explicit sort erasure": 3
+      }
+    },
+    "eq_diamond": {
+      "counts": {
+        "carcara": 15,
+        "exported": 16,
+        "inputs": 100,
+        "timeout": 84,
+        "unsat": 16,
+        "verified": 12
+      },
+      "first_failure": {
+        "complete: cannot complete prepared proof: prepared abstraction was not refuted": 1,
+        "replay: timeout": 3
+      }
+    }
+  },
+  "first_failure": {
+    "complete: MemoryError": 2,
+    "complete: cannot complete prepared proof: prepared abstraction was not refuted": 3,
+    "complete: cannot complete prepared proof: unsupported Boolean gate": 79,
+    "export: timeout": 5,
+    "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 6,
+    "export: unsupported\n Alethe UF replay requires object-valued functions over object arguments": 62,
+    "export: unsupported\n Alethe UF replay requires one object sort or explicit sort erasure": 4070,
+    "replay: Logic failure: Boolean proof budget exceeded": 1,
+    "replay: timeout": 3
+  },
+  "sha256": {
+    "CADICAL": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+    "CARCARA": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+    "build-axioms": "a2d4ce21ef56a9b9e9151ee1999aadfe33d5794c7f14d95d5cd100f33afee3c9",
+    "build-challenge": "5ffb57eaaabdf9238f7948559e0456d384f73d754860504a36ae71a6d6020c77",
+    "check-solution": "abf5d892eafe2e6266d8643abc94f572c9a93fe4a8b7fbbd800f5627fae2b945",
+    "dolmen": "08b5fc3b17fb7eb54cb82141e9cabaf01039c686b2ac2512363344fbf23c052e",
+    "inputs.txt": "7479aa4ebd3a341852d0ad683d8261a4bc6bc289fa257e97dd582d11be4ee1b5",
+    "primo": "9ad3cc1fdeb1d31fad8bf5336218125bba2c2308349a4bae3ae35ab218a402df",
+    "prove-cnf": "e9ec22072b79c087590acd7c83c85f9f416555e798254369e86c90c8223daaeb",
+    "prove-lrat": "291a0fe93298749a68f36af667ca2559ba534a320f23eb0a9fdd805cda1ae4e8",
+    "rows_gz": "07b998b164f06ef74cfd98d0f55a5c52cc93c5f7339773db1cc0fd18f9c0363a",
+    "translate-alethe-uf": "5c3ad647286b7620f0ec1a80c5647b9f64f7c0e4d7cc70f994416fefd8cf1a6f"
+  },
+  "solver": {
+    "max_s": 108.972113,
+    "median_s": 0.05628,
+    "p95_s": 2.409421,
+    "par2_mean_s": 4.114908,
+    "solved": 7394,
+    "unsolved": 109
+  },
+  "uniform120_historical": {
+    "max_s": 85.466273,
+    "median_s": 0.064619,
+    "p95_s": 2.293834,
+    "par2_mean_s": 0.648647,
+    "solved": 7501,
+    "unsolved": 2
+  }
+}
