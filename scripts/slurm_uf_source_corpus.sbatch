@@ -10,7 +10,8 @@ root=${UF_ROOT:?}
 solver=$PWD/../build-slurm-rel/primo
 case "$1" in
  index)
-    sha256sum "$solver" ../uf45/final/{check-solution,build-axioms,smt/*} "$DOLMEN"
+    source "${UF_TOOLS:?}"
+    sha256sum "$solver" "${UF_UM:-../uf45/final}"/{check-solution,build-axioms,smt/*} "$DOLMEN" "$CARCARA" "$CADICAL"
     "$DOLMEN" --version
     python3.11 uf_source_solve.py "$root"
     sha256sum inputs.txt

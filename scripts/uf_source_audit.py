@@ -153,7 +153,10 @@ def certify(row, path, solver, um, ax, work, *, preprocessing="off"):
 
 
 def main():
+    from uf_source_solve import profile
+
     mode, root, solver, parent = sys.argv[1:]
+    preprocessing, options = profile()
     shard = os.environ["SLURM_ARRAY_TASK_ID"]
     base = Path(mode) / os.environ["SLURM_ARRAY_JOB_ID"]
     base.mkdir(parents=True, exist_ok=True)
@@ -169,6 +172,8 @@ def main():
     ]
     selected = []
     for r in rows:
+        if r.get("preprocessing", "off") != preprocessing:
+            raise ValueError("solver and audit profiles differ")
         path = Path(root) / r["path"]
         assert hashlib.sha256(path.read_bytes()).hexdigest() == r["sha256"]
         if r["status"] == ("sat" if mode == "models" else "unsat"):
@@ -186,8 +191,7 @@ def main():
                         manifest,
                         "--solver",
                         solver,
-                        "--solver-arg=--quiet",
-                        "--solver-arg=--preprocessing-mode=off",
+                        *("--solver-arg=" + arg for arg in options),
                         "--solver-arg=--check-model",
                         "--expect-sat",
                         "--dolmen",
@@ -215,7 +219,15 @@ def main():
             row = {"path": str(path.relative_to(root)), "stage": "source"}
             with tempfile.TemporaryDirectory(dir=tmp) as work:
                 try:
-                    certify(row, path, solver, um, ax, Path(work))
+                    certify(
+                        row,
+                        path,
+                        solver,
+                        um,
+                        ax,
+                        Path(work),
+                        preprocessing=preprocessing,
+                    )
                 except (OSError, ValueError, MemoryError) as exc:
                     row["reason"] = repr(exc)
             print(json.dumps(row), file=stream)

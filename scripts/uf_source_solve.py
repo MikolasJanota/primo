@@ -11,6 +11,16 @@ from pathlib import Path
 from bench_qf_uf_full import discover_files, parse_smtlib_status, run_solver
 
 
+def profile():
+    mode = os.environ.get("UF_PREPROCESSING", "off")
+    if mode not in ("off", "basic", "auto"):
+        raise ValueError("invalid UF_PREPROCESSING")
+    args = ["--quiet", "--preprocessing-mode=" + mode]
+    if mode != "off":
+        args.append("--no-uf-symmetry-breaking")
+    return mode, args
+
+
 def main():
     if not os.getenv("SLURM_JOB_ID"):
         raise SystemExit("SLURM required")
@@ -29,7 +39,8 @@ def main():
     count = int(os.environ["SLURM_ARRAY_TASK_COUNT"])
     output = Path("solve") / os.environ["SLURM_ARRAY_JOB_ID"]
     output.mkdir(parents=True, exist_ok=True)
-    command = [sys.argv[2], "--quiet", "--preprocessing-mode=off"]
+    mode, options = profile()
+    command = [sys.argv[2], *options]
     with (output / f"{shard}.jsonl").open("x", buffering=1) as stream:
         for rel in manifest.read_text().splitlines()[shard::count]:
             path = root / rel
@@ -46,6 +57,7 @@ def main():
                 "sha256": digest,
                 "expected": expected,
                 "status": status,
+                "preprocessing": mode,
                 "answer": result["answer"],
                 "seconds": result["seconds"],
                 "code": result["exit_code"],
