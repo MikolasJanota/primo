@@ -1,0 +1,72 @@
+{
+  "by_family": {
+    "loops6": {
+      "attempts": 288,
+      "carcara": 288,
+      "exported": 288,
+      "replay: timeout": 17,
+      "verified": 271
+    },
+    "qg5": {
+      "attempts": 3335,
+      "carcara": 3309,
+      "complete: child timeout": 26,
+      "exported": 3335,
+      "replay: timeout": 1000,
+      "verified": 2309
+    },
+    "qg6": {
+      "attempts": 122,
+      "carcara": 118,
+      "complete: allocation failure": 3,
+      "complete: child timeout": 1,
+      "exported": 122,
+      "replay: timeout": 81,
+      "verified": 37
+    },
+    "qg7": {
+      "attempts": 114,
+      "carcara": 90,
+      "complete: allocation failure": 7,
+      "complete: child timeout": 1,
+      "export: timeout": 15,
+      "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 1,
+      "exported": 98,
+      "replay: timeout": 16,
+      "verified": 74
+    }
+  },
+  "combined": {
+    "attempts": 3859,
+    "carcara": 3805,
+    "complete: allocation failure": 10,
+    "complete: child timeout": 28,
+    "export: timeout": 15,
+    "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 1,
+    "exported": 3843,
+    "replay: timeout": 1114,
+    "verified": 2691
+  },
+  "first": {
+    "attempts": 3859,
+    "carcara": 3422,
+    "complete: allocation failure": 8,
+    "complete: cannot complete prepared proof: prepared abstraction was not refuted": 388,
+    "complete: child timeout": 25,
+    "export: timeout": 15,
+    "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 1,
+    "exported": 3843,
+    "replay: timeout": 971,
+    "verified": 2451
+  },
+  "retry": {
+    "attempts": 388,
+    "carcara": 383,
+    "complete: allocation failure": 2,
+    "complete: child timeout": 3,
+    "exported": 388,
+    "replay: timeout": 143,
+    "verified": 240
+  },
+  "sha256": "386c0199e4c5a741fde69d4f932b4a30ab346193c2b37a20f5e6e1e50c26a0c4"
+}

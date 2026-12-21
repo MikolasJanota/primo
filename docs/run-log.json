@@ -5,6 +5,146 @@
     {
       "date": "2026-12-21",
       "commit": "56aba9712d88b396aff613c06000fe123f6f506f",
+      "id": "2026-12-21-uf-qg-v47",
+      "kind": "QF_UF complete source proof coverage on QG-classification",
+      "um": "3e93b4935c15765dd910ddffa021f0640c7f0e03",
+      "workflow_commit": "481a2c495d9e8895c0fa396d40778e91c8433560",
+      "combined_stage_elapsed": {
+        "export": {
+          "count": 3859,
+          "total_s": 12188.509,
+          "median_s": 0.1191
+        },
+        "complete": {
+          "count": 3843,
+          "total_s": 64186.384,
+          "median_s": 1.5828
+        },
+        "carcara": {
+          "count": 3805,
+          "total_s": 42039.363,
+          "median_s": 0.5923
+        },
+        "challenge": {
+          "count": 3805,
+          "total_s": 36.38,
+          "median_s": 0.0067
+        },
+        "replay": {
+          "count": 3805,
+          "total_s": 177221.809,
+          "median_s": 7.8867
+        },
+        "kernel": {
+          "count": 2691,
+          "total_s": 498.023,
+          "median_s": 0.0287
+        }
+      },
+      "proof_size_mib": {
+        "0 to 1": {
+          "reached": 54,
+          "verified": 54,
+          "replay_timeout": 0
+        },
+        "1 to 5": {
+          "reached": 1140,
+          "verified": 1140,
+          "replay_timeout": 0
+        },
+        "5 to 10": {
+          "reached": 626,
+          "verified": 626,
+          "replay_timeout": 0
+        },
+        "10 to 25": {
+          "reached": 313,
+          "verified": 313,
+          "replay_timeout": 0
+        },
+        "25 to 100": {
+          "reached": 336,
+          "verified": 336,
+          "replay_timeout": 0
+        },
+        "100 to inf": {
+          "reached": 1336,
+          "verified": 222,
+          "replay_timeout": 1114
+        }
+      },
+      "size_scope": "Alethe bytes, lower inclusive upper exclusive, among Carcara successes. Smallest replay timeout 138240934 bytes. Largest verified 249514402 bytes.",
+      "time_scope": "Sum of per-input elapsed times and medians over reached stages, including resource exits. Concurrent tasks overlap. One attempt per path. Completion includes a Carcara check before the separate original-file check. The shared 60 s reconstruction guard can report an arithmetic witness interruption on EUF.",
+      "build": "See 2026-12-21-uf-sort-v47 for Primo 569641 and uM 569644. Original manifest docs/evidence/data/uf-source-corpus-v45.jsonl.gz, all 3859 QG UNSAT paths and input SHA-256 checked. No SAT or ordinary solver rerun.",
+      "command": "python3.11 qualify_uf_qg.py uf-source-corpus-v45.jsonl.gz QF_UF_ROOT PRIMO UM (569673). Repeat with --selection groupN.txt using retry producer. Each selection is sorted by path, one relative path per line from rows with the corresponding retry.job. For original selections, add qg5/gensys_icl252.smt2 to 569913 and qg5/gensys_icl630.smt2 and qg5/iso_icl084.smt2 to 569831, all under QG-classification. These three rows are recorded under 570135.",
+      "pipeline": "uf_source_audit.certify with --preprocessing-mode=off --export-cnf-reduction=core --export-alethe-fragment. CaDiCaL LRAT completion, independent Carcara check --expand-let-bindings against original file, uM source challenge with metadata and exit removed, translate-alethe-uf --source --complete --replay --cadical /nonexistent and check-solution. No sort erasure.",
+      "producer": "569673 and 570117 use complete_uf_alethe.py from 56aba971. Only the unrefuted abstractions were retried with the source reflexivity fallback. All stages repeated for each retry. Combined counts use the retry result if present. Gates and diagnostic pilots excluded.",
+      "resources": "SLURM compute,gpu CPU only. 1 CPU 9 GiB per task with 8 GiB per-process address space. 120 s per stage except complete 300 s with child commands limited to 120 s. First array 0-399%96 with 3 h per task. First retry array 0-19%12 and later arrays of min(50, selection size) tasks capped at 12 concurrent tasks per array, 30 min per task.",
+      "retry_jobs": {
+        "569831": 65,
+        "569913": 38,
+        "569985": 40,
+        "570076": 34,
+        "570135": 3,
+        "570144": 20,
+        "570221": 40,
+        "570327": 48,
+        "570413": 24,
+        "570481": 39,
+        "570513": 19,
+        "570542": 11,
+        "570554": 6,
+        "570560": 1
+      },
+      "artifacts": "SLURM primo-uf47-20261221/uf47/qg-569673, restore/qg-570117 and refl/qg-JOB. Per-input outcomes and timing receipts only. Proofs generated in temporary directories.",
+      "interruptions": "26 initial tasks and two retry tasks (569831_16 and 569913_16) terminated with signal 9 on dgx-3. Kept completed rows. Job 570117 repeated the first pipeline for 144 missing paths with --selection restore.txt (sorted paths with first.job 570117, array 0-79%16, 30 min). Job 570135 repeated three missing retries (0-2%3). No duplicates.",
+      "summary": "python3 scripts/summarize_uf_qg.py qg-569673 docs/evidence/data/uf-qg-v47 refl/qg-JOB ... --resume restore/qg-570117 (retry_jobs only)",
+      "scripts": {
+        "scripts/summarize_uf_qg.py": "85b82482c45a85ffa4a05341fe61fa5a7e1a4eb2624d3d398e6249df07a598b0",
+        "scripts/qualify_uf_qg.py": "bc209c9e2cb6385498a7134c9662445190a609bbebd4c65b19875a0cb6cca67d",
+        "scripts/uf_source_audit.py": "a7ed1433e7e04d5b88074fe4c1230d5c30c32f3add40656d98fb8675209e0ae8",
+        "scripts/complete_uf_alethe.py": "d6697eaf7c3d72d96387305a075f36749471ca3434119d62cf5f800352eab684"
+      },
+      "receipts": {
+        "docs/evidence/data/uf-qg-v47.json": "b100a3a7b0e60650d6952dacfcb726fbfcd113b94c960b533354837103e528cb",
+        "docs/evidence/data/uf-qg-v47.jsonl.gz": "386c0199e4c5a741fde69d4f932b4a30ab346193c2b37a20f5e6e1e50c26a0c4"
+      },
+      "first": {
+        "attempts": 3859,
+        "carcara": 3422,
+        "complete: allocation failure": 8,
+        "complete: cannot complete prepared proof: prepared abstraction was not refuted": 388,
+        "complete: child timeout": 25,
+        "export: timeout": 15,
+        "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 1,
+        "exported": 3843,
+        "replay: timeout": 971,
+        "verified": 2451
+      },
+      "retry": {
+        "attempts": 388,
+        "carcara": 383,
+        "complete: allocation failure": 2,
+        "complete: child timeout": 3,
+        "exported": 388,
+        "replay: timeout": 143,
+        "verified": 240
+      },
+      "combined": {
+        "attempts": 3859,
+        "carcara": 3805,
+        "complete: allocation failure": 10,
+        "complete: child timeout": 28,
+        "export: timeout": 15,
+        "export: unknown\n arithmetic witness reconstruction interrupted; no artifact written": 1,
+        "exported": 3843,
+        "replay: timeout": 1114,
+        "verified": 2691
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "commit": "56aba9712d88b396aff613c06000fe123f6f506f",
       "id": "2026-12-21-uf-sort-v47",
       "verification": "SLURM Primo Debug ASan build 569790 (569772 missing sanitizer linker path). ASAN_OPTIONS=detect_leaks=1:strict_init_order=1 ctest --test-dir build-slurm-rel --output-on-failure -j2 569875 passed 55/55 after restoring missing benchmark fixtures from run 569862. make python-test PYTHON=python3.11 569983 passed 580, skipped 14 after restoring source, fixtures and Ruff missing in 569892.",
       "kind": "Original QF_UF spare sorts and source reflexivity",
