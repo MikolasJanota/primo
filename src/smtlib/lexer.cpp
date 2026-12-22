@@ -43,6 +43,7 @@ bool is_reserved_word(std::string_view text) {
                                                "declare-fun",
                                                "declare-sort",
                                                "declare-sort-parameter",
+                                               "define-const",
                                                "define-fun",
                                                "define-fun-rec",
                                                "define-funs-rec",

@@ -600,6 +600,41 @@ void definitions_are_lexical_not_dynamic() {
   accept(session, "(assert (h true))");
   expect(session, CheckSatResult::Sat);
 }
+void active_theory_names() {
+  for (const std::string logic : {"QF_UF", "UF", "QF_LRA", "QF_UFLRA", "QF_LIA", "QF_UFLIA"}) {
+    for (const std::string name :
+         {"and", "|or|", "true", "false", "not", "xor", "=>", "=",   "distinct", "ite", "+",
+          "|-|", "*",    "<=",   "<",     ">",   ">=",  "/",  "div", "mod",      "abs", "**"}) {
+      const bool integers = logic == "QF_LIA" || logic == "QF_UFLIA";
+      const bool reals = logic == "QF_LRA" || logic == "QF_UFLRA";
+      const bool integer_only = name == "div" || name == "mod" || name == "abs" || name == "**";
+      const bool common = name == "+" || name == "|-|" || name == "*" || name == "<=" ||
+                          name == "<" || name == ">" || name == ">=";
+      const bool active = integer_only  ? integers
+                          : name == "/" ? reals
+                                        : !common || integers || reals;
+      SmtSession s;
+      accept(s, "(set-logic " + logic + ")");
+      const auto response = s.execute("(assert (let ((" + name + " true)) " + name + "))");
+      assert(response.kind == (active ? ResponseKind::Error : ResponseKind::Success));
+    }
+  }
+  for (const std::string input :
+       {"(declare-const define-const Bool)", "(declare-const |true| Bool)",
+        "(define-fun and () Bool false)", "(define-fun f ((|ite| Bool)) Bool true)",
+        "(assert (forall ((|or| Bool)) true))", "(assert (exists ((false Bool)) true))"}) {
+    SmtSession s;
+    accept(s, "(set-logic UF)");
+    assert(s.execute(input).kind == ResponseKind::Error);
+  }
+  SmtSession s;
+  accept(s, "(set-logic QF_UF)");
+  accept(s, "(declare-const |define-const| Bool)");
+  accept(s, "(assert |define-const|)");
+  accept(s, "(assert (not |define-const|))");
+  expect(s, CheckSatResult::Unsat);
+}
+
 void canonical_names_and_categories() {
   for (const bool reversed : {false, true}) {
     SmtSession session;
@@ -804,6 +839,7 @@ int main() {
   assumption_scope_storage_growth_and_budget();
   assumption_mode_cancellation_and_options();
   annotation_attribute_grammar();
+  active_theory_names();
   canonical_names_and_categories();
   scopes_and_unsafe_simplification();
   declarations_definitions_and_side_constraints();

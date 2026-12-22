@@ -369,7 +369,24 @@ struct Frontend::Implementation {
     return sort.value();
   }
 
+  // SMT-LIB 2.7, Sections 3.1 and 3.6 (Remark 7). The lexer has removed
+  // quoting. Check the term namespace of the active logic, so e.g. + is
+  // still a legal variable in QF_UF. Indexed identifiers are distinct.
+  void require_user_name(const std::string& name) const {
+    const bool integers = logic_ == "QF_LIA" || logic_ == "QF_UFLIA";
+    const bool reals = logic_ == "QF_LRA" || logic_ == "QF_UFLRA";
+    if (name == "true" || name == "false" || name == "and" || name == "or" || name == "not" ||
+        name == "xor" || name == "=>" || name == "=" || name == "distinct" || name == "ite" ||
+        ((integers || reals) && (name == "+" || name == "-" || name == "*" || name == "<" ||
+                                 name == ">" || name == "<=" || name == ">=")) ||
+        (reals && name == "/") ||
+        (integers && (name == "div" || name == "mod" || name == "abs" || name == "**"))) {
+      throw UnsupportedInput("cannot shadow theory function: " + name);
+    }
+  }
+
   void declare_fun(const smtlib::Command& command) {
+    require_user_name(command.name);
     if (definitions_.contains(command.name)) {
       throw UnsupportedInput("duplicate function declaration: " + command.name);
     }
@@ -423,6 +440,7 @@ struct Frontend::Implementation {
   }
 
   void define_fun(const smtlib::Command& command) {
+    require_user_name(command.name);
     if (definitions_.contains(command.name) || symbols_.lookup_symbol(command.name).has_value()) {
       throw UnsupportedInput("duplicate function definition: " + command.name);
     }
@@ -430,6 +448,7 @@ struct Frontend::Implementation {
     definition.parameters.reserve(command.parameters.size());
     definition.parameter_sorts.reserve(command.parameters.size());
     for (const smtlib::SortedVar& parameter : command.parameters) {
+      require_user_name(parameter.name);
       if (std::find(definition.parameters.begin(), definition.parameters.end(), parameter.name) !=
           definition.parameters.end()) {
         throw UnsupportedInput("duplicate define-fun parameter: " + parameter.name);
@@ -855,6 +874,7 @@ void TermBuilder::dispatch_let(const smtlib::SExpr& expr, Continuation k) {
         !binding.list[0].is_symbol()) {
       throw UnsupportedInput("malformed let binding");
     }
+    frontend_.require_user_name(binding.list[0].atom);
   }
   auto binding_value_exprs = std::make_shared<std::vector<const smtlib::SExpr*>>();
   binding_value_exprs->reserve(bindings_expr.list.size());
@@ -900,6 +920,7 @@ void TermBuilder::dispatch_quantifier(const smtlib::SExpr& expr, bool universal,
         !declaration.list[0].is_symbol() || !declaration.list[1].is_symbol()) {
       throw UnsupportedInput("malformed sorted variable in " + binder);
     }
+    frontend_.require_user_name(declaration.list[0].atom);
     const core::SortId sort = frontend_.lookup_sort_name(declaration.list[1].atom);
     scope.insert_or_assign(
         declaration.list[0].atom,
