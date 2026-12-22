@@ -462,6 +462,104 @@ checklist and
 for the saved definitions
 checked by the mixed-domain test.
 
+### Reading an Alethe proof against the original statement
+
+The {download}`v50 queue <../../contrib/patches/micromath/uf-typed-v50/README.md>`
+adds a native path from a Primo equality fragment to a complete proof and a
+checked uM certificate. The old EUF translator had its own expression parser,
+source expansion and proof name handling. Arithmetic already had a native
+reader with a separate lexer. Both new paths share command boundaries and
+token spelling. Only the equality path uses the QF_UF type checker.
+
+Use `smt_read_alethe` from {smtlibcsource}`contrib/smtlibc/smtlib.h` for the proof buffer. It recognizes rational tokens
+such as `1/3` without enabling that spelling in ordinary SMT-LIB.
+`smt_proof_head` consumes the opening parenthesis and the command name
+for `assume`, `anchor`, `step`, `define-fun` and `define-const`.
+The caller checks the fields and the final command boundary.
+`smt_next_term` consumes one syntactically valid term inside a command.
+It leaves adjacent literals for the caller.
+
+For equality, `smt_uf_open` from {smtlibcsource}`contrib/smtlibc/typed.h`
+parses the original statement once per session. If opening fails, it returns
+`NULL` and sets the supplied diagnostic.
+The session borrows both immutable buffers until `smt_uf_close`. Pass a
+cursor over the proof buffer to `smt_uf_read_term` or `smt_uf_define`.
+Source and proof terms share graph IDs. Use `smt_uf_expand` to instantiate
+calls and labels with their lexical formals, and `smt_uf_core` to construct
+a checked Core application. Keep IDs and child arrays across insertions.
+Reacquire node and signature pointers after a mutation. If a later operation fails, read
+`smt_uf_error` and close the session.
+
+A proof definition introduces an abbreviation. It cannot add a premise to
+the challenge. At an anchor, `smt_uf_push` records the name trail length.
+Before the discharge conclusion, `smt_uf_pop` removes local definitions
+from lookup. The graph retains their nodes. The proof reader separately
+limits premise labels to the current anchor or earlier global clauses.
+See {smtlibcsource}`contrib/smtlibc/test_session.c` for scope reuse,
+expired references and adjacent terms.
+
+#### Native completion and checking
+
+Set `SMTLIBC_DIR` to the absolute path of `contrib/smtlibc` in Primo.
+Run from the restored uM directory using absolute paths for the three tools.
+Start with a fresh output directory, an original `input.smt2` and the
+equality challenge built above. Continue past export only for UNSAT.
+Require Carcara to return `valid` before using the proof.
+
+```sh
+make SMTLIBC_DIR="$SMTLIBC_DIR" smt/translate-typed-uf smt/prove-lrat check-solution
+"$PRIMO" --quiet --preprocessing-mode=auto --no-uf-symmetry-breaking \
+  --export-preprocessing-lemmas --export-cnf-reduction=core \
+  --export-alethe-fragment pre input.smt2
+smt/translate-typed-uf --complete input.smt2 pre.alethe "$CADICAL" full.alethe \
+  --refine-with "$PRIMO"
+"$CARCARA" check --expand-let-bindings full.alethe input.smt2
+smt/translate-typed-uf input.smt2 full.alethe challenge.umd solution.ump
+./check-solution challenge.umd solution.ump
+```
+
+For an existing complete proof start at the Carcara command.
+{download}`Patch 15 <../../contrib/patches/micromath/uf-typed-v50/0015-Complete-source-fragments-in-C-with-positive-LRAT-an.patch>`
+implements the positive LRAT and residual-query designs in
+[the Alethe design note](../leads/alethe-certificate-coverage.md).
+The producer reparses its source projections, gate clauses, conditional
+choices and supplied lemmas. A projected `false` closes directly by resolution
+with the falsity rule. Otherwise the producer adds units for reflexive object comparisons
+and asks CaDiCaL for a refutation. If the abstraction is satisfiable,
+`--refine-with` requests one Primo solve on the clause set with preprocessing
+off. The producer lifts the extra equality lemmas back to source terms and
+restarts completion once. This reconstructs a proof from original assertions
+without certifying individual preprocessing transformations.
+
+For each positive RUP addition the producer walks the needed unit reasons
+backwards from the conflict. Each binary resolution must have a unique
+complementary pivot and the exact ordered residual with duplicates removed.
+The {download}`complete reader in patch 13 <../../contrib/patches/micromath/uf-typed-v50/0013-Translate-complete-typed-EUF-proofs-and-read-arithme.patch>`
+checks the named steps and sends a private trace to `prove-lrat --source`.
+Replay requires no SAT solver. It publishes a fresh plain certificate only
+when `check-solution` proves the supplied challenge. The translator retains
+the intermediate clauses. A sequence of long residuals can take quadratic
+space. A final `--raw` streams the certificate, trading slicing memory for
+disk space. For wide gates `MICROMATH_UF_LARGE_GATES=1` raises the Boolean
+prover budget from 16,384 to 1,048,576.
+
+This subset uses Primo's step names and order. Object functions and Boolean
+constants are supported. Positive-arity predicates and Boolean arguments
+remain limited to challenge construction. Replay rejects `distinct` and
+nonbinary equality, implication and exclusive or. A failure to close the
+abstraction leaves the original problem undecided by this route.
+
+#### Arithmetic reuse
+
+Build `smt/prove-typed-lra` with the same `SMTLIBC_DIR` and use the existing
+`--alethe` interface. The adapter in patch 13 buffers the proof and copies
+token text, quote flags and line numbers into the existing `LraExpr` trees.
+It frees the buffer after parsing. Expression nesting is limited to 512.
+The existing arithmetic compiler checks rational values and arithmetic
+rules. A combined theory reader would also need a shared typed signature
+and rules for mixed expressions. The current shared syntax layer supplies
+neither a mixed proof checker nor a combined theory solver.
+
 ### Sources and implementation status
 
 The lexical subset follows SMT-LIB 2.7 §§3.1–3.2 with UTF-8 validation

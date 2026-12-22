@@ -314,6 +314,35 @@ def check_source(
     ]
     run(cmd, "challenge proven")
     run([args.um / "check-solution", challenge, solution], "challenge proven")
+    if args.native_uf:
+        typed_challenge = d / "typed.ch"
+        typed_solution = d / "typed.ump"
+        typed_solution.unlink(missing_ok=True)
+        run(
+            [
+                args.um / "smt/build-typed-challenge",
+                d.parent / "axioms.umd",
+                source,
+                typed_challenge,
+                "--typed-source",
+            ]
+        )
+        run(
+            [
+                args.um / "smt/translate-typed-uf",
+                source,
+                proof,
+                typed_challenge,
+                typed_solution,
+            ],
+            "challenge proven",
+        )
+        run(
+            [args.um / "check-solution", typed_challenge, typed_solution],
+            "challenge proven",
+        )
+        require(digest(challenge) == digest(typed_challenge), "changed challenge")
+        require(digest(solution) == digest(typed_solution), "changed certificate")
     if expect_refl:
         original = proof.read_text()
         target = "(cl (= a0 a0)) :rule refl"
@@ -551,6 +580,34 @@ def check_preprocessed(args, d, source, answer, report, fixture):
             False,
             refine=not args.direct_preprocessing,
         )
+        if args.native_completion:
+            tool = args.um / "smt/translate-typed-uf"
+            native = d / "native.alethe"
+            certificate = d / "native.ump"
+            challenge = d / "typed.ch"
+            run(
+                [
+                    tool,
+                    "--complete",
+                    source,
+                    fragment,
+                    args.cadical,
+                    native,
+                    "--refine-with",
+                    args.solver,
+                ]
+            )
+            require(
+                run([args.carcara, "check", "--expand-let-bindings", native, source])
+                == "valid",
+                "native proof rejected",
+            )
+            run([tool, source, native, challenge, certificate], "challenge proven")
+            run(
+                [args.um / "check-solution", challenge, certificate], "challenge proven"
+            )
+            if not fixture:
+                report["native_completed"] = report.get("native_completed", 0) + 1
         proof = (d / "source.alethe").read_text()
         extra = proof.count("(anchor :step lemma.") - fragment.read_text().count(
             "(anchor :step lemma."
@@ -632,7 +689,23 @@ def main():
     )
     parser.add_argument("--count", type=int, default=250)
     parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument(
+        "--native-uf",
+        action="store_true",
+        help="compare typed native source replay byte for byte",
+    )
+    parser.add_argument(
+        "--native-completion",
+        action="store_true",
+        help="also complete the direct preprocessing fragment in C",
+    )
     args = parser.parse_args()
+    if args.native_completion:
+        if not args.direct_preprocessing:
+            parser.error("--native-completion requires --direct-preprocessing")
+        args.native_uf = True
+    if args.native_uf:
+        args.source_uf = True
     require(os.environ.get("SLURM_JOB_ID"), "qualification requires SLURM")
     args.out.mkdir(parents=True, exist_ok=False)
     u = args.um
@@ -679,6 +752,9 @@ def main():
             )
         },
     }
+    if args.native_uf:
+        for tool in ("build-typed-challenge", "translate-typed-uf"):
+            report["binary_sha256"][tool] = digest(u / "smt" / tool)
     axioms = args.out / "axioms.umd"
     run([u / "build-axioms", "--fragment", "finitary" if lra else "equality", axioms])
     if args.direct_preprocessing:

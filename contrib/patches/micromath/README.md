@@ -1,5 +1,7 @@
 # uM changes for Mirek
 
+The [v50 native Alethe queue](uf-typed-v50/README.md) adds C completion and replay for original QF_UF proofs and shares the Alethe lexer with QF_LRA. It includes the v49 builder.
+
 The [v49 typed QF_UF queue](uf-typed-v49/README.md) reads validated query status directly from the shared parser. Use the matching Primo revision listed in the queue.
 
 The [v48 typed QF_UF queue](uf-typed-v48/README.md) adds an optional original-source challenge builder using Primo’s standalone C reader. The previous challenge and proof readers remain available.
