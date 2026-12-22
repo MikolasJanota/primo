@@ -3,6 +3,26 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-reader-profile-v48",
+      "date": "2026-12-22",
+      "kind": "Focused QF_UF reader CPU profiles and diagnostic variants",
+      "commit": "86b3b9d40a36632194e3b8e0bf9eacd7d7f4dd59",
+      "um": "e59b16c219c3cd509832b55fd807c5bbe97b63ac",
+      "primo": "ec40bde1648d229c50f256a2d948a1ef021cf4f7",
+      "evidence": "docs/evidence/data/uf-reader-profile-v48.json.gz",
+      "sha256": "bf348590f52960238ed2acadcd089f329e485415080e3d0eaff883e3ed07f2d5",
+      "setup": "Reuse 2026-12-22-um-typed-v48 final workspace, ax and v49 corpus. For each job write selection lines with trailing newline to selection, submit its sbatch lines with sbatch -p compute,gpu -x node-01,dgx-3. Each job uses fresh node-local copies. GCC 11.4.1 -O2 on amd-1, one CPU, 8 GiB, 15 minutes per job, 90 seconds per child. Initial job 577610 lacked endian.h. Restored cluster include path before profiling.",
+      "selection": "Order the 6518 byte matches by descending archived comparison typed wall minus legacy wall. First three, largest diamond by output size and index 3259 by ascending typed time. QG7 sample takes every fifth of the 50 largest QG regressions starting at zero.",
+      "jobs": {
+        "577611": "Four alternating passes plus gprof on the three outliers. Rename warnings truncated some stage fields. Use 577612 for stage results. Inlining limits gprof attribution.",
+        "577612": "Four passes with term table dispersion diagnostic (spread).",
+        "577614": "Two passes over ten QG7 cases with command validation timer.",
+        "577620": "Two passes on same ten cases, first-byte filter in command.c matches()."
+      },
+      "measurement": "Whole subprocess wall in ms. Primo CLI reads declarations and assertions without check-sat, including frontend and solver setup. uM reads same normalized script plus query and writes a challenge. Stage clocks are process CPU ms. Validation is inside parse. Legacy encode is inside body. Typed body is cleanup and final conjunction. Counters are counts. Each selection line includes the expected v47 SHA-256. All 180 uM timed outputs and six gprof outputs matched, 40 Primo invocations exited successfully without answer. No timeouts. No solving or proof checks. Diagnostic edits confined to temporary job copies.",
+      "results": "Goel pouring.1 saw 697010900 occupied term slots for 193870 lookups, falling to 207095 with spread. Median typed parse CPU 2067 to 149 ms. QG7 validation median 253 ms in 577614. In 577620 validation fell from 251.589 to 88.726 ms and median wall from 584.51 to 423.394 ms with first-byte filtering. No production changes or full-corpus speed claims."
+    },
+    {
       "id": "2026-12-22-um-typed-v48",
       "date": "2026-12-22",
       "kind": "Differential uM challenge construction, original QF_UF statements",
