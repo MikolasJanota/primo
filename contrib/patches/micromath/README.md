@@ -1,5 +1,7 @@
 # uM changes for Mirek
 
+The [v51 native Alethe queue](uf-typed-v51/README.md) indexes written Boolean gates in the source prover and includes v50.
+
 The [v50 native Alethe queue](uf-typed-v50/README.md) adds C completion and replay for original QF_UF proofs and shares the Alethe lexer with QF_LRA. It includes the v49 builder.
 
 The [v49 typed QF_UF queue](uf-typed-v49/README.md) reads validated query status directly from the shared parser. Use the matching Primo revision listed in the queue.

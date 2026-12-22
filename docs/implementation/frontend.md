@@ -549,6 +549,17 @@ remain limited to challenge construction. Replay rejects `distinct` and
 nonbinary equality, implication and exclusive or. A failure to close the
 abstraction leaves the original problem undecided by this route.
 
+The {download}`v51 queue <../../contrib/patches/micromath/uf-typed-v51/README.md>`
+keeps the same commands and changes how `prove-lrat` rereads the private
+source. In {download}`patch 16 <../../contrib/patches/micromath/uf-typed-v51/0016-Intern-source-Boolean-gates-by-full-written-key-duri.patch>`,
+an open-addressed table maps a written gate to its original postorder ID.
+Lookup compares the operator, arity, ordered literal fields and full
+negation depths. Parity alone would merge gates with different written
+forms. The table stores IDs across reallocations and is freed after
+loading. At half occupancy it doubles and reindexes the stored gates.
+For bounded arity and well-distributed hashes, expected amortized lookup cost is
+constant. Collisions can still force a linear scan.
+
 #### Arithmetic reuse
 
 Build `smt/prove-typed-lra` with the same `SMTLIBC_DIR` and use the existing
