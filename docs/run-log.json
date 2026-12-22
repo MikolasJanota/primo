@@ -3,6 +3,171 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-indexed",
+      "date": "2026-12-22",
+      "kind": "Original QF_UF Alethe completion and shared indexed gate proofs",
+      "commit": "fdd7182674f573ae9a162321c4d7e940b55a5910",
+      "um": "9ef72626e171ebbc07db7a3c905dfb13eeb1b3cc",
+      "queue": "contrib/patches/micromath/uf-typed-v55",
+      "queue_manifest_sha256": "f8b4ffa8f7dc5fb912f12b13a110458e7d2a0d49506f405e1fcd3c4d8feede53",
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. Reuse 2026-12-22-source-names Release build 586623 via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm and v54 uM build 586627. Workspace primo-uf-typed-v50-ce5aeb90. Jobs file contains sbatch scripts and signature probe. Archive the matching uM tree as names54.tgz or names55.tgz. For uses54.tar include uses.c and sigs.json (array of signature rows without counts).",
+      "selection": "All 68 complete unsupported operator rows from um-typed-v50 plus 91 complete rows from uf-multisort. Zero-based indices in uf-auto-v49.jsonl.gz. Source path and SHA-256 matched the prior rows, and each challenge digest matched um-typed-v49 by path. Run Auto without symmetry, core reduction, native completion with refinement, Carcara on the original, raw uM replay, standalone check-solution. Temporary certificates discarded. A verified row requires both checkers. Durations in seconds include startup. Size is the raw uM certificate in bytes.",
+      "jobs": {
+        "asan": 587184,
+        "corner": 587091,
+        "diag": 586972,
+        "direct": 586988,
+        "fast": 587185,
+        "fuzz2": 587036,
+        "large": 587003,
+        "matrix2": 587077,
+        "mem1": 586933,
+        "mem2": 586936,
+        "mem3": 586968,
+        "mem4": 586986,
+        "op": 586757,
+        "regular": 587011,
+        "trace": 586971,
+        "um": 587002,
+        "uses": 586932,
+        "wide": 586905,
+        "wide2": 586930
+      },
+      "protocol": "op, wide*, mem* use v54. wide* raise the Boolean search budget from 16384 to 1048576. mem* also raise address space to 38 GiB. trace and diag instrument v54 immediately before Boolean search. direct tests the v55 implementation built in 586987 before adding the regression test. regular and large partition the original 159 on final v55 at ordinary search budget, with 8 and 48 GiB address space respectively. fast repeats index 2080 on amd-1 after the internal 60 s reconstruction limit. Per-stage limits and exact options are in the scripts. No kernel changes.",
+      "residual": "SEQ/SEQ009_size10.smt2 (index 915) completed Alethe production in job 587003 but Carcara failed a 9 GiB allocation under the 48 GiB address space limit. No uM replay attempted on this input. All 14 targeted solution and proof digests matched in jobs 586988 and 587011. Job 587002 used the identical prover sources plus the regression test.",
+      "verification": "SLURM 587002 prepared UF including signed and odd-width indexed clauses, native completion, typed challenge controls and 1000 generated pairs. 587184 prepared UF with ASan/UBSan. 34 parser cases, 108 n-ary and 2000 generated cases all agreed with Z3. Carcara and uM verified all 1090 UNSAT including 503 generated UF and 516 generated LRA.",
+      "fuzz": {
+        "generator": "scripts/qualification/source_prefix/check_nary.py",
+        "sha256": "59e471a8486d323502ce1b1004bbc876c3050235037c869e3d3b0e71a6aaec81",
+        "command": "python3.11 \"$HOME/primo-names-fdd71826/scripts/qualification/source_prefix/check_nary.py\" --um \"$PWD/names-587002\" --translator \"$PWD/names-587002/smt/translate-typed-uf\" --ax \"$PWD/ax\" --finitary \"$PWD/finitary.umd\" --solver \"$HOME/primo-names-fdd71826/build-slurm-rel/primo\" --reference \"$Z3\" --carcara \"$CARCARA\" --cadical \"$CADICAL\" --seed \"$((2026122800+SLURM_ARRAY_TASK_ID))\" --out \"fuzz-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 original.smt2",
+        "solver": "$PRIMO --quiet original.smt2",
+        "job": 587036,
+        "seeds": "2026122800 through 2026122819, each 50 QF_UF and 50 QF_LRA",
+        "count": 2000,
+        "timeout_seconds_per_process": 45,
+        "passed": 2000,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/fuzz-587036/<task>/, no failures"
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-indexed-jobs.jsonl.gz": "50464deb564b0fdd5ddd3e5274c92266d6f7c79e5e515e12f68fbb6b802e8dd7",
+        "docs/evidence/data/uf-indexed-results.jsonl.gz": "157560756ca4afa2cfccd8048491fed76be2c888dfb331d267f85db6345da6c6",
+        "docs/evidence/data/uf-indexed-signatures.jsonl.gz": "89063c4f4aecdd9af3eaa5d9219ba7a48add2ad754e09e59e024c1cd2b551fbe",
+        "docs/evidence/data/uf-indexed-tests.jsonl.gz": "54147886dab1b9a5e6ab9f5270eeb79d3c143a5dc8f958ac23610e285d04e53c"
+      },
+      "outcomes": {
+        "diag": {
+          "replay": 14
+        },
+        "direct": {
+          "verified": 14
+        },
+        "fast": {
+          "verified": 1
+        },
+        "large": {
+          "verified": 6,
+          "export": 1,
+          "carcara": 1
+        },
+        "mem1": {
+          "verified": 3
+        },
+        "mem2": {
+          "verified": 1
+        },
+        "mem3": {
+          "export": 2,
+          "verified": 1
+        },
+        "mem4": {
+          "export": 1
+        },
+        "op": {
+          "replay": 14,
+          "verified": 137,
+          "carcara": 7,
+          "complete": 1
+        },
+        "regular": {
+          "verified": 151
+        },
+        "wide": {
+          "verified": 8,
+          "replay": 4
+        },
+        "wide2": {
+          "verified": 2
+        }
+      },
+      "comparison": {
+        "width_range": [
+          97,
+          802
+        ],
+        "v54_raised_budget_verified": 10,
+        "v55_direct_verified": 14,
+        "paired_indices": [
+          427,
+          912,
+          1009,
+          1431,
+          3599,
+          4990,
+          5942,
+          6020,
+          6669,
+          6709
+        ],
+        "paired_v54": {
+          "size": 57123186900,
+          "replay_s": 1044.0233,
+          "kernel_s": 265.4431
+        },
+        "paired_v55": {
+          "size": 41267934,
+          "replay_s": 3.2367,
+          "kernel_s": 0.3655
+        },
+        "all_14_v55": {
+          "size": 188698766,
+          "replay_s": 14.5344,
+          "kernel_s": 1.6095
+        },
+        "scope": "Sums for paired successful replays with identical Alethe digest on both runs. Unpaired resource failures excluded. Single runs on a shared cluster."
+      },
+      "signatures": {
+        "inputs": 181,
+        "predicate_only": 162,
+        "boolean_domain_only": 8,
+        "both": 11,
+        "scope": "All 69 export function signature rows plus 112 multisort export rows. Counts in order are positive-arity predicates and functions taking Bool in declarations, then the same two counts in typed SMT_USER nodes. Includes definitions, without a reachability filter. Groups use node counts."
+      },
+      "coverage": {
+        "declared_unsat": 4361,
+        "carried_forward": 3986,
+        "retested": 159,
+        "v55_verified": 158,
+        "verified_in_any_attempt": 158,
+        "combined_verified": 4144,
+        "residual_indices": [
+          915
+        ],
+        "other_gaps": {
+          "signature": 181,
+          "export_timeout": 28,
+          "export_unknown": 7
+        },
+        "scope": "Union by manifest index across versions and resource limits. Previous 3978 plus eight from multisort were not rerun."
+      }
+    },
+    {
       "id": "2026-12-22-source-names",
       "date": "2026-12-22",
       "kind": "SMT-LIB 2.7 reserved words and theory shadowing",

@@ -589,6 +589,22 @@ loading. At half occupancy it doubles and reindexes the stored gates.
 For bounded arity and well-distributed hashes, expected amortized lookup cost is
 constant. Collisions can still force a linear scan.
 
+The {download}`v55 queue <../../contrib/patches/micromath/uf-typed-v55/README.md>`
+shares the proof of indexed Boolean clauses with LRA. For example, to
+prove that `(and a b c)` implies `b`, UF projects first to `(and a b)`
+and then to `b`. LRA groups the same operands as `(and a (and b c))`.
+The shared routine in `smt/indexed-gate.inc` takes the split convention
+from its caller. For disjunction it composes introductions in the reverse
+direction, from the selected operand to the whole gate.
+
+In UF, `prove-lrat` scans the gate's owned operand array for the signed
+literal in a two-literal clause. It copies each definition before building
+the next theorem. One scan costs linear time in the gate width. Only the
+selected path needs projection or introduction, with logarithmically many
+steps on a balanced tree. The prover checks the resulting clause against
+the SAT body, including any double negation cancellation. Other gate rows
+still use bounded Boolean search. The challenge and kernel are unchanged.
+
 #### Arithmetic reuse
 
 Build `smt/prove-typed-lra` with the same `SMTLIBC_DIR` and use the existing
