@@ -63,6 +63,8 @@ int AletheTerms::rational(const util::Rational& value) {
   if (value.sign() < 0) return intern("-", {rational(-value)}, true);
   const auto text = value.to_string();
   if (const auto slash = text.find('/'); slash != std::string::npos) {
+    // Preserve an existing source decimal spelling across resolution.
+    if (const auto it = ids_.find(AletheNode{text, {}, true}); it != ids_.end()) return it->second;
     const int numerator = intern(text.substr(0, slash) + ".0", {}, true);
     const int denominator = intern(text.substr(slash + 1) + ".0", {}, true);
     return intern("/", {numerator, denominator}, true);

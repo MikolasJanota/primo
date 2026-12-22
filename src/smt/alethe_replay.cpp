@@ -1090,6 +1090,9 @@ std::string Replay::selected(const std::set<std::size_t>& ids) {
   for (auto id : sources) {
     if (const auto input = fact_inputs.find(id); input != fact_inputs.end()) {
       const auto [term, ref] = fact_unit(input->second);
+      // Reordering a unit cannot change the pivot used in the RUP trace.
+      if (clauses.at(id).size() != 1 || clauses.at(id).front() != terms.variable(term))
+        throw UnsupportedInput("preprocessing fact does not match replay unit");
       body += "(step " + labels.at(id) + " (cl " + terms.literal(term) +
               ") :rule reordering :premises (" + ref + "))\n";
     } else if (bound_inputs.contains(id)) {
