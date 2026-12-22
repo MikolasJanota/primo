@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <ostream>
@@ -15,6 +16,7 @@
 #include <variant>
 #include <vector>
 
+#include "core/ids.hpp"
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "sat/incremental_rup.hpp"
@@ -276,8 +278,7 @@ void Replay::boolean(int id) {
   // Alethe 94/96. Keep the original term as one endpoint of a checked
   // equivalence. The growing Boolean pass also visits its binary gates.
   const bool distinct = op == "distinct";
-  const bool chain = op == "=" || op == "<" || op == "<=" || op == ">" || op == ">=";
-  if (distinct || (chain && args.size() > 2)) {
+  if (distinct || (op == "=" && args.size() > 2)) {
     const auto n = args.size();
     if (n < 2) throw UnsupportedInput("comparison needs two operands");
     int expansion = 0;
@@ -298,13 +299,10 @@ void Replay::boolean(int id) {
     add({terms.intern("=", {id, expansion}, false)}, distinct ? "distinct_elim" : "nary_elim");
     return;
   }
-  if ((op == "=>" || op == "xor") && args.size() > 2) {
-    const bool right = op == "=>";
-    int acc = right ? args.back() : args.front();
-    for (std::size_t i = 1; i < args.size(); ++i) {
-      acc = right ? terms.intern(op, {args[args.size() - 1 - i], acc}, false)
-                  : terms.intern(op, {acc, args[i]}, false);
-    }
+  if (op == "=>" && args.size() > 2) {
+    int acc = args.back();
+    for (std::size_t i = args.size() - 1; i > 0; --i)
+      acc = terms.intern(op, {args[i - 1], acc}, false);
     add({terms.intern("=", {id, acc}, false)}, "nary_elim");
     return;
   }
@@ -429,7 +427,7 @@ void Replay::orders(const Clause& bindings) {
                   scalar(polys.at(static_cast<std::size_t>(args[1]))))) {
         const std::size_t k = scalar(polys.at(static_cast<std::size_t>(args[0]))) ? 0 : 1;
         factors[1 - k] = constant(polys.at(static_cast<std::size_t>(args[k])));
-      } else if (op == "/" && args.size() == 2 &&
+      } else if (op == "/" && args.size() == 2 && !terms.quotients().contains(i) &&
                  scalar(polys.at(static_cast<std::size_t>(args[1]))) &&
                  !constant(polys.at(static_cast<std::size_t>(args[1]))).is_zero()) {
         factors[0] = Rational(1) / constant(polys.at(static_cast<std::size_t>(args[1])));
@@ -1200,10 +1198,9 @@ std::string Replay::build(bool prepared, bool incremental, Mode mode) {
     assumptions.insert(add({assertion}, "", {}, label,
                            "(assume " + label + " " + terms.literal(assertion) + ")\n"));
   }
-  // The arithmetic checker only collects binary products. Apply rule 96
-  // to each wide factor and transport the source literal by congruence.
-  // Leave the original assertion (and its position) intact.
-  std::map<int, int> products;
+  // See frontend.md, Matching the standard spelling of an assumption.
+  // Transport a binary comparison only after proving the factor equation.
+  auto products = terms.quotients();
   const int limit = terms.size();
   for (int id = 1; id < limit; ++id) {
     const auto& t = terms.node(id);
@@ -1226,7 +1223,8 @@ std::string Replay::build(bool prepared, bool incremental, Mode mode) {
         if (where == products.end() || substitutions.contains(child)) continue;
         const auto premise = tag + ".p" + std::to_string(child);
         out << "(step " << premise << " (cl (= " << terms.literal(child) << " "
-            << terms.literal(where->second) << ")) :rule nary_elim)\n";
+            << terms.literal(where->second) << ")) :rule "
+            << (terms.quotients().contains(child) ? "poly_simp" : "nary_elim") << ")\n";
         substitutions.emplace(child, Unit{where->second, premise});
       }
       if (substitutions.empty()) continue;

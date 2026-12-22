@@ -35,6 +35,8 @@ class AletheTerms {
   int intern(std::string op, std::vector<int> children, bool real);
   std::string literal(int id) const;
   int variable(int id) const;
+  // Left fold -> equivalent Real product, pending a poly_simp proof.
+  const std::map<int, int>& quotients() const { return quotients_; }
   std::optional<util::Rational> number(int id) const;
   std::string definitions(const std::string& proof) const;
   const AletheNode& node(int id) const { return nodes_.at(static_cast<std::size_t>(id)); }
@@ -48,6 +50,7 @@ class AletheTerms {
   std::vector<AletheNode> nodes_{{"", {}, false}};
   std::vector<std::string> refs_;
   std::vector<int> variables_{0};
+  std::map<int, int> quotients_;
   std::map<std::string, bool> names_;
   // Borrowed from the immutable query for the lifetime of this replay.
   std::map<std::string, const smtlib::SExpr*> bodies_;

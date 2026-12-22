@@ -10,6 +10,7 @@
 #include <variant>
 #include <vector>
 
+#include "core/ids.hpp"
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/alethe_source.hpp"
@@ -131,7 +132,34 @@ int AletheTerms::lower(const smtlib::SExpr& root) {
       else if (op != "not" && op != "and" && op != "or" && op != "=" && op != "distinct" &&
                op != "xor" && op != "=>" && op != "<" && op != "<=" && op != ">" && op != ">=")
         throw UnsupportedInput("unsupported Alethe operator " + op);
-      results.push_back(intern(op, std::move(args), real));
+      // Core and Reals attributes, docs/implementation/frontend.md.
+      // Stock Carcara checks these spellings against the original premise
+      // but does not support these heads in its nary_elim rule.
+      if (args.size() > 2 && (op == "xor" || op == "/")) {
+        int acc = args.front();
+        for (std::size_t i = 1; i < args.size(); ++i) acc = intern(op, {acc, args[i]}, real);
+        if (op == "/") {
+          util::Rational divisor(1);
+          for (std::size_t i = 1; i < args.size(); ++i) {
+            const auto value = numbers_.find(args[i]);
+            if (value == numbers_.end() || value->second.is_zero())
+              throw UnsupportedInput("wide Alethe division requires nonzero numeral divisors");
+            divisor *= value->second;
+          }
+          const int factor = rational(util::Rational(1) / divisor);
+          const int product = intern("*", {factor, args.front()}, true);
+          quotients_.emplace(acc, product);
+        }
+        results.push_back(acc);
+      } else if (args.size() > 2 && (op == "<" || op == "<=" || op == ">" || op == ">=")) {
+        std::vector<int> parts;
+        parts.reserve(args.size() - 1);
+        for (std::size_t i = 1; i < args.size(); ++i)
+          parts.push_back(intern(op, {args[i - 1], args[i]}, false));
+        results.push_back(intern("and", std::move(parts), false));
+      } else {
+        results.push_back(intern(op, std::move(args), real));
+      }
       continue;
     }
     if (expr.kind == smtlib::SExpr::Kind::Atom) {
