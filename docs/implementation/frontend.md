@@ -572,8 +572,8 @@ disk space. For wide gates `MICROMATH_UF_LARGE_GATES=1` raises the Boolean
 prover budget from 16,384 to 1,048,576.
 
 This subset uses Primo's step names and order. Object functions, predicates over
-objects and Boolean constants are supported. Boolean arguments remain
-limited to challenge construction. The v53 reader checks the
+objects and Boolean constants are supported. Boolean arguments use the v57 source
+command below. The v53 reader checks the
 expansions of `distinct`, chained equality, implication and exclusive or.
 For exclusive or, it matches the left fold directly in the assumption. A failure to close the
 abstraction leaves the original problem undecided by this route.
@@ -636,6 +636,41 @@ applications so refinement can recover missing congruence lemmas after
 preprocessing. The {download}`signature check <../../src/smt/cnf_export.cpp>`
 rejects Boolean arguments even on unused declarations. The typed
 challenge builder can encode them independently.
+
+#### Boolean arguments in source UF replay
+
+Use the {download}`v57 queue <../../contrib/patches/micromath/uf-typed-v57/README.md>`
+when a function declaration has a Boolean domain position. Start with the
+unaltered SMT-LIB file, even if the function is unused. From the uM root
+with absolute paths to the tools, axioms and input, use fresh output names.
+
+```sh
+smt/build-typed-challenge "$AX" "$INPUT" challenge --typed-source
+smt/translate-typed-uf --complete-source "$INPUT" "$CADICAL" full.alethe --refine-with "$PRIMO"
+"$CARCARA" check --expand-let-bindings --apply-function-defs full.alethe "$INPUT"
+smt/translate-typed-uf "$INPUT" full.alethe challenge out.ump --raw
+./check-solution challenge out.ump
+```
+
+For `(f (or a b))`, the argument is a formula whose value can equal that
+of a different formula such as `(or b a)`. The translator registers each
+Boolean argument by typed graph ID for this invocation. It visits comparisons
+of each nonconstant argument with both truth values. The usual equivalence
+clauses connect these comparisons to the original gates. CaDiCaL first
+tries the source clauses without a theory fragment. If necessary, the
+translator asks Primo for equality lemmas once. Only this private query
+uses a separate object sort and a fresh constant per Boolean value slot.
+The translator replaces each slot by its original formula and checks
+the lifted proof steps against the typed graph.
+
+In uM, congruence closure uses equality of rounded objects. SAT uses
+equivalence of formulas. Each affected `PrimoClause` owns the gate indices
+for its comparisons until `primo_free`. The prover expands both
+`RoundBool` definitions, applies `eq_round_iff` and proves the equation
+with the SAT gate under the clause's signs and disjunctions. This uses
+the existing challenge and kernel. The private choice lookup can be
+quadratic. Completion can still fail if one refinement is insufficient.
+See the {download}`v57 design patch <../../contrib/patches/micromath/uf-typed-v57/0022-UF-Bool-arguments-1-4-specify-the-checked-value-brid.patch>` for the slot mapping and proof obligations.
 
 #### Arithmetic reuse
 
