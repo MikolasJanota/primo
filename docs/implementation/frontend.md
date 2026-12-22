@@ -571,9 +571,9 @@ space. A final `--raw` streams the certificate, trading slicing memory for
 disk space. For wide gates `MICROMATH_UF_LARGE_GATES=1` raises the Boolean
 prover budget from 16,384 to 1,048,576.
 
-This subset uses Primo's step names and order. Object functions and Boolean
-constants are supported. Positive-arity predicates and Boolean arguments
-remain limited to challenge construction. The v53 reader checks the
+This subset uses Primo's step names and order. Object functions, predicates over
+objects and Boolean constants are supported. Boolean arguments remain
+limited to challenge construction. The v53 reader checks the
 expansions of `distinct`, chained equality, implication and exclusive or.
 For exclusive or, it matches the left fold directly in the assumption. A failure to close the
 abstraction leaves the original problem undecided by this route.
@@ -604,6 +604,32 @@ selected path needs projection or introduction, with logarithmically many
 steps on a balanced tree. The prover checks the resulting clause against
 the SAT body, including any double negation cancellation. Other gate rows
 still use bounded Boolean search. The challenge and kernel are unchanged.
+
+#### Predicate congruence in source UF replay
+
+The design uses the existing equality explanation graph for applications
+over object arguments. In `src/smt/alethe_equality.cpp`, `EqualityProof`
+collects the predicate application itself and its subterms. Only positive
+object equations merge classes by assumption. Predicate truth values do
+not merge objects. Congruence edges still require the same symbol and
+pairwise equal arguments. The graph and the signed premise indices live
+for one lemma. After saturation, seek a negative predicate application
+whose class contains a positive one. For `P(a)` and `(not (P b))`, derive
+`(= (P a) (P b))`, use `equiv_pos2` to obtain the forward implication as
+a clause, and resolve the equality and both premises. The scan for an
+opposite pair is at worst quadratic in the number of premises, in addition
+to the existing saturation and explanation costs.
+
+The native uM reader checks the signed endpoints, equality chain and
+resolution references before importing a clause. The independent uM
+congruence workspace collects single predicate terms alongside pairs
+of object terms. Its explanation runs from the positive to the negative
+application. The prover lifts the tuple equality through the function
+and its Boolean rounding wrapper, then rewrites the positive assumption
+under the conflict guard and refutes the negative one. No predicate
+interpretation is assumed. The ordinary SAT mapping retains a single
+atom per predicate application. Boolean arguments remain outside this
+replay fragment.
 
 #### Arithmetic reuse
 

@@ -127,22 +127,48 @@ bool write_alethe_equality_lemma(std::ostream& out, std::size_t index,
   std::vector<std::string> signed_facts, complements, ids;
   for (const auto& [atom, negative] : facts) {
     const auto& node = terms.get(atom);
-    if (node.kind != core::TermKind::Equality || node.children.size() != 2 ||
-        terms.get(node.children[0]).sort == terms.symbols().bool_sort())
-      throw std::invalid_argument("Alethe UF theory facts must be object equalities");
-    for (auto child : node.children) proof.collect(child);
+    // Predicate congruence in source UF replay (docs/implementation/frontend.md).
+    const bool predicate = node.kind == core::TermKind::Application &&
+                           node.sort == terms.symbols().bool_sort() && !node.children.empty();
+    if (predicate) {
+      proof.collect(atom);
+    } else {
+      if (node.kind != core::TermKind::Equality || node.children.size() != 2 ||
+          terms.get(node.children[0]).sort == terms.symbols().bool_sort())
+        throw std::invalid_argument("expected object equality or predicate application");
+      for (auto child : node.children) proof.collect(child);
+    }
     const auto expression = proof.term(atom);
     signed_facts.push_back(negative ? "(not " + expression + ")" : expression);
     complements.push_back(negative ? expression : "(not " + expression + ")");
     ids.push_back(prefix + "p" + std::to_string(ids.size()));
     out << "(assume " << ids.back() << ' ' << signed_facts.back() << ")\n";
-    if (!negative) proof.join(node.children[0], node.children[1], ids.back());
+    if (!predicate && !negative) proof.join(node.children[0], node.children[1], ids.back());
   }
   if (!proof.saturate(cancelled)) return false;
   for (std::size_t i = 0; i < facts.size(); ++i) {
     const auto& [atom, negative] = facts[i];
     const auto& sides = terms.get(atom).children;
-    if (!negative || !proof.connected(sides[0], sides[1])) continue;
+    if (!negative) continue;
+    if (terms.get(atom).kind == core::TermKind::Application) {
+      for (std::size_t j = 0; j < facts.size(); ++j) {
+        const auto [other, negated] = facts[j];
+        if (negated || terms.get(other).kind != core::TermKind::Application ||
+            !proof.connected(other, atom))
+          continue;
+        const auto path = proof.explain(other, atom);
+        const auto lhs = proof.term(other);
+        const auto rhs = proof.term(atom);
+        out << "(step " << prefix << "forward (cl (not (= " << lhs << ' ' << rhs << ")) (not "
+            << lhs << ") " << rhs << ") :rule equiv_pos2)\n"
+            << "(step " << prefix << "empty (cl) :rule resolution :premises (" << prefix
+            << "forward " << path << ' ' << ids[j] << ' ' << ids[i] << "))\n";
+        write_alethe_discharge(out, name, ids, signed_facts, complements);
+        return true;
+      }
+      continue;
+    }
+    if (!proof.connected(sides[0], sides[1])) continue;
     const auto path = proof.explain(sides[0], sides[1]);
     out << "(step " << prefix << "empty (cl) :rule resolution :premises (" << path << ' ' << ids[i]
         << "))\n";

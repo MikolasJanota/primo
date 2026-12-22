@@ -854,11 +854,8 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
       // The typed source reader checks each application before uM carrier erasure.
       // Keep the original domains and ranges in the prepared Alethe statement.
       for (const auto& symbol : symbols.symbols()) {
-        if (!symbol.arg_sorts.empty() &&
-            (symbol.result_sort == symbols.bool_sort() ||
-             std::ranges::find(symbol.arg_sorts, symbols.bool_sort()) != symbol.arg_sorts.end()))
-          throw UnsupportedInput(
-              "Alethe UF replay requires object-valued functions over object arguments");
+        if (std::ranges::find(symbol.arg_sorts, symbols.bool_sort()) != symbol.arg_sorts.end())
+          throw UnsupportedInput("Alethe UF replay requires object arguments");
       }
     }
     const auto require_sort = [&](core::SortId id) {

@@ -713,11 +713,21 @@ def alethe_regressions(solver: str, directory: Path) -> None:
     ):
         require(declaration in prepared, f"lost declaration {declaration}")
     require(":rule cong" in sidecar.read_text(), "missing cross-sort congruence")
+    for positive, negative in (("a", "b"), ("b", "a")):
+        result = invoke(
+            [*command, "--preprocessing-mode=off"],
+            mixed + "(declare-fun pred (Last U) Bool)(assert (= a b))"
+            f"(assert (pred (cross {positive}) a))"
+            f"(assert (not (pred (cross {negative}) a)))(check-sat)",
+        )
+        require(result.stdout.strip() == "unsat", str(result))
+        fragment = sidecar.read_text()
+        require(fragment.count(":rule cong") >= 2, fragment)
+        require(":rule equiv_pos2" in fragment, fragment)
     saved = statement.read_bytes(), sidecar.read_bytes()
     for bad in (
         mixed + "(assert (= a dead))(check-sat)",
         mixed + "(assert (= (cross dead) (cross a)))(check-sat)",
-        mixed + "(declare-fun pred (Last) Bool)" + CONGRUENCE,
         mixed + "(declare-fun use (Bool) Last)" + CONGRUENCE,
     ):
         result = invoke(command, bad)
