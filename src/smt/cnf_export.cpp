@@ -424,11 +424,11 @@ bool CnfConflictCollector::reconstruct(std::optional<std::span<const std::size_t
     // The writer consumes the signed assumptions synchronously. Reuse the
     // buffer and numbering across prepared conflicts and source implications.
     std::vector<std::pair<core::TermId, bool>> facts;
+    AletheEqualityWriter writer(terms_);
     const auto emit = [&](std::size_t index) {
       bool complete = false;
-      document_.conflict([&](std::ostream& out) {
-        complete = write_alethe_equality_lemma(out, index, terms_, facts, cancelled);
-      });
+      document_.conflict(
+          [&](std::ostream& out) { complete = writer.write(out, index, facts, cancelled); });
       return complete;
     };
     for (std::size_t i = 0; i < retained; ++i) {
@@ -965,7 +965,10 @@ CheckSatOutcome export_cnf_once(std::string_view input, CheckSatOptions options,
         if (!collector.reconstruct(selection, stopped, outcome.statistics)) {
           diagnostics.fail();
           outcome.result = CheckSatResult::Unknown;
-          outcome.message = "arithmetic witness reconstruction interrupted; no artifact written";
+          outcome.message =
+              theory == ExportCnfTheory::Uf
+                  ? "EUF proof reconstruction interrupted; no artifact written"
+                  : "arithmetic witness reconstruction interrupted; no artifact written";
           outcome.reason =
               timed_out ? InconclusiveReason::ResourceLimit : InconclusiveReason::Cancelled;
         }

@@ -610,7 +610,7 @@ still use bounded Boolean search. The challenge and kernel are unchanged.
 
 The {download}`v56 queue <../../contrib/patches/micromath/uf-typed-v56/README.md>`
 works with Primo’s existing equality explanation graph for applications
-over object arguments. {download}`EqualityProof <../../src/smt/alethe_equality.cpp>`
+over object arguments. {download}`AletheEqualityWriter::Proof <../../src/smt/alethe_equality.cpp>`
 collects the predicate application itself and its subterms. Only positive
 object equations merge classes by assumption. Predicate truth values do
 not merge objects. Congruence edges still require the same symbol and
@@ -638,6 +638,13 @@ rejects Boolean arguments even on unused declarations. The typed
 challenge builder can encode them independently.
 
 #### Building an equality explanation for one Alethe anchor
+
+`AletheEqualityWriter` borrows the frozen term manager for one UF export.
+It caches up to 65,536 ground term spellings and 16 MiB of text by term ID
+across anchors. A full cache simply stops admitting strings. Local proof
+names and classes belong to the nested `Proof` for one anchor. The 60-second
+reconstruction deadline still applies to UF and arithmetic. Resource exits
+now identify the theory.
 
 The design here uses Primo's existing union-find and an explanation
 forest. It is a local proof reconstruction algorithm. It does not rely

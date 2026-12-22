@@ -1,29 +1,40 @@
+#include <cstddef>
+#include <functional>
 #include <map>
 #include <ostream>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
+#include "core/ids.hpp"
+#include "core/term.hpp"
 #include "core/term_manager.hpp"
 #include "smt/alethe_lemma.hpp"
 #include "smtlib/term_printer.hpp"
 #include "theory/equality/union_find.hpp"
 
 namespace primo::smt {
-namespace {
 using core::TermId;
 
-class EqualityProof {
+class AletheEqualityWriter::Proof {
  public:
-  EqualityProof(std::ostream& out, const core::TermManager& terms, std::string prefix)
-      : out_(out), terms_(terms), prefix_(std::move(prefix)) {}
+  Proof(std::ostream& out, AletheEqualityWriter& writer, std::string prefix)
+      : writer_(writer), out_(out), terms_(writer.terms_), prefix_(std::move(prefix)) {}
 
   std::string term(TermId id) const {
+    if (const auto it = writer_.cache_.find(id); it != writer_.cache_.end()) return it->second;
     std::ostringstream text;
     smtlib::print_ground_term(text, terms_, id);
-    return text.str();
+    auto result = std::move(text).str();
+    if (writer_.cache_.size() < 65536 && result.size() <= writer_.remaining_bytes_) {
+      writer_.remaining_bytes_ -= result.size();
+      writer_.cache_.emplace(id, result);
+    }
+    return result;
   }
   void collect(TermId root) {
     std::vector<TermId> pending{root};
@@ -173,6 +184,7 @@ class EqualityProof {
     out_ << ")\n";
     return id;
   }
+  AletheEqualityWriter& writer_;
   std::ostream& out_;
   const core::TermManager& terms_;
   std::string prefix_;
@@ -182,15 +194,14 @@ class EqualityProof {
   std::vector<Edge> edges_;
   std::size_t next_ = 0;
 };
-}  // namespace
 
-bool write_alethe_equality_lemma(std::ostream& out, std::size_t index,
-                                 const core::TermManager& terms,
+bool AletheEqualityWriter::write(std::ostream& out, std::size_t index,
                                  std::span<const std::pair<TermId, bool>> facts,
                                  const std::function<bool()>& cancelled) {
   const auto name = "lemma." + std::to_string(index);
   const auto prefix = name + ".";
-  EqualityProof proof(out, terms, prefix);
+  const auto& terms = terms_;
+  Proof proof(out, *this, prefix);
   out << "(anchor :step " << prefix << "discharge)\n";
   std::vector<std::string> signed_facts, complements, ids;
   for (const auto& [atom, negative] : facts) {

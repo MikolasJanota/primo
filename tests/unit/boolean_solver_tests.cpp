@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cassert>
+#include <cstddef>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -12,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/ids.hpp"
 #include "core/model.hpp"
 #include "core/symbol_table.hpp"
 #include "core/term_manager.hpp"
@@ -22,6 +24,7 @@
 #include "smt/conflict_ackermann.hpp"
 #include "smt/inconclusive_reason.hpp"
 #include "smt/preprocessing.hpp"
+#include "util/rational.hpp"
 #include "util/statistics.hpp"
 
 using primo::smt::CheckSatOptions;
@@ -629,18 +632,22 @@ void equality_proof_marks_only_needed_congruences() {
                           {terms.mk_eq(ga, fa), true},
                           {terms.mk_eq(gc, fc), true},
                           {terms.mk_eq(ffa, ffc), true}};
+  primo::smt::AletheEqualityWriter writer(terms);
   std::ostringstream out;
-  assert(primo::smt::write_alethe_equality_lemma(out, 0, terms, facts, {}));
+  assert(writer.write(out, 0, facts, {}));
   const auto proof = out.str();
   const auto first = proof.find(":rule cong");
   assert(first != std::string::npos);
   const auto second = proof.find(":rule cong", first + 1);
   assert(second != std::string::npos && proof.find(":rule cong", second + 1) == std::string::npos);
   assert(proof.find(":rule trans") != std::string::npos);
-  assert(!primo::smt::write_alethe_equality_lemma(out, 1, terms, facts, [] { return true; }));
+  assert(!writer.write(out, 1, facts, [] { return true; }));
+  std::ostringstream next;
+  assert(writer.write(next, 2, facts, {}));
+  assert(next.str().find("lemma.0.") == std::string::npos);
   facts.pop_back();
   try {
-    primo::smt::write_alethe_equality_lemma(out, 2, terms, facts, {});
+    writer.write(out, 2, facts, {});
     assert(false);
   } catch (const std::invalid_argument&) {
   }
