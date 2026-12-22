@@ -3,6 +3,41 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-swap",
+      "date": "2026-12-23",
+      "kind": "Two-case symmetry proof with one uM Boolean lemma",
+      "commit": "8753c41dac72fdf3a2ca912838afd4f7f26e321e",
+      "um": "e014502c5e6161b07e6737bfe16ad5a927c074c7",
+      "queue": "contrib/patches/micromath/uf-typed-v58",
+      "jobs": {
+        "ordinary": 591673,
+        "asan_ubsan": 591674
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. Workspace primo-uf-typed-v50-ce5aeb90, private copies of uM builds 588795 and 588796. One CPU, 4 GiB, 5 minutes each. Each swap archive contains the five fixture files. Exact commands and outputs in jobs evidence. No solver changes.",
+      "fixture_sha256": {
+        "scripts/qualification/uf_swap/control.smt2": "352ccd05067c4cca2eb6837c5e845ea003d9e9215428e38f92138f9819fa68c0",
+        "scripts/qualification/uf_swap/original.smt2": "f0d794c30c7a01ceb9c46f095d7afffeae299805fd1b87ef5d4941067fe74bf2",
+        "scripts/qualification/uf_swap/swap.c": "97fb2e98219c1ceb6a9a58fa1b5f4acdf223eeac5666727499bf516db425f576",
+        "scripts/qualification/uf_swap/swap.mk": "aed2425b4a02d1c3272c495ba9c5cd4ae34783862eaef5e6a7920c1ffee086b4",
+        "scripts/qualification/uf_swap/test.sh": "a1d64c8cc91dd9b173bf1551545ce3bdedb7c9be504932e5073bab18b81e52f7"
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-swap.ump.gz": "1ff9b58834a54036522f61ec19a1a8815df038c4533260bc20918542deb6d0d7",
+        "docs/evidence/data/uf-swap-jobs.jsonl.gz": "33be237bebf25d225ddd7654084ab81355178151584bae7a896e31f581158166"
+      },
+      "certificate_sha256": "88e25fcc1163a1cd6b85f77bd8fa136789b5dfb9c6e7fa567ed4393c02da9f58",
+      "result": "Z3 UNSAT on original, SAT on control. Both builds produced the identical proof accepted by standalone check-solution on the unchanged original typed challenge. Missing swap and SAT control both failed at equality transitivity without producing certificates. Original proof rejected on SAT challenge. Abstract branch without guard is not tautological.",
+      "calls": {
+        "derive": 3832,
+        "first": 25,
+        "swapped": 27
+      },
+      "sliced_steps": 3420,
+      "bytes": 30115,
+      "scope": "Synthetic QF_UF case. Counts are deltas of record_proof_input_steps, not times or exported step counts. No general Alethe or LRAT branch reuse or production symmetry rule. No corpus coverage change.",
+      "development": "591665 selected a wrong export root and was independently rejected. 591666 explicitly closed the original challenge last. 591668 added controls. 591669 and 591670 repeated with output checks. Final runs after header and stream cleanup."
+    },
+    {
       "id": "2026-12-22-uf-proof-sharing",
       "date": "2026-12-22",
       "kind": "QF_UF equality reconstruction, native term sharing and finite symmetry controls",

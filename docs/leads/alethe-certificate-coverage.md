@@ -2516,6 +2516,82 @@ produced no proof. The experiment enumerates one orbit explicitly. Multiple
 successive choices could require factorially many copies. It supplies
 neither a general coverage proof nor a production symmetry rule.
 
+#### One restricted proof for a transposition
+
+Mirek's two-case argument needs only one proof of the restricted branch.
+Let $p$ mean $x=\mathit{one}$ and $q$ mean $y=\mathit{one}$. The constant
+`one` is an arbitrary object. The
+{download}`original QF_UF input <../../scripts/qualification/uf_swap/original.smt2>`
+has two assertions whose conjunction is
+
+$$
+F=(p\lor q)\land(\neg p\land\neg q).
+$$
+
+The breaker $B=p\Rightarrow q$ occurs only inside the proof. Under the
+transposition $x\leftrightarrow y$ it becomes $C=q\Rightarrow p$.
+
+1. The {download}`C experiment <../../scripts/qualification/uf_swap/swap.c>`
+   acquires one uM `BooleanLemma` proving $B\Rightarrow\neg F$.
+   It treats the occurrence of $\neg p$ as an independent atom $r$.
+   The branch therefore has to work even with $r$ true. Without $B$,
+   $p=r=\top$, $q=\bot$ satisfies the abstract conjunction. The experiment
+   checks that removing the guard defeats the abstract proof.
+2. Apply the same retained theorem to $(p,q,\neg p)$ and $(q,p,\neg q)$.
+   The second instance proves $C\Rightarrow\neg\sigma(F)$. The v58
+   `boolean_lemma_apply` packs arguments and calls
+   `proof_template_instantiate`. Release the handle after both applications.
+   Their results remain valid in the surrounding scratch scope.
+3. Commute the disjunction and the conjunction of negative literals.
+   Congruence proves $\sigma(F)=F$ and rewrites the second instance.
+   Prove $B\lor C$ propositionally. The final case split treats $F,B,C$
+   as opaque and consumes coverage and both implications.
+4. Align the original assertion wrappers by checked equations and finish
+   with an explicit kernel substitution proving the original challenge.
+   The sliced exporter follows the last recorded fact. A proof handle
+   alone does not select the export root.
+
+The ordinary run used 3,832 kernel operations to acquire the lemma and
+25 and 27 to apply it. These counts exclude symmetry, coverage and final
+assembly. The complete sliced certificate has 3,420 steps and 30,115 bytes.
+Substitution traverses the statement and its arguments. The proof body
+is shared. The experiment uses only the native Boolean prover. It does
+not yet parameterize an arbitrary Alethe or LRAT refutation, permute
+function declarations or certify Primo's production preprocessing.
+
+To reproduce on a compute node, recover the
+{download}`v58 queue <../../contrib/patches/micromath/uf-typed-v58/README.md>`
+and build its typed UF tools. Copy `scripts/qualification/uf_swap/*`
+from Primo into a fresh copy of that uM build. Set `Z3` to the absolute
+path of the reference executable. In the copy run
+`make -f Makefile -f swap.mk swap` with the same compiler and linker
+settings, then `bash test.sh`. The
+{download}`test <../../scripts/qualification/uf_swap/test.sh>` also
+rejects a missing swap, a satisfiable challenge and replay of the valid
+certificate against that different challenge.
+
+#### Matching Primo's value restrictions
+
+In {download}`preprocessing.cpp <../../src/smt/preprocessing.cpp>`,
+`UfSymmetryBreaker::break_symmetries` checks invariance for the input
+and for constraints from earlier groups. This check guides the solver.
+A proof still needs to establish each required equality. The fixture
+above lacks explicit pairwise disequalities and does not trigger this pass.
+
+For a group of distinct values, consider the ordinary restrictions
+$t_i\ne v_j$ with $j>i$ in emission order, starting at zero. Exchange
+$v_i$ and $v_j$. The fixed term $t_i$ stays fixed. Earlier rows exclude
+both values and the earlier exclusions in this row mention neither.
+Coverage now needs the premise $v_i\ne v_j$ from the input, since
+$t_i\ne v_i\lor t_i\ne v_j$ is not a propositional tautology.
+A certificate could discharge the exclusions in reverse order using
+this premise and proved invariance at each step.
+
+The optional value-precedence mode also emits guarded clauses. The same
+argument does not apply directly. For example, after $t_0\ne v_1$,
+exchanging $v_0,v_1$ to handle a later guard need not preserve that
+earlier restriction. The experiment leaves this case open.
+
 ### Preprocessing in the public native Alethe exporter
 
 The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`
