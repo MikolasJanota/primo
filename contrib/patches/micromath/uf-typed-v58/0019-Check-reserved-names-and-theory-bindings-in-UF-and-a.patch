@@ -1,0 +1,267 @@
+From 761cd5bb64a3f5a51a041db2a9a786caef2c9656 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 13:52:53 +0100
+Subject: [PATCH] Check reserved names and theory bindings in UF and arithmetic
+ source readers
+
+Exercise the original, typed UF, LRA and LIA builders in test-source-names.py. SLURM 586627 and sanitizer run 586727. PreparedUF.md review against 681c84d resolved N1 (source scopes) and N2 (links) in blob 4f46ef8.
+---
+ smt/PreparedUF.md          | 15 ++++++++++++
+ smt/lra-encoding.c         |  3 +--
+ smt/lra-source-terms.inc   | 13 +++++++----
+ smt/prepared-uf.inc        |  7 +++++-
+ smt/source-bindings.inc    | 32 ++++++++++++++++++++++---
+ smt/uf-let.inc             |  5 ++--
+ tests/test-source-names.py | 48 ++++++++++++++++++++++++++++++++++++++
+ 7 files changed, 111 insertions(+), 12 deletions(-)
+ create mode 100644 tests/test-source-names.py
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index b56d9cb..4f46ef8 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -201,3 +201,18 @@ one-sort serialization retains the selected sort, or an arbitrary
+ declared sort when no object terms exist. Unused sorts add no
+ symbols to the challenge. Test order, duplicate names, unused
+ functions and identical challenges with and without spare sorts.
++
++### Source identifiers
++
++Both UF modes validate declarations in [prepared-uf.inc](prepared-uf.inc).
++Only the original UF source mode resolves let bindings. It shares the
++binding checks in [source-bindings.inc](source-bindings.inc) with the
++arithmetic source readers. The checks read
++the current expression's text and quoted flag without retaining them.
++Bare command names and other reserved words cannot be identifiers
++(SMT-LIB 2.7 §3.1). Quoting permits `|let|` as a name, but cannot hide a
++Core function from the binder restriction (§3.6, Remark 7). Arithmetic
++readers also protect their active arithmetic functions. The separate
++typed UF reader already enforces these restrictions. Run
++`python3 tests/test-source-names.py` after building the four challenge
++builders and `build-axioms`.
+diff --git a/smt/lra-encoding.c b/smt/lra-encoding.c
+index e2af98a..cd20d3c 100644
+--- a/smt/lra-encoding.c
++++ b/smt/lra-encoding.c
+@@ -382,8 +382,7 @@ static void declarations(Expr **commands,size_t n) {
+     Expr *e=commands[i];if (!form(e,"declare-fun") && !form(e,"declare-const")) continue;
+     bool fun=form(e,"declare-fun");count(e,fun?4:3);
+     if (fun && (e->items[2]->text || e->items[2]->n)) fail(e->line,"only zero-argument declarations are supported");
+-    Expr *name=e->items[1];if (!identifier_token(name)) fail(e->line,"expected declaration name");
+-    if (!name->quoted && (isdigit((unsigned char)*name->text) || atom(name,"true") || atom(name,"false"))) fail(e->line,"reserved declaration name");
++    Expr *name=e->items[1];if (!user_term_name(name)) fail(e->line,"expected user declaration name");
+     if (source_index(name->text)) fail(e->line,"duplicate declaration '%s'",name->text);
+     APPEND(decls,decl_count,decl_cap,((Decl){.name=copy(name->text),.sort=sort(e->items[fun?3:2])}));
+     index_declaration(decl_count-1);
+diff --git a/smt/lra-source-terms.inc b/smt/lra-source-terms.inc
+index 1692985..d15076e 100644
+--- a/smt/lra-source-terms.inc
++++ b/smt/lra-source-terms.inc
+@@ -84,7 +84,6 @@ typedef struct Local {
+ } Local;
+ static size_t binding_count(const Expr *e) { return e->n; }
+ static bool binding_string(const Expr *e) { return e->string; }
+-#include "source-bindings.inc"
+ static bool boolean_op(const char *op) {
+   return !strcmp(op, "not") || !strcmp(op, "and") || !strcmp(op, "or") || !strcmp(op, "xor") ||
+          !strcmp(op, "=>");
+@@ -95,6 +94,12 @@ static bool comparison(const char *op) {
+ static bool arithmetic_op(const char *op) {
+   return !strcmp(op, "+") || !strcmp(op, "-") || !strcmp(op, "*") || !strcmp(op, "/");
+ }
++static bool arithmetic_name(const char *op) {
++  if (comparison(op) || !strcmp(op, "+") || !strcmp(op, "-") || !strcmp(op, "*")) return true;
++  if (!integers) return !strcmp(op, "/");
++  return !strcmp(op, "div") || !strcmp(op, "mod") || !strcmp(op, "abs") || !strcmp(op, "**");
++}
++#include "source-bindings.inc"
+ static bool builtin(const char *op) {
+   return boolean_op(op) || arithmetic_op(op) || comparison(op) || !strcmp(op, "ite") ||
+          !strcmp(op, "=") || !strcmp(op, "distinct");
+@@ -230,8 +235,8 @@ static Evaluated leaf(const Expr *e, Local *scope, bool exact, bool types) {
+       v.number = bound->cached;
+     return copy_value(v, exact);
+   }
+-  if (atom(e, "true") || atom(e, "false")) {
+-    bool b = atom(e, "true");
++  if (!strcmp(e->text, "true") || !strcmp(e->text, "false")) {
++    bool b = !strcmp(e->text, "true");
+     Evaluated out = {.value = {.sort = BOOL}};
+     if (!types)
+       out.value = boolean(b ? True : False, b ? FIXED_TRUE : FIXED_FALSE, 0, 0, 0);
+@@ -404,7 +409,7 @@ static Value compile(const Expr *expr, mpq_ptr exact) {
+ static void define_source_function(Expr *command) {
+   count(command, 5);
+   const Expr *name = command->items[1], *params = command->items[2];
+-  if (!identifier_token(name) || builtin(name->text) || atom(name, "true") || atom(name, "false") ||
++  if (!user_term_name(name) ||
+       source_index(name->text) || source_function(name->text))
+     fail(command->line, "invalid or duplicate function name");
+   Sort result = sort(command->items[3]);
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+index 5db14ab..a8f3d1b 100644
+--- a/smt/prepared-uf.inc
++++ b/smt/prepared-uf.inc
+@@ -40,7 +40,7 @@ static void project_source(Expr *e,UfClause add) {
+  * existing declaration checker verifies every argument against it. */
+ static void prepared_declaration(Expr *e, Index *sorts) {
+   if (form(e, "declare-sort")) {
+-    if (e->count != 3 || !atom(e->items[2], "0") || !e->items[1]->text ||
++    if (e->count != 3 || !atom(e->items[2], "0") || !identifier_token(e->items[1]) ||
+         !*e->items[1]->text || !strcmp(e->items[1]->text, "Bool"))
+       error(e->line, "expected object sort of arity zero");
+     const char *name = e->items[1]->text;
+@@ -50,7 +50,12 @@ static void prepared_declaration(Expr *e, Index *sorts) {
+   }
+   size_t n = form(e, "declare-const") ? 3 : 4;
+   if (e->count != n) error(e->line, "invalid declaration");
++  if (!user_term_name(e->items[1])) error(e->line, "expected user declaration name");
++  if (n == 4 && !e->items[2]->text)
++    for (size_t i = 0; i < e->items[2]->count; i++)
++      if (!identifier_token(e->items[2]->items[i])) error(e->line, "expected argument sort");
+   const Expr *result = e->items[n-1];
++  if (!identifier_token(result)) error(e->line, "expected result sort");
+   if (!atom(result, "Bool") && (!sort_name || !*sort_name)) {
+     if (!result->text || !lookup(sorts, result->text))
+       error(result->line, "undeclared object sort");
+diff --git a/smt/source-bindings.inc b/smt/source-bindings.inc
+index 9477632..c890ea8 100644
+--- a/smt/source-bindings.inc
++++ b/smt/source-bindings.inc
+@@ -6,8 +6,34 @@ static bool identifier_token(const Expr *e) {
+     return false;
+   if (e->quoted)
+     return true;
+-  return *e->text && !isdigit((unsigned char)*e->text) && *e->text != ':' && *e->text != '#' &&
+-         strcmp(e->text, "!") && strcmp(e->text, "let") && strcmp(e->text, "_");
++  /* SMT-LIB 2.7 sections 3.1 and 3.11. Command names, including
++   * define-funs-rec, are reserved even in these restricted readers. */
++  static const char *const reserved[] = {
++      "!", "_", "as", "BINARY", "DECIMAL", "exists", "HEXADECIMAL",
++      "forall", "lambda", "let", "match", "NUMERAL", "par", "STRING",
++      "assert", "check-sat", "check-sat-assuming", "declare-const",
++      "declare-datatype", "declare-datatypes", "declare-fun", "declare-sort",
++      "declare-sort-parameter", "define-const", "define-fun", "define-fun-rec",
++      "define-funs-rec", "define-sort", "echo", "exit", "get-assertions",
++      "get-assignment", "get-info", "get-model", "get-option", "get-proof",
++      "get-unsat-assumptions", "get-unsat-core", "get-value", "pop", "push",
++      "reset", "reset-assertions", "set-info", "set-logic", "set-option"};
++  if (!*e->text || isdigit((unsigned char)*e->text) || *e->text == ':' || *e->text == '#')
++    return false;
++  for (size_t i = 0; i < sizeof reserved / sizeof *reserved; i++)
++    if (*e->text == *reserved[i] && !strcmp(e->text, reserved[i])) return false;
++  return true;
++}
++
++/* Section 3.6, Remark 7. Quoting changes token class, never the identity
++ * of a theory symbol. Clients supply the arithmetic part of the signature. */
++static bool user_term_name(const Expr *e) {
++  if (!identifier_token(e)) return false;
++  const char *s = e->text;
++  return strcmp(s, "true") && strcmp(s, "false") && strcmp(s, "=") &&
++         strcmp(s, "distinct") && strcmp(s, "not") && strcmp(s, "and") &&
++         strcmp(s, "or") && strcmp(s, "xor") && strcmp(s, "=>") &&
++         strcmp(s, "ite") && !arithmetic_name(s);
+ }
+ static Local *lookup_local(Local *scope, const char *name) {
+   for (; scope; scope = scope->next)
+@@ -21,7 +47,7 @@ static void validate_bindings(const Expr *list, bool formals) {
+   for (size_t i = 0; i < binding_count(list); i++) {
+     Expr *pair = list->items[i];
+     if (binding_count(pair) != 2) fail(pair->line, "expected a binding pair");
+-    if (!identifier_token(pair->items[0]))
++    if (!user_term_name(pair->items[0]))
+       fail(pair->line, "expected binding name");
+     for (size_t j = 0; j < i; j++)
+       if (!strcmp(pair->items[0]->text, list->items[j]->items[0]->text))
+diff --git a/smt/uf-let.inc b/smt/uf-let.inc
+index 0378c6b..261be7f 100644
+--- a/smt/uf-let.inc
++++ b/smt/uf-let.inc
+@@ -17,6 +17,7 @@ static bool binding_string(const Expr *e) { (void)e; return false; }
+ static void uf_count(const Expr *e, size_t n) {
+   if (e->count != n) error(e->line, "wrong argument count");
+ }
++static bool arithmetic_name(const char *s) { (void)s; return false; }
+ #define fail error
+ #include "source-bindings.inc"
+ #undef fail
+@@ -28,6 +29,7 @@ typedef struct Application {
+ } Application;
+ 
+ static bool has_binding(const Expr *e) {
++  if (e->text && !identifier_token(e)) error(e->line, "expected term identifier");
+   if (form(e, "let")) return true;
+   for (size_t i = 0; i < e->count; ++i)
+     if (has_binding(e->items[i])) return true;
+@@ -36,6 +38,7 @@ static bool has_binding(const Expr *e) {
+ 
+ static Evaluated resolve_source(Expr *e, Local *scope, Application **arena) {
+   if (e->text) {
++    if (!identifier_token(e)) error(e->line, "expected term identifier");
+     Local *local = lookup_local(scope, e->text);
+     if (local) return local->value;
+     if (atom(e, "true") || atom(e, "false")) return (Evaluated){e, true, 1, 1};
+@@ -51,8 +54,6 @@ static Evaluated resolve_source(Expr *e, Local *scope, Application **arena) {
+     Local *locals = uf_alloc(list->count, sizeof(*locals));
+     for (size_t i = 0; i < list->count; ++i) {
+       Expr **pair = list->items[i]->items;
+-      if (!strcmp(pair[0]->text, "true") || !strcmp(pair[0]->text, "false"))
+-        error(pair[0]->line, "reserved binding name");
+       values[i] = resolve_source(pair[1], scope, arena);
+     }
+     Local *body = bind_values(list, locals, values, scope, NULL);
+diff --git a/tests/test-source-names.py b/tests/test-source-names.py
+new file mode 100644
+index 0000000..e7ec01c
+--- /dev/null
++++ b/tests/test-source-names.py
+@@ -0,0 +1,48 @@
++"""Run from the uM root with the UF and arithmetic challenge builders."""
++
++from pathlib import Path
++import subprocess
++import tempfile
++
++
++def check(tool, logic, ax, body, *, reject=False, flag=None):
++    cmd = [f"smt/build-{tool}challenge", ax, "-", "-"]
++    if flag:
++        cmd.append(flag)
++    data = f"(set-logic {logic}){body}(check-sat)".encode()
++    result = subprocess.run(cmd, input=data, capture_output=True, timeout=15)
++    if result.returncode != int(reject) or (not reject and not result.stdout):
++        raise AssertionError((cmd, data, result.returncode, result.stderr[:500]))
++    if reject and not result.stderr:
++        raise AssertionError((cmd, data, "missing diagnostic"))
++
++
++with tempfile.TemporaryDirectory() as tmp:
++    for fragment in ("equality", "finitary"):
++        subprocess.run(["./build-axioms", "--fragment", fragment, Path(tmp) / fragment],
++                       check=True)
++    for tool, logic, fragment, flag in [
++        ("", "QF_UF", "equality", "--source"),
++        ("typed-", "QF_UF", "equality", "--typed-source"),
++        ("lra-", "QF_LRA", "finitary", None),
++        ("lia-", "QF_LIA", "finitary", None),
++    ]:
++        def test(body, reject=False):
++            check(tool, logic, Path(tmp) / fragment, body, reject=reject, flag=flag)
++
++        for word in ("let", "forall", "assert", "define-const", "define-funs-rec", ":named", "17"):
++            test(f"(declare-const |{word}| Bool)(assert |{word}|)")
++            test(f"(declare-const {word} Bool)", True)
++            test(f"(declare-const |{word}| Bool)(assert {word})", True)
++        for op in ("and", "|or|", "true", "|false|", "ite", "distinct", "="):
++            test(f"(assert (let (({op} false)) true))", True)
++            test(f"(declare-const {op} Bool)", True)
++        test("(declare-const Let Bool)(assert (let ((|let| Let)) |let|))")
++        if logic == "QF_UF":
++            test("(assert (let ((+ true)) +))")
++        else:
++            for op in ("+", "|*|", "<=", "/" if logic == "QF_LRA" else "mod"):
++                test(f"(assert (let (({op} true)) true))", True)
++                test(f"(define-fun f (({op} Bool)) Bool true)", True)
++            test("(assert |true|)")
++            test("(define-fun |let| ((x Bool)) Bool x)(assert (|let| true))")

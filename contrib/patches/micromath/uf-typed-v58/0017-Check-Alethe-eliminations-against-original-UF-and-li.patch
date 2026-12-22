@@ -1,0 +1,494 @@
+From e3b2a189a3bfa16a257f16771411e4fb36c11cc9 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 11:56:52 +0100
+Subject: [PATCH] Check Alethe eliminations against original UF and linear Real
+ statements
+
+---
+ Makefile                |   2 +-
+ smt/NativeUF.md         |  54 ++++++++++++++-
+ smt/alethe-body.inc     |   2 +
+ smt/alethe-equality.inc | 104 ++++++++++++++++++++++++++++
+ smt/uf-alethe.c         |   6 +-
+ smt/uf-normalize.h      |  81 ++++++++++++++++++++++
+ smt/uf-source.inc       | 146 ++++++++++++++++++++++++++++++++++++++--
+ 7 files changed, 385 insertions(+), 10 deletions(-)
+ create mode 100644 smt/uf-normalize.h
+
+diff --git a/Makefile b/Makefile
+index 10ef15e..44c13a4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -79,7 +79,7 @@ smt/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o build/
+ # Optional independent C11 reader. Do not add a dependency to the default build.
+ SMTLIBC_DIR ?= ../../smtlibc
+ SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
+-smt/translate-typed-uf: smt/uf-alethe.c smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++smt/translate-typed-uf: smt/uf-alethe.c smt/uf-normalize.h smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) smt/uf-alethe.c $(SMTLIBC_SRC) $(LDFLAGS) -o $@
+ 
+ smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index 99c1e1e..2ee07c0 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -81,9 +81,10 @@ from 16384 to 1048576. This changes no inference or kernel rule.
+ 
+ Use ground object functions, Boolean constants, binary equality,
+ and the gate and object choice rules in PreparedUF.md. Sort checking
+-precedes erasure to the prover's single carrier. Positive-arity predicates,
+-Boolean domains, distinct, nonbinary equality, n-ary xor and n-ary implication
+-are outside replay. Arbitrary Alethe rule sets and arbitrary proof names
++precedes erasure to the prover's single carrier. Positive-arity predicates
++and Boolean domains
++are outside replay. For additional source applications see Core application
++normalization below. Arbitrary Alethe rule sets and arbitrary proof names
+ are unsupported. The producer can fail on incomplete fragments, SAT
+ abstractions or unsupported LRAT. A failure says nothing about the
+ satisfiability of the original problem.
+@@ -97,3 +98,50 @@ Its expression depth limit is 512. No combined theory calculus is included.
+ The old Python smt/translate-alethe-uf remains a differential test oracle.
+ The commands above use native executables throughout. Run
+ python3 tests/test-native-uf.py for adversarial and empty-PATH controls.
++
++## Core application normalization
++
++Design basis: C. Tinelli, SMT-LIB 2.7 Core theory, function attributes
++(https://smt-lib.org/theories-Core.shtml), and Alethe specification,
++rules 94 and 96, pp. 49–50 (https://alethe-proofs.github.io/specification.pdf).
++The earlier typed tests compared challenge snapshots only. Replay must
++independently cover each source spelling and check the bridge to those snapshots.
++
++* Traverse expanded assertion IDs in postorder, bounded by expanded visits,
++  nesting and generated comparisons. Copy child IDs before mutating the session.
++  Rebuild changed applications with the same head, arity and checked sorts.
++* Leave and/or intact. Chain equality over neighbors, associate implication
++  right and xor left. Enumerate object disequalities in lexicographic pair
++  order. Boolean distinct above arity two yields false in rule 94.
++  Prove that its first three arguments cannot be pairwise different by
++  resolving the two signs of each Boolean equivalence with the corresponding
++  conjunction projections. Derive both signs of the first argument under
++  the conjunction, discharge it and use transitivity through false.
++* Emit original assumptions before deriving any normalized assertion.
++  Justify changed children by congruence on the parent, eliminate its operator,
++  compose by transitivity, then apply equiv1 and resolution. Replay must
++  reconstruct all labels, premises and endpoints. Only normalized assertions
++  enter private projection. The independent challenge builder keeps its v51
++  implementation and never sees an Alethe step. No new kernel primitive or axiom.
++* Work is linear in expanded input plus generated operands, quadratic for
++  pairwise distinct, excluding proof printing which can repeat subterms.
++  Reject oversized expansions. Test binary, ternary and longer forms,
++  nested and shared terms, damaged proofs, and SAT controls. Require an
++  independent Carcara result before counting a proof as jointly verified.
++
++### Linear Real reader
++
++For rules 94 and 96 require a unit equation, matching operator and
++arity, and the prescribed operand order. The existing LRA challenge
++compiler already lowers chainable relations, distinct and implication
++and xor folds. Require identical compiled symbols before applying
++reflexivity. For Boolean distinct with at least three operands, project
++pairs 01, 02 and 12 from the frozen balanced conjunction using meet
++descent, rewrite each equality by Boolean equivalence, and prove the
++result impossible with a three-atom Boolean equation. This is logarithmic
++descent per pair after compilation and uses only the original challenge.
++
++For a wide Real product, check the exact left fold against the written
++operands. Prove equality of the two compiled sides through their common
++affine form using the existing rational arithmetic normalizer. This
++requires linear terms. It does not authorize reassociation by fiat.
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 4072459..0a79cac 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -286,6 +286,8 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+       } else if (lra_atom(rule,"cong") || lra_atom(rule,"trans") || lra_atom(rule,"eq_transitive") ||
+                  lra_atom(rule,"ite_simplify")) {
+         c.proof=equality_inference(cert,guard,&ids,&c,e,path);
++      } else if (lra_atom(rule,"distinct_elim") || lra_atom(rule,"nary_elim")) {
++        c.proof=elimination(normal,cert,guard,&c,e,path);
+       } else if (schema) {
+         c.proof=fixed_gate_clause(cert,guard,e,path,&c,schema);
+       } else if (lra_atom(rule,"and_pos") || lra_atom(rule,"and_neg") ||
+diff --git a/smt/alethe-equality.inc b/smt/alethe-equality.inc
+index db01ffb..9a65f74 100644
+--- a/smt/alethe-equality.inc
++++ b/smt/alethe-equality.inc
+@@ -136,3 +136,107 @@ static Theorem equality_inference(LraCertificate* cert, Symbol guard, ClauseInde
+   free(edges);
+   return result;
+ }
++// NativeUF.md, Linear Real reader. Compile both endpoints independently
++// of the proof header's claimed equality. Rule 94 on Bool needs a proof
++// beyond reflexivity because the challenge retains all pairs.
++static Theorem impossible_pairs(Symbol conjunction, size_t n) {
++  const size_t positions[] = {0, 1, n - 1};
++  Symbol atoms[3];
++  size_t count = 0;
++  Theorem joint = 0;
++  for (size_t k = 0; k < 3; ++k) {
++    size_t index = positions[k], width = n * (n - 1) / 2;
++    Symbol part = conjunction;
++    Theorem edge = 0;
++    while (width > 1) {
++      ThmBody pair = fact_head(part, boolean.And);
++      size_t mid = width / 2;
++      bool right = index >= mid;
++      Theorem next = meet_projection(pair.x, pair.y, right);
++      edge = edge ? meet_chain(edge, next) : next;
++      part = right ? pair.y : pair.x;
++      if (right) {
++        index -= mid;
++        width -= mid;
++      } else
++        width = mid;
++    }
++    ThmBody eq = fact_head(fact_head(part, boolean.Not).x, equality_axioms.Eq);
++    Symbol operands[] = {eq.x, eq.y};
++    for (size_t j = 0; j < 2; ++j) {
++      Symbol atom = operands[j];
++      if (atom != boolean.True && atom != boolean.False && !contains_literal(atoms, count, atom)) {
++        theory_require(count < 3, "three distinct operands");
++        atoms[count++] = atom;
++      }
++    }
++    edge = meet_rewrite(
++        edge, proof_diagonal_congruence(boolean.Not, lra_boolean_equivalence(eq.x, eq.y)));
++    joint = joint ? meet_conjoin(joint, edge) : edge;
++  }
++  Theorem zero = boolean_equation(get_thm(joint)->y, boolean.False, count, atoms);
++  return proof_trans(proof_equation(meet_rewrite(joint, zero)), bool_and_false(conjunction));
++}
++
++static Theorem elimination(LraNormalizer* normal, LraCertificate* cert, Symbol guard,
++                           CheckedClause* c, LraExpr* e, const char* path) {
++  if (e->n != 5 || c->n != 1) body_error(path, e, c->id, "expected unit elimination");
++  LraExpr* eq = proof_syntax(cert, e->items[2]->items[1]);
++  if (!lra_form(eq, "=") || eq->n != 3) body_error(path, e, c->id, "expected elimination equation");
++  LraExpr* a = proof_syntax(cert, eq->items[1]);
++  LraExpr* b = proof_syntax(cert, eq->items[2]);
++  if (lra_atom(e->items[4], "nary_elim") && lra_form(a, "*") && a->n >= 4) {
++    for (size_t i = a->n - 1; i > 1; --i) {
++      if (!lra_form(b, "*") || b->n != 3 || !syntax_equal(cert, b->items[2], a->items[i]))
++        body_error(path, e, c->id, "incorrect product association");
++      b = proof_syntax(cert, b->items[1]);
++    }
++    if (!syntax_equal(cert, b, a->items[1]))
++      body_error(path, e, c->id, "incorrect product operand");
++    c->body = body_formula(eq, path, c->id);
++    ThmBody target = checked_equation(c->body, path, e, c->id);
++    Theorem product = affine_identity(normal, target.x, target.y);
++    return meet_from_truth(guard, proof_equation(eq_introduce(product)));
++  }
++  bool distinct = lra_atom(e->items[4], "distinct_elim");
++  bool right = lra_form(a, "=>"), fold = right || lra_form(a, "xor");
++  if (a->n < (distinct ? 3u : 4u) ||
++      (distinct ? !lra_form(a, "distinct")
++                : !(fold || lra_form(a, "=") || lra_form(a, "<") || lra_form(a, ">") ||
++                    lra_form(a, "<=") || lra_form(a, ">="))))
++    body_error(path, e, c->id, "wrong elimination head or arity");
++  c->body = body_formula(eq, path, c->id);
++  ThmBody target = checked_equation(c->body, path, e, c->id);
++  size_t n = a->n - 1;
++  if (distinct && n > 2 && lra_compile(a->items[1]).sort == LRA_BOOL) {
++    if (!lra_atom(b, "false") || target.y != boolean.False || n > SIZE_MAX / (n - 1))
++      body_error(path, e, c->id, "expected Boolean distinct collapse");
++    return meet_from_truth(guard, proof_equation(eq_introduce(impossible_pairs(target.x, n))));
++  }
++  if (target.x != target.y) body_error(path, e, c->id, "elimination endpoints disagree");
++  if (fold) {
++    for (size_t i = 1; i < n; ++i) {
++      if (!lra_form(b, right ? "=>" : "xor") || b->n != 3 ||
++          !syntax_equal(cert, a->items[right ? i : n + 1 - i], b->items[right ? 1 : 2]))
++        body_error(path, e, c->id, "incorrect association");
++      b = proof_syntax(cert, b->items[right ? 2 : 1]);
++    }
++    if (!syntax_equal(cert, a->items[right ? n : 1], b))
++      body_error(path, e, c->id, "incorrect final operand");
++  } else {
++    size_t k = 1;
++    if (n > 2 && !lra_form(b, "and")) body_error(path, e, c->id, "expected pair conjunction");
++    for (size_t i = 1; i < n; ++i)
++      for (size_t j = i + 1; j <= (distinct ? n : i + 1); ++j) {
++        if (n > 2 && k >= b->n) body_error(path, e, c->id, "missing pair");
++        LraExpr* p = n == 2 ? b : proof_syntax(cert, b->items[k++]);
++        if (distinct) p = strip_written_not(cert, p, true, path, e, c->id);
++        if (!lra_form(p, distinct ? "=" : a->items[0]->text) || p->n != 3 ||
++            !syntax_equal(cert, p->items[1], a->items[i]) ||
++            !syntax_equal(cert, p->items[2], a->items[j]))
++          body_error(path, e, c->id, "incorrect elimination pair");
++      }
++    if (n > 2 && k != b->n) body_error(path, e, c->id, "extra pair");
++  }
++  return meet_from_truth(guard, proof_equation(eq_reflexive(target.x)));
++}
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index 10ece48..27f96ca 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -229,8 +229,10 @@ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+   smt_node x = node(id);
+   static const char* ops[] = {"",    "true", "false", "not",      "and", "or",
+                               "xor", "=>",   "=",     "distinct", "ite"};
+-  check(x.op <= SMT_ITE && x.op != SMT_DISTINCT &&
+-            ((x.op != SMT_EQ && x.op != SMT_IMPLIES && x.op != SMT_XOR) || x.arity == 2),
++  check(x.op <= SMT_ITE &&
++            ((generating && out == generating) ||
++             (x.op != SMT_DISTINCT &&
++              ((x.op != SMT_EQ && x.op != SMT_IMPLIES && x.op != SMT_XOR) || x.arity == 2))),
+         "unsupported replay operator");
+   if (out == residual && x.op == SMT_ITE && x.sort) {
+     fprintf(out, "c%zu", id);
+diff --git a/smt/uf-normalize.h b/smt/uf-normalize.h
+new file mode 100644
+index 0000000..ae0aa11
+--- /dev/null
++++ b/smt/uf-normalize.h
+@@ -0,0 +1,81 @@
++// NativeUF.md, Core application normalization. The callback records only
++// changed terms, in postorder. Zero denotes an unchanged child.
++#include "typed.h"
++
++typedef struct {
++  smt_uf_session* ctx;
++  size_t (*justify)(size_t source, size_t middle, size_t result, const size_t* reasons);
++  size_t left;
++} UfNormalizer;
++
++static bool uf_lower(UfNormalizer* state, smt_node x, const size_t* args, size_t* result) {
++  size_t n = x.arity;
++  smt_uf_session* s = state->ctx;
++  if (x.op == SMT_DISTINCT || (x.op == SMT_EQ && n > 2)) {
++    bool pairwise = x.op == SMT_DISTINCT;
++    if (pairwise && n > SIZE_MAX / (n - 1)) return false;
++    size_t count = pairwise ? n * (n - 1) / 2 : n - 1;
++    if (count > state->left / (pairwise ? 4 : 3)) return false;
++    state->left -= count * (pairwise ? 4 : 3);
++    size_t* parts = calloc(count, sizeof(*parts));
++    if (!parts) return false;
++    size_t k = 0;
++    bool ok = true;
++    for (size_t i = 0; ok && i + 1 < n; ++i) {
++      size_t end = pairwise ? n : i + 2;
++      for (size_t j = i + 1; ok && j < end; ++j) {
++        size_t cmp;
++        ok = smt_uf_core(s, SMT_EQ, (size_t[]){args[i], args[j]}, 2, &cmp);
++        if (ok && pairwise)
++          ok = smt_uf_core(s, SMT_NOT, &cmp, 1, &parts[k]);
++        else if (ok)
++          parts[k] = cmp;
++        ++k;
++      }
++    }
++    if (ok && count == 1)
++      *result = parts[0];
++    else if (ok)
++      ok = smt_uf_core(s, SMT_AND, parts, count, result);
++    free(parts);
++    return ok;
++  }
++  if ((x.op == SMT_IMPLIES || x.op == SMT_XOR) && n > 2) {
++    bool right = x.op == SMT_IMPLIES;
++    size_t acc = args[right ? n - 1 : 0];
++    for (size_t i = 1; i < n; ++i) {
++      size_t pair[] = {right ? args[n - 1 - i] : acc, right ? acc : args[i]};
++      if (!smt_uf_core(s, x.op, pair, 2, &acc)) return false;
++    }
++    *result = acc;
++  }
++  return true;
++}
++
++static bool uf_normalize(UfNormalizer* state, size_t id, size_t depth, size_t* result,
++                         size_t* reason) {
++  if (depth > 1024 || !state->left) return false;
++  --state->left;
++  smt_node x = *smt_get_node(smt_uf_graph(state->ctx), id);
++  *reason = 0;
++  *result = id;
++  if (!x.arity) return true;
++  if (x.arity > state->left) return false;
++  size_t* args = calloc(x.arity, 2 * sizeof(size_t));
++  if (!args) return false;
++  size_t* reasons = args + x.arity;
++  memcpy(args, x.children, x.arity * sizeof(size_t));
++  bool changed = false, ok = true;
++  for (size_t i = 0; ok && i < x.arity; ++i) {
++    size_t original = args[i];
++    ok = uf_normalize(state, original, depth + 1, &args[i], &reasons[i]);
++    changed |= original != args[i];
++  }
++  size_t middle = id;
++  if (ok && changed) ok = smt_uf_rebuild(state->ctx, id, args, x.arity, &middle);
++  *result = middle;
++  if (ok) ok = uf_lower(state, x, args, result);
++  if (ok && *result != id && state->justify) *reason = state->justify(id, middle, *result, reasons);
++  free(args);
++  return ok;
++}
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+index a3aa6df..8b5a779 100644
+--- a/smt/uf-source.inc
++++ b/smt/uf-source.inc
+@@ -1,3 +1,138 @@
++#include "uf-normalize.h"
++
++// NativeUF.md. These equalities justify the source projection only.
++// They do not become additional premises in the private refutation.
++static size_t normalization_steps;
++static size_t bridge_step(Id lhs, Id rhs, const char* rule, const size_t* refs_in, size_t n) {
++  size_t index = ++normalization_steps;
++  char* label = format("norm%zu", index);
++  Id conclusion = eq(lhs, rhs);
++  step(label, rule, &conclusion, 1);
++  if (n) {
++    expect(":premises");
++    expect("(");
++    for (size_t i = 0; i < n; ++i) {
++      if (!refs_in[i]) continue;
++      char* ref = format("norm%zu", refs_in[i]);
++      expect(ref);
++      free(ref);
++    }
++    expect(")");
++  }
++  end();
++  free(label);
++  return index;
++}
++// Rule 94 maps (distinct p q r ...) to false, whereas the frozen
++// challenge has every pair. Prove the pair conjunction P impossible
++// from just the first three positions, then compose the two equalities.
++static size_t bool_pairs(Id mid, Id pairs) {
++  size_t number = ++normalization_steps;
++  char* name = format("norm%zu", number);
++  Id equality = eq(mid, falsity);
++  step(name, "distinct_elim", &equality, 1);
++  end();
++  free(name);
++  Id np = neg(pairs);
++  size_t indices[] = {0, 1, node(mid).arity - 1};
++  char* clauses[3][2];
++  for (size_t j = 0; j < 3; ++j) {
++    Id ne = child(pairs, indices[j]), e = child(ne, 0);
++    char* part = format("pair%zu.%zu", number, j);
++    step(part, "and_pos", (Id[]){np, ne}, 2);
++    index_arg(indices[j]);
++    end();
++    for (size_t sign = 0; sign < 2; ++sign) {
++      Id a = child(e, 0), b = child(e, 1);
++      if (sign) {
++        a = neg(a);
++        b = neg(b);
++      }
++      char* gate_name = format("%s.g%zu", part, sign);
++      step(gate_name, sign ? "equiv_neg1" : "equiv_neg2", (Id[]){e, a, b}, 3);
++      end();
++      clauses[j][sign] = format("%s.c%zu", part, sign);
++      step(clauses[j][sign], "resolution", (Id[]){np, a, b}, 3);
++      refs(part, gate_name);
++      end();
++      free(gate_name);
++    }
++    free(part);
++  }
++  Id a = child(mid, 0), c = child(mid, 2);
++  char* units[2];
++  for (size_t sign = 0; sign < 2; ++sign) {
++    char* link_name = format("pair%zu.l%zu", number, sign);
++    Id side = sign ? neg(a) : a;
++    step(link_name, "resolution", (Id[]){np, side, sign ? c : neg(c)}, 3);
++    refs(clauses[0][sign], clauses[2][1 - sign]);
++    end();
++    units[sign] = format("pair%zu.u%zu", number, sign);
++    step(units[sign], "resolution", (Id[]){np, side}, 2);
++    refs(link_name, clauses[1][sign]);
++    end();
++    free(link_name);
++  }
++  for (size_t j = 0; j < 3; ++j)
++    for (size_t sign = 0; sign < 2; ++sign) free(clauses[j][sign]);
++  char *no = format("pair%zu.no", number), *f = format("pair%zu.f", number),
++       *both = format("pair%zu.b", number);
++  step(no, "resolution", &np, 1);
++  refs(units[0], units[1]);
++  end();
++  free(units[0]);
++  free(units[1]);
++  Id nf = neg(falsity), bound = eq(falsity, pairs);
++  step(f, "false", &nf, 1);
++  end();
++  step(both, "equiv_neg2", (Id[]){bound, falsity, pairs}, 3);
++  end();
++  size_t second = ++normalization_steps;
++  char* final = format("norm%zu", second);
++  step(final, "resolution", &bound, 1);
++  expect(":premises");
++  expect("(");
++  expect(both);
++  expect(f);
++  expect(no);
++  expect(")");
++  end();
++  free(final);
++  free(both);
++  free(f);
++  free(no);
++  return bridge_step(mid, pairs, "trans", (size_t[]){number, second}, 2);
++}
++static size_t justify(Id lhs, Id mid, Id rhs, const size_t* reasons) {
++  size_t lift = 0;
++  if (lhs != mid) lift = bridge_step(lhs, mid, "cong", reasons, node(lhs).arity);
++  if (mid == rhs) return lift;
++  const char* rule = is(mid, SMT_DISTINCT) ? "distinct_elim" : "nary_elim";
++  bool special = is(mid, SMT_DISTINCT) && node(mid).arity > 2 && !node(child(mid, 0)).sort;
++  size_t elim = special ? bool_pairs(mid, rhs) : bridge_step(mid, rhs, rule, NULL, 0);
++  return lift ? bridge_step(lhs, rhs, "trans", (size_t[]){lift, elim}, 2) : elim;
++}
++static char* normalize_assertion(size_t i, Id* root) {
++  char* label = format("i%zu", i);
++  Id original = *root;
++  size_t reason;
++  UfNormalizer state = {session, justify, 1000000};
++  check(uf_normalize(&state, original, 1, root, &reason), "source normalization failed");
++  if (!reason) return label;
++  char *proof_name = format("norm%zu", reason), *clause = format("bridge%zu", i),
++       *derived = format("normalized%zu", i);
++  Id implication[] = {neg(original), *root};
++  step(clause, "equiv1", implication, 2);
++  refs(proof_name, NULL);
++  end();
++  step(derived, "resolution", root, 1);
++  refs(label, clause);
++  end();
++  free(proof_name);
++  free(clause);
++  free(label);
++  return derived;
++}
+ // PreparedUF.md. Source clauses are numbered before the postorder gates.
+ typedef struct {
+   char* label;
+@@ -142,15 +277,18 @@ static const char* inputs(void) {
+   Id* roots = array(count, sizeof(Id));
+   for (size_t i = 0; i < count; ++i) {
+     roots[i] = expanded(smt_get_assertion(graph, i)->root);
+-    fputs("(assert ", statement);
+-    print_term(statement, roots[i]);
+-    fputs(")\n", statement);
+     char* label = format("i%zu", i);
+     assume(label, roots[i]);
+     free(label);
+   }
++  for (size_t i = 0; i < count; ++i) {
++    char* label = normalize_assertion(i, &roots[i]);
++    fputs("(assert ", statement);
++    print_term(statement, roots[i]);
++    fputs(")\n", statement);
++    project(label, roots[i]);
++  }
+   fputs("(check-sat)\n", statement);
+-  for (size_t i = 0; i < count; ++i) project(format("i%zu", i), roots[i]);
+   free(roots);
+   const char* empty = NULL;
+   Terms pending = {0};

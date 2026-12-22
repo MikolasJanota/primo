@@ -639,7 +639,7 @@ challenge builder can encode them independently.
 
 #### Building an equality explanation for one Alethe anchor
 
-`AletheEqualityWriter` borrows the frozen term manager for one UF export.
+{download}`AletheEqualityWriter <../../src/smt/alethe_lemma.hpp>` borrows the frozen term manager for one UF export.
 It caches up to 65,536 ground term spellings and 16 MiB of text by term ID
 across anchors. A full cache simply stops admitting strings. Local proof
 names and classes belong to the nested `Proof` for one anchor. The 60-second
@@ -707,6 +707,35 @@ with the SAT gate under the clause's signs and disjunctions. This uses
 the existing challenge and kernel. The private choice lookup can be
 quadratic. Completion can still fail if one refinement is insufficient.
 See the {download}`v57 design patch <../../contrib/patches/micromath/uf-typed-v57/0022-UF-Bool-arguments-1-4-specify-the-checked-value-brid.patch>` for the slot mapping and proof obligations.
+
+#### Sharing terms in a source proof
+
+The {download}`v58 queue <../../contrib/patches/micromath/uf-typed-v58/README.md>`
+keeps the v57 interface. Normalization memoizes a result and its earlier
+justification by typed term ID for one assertion and mode. Private replay
+writes projected conjunction leaves in source order. The kernel still
+projects the original challenge.
+
+For a term with expanded weight at least 1,024,
+{download}`uf-sharing.inc in patch 27 <../../contrib/patches/micromath/uf-typed-v58/0027-UF-proof-sharing-2-3-preserve-shared-terms-and-abbre.patch>` counts
+incoming edges in the visible graph. It binds repeated nonleaves by
+increasing height. Each simultaneous `let` sees only earlier levels.
+Bindings expire at the end of that term. The prefix avoids source names,
+including quoted names. For example, a source declaration of `|$0.d0|`
+forces the writer to skip the prefix `$0.`.
+
+In global resolution the writer tracks occurrences by SAT variable.
+On a repeated compound atom it can emit a nullary Boolean `define-fun`.
+Existing proof definitions in a seed disable this optimization. Replay
+expands the definition through the typed reader and checks the pivot
+and ordered residual as before. Carcara needs both
+`--expand-let-bindings` and `--apply-function-defs`.
+
+Sharing leaves the one-million-node output guard in place. A single
+private leaf or gate can still be too large. Deep input can also exhaust
+the checker's stack. On NEQ015_size6 the default stack failed in Carcara.
+The qualification job used `ulimit -s 262144` (256 MiB) before checking
+both NEQ originals.
 
 #### Arithmetic reuse
 
