@@ -7,6 +7,12 @@ smt_reader smt_read(const char* data, size_t size) {
   return (smt_reader){.data = data, .size = size};
 }
 
+smt_reader smt_read_alethe(const char* data, size_t size) {
+  smt_reader r = smt_read(data, size);
+  r.proof_numbers = true;
+  return r;
+}
+
 static unsigned char peek(const smt_reader* r) {
   return r->pos == r->size ? 0 : (unsigned char)r->data[r->pos];
 }
@@ -76,7 +82,12 @@ static smt_event atom(smt_reader* r) {
     ++r->pos;
     if (c == '0' && digit(peek(r))) return fail(r, "leading zero");
     while (digit(peek(r))) ++r->pos;
-    if (peek(r) == '.') {
+    if (r->proof_numbers && peek(r) == '/') {
+      ++r->pos;
+      if (!digit(peek(r))) return fail(r, "expected denominator digits");
+      while (digit(peek(r))) ++r->pos;
+      kind = SMT_RATIONAL;
+    } else if (peek(r) == '.') {
       kind = SMT_DECIMAL;
       ++r->pos;
       if (!digit(peek(r))) return fail(r, "expected fractional digits");
@@ -137,4 +148,26 @@ smt_event smt_next(smt_reader* r) {
     return (smt_event){r->depth ? SMT_CLOSE : SMT_END_COMMAND, r->pos++, 1};
   }
   return atom(r);
+}
+
+smt_proof_kind smt_proof_head(smt_reader* r) {
+  if (r->error) return SMT_PROOF_ERROR;
+  if (!r->depth) {
+    smt_event e = smt_next(r);
+    if (e.kind == SMT_EOF) return SMT_PROOF_END;
+    if (e.kind == SMT_OPEN) {
+      e = smt_next(r);
+      if (e.kind == SMT_HEAD) {
+        static const char* const heads[] = {"assume", "step", "anchor", "define-fun",
+                                            "define-const"};
+        static const smt_proof_kind kinds[] = {SMT_PROOF_ASSUME, SMT_PROOF_STEP, SMT_PROOF_ANCHOR,
+                                               SMT_PROOF_DEFINE, SMT_PROOF_DEFINE};
+        for (size_t i = 0; i < sizeof(heads) / sizeof(*heads); ++i)
+          if (e.length == strlen(heads[i]) && !memcmp(r->data + e.offset, heads[i], e.length))
+            return kinds[i];
+      }
+    }
+  }
+  if (!r->error) fail(r, "expected supported Alethe command");
+  return SMT_PROOF_ERROR;
 }

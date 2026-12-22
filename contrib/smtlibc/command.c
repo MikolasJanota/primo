@@ -319,3 +319,51 @@ smt_command smt_next_command(smt_reader* r) {
   free(s.items);
   return cmd;
 }
+
+bool smt_next_term(smt_reader* r, smt_span* span) {
+  if (r->error) return false;
+  if (!r->depth || r->need_head) {
+    error(r, r->pos, "expected term inside command");
+    return false;
+  }
+  stack s = {0};
+  task local[32];
+  s.items = local;
+  s.capacity = sizeof(local) / sizeof(*local);
+  push(&s, TERM);
+  bool first = true;
+  while (s.count) {
+    smt_event e = smt_next(r);
+    if (first) {
+      span->offset = e.offset;
+      first = false;
+    }
+    if (e.kind == SMT_ERROR) break;
+    if (e.kind == SMT_END_COMMAND || e.kind == SMT_EOF) {
+      error(r, e.offset, "incomplete term");
+      break;
+    }
+    if (s.items == local && s.capacity - s.count < 4) {
+      s.items = malloc(2 * sizeof(local));
+      if (!s.items) {
+        error(r, e.offset, "term stack allocation failed");
+        break;
+      }
+      memcpy(s.items, local, s.count * sizeof(task));
+      s.capacity *= 2;
+    }
+    if (!reserve_step(&s)) {
+      error(r, e.offset, "term stack allocation failed");
+      break;
+    }
+    const char* message = step(&s, s.items[--s.count], r, e);
+    if (message) {
+      error(r, e.offset, message);
+      break;
+    }
+  }
+  if (s.items != local) free(s.items);
+  if (r->error) return false;
+  span->length = r->pos - span->offset;
+  return true;
+}

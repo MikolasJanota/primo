@@ -87,6 +87,30 @@ const smt_node* smt_get_node(const smt_problem* problem, size_t id);
 const smt_annotation* smt_get_annotation(const smt_problem* problem, size_t id);
 const smt_assertion* smt_get_assertion(const smt_problem* problem, size_t id);
 
+// A session borrows both buffers until close. Its graph grows monotonically.
+// Only IDs and child arrays survive mutations. Reacquire node/signature views.
+// Source spans use the first buffer. Added definitions use the second.
+// After any error only diagnosis and close are supported.
+typedef struct smt_uf_session smt_uf_session;
+smt_uf_session* smt_uf_open(const char* source, size_t size, const char* extra, size_t length,
+                            smt_diagnostic* error);
+const smt_problem* smt_uf_graph(const smt_uf_session* session);
+smt_diagnostic smt_uf_error(const smt_uf_session* session);
+void smt_uf_close(smt_uf_session* session);
+// Cursor must refer to the extra buffer. Read a term inside a command,
+// or a complete nonrecursive definition at a command boundary.
+bool smt_uf_read_term(smt_uf_session* session, smt_reader* cursor, size_t* root);
+bool smt_uf_define(smt_uf_session* session, smt_reader* cursor);
+bool smt_uf_push(smt_uf_session* session);
+bool smt_uf_pop(smt_uf_session* session);
+// Instantiate calls and labels under lexical formal IDs. Reject open terms.
+// The limits bound recursive depth and expanded visits per operation.
+bool smt_uf_expand(smt_uf_session* session, size_t term, size_t* root);
+
+// Construct a checked Core operator over existing term IDs.
+bool smt_uf_core(smt_uf_session* session, smt_operator op, const size_t* args, size_t arity,
+                 size_t* root);
+
 #ifdef __cplusplus
 }
 #endif

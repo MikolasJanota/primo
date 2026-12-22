@@ -22,7 +22,8 @@ typedef enum {
   SMT_HEX,
   SMT_BINARY,
   SMT_EOF,
-  SMT_ERROR
+  SMT_ERROR,
+  SMT_RATIONAL
 } smt_kind;
 
 typedef struct {
@@ -34,12 +35,26 @@ typedef struct {
 typedef struct {
   const char* data;
   size_t size, pos, depth;
-  bool need_head;
+  bool need_head, proof_numbers;
   const char* error;
 } smt_reader;
 
 // Borrow an immutable UTF-8 buffer for the reader's lifetime.
 smt_reader smt_read(const char* data, size_t size);
+
+// Alethe also permits p/q numeric tokens. Ordinary SMT-LIB stays strict.
+smt_reader smt_read_alethe(const char* data, size_t size);
+typedef enum {
+  SMT_PROOF_ERROR,
+  SMT_PROOF_END,
+  SMT_PROOF_ASSUME,
+  SMT_PROOF_STEP,
+  SMT_PROOF_ANCHOR,
+  SMT_PROOF_DEFINE
+} smt_proof_kind;
+// Consume the opening parenthesis and head of one supported proof command.
+// The proof consumer owns fields, scopes and rule semantics.
+smt_proof_kind smt_proof_head(smt_reader* reader);
 
 // Pull one lexical or framing event. Spans are byte ranges in the original
 // buffer, including delimiters. EOF and errors repeat. On SMT_ERROR, error
@@ -93,6 +108,10 @@ typedef struct {
 // error only kind and source.offset are meaningful. Errors are sticky and
 // reader.error is a static diagnostic. Syntax only, no name or sort checking.
 smt_command smt_next_command(smt_reader* reader);
+
+// Consume exactly one term within a command. Leaves the next field unread.
+// Syntax only. As with commands, errors persist in reader->error.
+bool smt_next_term(smt_reader* reader, smt_span* term);
 
 #ifdef __cplusplus
 }

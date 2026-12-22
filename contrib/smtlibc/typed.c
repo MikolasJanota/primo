@@ -68,7 +68,8 @@ struct smt_problem {
 };
 
 typedef struct {
-  smt_span text;
+  const char* bytes;
+  size_t length;
   smt_operator op;
   size_t sort, function, active;
 } name;
@@ -94,6 +95,8 @@ typedef struct {
   VECTOR(frame) frames;
   VECTOR(size_t) domain;
   size_t min_ref;
+  bool extra, has_templates;
+  VECTOR(size_t) published, scopes;
 } builder;
 
 static bool fail(builder* b, size_t offset, const char* message) {
@@ -138,7 +141,8 @@ static bool intern(builder* b, smt_event e, size_t* id) {
     return fail(b, e.offset, "expected a simple name in QF_UF");
   smt_span text = spelling(e);
   const char* bytes = b->input.data + text.offset;
-  if (text.length && (*bytes == '@' || *bytes == '.')) return fail(b, e.offset, "reserved name");
+  if (!b->extra && text.length && (*bytes == '@' || *bytes == '.'))
+    return fail(b, e.offset, "reserved name");
   size_t h = 0;
   for (size_t i = 0; i < text.length; ++i) h = mix(h, (unsigned char)bytes[i]);
   table* t = &b->symbols;
@@ -146,15 +150,16 @@ static bool intern(builder* b, smt_event e, size_t* id) {
   size_t i = probe(t, h);
   while (t->slots[i].index) {
     size_t n = t->slots[i].index - 1;
-    smt_span prev = b->names.data[n].text;
+    name prev = b->names.data[n];
     if (t->slots[i].hash == h && text.length == prev.length &&
-        !memcmp(bytes, b->input.data + prev.offset, text.length)) {
+        !memcmp(bytes, prev.bytes, text.length)) {
       *id = n;
       return true;
     }
     i = probe(t, i + 1);
   }
-  name fresh = {text, builtin(b, text), equal(b, text, "Bool") ? 0 : NONE, NONE, NONE};
+  name fresh = {bytes, text.length, builtin(b, text), equal(b, text, "Bool") ? 0 : NONE,
+                NONE,  NONE};
   *id = b->names.n;
   PUSH(b->names, fresh);
   t->slots[i] = (slot){h, *id + 1};
@@ -194,6 +199,8 @@ static bool publish(builder* b, size_t id, smt_signature sig) {
     if (!domain) return fail(b, sig.name.offset, "out of memory");
     b->p->functions.data[f].domain = domain;
   }
+  if (sig.kind != SMT_DECLARATION) b->has_templates = true;
+  if (b->extra) PUSH(b->published, id);
   b->names.data[id].function = f;
   return true;
 }
@@ -314,22 +321,10 @@ static bool rank(builder* b, smt_node* node, size_t offset) {
   return fail(b, offset, "unsupported operator");
 }
 
-static bool apply(builder* b, frame f) {
-  name n = b->names.data[f.symbol];
-  size_t arity = b->values.n - f.mark;
-  if (n.active != NONE) {
-    if (arity) return fail(b, f.offset, "bound variable used as function");
-    if (n.active < b->min_ref) b->min_ref = n.active;
-    size_t value = b->trail.data[n.active].value;
-    PUSH(b->values, value);
-    return true;
-  }
-  if (n.op == SMT_USER && n.function == NONE) return fail(b, f.offset, "undeclared function");
-  smt_node node = {n.op, n.function, 0, arity, arity ? b->values.data + f.mark : NULL};
-  if (n.op == SMT_USER && b->p->functions.data[n.function].kind != SMT_DECLARATION)
-    node.op = SMT_CALL;
-  if (!rank(b, &node, f.offset)) return false;
-  size_t hash = mix((size_t)n.op, n.function);
+static bool intern_node(builder* b, smt_node node, size_t offset, size_t* id) {
+  size_t arity = node.arity;
+  if (!rank(b, &node, offset)) return false;
+  size_t hash = mix((size_t)node.op, node.function);
   for (size_t j = 0; j < arity; ++j) hash = mix(hash, node.children[j]);
   // Sequential signature IDs can form long clusters under a power-of-two mask.
   // Spread the final key before both insertion and rehashing (frontend.md).
@@ -338,7 +333,7 @@ static bool apply(builder* b, frame f) {
   hash ^= hash >> 16;
   table* t = &b->terms;
   smt_problem* p = b->p;
-  if (!reserve(t, p->nodes.n)) return fail(b, f.offset, "out of memory");
+  if (!reserve(t, p->nodes.n)) return fail(b, offset, "out of memory");
   size_t i = probe(t, hash);
   while (t->slots[i].index) {
 #ifdef SMTLIBC_TEST_PROBES
@@ -357,11 +352,31 @@ static bool apply(builder* b, frame f) {
     PUSH(p->nodes, node);
     smt_node* stored = &p->nodes.data[p->nodes.n - 1];
     stored->children = copy_ids(children, arity);
-    if (arity && !stored->children) return fail(b, f.offset, "out of memory");
+    if (arity && !stored->children) return fail(b, offset, "out of memory");
     t->slots[i] = (slot){hash, p->nodes.n};
   }
+  *id = t->slots[i].index - 1;
+  return true;
+}
+
+static bool apply(builder* b, frame f) {
+  name n = b->names.data[f.symbol];
+  size_t arity = b->values.n - f.mark;
+  if (n.active != NONE) {
+    if (arity) return fail(b, f.offset, "bound variable used as function");
+    if (n.active < b->min_ref) b->min_ref = n.active;
+    size_t value = b->trail.data[n.active].value;
+    PUSH(b->values, value);
+    return true;
+  }
+  if (n.op == SMT_USER && n.function == NONE) return fail(b, f.offset, "undeclared function");
+  smt_node node = {n.op, n.function, 0, arity, arity ? b->values.data + f.mark : NULL};
+  if (n.op == SMT_USER && b->p->functions.data[n.function].kind != SMT_DECLARATION)
+    node.op = SMT_CALL;
+  size_t result;
+  if (!intern_node(b, node, f.offset, &result)) return false;
   b->values.n = f.mark;
-  PUSH(b->values, t->slots[i].index - 1);
+  PUSH(b->values, result);
   return true;
 }
 
@@ -411,6 +426,7 @@ static bool annotate(builder* b, frame f, smt_event e) {
       if (equal(b, spelling(e), ":pattern"))
         return fail(b, e.offset, "pattern unsupported in QF_UF");
       if (equal(b, spelling(e), ":named")) {
+        if (b->extra) return fail(b, e.offset, "use a scoped definition for proof names");
         if (id != NONE) return fail(b, e.offset, "multiple :named attributes");
         if (b->min_ref < f.mark) return fail(b, e.offset, "named term must be closed");
         smt_event symbol = smt_next(&b->input);
@@ -440,7 +456,7 @@ static bool term(builder* b, smt_span source, size_t* root) {
   size_t base = b->trail.n;
   b->min_ref = NONE;
   b->values.n = 0;
-  for (;;) {
+  while (b->input.pos < source.offset + source.length) {
     smt_event e = smt_next(&b->input);
     if (e.kind == SMT_ERROR) return fail(b, e.offset, b->input.error);
     if (e.kind == SMT_END_COMMAND) break;
@@ -560,6 +576,18 @@ void smt_problem_free(smt_problem* p) {
   free(p);
 }
 
+static void release_builder(builder* b) {
+  free(b->names.data);
+  free(b->symbols.slots);
+  free(b->terms.slots);
+  free(b->values.data);
+  free(b->frames.data);
+  free(b->trail.data);
+  free(b->domain.data);
+  free(b->published.data);
+  free(b->scopes.data);
+}
+
 smt_problem* smt_parse_uf(const char* data, size_t size, smt_diagnostic* diag) {
   builder b = {.p = calloc(1, sizeof(smt_problem)), .input = smt_read(data, size)};
   if (!b.p)
@@ -568,13 +596,7 @@ smt_problem* smt_parse_uf(const char* data, size_t size, smt_diagnostic* diag) {
     smt_problem_free(b.p);
     b.p = NULL;
   }
-  free(b.names.data);
-  free(b.symbols.slots);
-  free(b.terms.slots);
-  free(b.values.data);
-  free(b.frames.data);
-  free(b.trail.data);
-  free(b.domain.data);
+  release_builder(&b);
   if (diag) *diag = b.diag;
   return b.p;
 }
@@ -603,4 +625,150 @@ const smt_assertion* smt_get_assertion(const smt_problem* p, size_t i) {
 size_t smt_annotation_count(const smt_problem* p) { return p->annotations.n; }
 const smt_annotation* smt_get_annotation(const smt_problem* p, size_t i) {
   return i < p->annotations.n ? &p->annotations.data[i] : NULL;
+}
+
+// See docs/implementation/frontend.md. The caller owns proof command
+// structure and decides when a lexical scope ends. Locals never become
+// source assertions and pop never recycles a term or signature ID.
+struct smt_uf_session {
+  builder state;
+  const char* data;
+  size_t length;
+};
+
+void smt_uf_close(smt_uf_session* s) {
+  if (!s) return;
+  release_builder(&s->state);
+  smt_problem_free(s->state.p);
+  free(s);
+}
+smt_uf_session* smt_uf_open(const char* source, size_t size, const char* extra, size_t length,
+                            smt_diagnostic* diag) {
+  smt_uf_session* s = calloc(1, sizeof(*s));
+  if (!s || !(s->state.p = calloc(1, sizeof(smt_problem)))) {
+    free(s);
+    if (diag) *diag = (smt_diagnostic){"out of memory", 0};
+    return NULL;
+  }
+  builder* b = &s->state;
+  b->input = smt_read(source, size);
+  bool ok = script(b);
+  if (diag) *diag = b->diag;
+  if (!ok) {
+    smt_uf_close(s);
+    return NULL;
+  }
+  b->extra = true;
+  s->data = extra;
+  s->length = length;
+  b->input = smt_read(extra, length);
+  return s;
+}
+const smt_problem* smt_uf_graph(const smt_uf_session* s) { return s->state.p; }
+smt_diagnostic smt_uf_error(const smt_uf_session* s) { return s->state.diag; }
+static bool cursor_ok(smt_uf_session* s, smt_reader* r) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  if (r->data != s->data || r->size != s->length || r->pos > r->size)
+    return fail(b, 0, "wrong term buffer");
+  b->input = *r;
+  return true;
+}
+bool smt_uf_read_term(smt_uf_session* s, smt_reader* r, size_t* root) {
+  if (!cursor_ok(s, r)) return false;
+  smt_span span;
+  if (!smt_next_term(r, &span)) return fail(&s->state, r->pos, r->error);
+  return term(&s->state, span, root);
+}
+bool smt_uf_define(smt_uf_session* s, smt_reader* r) {
+  if (!cursor_ok(s, r)) return false;
+  builder* b = &s->state;
+  smt_command cmd = smt_next_command(r);
+  if (cmd.kind != SMT_CMD_DEFINE_FUN && cmd.kind != SMT_CMD_DEFINE_CONST)
+    return fail(b, cmd.source.offset, r->error ? r->error : "expected typed definition");
+  smt_next(&b->input);
+  smt_next(&b->input);
+  return declare(b, cmd);
+}
+bool smt_uf_push(smt_uf_session* s) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  PUSH(b->scopes, b->published.n);
+  return true;
+}
+bool smt_uf_pop(smt_uf_session* s) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  if (!b->scopes.n) return fail(b, b->input.pos, "scope underflow");
+  size_t mark = b->scopes.data[--b->scopes.n];
+  while (b->published.n > mark) b->names.data[b->published.data[--b->published.n]].function = NONE;
+  return true;
+}
+bool smt_uf_core(smt_uf_session* s, smt_operator op, const size_t* args, size_t arity,
+                 size_t* root) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  if (op < SMT_TRUE || op > SMT_ITE || (arity && !args))
+    return fail(b, b->input.pos, "expected Core operator");
+  for (size_t i = 0; i < arity; ++i)
+    if (args[i] >= b->p->nodes.n) return fail(b, b->input.pos, "unknown child");
+  return intern_node(b, (smt_node){op, NONE, 0, arity, args}, b->input.pos, root);
+}
+
+typedef struct {
+  size_t first, n;
+  const size_t* args;
+} actuals;
+
+// Copy the descriptor before visiting a child. Each intern can grow the
+// node vector, while separately allocated child arrays remain stable.
+static bool instantiate(builder* b, size_t id, actuals env, size_t depth, size_t* left,
+                        size_t* root) {
+  if (depth > 1024 || !*left) return fail(b, b->input.pos, "template expansion limit");
+  --*left;
+  smt_node node = b->p->nodes.data[id];
+  if (node.op == SMT_PARAMETER) {
+    if (id < env.first || id - env.first >= env.n) return fail(b, b->input.pos, "open parameter");
+    *root = env.args[id - env.first];
+    return true;
+  }
+  if (node.arity > *left) return fail(b, b->input.pos, "oversized application");
+  if (!node.arity && node.op != SMT_CALL) {
+    *root = id;
+    return true;
+  }
+  size_t* args = copy_ids(node.children, node.arity);
+  if (node.arity && !args) return fail(b, b->input.pos, "out of memory");
+  bool changed = false;
+  for (size_t i = 0; i < node.arity; ++i) {
+    if (!instantiate(b, node.children[i], env, depth + 1, left, &args[i])) {
+      free(args);
+      return false;
+    }
+    changed |= args[i] != node.children[i];
+  }
+  bool ok = true;
+  if (node.op == SMT_CALL) {
+    smt_signature f = b->p->functions.data[node.function];
+    ok = instantiate(b, f.body, (actuals){f.first_parameter, node.arity, args}, depth + 1, left,
+                     root);
+  } else if (changed) {
+    node.children = args;
+    ok = intern_node(b, node, b->input.pos, root);
+  } else
+    *root = id;
+  free(args);
+  return ok;
+}
+
+bool smt_uf_expand(smt_uf_session* s, size_t id, size_t* root) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  if (id >= b->p->nodes.n) return fail(b, b->input.pos, "unknown term");
+  if (!b->has_templates) {
+    *root = id;
+    return true;
+  }
+  size_t left = 1000000;
+  return instantiate(b, id, (actuals){0}, 1, &left, root);
 }
