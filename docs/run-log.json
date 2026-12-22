@@ -3,6 +3,408 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-um-typed-v50",
+      "date": "2026-12-22",
+      "kind": "Native complete Alethe production and original-source replay, shared arithmetic syntax, v51 gate indexing",
+      "commit": "0f55e359f077a666c1b96ca24ab061b22a7ccffb",
+      "parser": "c0aba606ba3ae8d5d6c63d9a94cdda484ae8303b",
+      "um": "ac52c376060ca2bc321394a5f53dec08620b833c",
+      "indexed_um": "7c11c0afc81970c3a2620afb108d054964093943",
+      "queues": [
+        "contrib/patches/micromath/uf-typed-v50",
+        "contrib/patches/micromath/uf-typed-v51"
+      ],
+      "solver": "ec40bde1648d229c50f256a2d948a1ef021cf4f7 Release with cadical-3.0.0-7b99c07",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-auto-v49.jsonl.gz": "22c76df4b4e70a68f6618a7b7996b38f003f398c7db4f7450a3e66e3ce9d14ee",
+        "docs/evidence/data/um-typed-v49.jsonl.gz": "1a914430174960427ce390ec6795a839b4284fc1274169cf87aebf1967835179",
+        "docs/evidence/data/qflra-native-alethe-80f907b0-corpus.csv.gz": "4f2cec21fb1eec50c30928ee8cfaaa2f79645ee053dba2b9f501b1032047eb20",
+        "docs/evidence/data/um-typed-v50.jsonl.gz": "b36f27769fbec0e0714edeacefbca82e2f3b601e3484ce87a29c9fed51a40ab5",
+        "docs/evidence/data/um-typed-lra-v50.jsonl.gz": "d7f76afbe31e7e0fca203c70941f3f068360376b4960ca677db6cb6a93954b3e",
+        "docs/evidence/data/um-typed-v50-jobs.jsonl.gz": "116c735641a1dfa283c5fa21208eec280bc1984c86aaa290bc71329d9454e222"
+      },
+      "artifacts": "primo-uf-typed-v50-ce5aeb90 on SLURM. archive/INDEX.zst holds the differential proof inputs. Per-stage elapsed seconds include process startup. Temporary certificates were hashed then discarded.",
+      "jobs": {
+        "batch1": 578398,
+        "batch10": 579692,
+        "batch11": 579849,
+        "batch2": 578532,
+        "batch3": 578675,
+        "batch4": 578865,
+        "batch5": 578960,
+        "batch6": 579050,
+        "batch7": 579224,
+        "batch8": 579424,
+        "batch9": 579587,
+        "big": 579371,
+        "budget": 579837,
+        "build": 578377,
+        "build0": 578361,
+        "checknative": 578864,
+        "fast": 580259,
+        "fastgate": 580275,
+        "fill1": 580299,
+        "fill2": 580525,
+        "fill3": 580594,
+        "finalgate": 579345,
+        "fuzz": 578901,
+        "fuzz2": 578928,
+        "fuzz3": 578983,
+        "fuzz4": 579018,
+        "gate": 578251,
+        "generate": 578050,
+        "hashcheck": 580593,
+        "hashgate": 580606,
+        "index": 580249,
+        "large": 579965,
+        "lbuild": 578508,
+        "lra": 578528,
+        "mem1": 580582,
+        "mem2": 580885,
+        "native": 579240,
+        "native2": 579295,
+        "prod": 579486,
+        "production": 579496,
+        "qa": 580888,
+        "qafull": 580957,
+        "raw": 578710,
+        "refine": 579771,
+        "release": 579946,
+        "releasegate": 579951,
+        "repeat": 580962,
+        "residual": 579820,
+        "retry1": 578799,
+        "retry10": 580205,
+        "retry12": 580510,
+        "retry13": 580604,
+        "retry2": 579048,
+        "retry3": 579215,
+        "retry4": 579391,
+        "retry5": 579584,
+        "retry6": 579690,
+        "retry7": 579845,
+        "retry8": 580023,
+        "retry9": 580074,
+        "slow": 580163,
+        "tail": 580608,
+        "units": 579672,
+        "verified": 579578
+      },
+      "scope": "All 4361 declared UNSAT QF_UF inputs in the 7503-file v49 manifest. SAT inputs excluded. Original challenge hashes must match the v49 builder. Frozen arithmetic set is the 458 Carcara-valid source/proof hash pairs from the native 80f907b0 CSV. No default solver or kernel change and no mixed-logic claim.",
+      "reproduction": [
+        "Job file records retained sbatch bodies and array selections. The failed build0 lacks a separate script. Partition compute,gpu excluding node-01,dgx-3. Use the matching v49 environment, SLURM solver build and paths in the scripts. Stage shared contrib/smtlibc at the parser pin, scripts at ce5aeb90 and the qualification driver at 0f55e359, frozen CSV as lra.gz, equality axioms as ax, finitary axioms as finitary.umd. The original input manifest index is zero-based including SAT rows.",
+        "Generate uses the pre-existing Python oracle solely for frozen differential proof inputs. Replay (batch1 through batch11) reads every independently Carcara-validated proof with uM 710d64e8f79fb9d5c7e3c39617c0a8235dc73805. Legacy byte comparisons sample indices divisible by 29 below 30 MB. Retry arrays use --raw at 871aee083020a32b9debce6f5a7a8ca3dc0ee816. Budget record uses MICROMATH_UF_LARGE_GATES=1 with --raw on index 1253. Indexed is job 580259 with v51 and --raw.",
+        "Production starts at original SMT-LIB, generates an Auto fragment without UF symmetry, closes it in C with CaDiCaL, requires exact Carcara valid on the original, builds the challenge independently and checks the emitted solution a second time. No Python in these proof-producing or checking commands. Python schedules, times and validates job outputs. The arithmetic path passes --cadical /nonexistent.",
+        "Production is the direct native build (579486, before adding optional refinement), with streaming from 200 MB. Residual 579820 uses 579771 for one additional Primo call after SAT. Pending tasks cancelled and replaced by fill arrays on completed shards, using the final atomic publisher and v51 streaming. Tail independently runs remaining indices including unfinished shards. Wide runs use 32 GiB for difficult cases. The --refine-with invocation documented in smt/NativeUF.md uses the same logic without manual stage selection. Per-case attempts retain failures and overlaps. A verified row always requires external Carcara, translator success and the independent kernel. Count each input once per route.",
+        "For fresh builds use the queue README commands. um/smt/production, um/smt/refine and um/smt/release are successive native translator builds. fast/smt/translate-typed-uf pairs release with the indexed prove-lrat. Scripts for intermediate builds document observed hashes and scratch names, not a requirement to recreate uncommitted intermediate binaries. Versioned source includes the final producer. No timing comparison across changing machines, memory limits or proof export modes.",
+        "The stage helper uses process groups. The primary memory cap is 8 GiB of address space, with 120 s export and challenge limits. Native completion and Carcara allow 300 s, raw replay 900 s, standalone check 300 s. The job bodies specify all overrides. Arithmetic uses 1200 s per reader, 300 s check, and retries nine blending cases at 40 GiB with a 38 GiB address limit, 2700 s replay and 600 s checking. Each pair uses the same resource class."
+      ],
+      "gates": {
+        "parser": "578251 C11 ASan/UBSan. 1000 positive and negative controls per lexer, command, typed and definition group (8000 total), plus 1000 scoped proof cases, focused rejection and 159 allocation failures. Seeds 20261221, 20261222 and 20261223. The isolated historical hash negative control intentionally aborts. Reference commands and logs in job file.",
+        "native": "579946 sanitizer and release, empty PATH, malformed scopes, labels, conclusions and LRAT, atomicity and standalone checker. 579965 large gate option. 580606 ASan/UBSan direct gate scan comparison with 4096 distinct gates and 1504 initial bucket collisions.",
+        "fuzz": "579951 v50 and 580275 v51, identical seed set 202613250 through 202613269. 50 generated QF_UF cases per seed via scripts/qualify_alethe_fragments.py --native-completion --preprocess-uf auto --direct-preprocessing --source-uf. Each stage 30 s. Z3 5.1.0 reference as $Z3 SOURCE, Carcara check --expand-let-bindings PROOF SOURCE and check-solution CHALLENGE SOLUTION. Archived reports include command hashes. Fixture checks excluded from generated counts.",
+        "per_build": {
+          "pass_count": 1000,
+          "unsat": 740,
+          "sat": 260,
+          "wrong": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        },
+        "failures": "No unexpected gate failures. Retain generated failing inputs under gate-JOB/TASK in the SLURM workspace on failure.",
+        "repeat": {
+          "job": 580962,
+          "seeds": [
+            202613051,
+            202613052,
+            202613054
+          ],
+          "passed": 150,
+          "unsat": 111,
+          "sat": 39,
+          "wrong": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0
+        }
+      },
+      "diagnostics": "Superseded setup jobs include 578361 include order, 578901 missing harness module, 578928 misplaced examples, 578983 existing fixture destination, 579240 generation incorrectly reading an assumption, 579672 SAT abstraction before residual search, 580593 test feature macro. The sampler 580163 stopped after the indexed replacement certified both cases. Corpus resource failures are separate from generated parser and proof gates. The first unittest fixture archive in 580888 omitted benchmarks/smoke/source-prefix. Job 580957 restored the fixtures and enabled both optional toolchains. All 23 Alethe tests passed without skips. The SHA-256 digest of every successful challenge was checked against the original v49 manifest. Development run 579345 had three 30 s stage timeouts in different commands (translator, legacy oracle, solver). Repeated the three seeds with job 580962, recorded separately from the two final gates.",
+      "harness_commit": "a5e8fac3e6587b261045f05bc140aaa821145ed8",
+      "verification": "make lint RUFF=/workspace/.venv/bin/ruff, make docs, python3 scripts/assemble_docs.py and python3 scripts/check_doc_links.py docs/_build/site (352 pages, zero local failures). External linkcheck returned nonzero, including GitHub throttling. The new typed.h link returned HTTP 200 on retry. SLURM C and harness gates cover the changed standalone reader and uM queue. No Primo C++ change or default promotion.",
+      "queues_sha256": {
+        "contrib/patches/micromath/uf-typed-v50/SHA256SUMS": "76dbf9295574146b153c5c482db09652759d96ae7dbb94475dd011cdb5f3de49",
+        "contrib/patches/micromath/uf-typed-v51/SHA256SUMS": "055a7cd69bb2a68119280c6ae951d44b995a46d54792abfa681aa29db5baf909"
+      },
+      "gate_index_note": "The profiler sampled source and clause input offsets of prove-lrat in 580163. The pre-index scan compared every prior gate on new insertion. The indexed reader retains the complete written key and first occurrence ID. CPU and memory observations are specific to the selected cases.",
+      "uf": {
+        "declared_unsat": 4361,
+        "archive_generation": {
+          "complete": 106,
+          "export": 314,
+          "valid": 3941
+        },
+        "archive_proof_bytes": 900742133364,
+        "archive_acceptance": {
+          "budget": 1,
+          "indexed": 8,
+          "replayed": 3541,
+          "retried": 391
+        },
+        "archive_legacy_identical": 79,
+        "native_acceptance": {
+          "large": 1,
+          "prodn": 1663,
+          "refined": 2106,
+          "tail": 197,
+          "wide": 11
+        },
+        "native_verified": 3978,
+        "native_failures": {
+          "complete unsupported operator": 68,
+          "export function signature": 69,
+          "export multiple sorts": 211,
+          "export timeout": 28,
+          "export unknown": 7
+        },
+        "native_extra": 37,
+        "archive_only": 0,
+        "either": 3978,
+        "indexed_identical": 8,
+        "indexed_prior_timeouts": 8,
+        "stages": {
+          "replayed": {
+            "replay": 400,
+            "verified": 3541
+          },
+          "retried": {
+            "replay": 9,
+            "verified": 391
+          },
+          "indexed": {
+            "verified": 16
+          },
+          "prodn": {
+            "carcara": 6,
+            "complete": 2365,
+            "export": 320,
+            "replay": 7,
+            "verified": 1663
+          },
+          "refined": {
+            "carcara": 1,
+            "replay": 1,
+            "verified": 2106
+          },
+          "tail": {
+            "carcara": 2,
+            "complete": 1,
+            "export": 8,
+            "verified": 265
+          },
+          "wide": {
+            "verified": 13
+          },
+          "budget": {
+            "verified": 1
+          },
+          "large": {
+            "verified": 1
+          }
+        },
+        "by_family": {
+          "20170829-Rodin": [
+            20,
+            0,
+            17
+          ],
+          "2018-Goel-hwbench": [
+            229,
+            12,
+            12
+          ],
+          "20190906-CLEARSY": [
+            11,
+            0,
+            0
+          ],
+          "NEQ": [
+            48,
+            0,
+            0
+          ],
+          "PEQ": [
+            47,
+            0,
+            0
+          ],
+          "QG-classification": [
+            3859,
+            3829,
+            3849
+          ],
+          "SEQ": [
+            44,
+            0,
+            0
+          ],
+          "TypeSafe": [
+            3,
+            0,
+            0
+          ],
+          "eq_diamond": [
+            100,
+            100,
+            100
+          ]
+        },
+        "by_family_columns": [
+          "declared_unsat",
+          "archive_verified",
+          "native_verified"
+        ],
+        "archive_compressed_bytes": 30433526924,
+        "indexed_16_verified": 16,
+        "archive_first_failures": {
+          "Boolean budget": 1,
+          "memory": 338,
+          "timeout": 61
+        },
+        "native_complete_accepted_bytes": 979361443673,
+        "native_ump_bytes": 1323398014313,
+        "indexed_sample_seconds": {
+          "244": [
+            173.3698,
+            105.5111
+          ],
+          "328": [
+            900.1075,
+            172.0661
+          ],
+          "1001": [
+            900.1082,
+            38.1875
+          ],
+          "1346": [
+            130.0006,
+            68.853
+          ],
+          "1537": [
+            900.1085,
+            60.8254
+          ],
+          "1750": [
+            119.0742,
+            56.7859
+          ],
+          "1945": [
+            110.8003,
+            49.1813
+          ],
+          "2034": [
+            900.1082,
+            36.9843
+          ],
+          "2136": [
+            128.6286,
+            111.9883
+          ],
+          "2591": [
+            900.1126,
+            149.3916
+          ],
+          "3777": [
+            93.1952,
+            72.2463
+          ],
+          "4318": [
+            184.4718,
+            129.479
+          ],
+          "4400": [
+            76.3865,
+            58.7049
+          ],
+          "4711": [
+            900.1066,
+            159.9329
+          ],
+          "4938": [
+            900.1065,
+            161.0094
+          ],
+          "5956": [
+            900.1092,
+            88.2878
+          ]
+        },
+        "indexed_timing_note": "Seconds for raw replay on 16 targeted large proofs including internal checking, prior scan then v51. Eight 900 s deadlines are censored. All eight other outputs match byte for byte. Cross-node figures are illustrative only.",
+        "archive_only_indices": [],
+        "native_extra_indices": [
+          16,
+          77,
+          102,
+          394,
+          837,
+          1046,
+          1107,
+          1340,
+          1410,
+          1453,
+          1571,
+          2045,
+          2255,
+          3239,
+          3576,
+          4148,
+          4346,
+          4693,
+          4704,
+          4872,
+          4978,
+          5062,
+          5414,
+          5427,
+          5589,
+          5622,
+          5998,
+          6097,
+          6702,
+          6877,
+          6982,
+          6997,
+          7133,
+          7264,
+          7293,
+          7424,
+          7450
+        ],
+        "native_carcara_valid": 3978
+      },
+      "lra": {
+        "pairs": 458,
+        "first": 449,
+        "retried": 9,
+        "verified_identical": 458,
+        "certificate_bytes": 24427741639,
+        "old": {
+          "seconds": 5580.7256,
+          "median": 0.6129,
+          "maximum": 492.3809
+        },
+        "new": {
+          "seconds": 5593.6963,
+          "median": 0.62185,
+          "maximum": 480.9469
+        }
+      }
+    },
+    {
       "id": "2026-12-22-um-typed-v49",
       "date": "2026-12-22",
       "kind": "Focused parser gates and full QF_UF differential uM challenge timing",
