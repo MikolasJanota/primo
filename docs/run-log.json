@@ -3,6 +3,361 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-remaining-v57",
+      "date": "2026-12-22",
+      "kind": "QF_UF v57 source-first completion on the remaining 46 declared UNSAT cases",
+      "commit": "8aa66f5faaaa8996c35ae1f08ed870592637e1bc",
+      "um": "2e947d98889f23ad4fc188942565844ea62fdb34",
+      "queue": "contrib/patches/micromath/uf-typed-v57",
+      "parent": "2026-12-22-uf-bool-arguments",
+      "primo_evidence_base": "ac907fc9acabfdf4ce7d65427a07276a90fb728a",
+      "jobs": {
+        "all": 588237,
+        "dag": 588283,
+        "debug": 588302,
+        "factor": 588316,
+        "pair": 588333,
+        "sample": 588273,
+        "stack": 588294,
+        "stats": 588288,
+        "tree": 588281
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-remaining-v57-results.jsonl.gz": "7743c3ea8ea71a648bd80d3d1f7247e29ad20e2e8a63b6d1ec21ecc194c19664",
+        "docs/evidence/data/uf-remaining-v57-jobs.jsonl.gz": "3bb915fcbc54a48f81128c8f708722c011cb5b9281a63dff8c192b194eeb7c8c",
+        "docs/evidence/data/uf-remaining-v57-profiles.jsonl.gz": "44e81dbba1aca8a223f81d7f2df784dae26117a0baedfa5822d4faed1700e2f1",
+        "docs/evidence/data/uf-remaining-v57-factor.jsonl.gz": "0011cfaeb45038dd9cd9d3bfab48abe4a0d465efc8e69759953ef6b7935767ee",
+        "docs/evidence/data/uf-remaining-v57-symmetry.jsonl.gz": "a7780b1c654857b072a44e8225a4da095e3761261f22f276c579fbcf3289b4db"
+      },
+      "executables_sha256": {
+        "PRIMO": "9e256be99a317112a61da49da0703f3242ce7f3c4dd71a1de871c5661a0c13b0",
+        "translate-typed-uf": "634444fa45af0f8d42aa7e24b76303e3614fecf168f165b22a84dfe682a30841",
+        "prove-lrat": "ac42d7acaed7aa46c62b7c4829d471c014ca5b186380b32902a905d610f90359",
+        "build-typed-challenge": "c5c994e7cafc34cde42c5e06f5ba0a3d50ada5bab52323a7d9592cb7fca90812",
+        "check-solution": "10e19822f965588031949313425d18a8883c04e4ae5b89b4aac6bed3cb5c8e37",
+        "CARCARA": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "CADICAL": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "ax": "062b80a835471a9c9616d5933c091993ecf86c97934c66fd52eda712fc797f31"
+      },
+      "environment": "Reused the parent Release build 587605 via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm and native uM build 588025. Matched executable hashes to parent. SLURM compute,gpu excluding node-01,dgx-3, single CPU per task, workspace primo-uf-typed-v50-ce5aeb90. Exact sbatch scripts in jobs evidence. Generated files temporary, original inputs hashed before and after testing, challenge digests matched um-typed-v49.",
+      "selection": "From um-typed-v50 remove rows without a native failure, then remove verified rows from uf-multisort, uf-indexed-results, uf-predicates-results and uf-bool-arguments-results by manifest index, path and SHA-256. All 46 remaining rows in uf-auto-v49 are declared UNSAT. No SAT-model validation targets.",
+      "protocol": "Job 588237. Address space 16 GiB, SLURM memory 18 GiB, one task per input. Challenge, native source completion, original Carcara with both expansion flags, native raw replay, standalone kernel. Ordinary solving is independent and always follows the proof attempt. Wall and CPU in seconds. Wall includes process startup and polling at 10 ms, excludes output hashing. wait4 max RSS in KiB is the largest individual process including reaped children, not total concurrent memory. On group timeout CPU and RSS may omit killed descendants. Separate SLURM batch peak RSS in KiB covers the entire task and is sampled. No comparison of speed against earlier seeded runs with different limits.",
+      "outcomes": {
+        "n": 46,
+        "ordinary": {
+          "unsat": 45,
+          "timeout": 1
+        },
+        "proof": {
+          "complete timeout": 32,
+          "verified": 5,
+          "EUF reconstruction interrupted": 7,
+          "expanded term limit": 2
+        }
+      },
+      "families": {
+        "NEQ": {
+          "n": 10,
+          "ordinary": {
+            "unsat": 10
+          },
+          "proof": {
+            "complete timeout": 7,
+            "verified": 1,
+            "expanded term limit": 2
+          }
+        },
+        "PEQ": {
+          "n": 20,
+          "ordinary": {
+            "unsat": 19,
+            "timeout": 1
+          },
+          "proof": {
+            "complete timeout": 14,
+            "EUF reconstruction interrupted": 6
+          }
+        },
+        "QG-classification": {
+          "n": 10,
+          "ordinary": {
+            "unsat": 10
+          },
+          "proof": {
+            "complete timeout": 6,
+            "verified": 4
+          }
+        },
+        "SEQ": {
+          "n": 6,
+          "ordinary": {
+            "unsat": 6
+          },
+          "proof": {
+            "complete timeout": 5,
+            "EUF reconstruction interrupted": 1
+          }
+        }
+      },
+      "previous_failure": {
+        "carcara memory": {
+          "n": 3,
+          "ordinary": {
+            "unsat": 3
+          },
+          "proof": {
+            "verified": 1,
+            "complete timeout": 2
+          }
+        },
+        "complete expanded term limit": {
+          "n": 2,
+          "ordinary": {
+            "unsat": 2
+          },
+          "proof": {
+            "expanded term limit": 2
+          }
+        },
+        "export timeout": {
+          "n": 34,
+          "ordinary": {
+            "unsat": 33,
+            "timeout": 1
+          },
+          "proof": {
+            "complete timeout": 30,
+            "verified": 3,
+            "EUF reconstruction interrupted": 1
+          }
+        },
+        "export unknown": {
+          "n": 7,
+          "ordinary": {
+            "unsat": 7
+          },
+          "proof": {
+            "EUF reconstruction interrupted": 6,
+            "verified": 1
+          }
+        }
+      },
+      "stages": {
+        "challenge": {
+          "attempts": 46,
+          "successes": 46,
+          "timeouts": 0,
+          "success_median_s": 0.0115,
+          "success_max_s": 0.3737,
+          "success_max_rss_kib": 68868,
+          "total_output_bytes": 36494324
+        },
+        "complete": {
+          "attempts": 46,
+          "successes": 5,
+          "timeouts": 32,
+          "success_median_s": 136.0128,
+          "success_max_s": 181.8337,
+          "success_max_rss_kib": 1560744,
+          "total_output_bytes": 13784297202
+        },
+        "carcara": {
+          "attempts": 5,
+          "successes": 5,
+          "timeouts": 0,
+          "success_median_s": 103.4028,
+          "success_max_s": 147.1717,
+          "success_max_rss_kib": 10593868,
+          "total_output_bytes": 0
+        },
+        "replay": {
+          "attempts": 5,
+          "successes": 5,
+          "timeouts": 0,
+          "success_median_s": 250.6268,
+          "success_max_s": 313.947,
+          "success_max_rss_kib": 5398632,
+          "total_output_bytes": 33456531316
+        },
+        "kernel": {
+          "attempts": 5,
+          "successes": 5,
+          "timeouts": 0,
+          "success_median_s": 40.0342,
+          "success_max_s": 44.3073,
+          "success_max_rss_kib": 275744,
+          "total_output_bytes": 0
+        },
+        "ordinary": {
+          "attempts": 46,
+          "successes": 45,
+          "timeouts": 1,
+          "success_median_s": 2.9329,
+          "success_max_s": 58.4483,
+          "success_max_rss_kib": 384656,
+          "total_output_bytes": 0
+        }
+      },
+      "limits_s": {
+        "challenge": 120,
+        "complete": 300,
+        "carcara": 300,
+        "replay": 900,
+        "kernel": 300,
+        "ordinary": 120
+      },
+      "ordinary": {
+        "count": 46,
+        "answers": {
+          "unsat": 45,
+          "timeout": 1
+        },
+        "limit": 120,
+        "solved_min_s": 0.1572,
+        "solved_median_s": 2.9329,
+        "solved_max_s": 58.4483,
+        "par2_s": 14.819
+      },
+      "coverage": {
+        "declared_unsat": 4361,
+        "previous_verified": 4315,
+        "added": 5,
+        "indices": [
+          906,
+          3073,
+          3970,
+          4654,
+          6133
+        ],
+        "combined_verified": 4320,
+        "remaining": 41,
+        "scope": "Cumulative union across revisions, routes and limits. Previously verified inputs not rerun."
+      },
+      "control": {
+        "job": 588333,
+        "scope": "Paired ordinary Auto solves on the 46 originals with --stats. Only the symmetry flag varies. Address space 5 GiB, SLURM memory 6 GiB. One observation per setting. No claims of checked symmetry proofs.",
+        "enabled": {
+          "count": 46,
+          "answers": {
+            "unsat": 45,
+            "timeout": 1
+          },
+          "limit": 120,
+          "solved_min_s": 0.116,
+          "solved_median_s": 2.8575,
+          "solved_max_s": 63.3518,
+          "par2_s": 16.0501
+        },
+        "disabled": {
+          "count": 46,
+          "answers": {
+            "timeout": 20,
+            "unsat": 26
+          },
+          "limit": 120,
+          "solved_min_s": 0.2204,
+          "solved_median_s": 22.0717,
+          "solved_max_s": 119.7404,
+          "par2_s": 121.0005
+        },
+        "paired_outcomes_off_then_on": {
+          "timeout/unsat": 19,
+          "unsat/unsat": 26,
+          "timeout/timeout": 1
+        },
+        "by_family": {
+          "NEQ": {
+            "timeout/unsat": 5,
+            "unsat/unsat": 5
+          },
+          "PEQ": {
+            "timeout/unsat": 12,
+            "unsat/unsat": 7,
+            "timeout/timeout": 1
+          },
+          "QG-classification": {
+            "unsat/unsat": 10
+          },
+          "SEQ": {
+            "unsat/unsat": 4,
+            "timeout/unsat": 2
+          }
+        },
+        "off_timeout_on_unsat_indices": [
+          700,
+          708,
+          919,
+          1007,
+          1056,
+          1068,
+          2838,
+          3090,
+          3344,
+          3437,
+          3962,
+          4021,
+          4476,
+          4534,
+          6158,
+          6369,
+          6474,
+          6573,
+          7347
+        ],
+        "off_timeout_on_unsat_proof_outcomes": {
+          "complete timeout": 18,
+          "EUF reconstruction interrupted": 1
+        },
+        "affected_with_constraints": 19
+      },
+      "factor": "Job 588316. Ordinary solves only, 120 s, symmetry disabled. Compare preprocessing off and auto on four originals and the exact corresponding private queries copied at refinement entry. No proof published. Compare same SHA-256 within each pair.",
+      "profiles": "Jobs 588273, 588288 and 588302 on indices 700, 708, 1036 and 1924. Separate diagnostics. Process tree samples every 0.5 s for at most 75 s list elapsed seconds, processes (executable, first option, CPU ticks, resident pages), temporary file bytes. Stats wrapper adds --stats to the same refinement invocation, capped at 210 s. GDB collected 45 stacks per residual with SIGUSR1 at roughly one-second intervals, then stopped the inferior. Up to 12 frames, stripped addresses and arguments. Initial SIGINT attempt 588294 yielded no usable stacks before timeout. No diagnostic proof counted.",
+      "findings": "700 had explain_equal_into on 39/45 stacks. 708 had AssignmentCoordinator::deliver on 38/45. 1924 had CadicalBackend::solve on 29/45. These three still reported the solve phase at the stats cutoff. 1036 had write_alethe_equality_lemma on 37/45 stacks. Its stats run reached phase 4 after solving and core reduction, emitting 10416/35664 selected lemmas in 60.000105 s before the internal deadline. The arithmetic witness message comes from shared cancellation handling in src/smt/cnf_export.cpp and covers the UF writer.",
+      "expansion": "SLURM 588283 instrumented a temporary copy of the v57 prefix writer with memoized occurrence and depth counts. First attempt 588281 lacked standard headers, corrected via cluster C_INCLUDE_PATH. The first failing proof term at index 1917 has 72213 distinct nodes and 1164761 occurrences, at 4886 it has 77638 and 1226067. Both depth 10. emit in smt/uf-alethe.c caps occurrences at one million and depth at 1024. No limit or input changed.",
+      "timeout_markers": {
+        "s SATISFIABLE\n": [
+          700,
+          708,
+          919,
+          1007,
+          1056,
+          1068,
+          1924,
+          2487,
+          2838,
+          2858,
+          3221,
+          3344,
+          3437,
+          3449,
+          3839,
+          3962,
+          4021,
+          4476,
+          4534,
+          4549,
+          6158,
+          6369,
+          6474,
+          6573,
+          6769,
+          7347,
+          7359,
+          7426
+        ],
+        "s SATISFIABLE\nunsat\n": [
+          5057
+        ],
+        "s SATISFIABLE\nunsat\ns UNSATISFIABLE\n": [
+          915,
+          4375,
+          5745
+        ]
+      },
+      "interpretation": "Completion stderr records the initial CaDiCaL abstraction answer, then the residual Primo answer if reached, then the final CaDiCaL answer if reached. An initial SAT abstraction is expected and is not a SAT model of the original. Last observed markers do not identify an exact timeout instruction. With symmetry disabled, indices 700 and 708 timed out at 120 seconds in all four combinations. Index 1924 solved on the original in 27.6 to 32.8 seconds, but timed out on the residual under either preprocessing setting. Index 1036 solved all four within 9 seconds.",
+      "diagnostic_limits": "Sampled counters, GDB and factor runs are separate from qualification timings. The metrics probe rebuilt only a temporary translator. Jobs 588281 and 588294 were superseded by 588283 and 588302 respectively. Factor, symmetry and stats jobs used separate time caps and did not generate accepted certificates. See submitted scripts for memory, paths and exact commands."
+    },
+    {
       "id": "2026-12-22-uf-bool-arguments",
       "date": "2026-12-22",
       "kind": "UF Bool arguments in native source completion and checked replay",
