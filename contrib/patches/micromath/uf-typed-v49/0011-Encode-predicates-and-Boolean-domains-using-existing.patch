@@ -1,0 +1,254 @@
+From e59b16c219c3cd509832b55fd807c5bbe97b63ac Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 00:45:23 +0100
+Subject: [PATCH 11/11] Encode predicates and Boolean domains using existing uM
+ rounding definitions
+
+---
+ Makefile                        |  3 ++
+ smt/TypedUF.md                  | 23 +++++++++++-
+ smt/build-challenge.c           | 28 ++++++++++++--
+ smt/typed-uf.inc                |  7 ++--
+ tests/smt/test-typed-snapshot.c | 66 +++++++++++++++++++++++++++++++++
+ tests/test-typed-uf.py          | 11 +++++-
+ 6 files changed, 128 insertions(+), 10 deletions(-)
+ create mode 100644 tests/smt/test-typed-snapshot.c
+
+diff --git a/Makefile b/Makefile
+index 8436f9a..9a10730 100644
+--- a/Makefile
++++ b/Makefile
+@@ -371,3 +371,6 @@ check-jordan-realization: definitions/build-jordan-challenge prover/prove-topolo
+ .PHONY: check-jordan-corridors
+ check-jordan-corridors: definitions/build-jordan-challenge prover/prove-topology build-axioms check-solution print-dump
+ 	python3 tests/test-jordan-embeddings.py --package corridors
++
++build/test-typed-snapshot: build/kernel.o build/theorem-dump.o build/snapshot.o tests/smt/test-typed-snapshot.c
++	$(CC) $(CPPFLAGS) $(CFLAGS) $^ $(LDFLAGS) -o $@
+diff --git a/smt/TypedUF.md b/smt/TypedUF.md
+index 2860ee0..2658b15 100644
+--- a/smt/TypedUF.md
++++ b/smt/TypedUF.md
+@@ -27,8 +27,22 @@ arbitrary values elsewhere. Each source term then evaluates to the
+ injection of its old value and equality is preserved within each sort.
+ Conversely the common carrier can interpret each object sort. This
+ argument requires no cardinality constraints, quantifiers or interpreted
+-object operations. Bool remains separate. Keep the existing restriction
+-to nullary Booleans and object functions with only object arguments.
++object operations. Bool remains separate.
++
++Use the positive-arity predicate layout from tptp/Encoding.md,
++“Interpretation data”. In the equality fragment ite.RoundBool selects
++True or False using its input as the condition (axioms.c). A predicate
++is the rounded result of applying the selected function body to the
++tuple. Keep the existing Eq(raw,True) for nullary Booleans. For a Bool
++domain position, evaluate the source formula before rounding it to a
++Boolean value and packing it with the other arguments. This prevents a
++function from observing a different underlying object for equivalent
++formulas. An SMT predicate interpretation lifts by choosing True or False
++as its raw result. A function on Boolean inputs only needs prescribed
++values on these two argument values. The typed problem owns the domain
++arrays until all assertions have been encoded. Check these shapes by
++loading the emitted snapshot and inspecting the actual definition bodies.
++This does not add predicate or Boolean-argument rules to the prover.
+ 
+ Convert each assertion into views for the existing source encoder.
+ Bind formal node IDs to evaluated arguments in caller order. Enter a
+@@ -42,3 +56,8 @@ Use per-assertion storage, with the same one-million expanded size and
+ Check sizes before allocating quadratic pairs. Test byte equality with
+ the original reader for shared inputs and with explicit expansions for
+ new forms, reject invalid inputs and check a proof with check-solution.
++
++For the differential test also build build/test-typed-snapshot, build-axioms
++and the regular smt/build-challenge. Run python3 tests/test-typed-uf.py.
++The snapshot fixture inspects both function bodies, the input tuple and
++the guard. The legacy proof reader remains the next integration step.
+diff --git a/smt/build-challenge.c b/smt/build-challenge.c
+index 018681f..9b5c091 100644
+--- a/smt/build-challenge.c
++++ b/smt/build-challenge.c
+@@ -10,6 +10,10 @@
+ static TheoremMetadata metadata;
+ static Theorem next_theorem;
+ static bool source_mode;
++#ifdef SMTLIBC
++static Symbol typed_round;
++static const size_t **typed_domains;
++#endif
+ static Symbol Ite, Impl, And, Or, Not, Eq, Pair, P0, P1, Let, False, True;
+ static size_t name_capacity, syntax_capacity;
+ 
+@@ -297,7 +301,13 @@ static void variable_tree(Symbol root, const size_t *ids, size_t count, bool fun
+     /* Every source name gets a distinct wrapper, including the single-leaf
+      * cases a=X and f=let(X,Y). No renaming of kernel or foundation symbols. */
+     d->symbol=functions ? fresh(Let,X,root) : root == X ? fresh(X,X,X) : root;
+-    if (source_mode && d->boolean) d->symbol=fresh(Eq,d->symbol,True);
++    if (source_mode && d->boolean) {
++#ifdef SMTLIBC
++      if (functions) d->symbol=fresh(typed_round,d->symbol,d->symbol);
++      else
++#endif
++        d->symbol=fresh(Eq,d->symbol,True);
++    }
+     label_declaration(d); return;
+   }
+   size_t left=count/2+count%2;
+@@ -348,7 +358,16 @@ static Symbol data_term(const Expr *e, bool boolean) {
+   if (count != d->arity) error(e->line,"'%s' expects %zu arguments, got %zu",d->name,d->arity,count);
+   if (!count) return d->symbol;
+   Symbol *args=allocate(count,sizeof(*args));
+-  for (size_t i=0; i<count; ++i) args[i]=data_term(e->items[i+1],false);
++  for (size_t i=0; i<count; ++i) {
++#ifdef SMTLIBC
++    if (typed_domains && !typed_domains[id-1][i]) {
++      Symbol prop=source_literal(e->items[i+1]);
++      args[i]=term(typed_round,prop,prop);
++      continue;
++    }
++#endif
++    args[i]=data_term(e->items[i+1],false);
++  }
+   Symbol tuple=balanced(Pair,args,count); free(args);
+   return term(d->symbol,tuple,Y);
+ }
+@@ -603,7 +622,10 @@ int main(int argc, char **argv) {
+   if (!in) return EXIT_FAILURE;
+   Symbol cnf;
+ #ifdef SMTLIBC
+-  if (typed) cnf=read_typed_problem(in,argv[2]);
++  if (typed) {
++    typed_round=named("ite.RoundBool");
++    cnf=read_typed_problem(in,argv[2]);
++  }
+   else
+ #endif
+     cnf=read_problem(in,argv[2],prepared,source);
+diff --git a/smt/typed-uf.inc b/smt/typed-uf.inc
+index 9303177..b4145a3 100644
+--- a/smt/typed-uf.inc
++++ b/smt/typed-uf.inc
+@@ -108,12 +108,11 @@ static void typed_signature(TypedInput* input, const char* data) {
+   size_t n = smt_signature_count(input->problem);
+   input->names = allocate(n, sizeof(*input->names));
+   declarations = allocate(n, sizeof(*declarations));
++  typed_domains = allocate(n, sizeof(*typed_domains));
+   for (size_t i = 0; i < n; ++i) {
+     const smt_signature* sig = smt_get_signature(input->problem, i);
+     if (sig->kind != SMT_DECLARATION) continue;
+-    require(sig->result || !sig->arity, "typed challenge does not encode predicates");
+-    for (size_t j = 0; j < sig->arity; ++j)
+-      require(sig->domain[j] != 0, "typed challenge does not encode Boolean arguments");
++    typed_domains[declaration_count] = sig->domain;
+     require(sig->name.length && sig->name.length < SIZE_MAX, "empty or oversized declaration");
+     char* name = allocate(sig->name.length + 1, 1);
+     memcpy(name, data + sig->name.offset, sig->name.length);
+@@ -167,6 +166,8 @@ static Symbol read_typed_problem(FILE* file, const char* path) {
+     }
+   }
+   free(input.names);
++  free(typed_domains);
++  typed_domains = NULL;
+   smt_problem_free(problem);
+   free(data);
+   Symbol result = named_tree(And, clauses, count, True, "cnf");
+diff --git a/tests/smt/test-typed-snapshot.c b/tests/smt/test-typed-snapshot.c
+new file mode 100644
+index 0000000..d9aa749
+--- /dev/null
++++ b/tests/smt/test-typed-snapshot.c
+@@ -0,0 +1,66 @@
++/* Check the mixed-domain fixture in tests/test-typed-uf.py by inspecting
++ * the saved definitions, including the two independent rounding sites. */
++#include <stdlib.h>
++
++#include "theorem-dump.h"
++
++static TheoremMetadata meta;
++
++static void check(bool ok) {
++  if (!ok) {
++    fputs("unexpected typed snapshot shape\n", stderr);
++    exit(EXIT_FAILURE);
++  }
++}
++
++static Symbol core(const char* name) {
++  Symbol s;
++  check(theorem_metadata_symbol_id(&meta, name, &s));
++  return s;
++}
++
++static Symbol decl(const char* key) {
++  uint64_t s;
++  check(theorem_metadata_property(&meta, key, &s));
++  return s;
++}
++
++static ThmBody definition(Symbol s, Symbol op) {
++  for (Theorem i = get_thm_used_space(); i > 0;) {
++    ThmBody t = *get_thm(--i);
++    if (t.out == s) {
++      check(t.f == op);
++      return t;
++    }
++  }
++  fputs("missing typed definition\n", stderr);
++  exit(EXIT_FAILURE);
++}
++
++static Symbol unary(Symbol s, Symbol op) {
++  ThmBody t = definition(s, op);
++  check(t.x == t.y);
++  return t.x;
++}
++
++int main(void) {
++  check(load_theorem_snapshot(stdin, &meta));
++  check(decl("smt.declarations") == 4);
++  Symbol a = decl("smt.declaration.1"), p = decl("smt.declaration.2");
++  Symbol h = decl("smt.declaration.3"), r = decl("smt.declaration.4");
++  Symbol round = core("ite.RoundBool"), let = core("context.Let");
++  ThmBody pred = definition(unary(r, round), let), fun = definition(h, let);
++  check(pred.x == X && fun.x == X);
++  check(unary(pred.y, core("bool.P1")) == Y && unary(fun.y, core("bool.P0")) == Y);
++  ThmBody prop = definition(p, core("eq.Eq"));
++  check(prop.y == core("bool.True") && unary(prop.x, core("bool.P1")) == X);
++  check(unary(a, core("bool.P0")) == X);
++  Symbol cnf = unary(meta.roles.challenge, core("bool.Not"));
++  Symbol clause = unary(cnf, X);
++  ThmBody outer = definition(unary(clause, X), r);
++  ThmBody inner = definition(outer.x, h);
++  check(outer.y == Y && inner.y == Y);
++  ThmBody pair = definition(inner.x, core("bool.Pair"));
++  check(pair.x == a && unary(unary(pair.y, round), core("bool.Not")) == p);
++  free_theorem_metadata(&meta);
++}
+diff --git a/tests/test-typed-uf.py b/tests/test-typed-uf.py
+index ac2a07c..51f201d 100644
+--- a/tests/test-typed-uf.py
++++ b/tests/test-typed-uf.py
+@@ -55,8 +55,8 @@ with tempfile.TemporaryDirectory() as tmp:
+     for bad in (
+         header + "(assert (= a p))",
+         header + "(declare-sort V 0)(declare-const v V)(assert (= a v))",
+-        header + "(declare-fun bad (U) Bool)",
+-        header + "(declare-fun bad (Bool) U)",
++        header + "(declare-fun bad (U) Bool)(assert (bad p))",
++        header + "(declare-fun bad (Bool) U)(assert (= a (bad a)))",
+         header + "(assert (let ((x p)) (! x :named bad)))",
+         header + "(define-fun g ((x U)) U (g x))",
+         header + "(assert (distinct a true))",
+@@ -65,6 +65,13 @@ with tempfile.TemporaryDirectory() as tmp:
+     for bad in ("(check-sat)", logic + "(assert true)", logic + "(check-sat)(assert false)"):
+         snapshot(bad, ok=False, complete=False)
+ 
++    mixed = ("(declare-sort U 0)(declare-const a U)(declare-const p Bool)"
++             "(declare-fun h (U Bool) U)(declare-fun r (U) Bool)")
++    sample = snapshot(mixed + "(assert (r (h a (not p))))")
++    assert sample != snapshot(mixed + "(assert (r (h a p)))")
++    assert sample == snapshot(mixed + "(assert (let ((q (not p))) (r (h a q))))")
++    run("build/test-typed-snapshot", data=sample)
++
+     rng = random.Random(20261222)
+     for _ in range(1000):
+         p, q = rng.choices(["p", "q", "(not q)", "(= a b)", "(xor q p)"], k=2)

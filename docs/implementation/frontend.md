@@ -247,9 +247,12 @@ The command is returned only after its final parenthesis. An error
 returns `SMT_CMD_ERROR` with `source.offset` and `reader.error`.
 It persists on subsequent reads, including after allocation failure.
 
-In {smtlibcsource}`contrib/smtlibc/command.c`, the `commands` table specifies the
-fields of 27 commands, including declarations, nonrecursive definitions,
-assertions, stack operations and queries. The parser checks compound sorts,
+In {smtlibcsource}`contrib/smtlibc/command.c`, `lookup` selects a static schema by
+first byte and exact spelling. The 27 command schemas describe declarations,
+nonrecursive definitions, assertions, stack operations and queries.
+The same dispatch marks 19 other spellings as reserved. A bare `assert` cannot name a constant,
+while `|assert|` and `assertX` can. Quoted symbols bypass keyword lookup.
+The parser checks compound sorts,
 nonempty applications, simultaneous binding **syntax** for `let`, and
 annotations. An explicit stack of pending syntax checks grows with nesting
 depth and is freed before each return. The parser copies tasks by value and keeps no pointers into the stack
@@ -326,6 +329,18 @@ Children precede parents. No equality simplification or expansion of
 uses linear space and expected linear time under ordinary hashing.
 A long collision chain can cause quadratic work.
 
+The term table uses linear probing and a power-of-two capacity.
+Sequential function IDs can give adjacent starting slots. Before masking,
+the builder folds higher bits into the low bits, multiplies by an odd
+constant and folds again. Resizing uses the stored mixed hash. The full
+key still determines identity. This improves dispersion on the measured
+inputs without bounding worst-case probe lengths. To exercise the regression,
+compile both `typed.c` and `test_typed.c` with `-DSMTLIBC_TEST_PROBES`.
+The test counts occupied slots visited during term lookups on consecutive
+declarations and repeated negations. It excludes table growth.
+The experiment is recorded in `docs/run-log.json` under
+`2026-12-22-uf-reader-profile-v48`.
+
 The typed subset accepts an optional initial `(set-logic QF_UF)`,
 nullary sort declarations, constant and function declarations,
 nonrecursive definitions, assertions,
@@ -385,7 +400,7 @@ rules and check sharing across a chain of 512 definitions.
 
 ### Building an original UF challenge in uM
 
-The {download}`v48 recovery instructions <../../contrib/patches/micromath/uf-typed-v48/README.md>`
+The {download}`v49 recovery instructions <../../contrib/patches/micromath/uf-typed-v49/README.md>`
 explain how to restore the optional challenge builder. With the checkout in
 `contrib/src/micromath-primo-memory`, run these commands from its root.
 
@@ -396,14 +411,21 @@ smt/build-typed-challenge equality.umd input.smt2 challenge.umd --typed-source
 ```
 
 This entry point requires explicit `set-logic QF_UF` and `check-sat`.
-It reads the original statement, including metadata and optional exit.
+When processing `check-sat`, the typed parser records whether it already
+accepted the logic command. The flag belongs to the immutable problem and
+defaults to false for fragments. The
+{download}`uM adapter in patch 12 <../../contrib/patches/micromath/uf-typed-v49/0012-Use-validated-query-status-instead-of-rescanning-typ.patch>`
+calls `smt_has_complete_query` after the whole script passes validation.
+This removes the adapter’s extra lexical scan. The command syntax and
+typed passes described above still run.
+The builder reads the original statement, including metadata and optional exit.
 It has no proof input. The regular `smt/build-challenge --source` path
 remains available. The proof translator and native prover still use
 their existing readers. A successful build therefore establishes only
 that uM constructed a challenge.
 
 In the recovered checkout,
-{download}`smt/typed-uf.inc in patch 10 <../../contrib/patches/micromath/uf-typed-v48/0010-Build-optional-typed-QF_UF-challenges-with-the-share.patch>`
+{download}`smt/typed-uf.inc in patch 10 <../../contrib/patches/micromath/uf-typed-v49/0010-Build-optional-typed-QF_UF-challenges-with-the-share.patch>`
 borrows the typed problem
 and input until the last assertion has been translated. `TypedInput`
 maintains a name view per signature. Only uninterpreted declarations
@@ -436,7 +458,7 @@ construction. Thus an uninterpreted function sees Boolean values in
 those positions, even for compound formulas. The adapter adds no axioms
 or kernel rules. See `smt/TypedUF.md` in the queue for the translation
 checklist and
-{download}`the Boolean encoding and snapshot test in patch 11 <../../contrib/patches/micromath/uf-typed-v48/0011-Encode-predicates-and-Boolean-domains-using-existing.patch>`
+{download}`the Boolean encoding and snapshot test in patch 11 <../../contrib/patches/micromath/uf-typed-v49/0011-Encode-predicates-and-Boolean-domains-using-existing.patch>`
 for the saved definitions
 checked by the mixed-domain test.
 
