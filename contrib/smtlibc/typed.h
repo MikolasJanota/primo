@@ -69,6 +69,12 @@ typedef struct {
 smt_problem* smt_parse_uf(const char* data, size_t size, smt_diagnostic* diag);
 void smt_problem_free(smt_problem* problem);
 
+// True when the validated input contains both set-logic QF_UF and check-sat.
+bool smt_has_complete_query(const smt_problem* problem);
+#ifdef SMTLIBC_TEST_PROBES
+// Occupied slots visited by term lookups, excluding table growth.
+size_t smt_term_probes(const smt_problem* problem);
+#endif
 size_t smt_sort_count(const smt_problem* problem);
 size_t smt_signature_count(const smt_problem* problem);
 size_t smt_node_count(const smt_problem* problem);

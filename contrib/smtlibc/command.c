@@ -36,74 +36,113 @@ typedef enum {
 } task;
 
 typedef struct {
-  const char* name;
   smt_command_kind kind;
   task fields[4];
 } schema;
 
-static const schema commands[] = {{"set-logic", SMT_CMD_SET_LOGIC, {NAME}},
-                                  {"set-info", SMT_CMD_SET_INFO, {KEY, OPTIONAL_VALUE}},
-                                  {"set-option", SMT_CMD_SET_OPTION, {KEY, OPTIONAL_VALUE}},
-                                  {"declare-sort", SMT_CMD_DECLARE_SORT, {NAME, NUMBER}},
-                                  {"define-sort", SMT_CMD_DEFINE_SORT, {NAME, NAMES, SORT}},
-                                  {"declare-const", SMT_CMD_DECLARE_CONST, {NAME, SORT}},
-                                  {"declare-fun", SMT_CMD_DECLARE_FUN, {NAME, SORTS, SORT}},
-                                  {"define-const", SMT_CMD_DEFINE_CONST, {NAME, SORT, TERM}},
-                                  {"define-fun", SMT_CMD_DEFINE_FUN, {NAME, PARAMS, SORT, TERM}},
-                                  {"assert", SMT_CMD_ASSERT, {TERM}},
-                                  {"check-sat", SMT_CMD_CHECK_SAT, {DONE}},
-                                  {"check-sat-assuming", SMT_CMD_CHECK_SAT_ASSUMING, {ASSUMPTIONS}},
-                                  {"push", SMT_CMD_PUSH, {NUMBER}},
-                                  {"pop", SMT_CMD_POP, {NUMBER}},
-                                  {"reset", SMT_CMD_RESET, {DONE}},
-                                  {"reset-assertions", SMT_CMD_RESET_ASSERTIONS, {DONE}},
-                                  {"get-assertions", SMT_CMD_GET_ASSERTIONS, {DONE}},
-                                  {"get-assignment", SMT_CMD_GET_ASSIGNMENT, {DONE}},
-                                  {"get-info", SMT_CMD_GET_INFO, {KEY}},
-                                  {"get-model", SMT_CMD_GET_MODEL, {DONE}},
-                                  {"get-option", SMT_CMD_GET_OPTION, {KEY}},
-                                  {"get-proof", SMT_CMD_GET_PROOF, {DONE}},
-                                  {"get-unsat-assumptions", SMT_CMD_GET_UNSAT_ASSUMPTIONS, {DONE}},
-                                  {"get-unsat-core", SMT_CMD_GET_UNSAT_CORE, {DONE}},
-                                  {"get-value", SMT_CMD_GET_VALUE, {VALUES}},
-                                  {"echo", SMT_CMD_ECHO, {STRING}},
-                                  {"exit", SMT_CMD_EXIT, {DONE}}};
-
+// Dispatch on the first byte, then compare the complete literal. A reserved
+// word has a schema with kind SMT_CMD_ERROR so it cannot be a name or a command.
 static bool matches(const smt_reader* r, smt_event e, const char* text) {
   return e.length == strlen(text) && !memcmp(r->data + e.offset, text, e.length);
 }
 
 static const schema* lookup(const smt_reader* r, smt_event e) {
-  for (size_t i = 0; i < sizeof(commands) / sizeof(*commands); ++i)
-    if (matches(r, e, commands[i].name)) return &commands[i];
+  if (!e.length) return NULL;
+#define ENTRY(word, kind, ...)                        \
+  if (matches(r, e, word)) {                          \
+    static const schema spec = {kind, {__VA_ARGS__}}; \
+    return &spec;                                     \
+  }
+  switch (r->data[e.offset]) {
+    case '!':
+      ENTRY("!", SMT_CMD_ERROR, DONE);
+      break;
+    case 'B':
+      ENTRY("BINARY", SMT_CMD_ERROR, DONE);
+      break;
+    case 'D':
+      ENTRY("DECIMAL", SMT_CMD_ERROR, DONE);
+      break;
+    case 'H':
+      ENTRY("HEXADECIMAL", SMT_CMD_ERROR, DONE);
+      break;
+    case 'N':
+      ENTRY("NUMERAL", SMT_CMD_ERROR, DONE);
+      break;
+    case 'S':
+      ENTRY("STRING", SMT_CMD_ERROR, DONE);
+      break;
+    case '_':
+      ENTRY("_", SMT_CMD_ERROR, DONE);
+      break;
+    case 'a':
+      ENTRY("assert", SMT_CMD_ASSERT, TERM);
+      ENTRY("as", SMT_CMD_ERROR, DONE);
+      break;
+    case 'c':
+      ENTRY("check-sat", SMT_CMD_CHECK_SAT, DONE);
+      ENTRY("check-sat-assuming", SMT_CMD_CHECK_SAT_ASSUMING, ASSUMPTIONS);
+      break;
+    case 'd':
+      ENTRY("declare-sort", SMT_CMD_DECLARE_SORT, NAME, NUMBER);
+      ENTRY("define-sort", SMT_CMD_DEFINE_SORT, NAME, NAMES, SORT);
+      ENTRY("declare-const", SMT_CMD_DECLARE_CONST, NAME, SORT);
+      ENTRY("declare-fun", SMT_CMD_DECLARE_FUN, NAME, SORTS, SORT);
+      ENTRY("define-const", SMT_CMD_DEFINE_CONST, NAME, SORT, TERM);
+      ENTRY("define-fun", SMT_CMD_DEFINE_FUN, NAME, PARAMS, SORT, TERM);
+      ENTRY("declare-datatype", SMT_CMD_ERROR, DONE);
+      ENTRY("declare-datatypes", SMT_CMD_ERROR, DONE);
+      ENTRY("declare-sort-parameter", SMT_CMD_ERROR, DONE);
+      ENTRY("define-fun-rec", SMT_CMD_ERROR, DONE);
+      ENTRY("define-funs-rec", SMT_CMD_ERROR, DONE);
+      break;
+    case 'e':
+      ENTRY("echo", SMT_CMD_ECHO, STRING);
+      ENTRY("exit", SMT_CMD_EXIT, DONE);
+      ENTRY("exists", SMT_CMD_ERROR, DONE);
+      break;
+    case 'f':
+      ENTRY("forall", SMT_CMD_ERROR, DONE);
+      break;
+    case 'g':
+      ENTRY("get-assertions", SMT_CMD_GET_ASSERTIONS, DONE);
+      ENTRY("get-assignment", SMT_CMD_GET_ASSIGNMENT, DONE);
+      ENTRY("get-info", SMT_CMD_GET_INFO, KEY);
+      ENTRY("get-model", SMT_CMD_GET_MODEL, DONE);
+      ENTRY("get-option", SMT_CMD_GET_OPTION, KEY);
+      ENTRY("get-proof", SMT_CMD_GET_PROOF, DONE);
+      ENTRY("get-unsat-assumptions", SMT_CMD_GET_UNSAT_ASSUMPTIONS, DONE);
+      ENTRY("get-unsat-core", SMT_CMD_GET_UNSAT_CORE, DONE);
+      ENTRY("get-value", SMT_CMD_GET_VALUE, VALUES);
+      break;
+    case 'l':
+      ENTRY("lambda", SMT_CMD_ERROR, DONE);
+      ENTRY("let", SMT_CMD_ERROR, DONE);
+      break;
+    case 'm':
+      ENTRY("match", SMT_CMD_ERROR, DONE);
+      break;
+    case 'p':
+      ENTRY("push", SMT_CMD_PUSH, NUMBER);
+      ENTRY("pop", SMT_CMD_POP, NUMBER);
+      ENTRY("par", SMT_CMD_ERROR, DONE);
+      break;
+    case 'r':
+      ENTRY("reset", SMT_CMD_RESET, DONE);
+      ENTRY("reset-assertions", SMT_CMD_RESET_ASSERTIONS, DONE);
+      break;
+    case 's':
+      ENTRY("set-logic", SMT_CMD_SET_LOGIC, NAME);
+      ENTRY("set-info", SMT_CMD_SET_INFO, KEY, OPTIONAL_VALUE);
+      ENTRY("set-option", SMT_CMD_SET_OPTION, KEY, OPTIONAL_VALUE);
+      break;
+  }
+#undef ENTRY
   return NULL;
 }
 
 static bool symbol(const smt_reader* r, smt_event e) {
-  if (e.kind == SMT_QUOTED) return true;
-  if (e.kind != SMT_WORD) return false;
-  static const char* const reserved[] = {"BINARY",
-                                         "DECIMAL",
-                                         "HEXADECIMAL",
-                                         "NUMERAL",
-                                         "STRING",
-                                         "_",
-                                         "!",
-                                         "as",
-                                         "lambda",
-                                         "let",
-                                         "exists",
-                                         "forall",
-                                         "match",
-                                         "par",
-                                         "declare-datatype",
-                                         "declare-datatypes",
-                                         "declare-sort-parameter",
-                                         "define-fun-rec",
-                                         "define-funs-rec"};
-  for (size_t i = 0; i < sizeof(reserved) / sizeof(*reserved); ++i)
-    if (matches(r, e, reserved[i])) return false;
-  return !lookup(r, e);
+  return e.kind == SMT_QUOTED || (e.kind == SMT_WORD && !lookup(r, e));
 }
 
 typedef struct {
@@ -244,7 +283,7 @@ static smt_command parse(smt_reader* r, stack* s) {
   e = smt_next(r);
   if (e.kind == SMT_ERROR) return error(r, e.offset, r->error);
   const schema* spec = lookup(r, e);
-  if (!spec) return error(r, e.offset, "unsupported command");
+  if (!spec || spec->kind == SMT_CMD_ERROR) return error(r, e.offset, "unsupported command");
   cmd.kind = spec->kind;
   cmd.head = (smt_span){e.offset, e.length};
   for (;;) {

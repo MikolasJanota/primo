@@ -56,6 +56,10 @@ static bool reserve(table* t, size_t used) {
 }
 
 struct smt_problem {
+  bool complete_query;
+#ifdef SMTLIBC_TEST_PROBES
+  size_t occupied;
+#endif
   VECTOR(smt_span) sorts;
   VECTOR(smt_signature) functions;
   VECTOR(smt_node) nodes;
@@ -327,11 +331,19 @@ static bool apply(builder* b, frame f) {
   if (!rank(b, &node, f.offset)) return false;
   size_t hash = mix((size_t)n.op, n.function);
   for (size_t j = 0; j < arity; ++j) hash = mix(hash, node.children[j]);
+  // Sequential signature IDs can form long clusters under a power-of-two mask.
+  // Spread the final key before both insertion and rehashing (frontend.md).
+  hash ^= hash >> 16;
+  hash *= 0x9e3779b9u;
+  hash ^= hash >> 16;
   table* t = &b->terms;
   smt_problem* p = b->p;
   if (!reserve(t, p->nodes.n)) return fail(b, f.offset, "out of memory");
   size_t i = probe(t, hash);
   while (t->slots[i].index) {
+#ifdef SMTLIBC_TEST_PROBES
+    ++p->occupied;
+#endif
     smt_node old = p->nodes.data[t->slots[i].index - 1];
     if (t->slots[i].hash == hash && old.op == node.op && old.function == node.function &&
         old.arity == arity &&
@@ -517,6 +529,7 @@ static bool script(builder* b) {
     smt_next(&b->input);
     switch (c.kind) {
       case SMT_CMD_CHECK_SAT:
+        b->p->complete_query = logic;
         checked = true;
         break;
       case SMT_CMD_DECLARE_SORT:
@@ -566,6 +579,10 @@ smt_problem* smt_parse_uf(const char* data, size_t size, smt_diagnostic* diag) {
   return b.p;
 }
 
+bool smt_has_complete_query(const smt_problem* p) { return p->complete_query; }
+#ifdef SMTLIBC_TEST_PROBES
+size_t smt_term_probes(const smt_problem* p) { return p->occupied; }
+#endif
 size_t smt_sort_count(const smt_problem* p) { return p->sorts.n; }
 size_t smt_signature_count(const smt_problem* p) { return p->functions.n; }
 size_t smt_node_count(const smt_problem* p) { return p->nodes.n; }

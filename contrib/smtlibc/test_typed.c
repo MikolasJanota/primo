@@ -59,6 +59,7 @@ static void scope(void) {
       "(assert (ite (xor true false) (=> true true false) (or false true)))"
       "(check-sat)(exit)";
   smt_problem* p = parse(script, strlen(script));
+  assert(smt_has_complete_query(p));
   assert(smt_sort_count(p) == 2 && smt_signature_count(p) == 3);
   assert(smt_sort_name(p, 1)->offset == (size_t)(strstr(script, "U 0") - script));
   assert(smt_get_signature(p, 0)->name.offset == (size_t)(strstr(script, "|U|") - script) + 1);
@@ -75,6 +76,40 @@ static void scope(void) {
   assert(distinct->children[0] != distinct->children[1]);
   smt_problem_free(p);
 }
+
+static void query_status(void) {
+  const char* fragments[] = {"", "(check-sat)", "(set-logic QF_UF)(assert true)",
+                             "(set-info :source \"(set-logic QF_UF)\")(check-sat)",
+                             "(set-logic QF_UF); (check-sat)\n(exit)"};
+  for (size_t i = 0; i < sizeof(fragments) / sizeof(*fragments); ++i) {
+    smt_problem* p = parse(fragments[i], strlen(fragments[i]));
+    assert(!smt_has_complete_query(p));
+    smt_problem_free(p);
+  }
+}
+
+#ifdef SMTLIBC_TEST_PROBES
+static void sequential_ids(void) {
+  const size_t count = 8192, capacity = count * 96;
+  char* text = malloc(capacity);
+  assert(text);
+  size_t size = 0;
+  for (size_t i = 0; i < count; ++i) {
+    int n = snprintf(text + size, capacity - size,
+                     "(declare-const p%zu Bool)(assert (not p%zu))(assert (not p%zu))", i, i, i);
+    assert(n > 0 && (size_t)n < capacity - size);
+    size += (size_t)n;
+  }
+  smt_problem* p = parse(text, size);
+  assert(smt_node_count(p) == 2 * count);
+  for (size_t i = 0; i < count; ++i)
+    assert(smt_get_assertion(p, 2 * i)->root == smt_get_assertion(p, 2 * i + 1)->root);
+  fprintf(stderr, "%zu occupied slots for %zu term lookups\n", smt_term_probes(p), 4 * count);
+  assert(smt_term_probes(p) < 8 * 4 * count);
+  smt_problem_free(p);
+  free(text);
+}
+#endif
 
 static void errors(void) {
   reject(
@@ -273,6 +308,10 @@ int main(int argc, char** argv) {
   }
   if (argc == 1) {
     scope();
+    query_status();
+#ifdef SMTLIBC_TEST_PROBES
+    sequential_ids();
+#endif
     errors();
     deep();
     generate();

@@ -51,6 +51,39 @@ static void commands_test(void) {
   assert(smt_next_command(&r).kind == SMT_CMD_EOF);
 }
 
+static void keywords(void) {
+  const char* words[] = {"BINARY",
+                         "DECIMAL",
+                         "HEXADECIMAL",
+                         "NUMERAL",
+                         "STRING",
+                         "_",
+                         "!",
+                         "as",
+                         "lambda",
+                         "let",
+                         "exists",
+                         "forall",
+                         "match",
+                         "par",
+                         "declare-datatype",
+                         "declare-datatypes",
+                         "declare-sort-parameter",
+                         "define-fun-rec",
+                         "define-funs-rec"};
+  for (size_t i = 0; i < sizeof(words) / sizeof(*words); ++i) {
+    char text[256];
+    int n = snprintf(text, sizeof(text),
+                     "(declare-const |%s| Bool)(declare-const %sX Bool)(declare-const %s Bool)",
+                     words[i], words[i], words[i]);
+    assert(n > 0 && (size_t)n < sizeof(text));
+    smt_reader r = smt_read(text, (size_t)n);
+    assert(smt_next_command(&r).kind == SMT_CMD_DECLARE_CONST);
+    assert(smt_next_command(&r).kind == SMT_CMD_DECLARE_CONST);
+    assert(smt_next_command(&r).kind == SMT_CMD_ERROR);
+  }
+}
+
 static void errors(void) {
   const char* bad[] = {"(x)",
                        "(assert)",
@@ -153,6 +186,7 @@ static void generate(void) {
 
 int main(void) {
   commands_test();
+  keywords();
   errors();
   deep();
   generate();
