@@ -1,0 +1,8 @@
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-const x U)
+(declare-const y U)
+(declare-const one U)
+(assert (or (= x one) (= y one)))
+(assert (and (= x one) (not (= y one))))
+(check-sat)
