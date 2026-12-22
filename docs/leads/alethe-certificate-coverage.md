@@ -2498,6 +2498,24 @@ that cvc5 disabled QF_UF symmetry breaking in its proof configuration. A
 kernel-checked example with a measured comparison would establish what Primo
 and uM can do here. This remains an open experiment.
 
+#### Reusing lemmas from one representative
+
+The {download}`finite-domain experiment <../../scripts/qualify_uf_orbit.py>`
+uses symmetry only to propose theory lemmas. It asks Primo for anchors
+under the extra restriction `x = v0` in a separate query. For each possible
+value of `x`, the harness swaps that value with `v0` throughout the anchors
+and gives each copy fresh labels. The restriction never becomes a premise.
+CaDiCaL must refute the full abstraction of the original assertions with
+these lemmas. Carcara checks against the original bytes and uM checks the
+original typed challenge. A mistaken permutation cannot waive either check.
+
+SLURM job 588763 verified five function examples (2, 3, 4, 6 and 8 values)
+and four pigeonhole examples (2 through 5 values). Leaving out the last
+copy prevented completion in all nine. All nine satisfiable controls also
+produced no proof. The experiment enumerates one orbit explicitly. Multiple
+successive choices could require factorially many copies. It supplies
+neither a general coverage proof nor a production symmetry rule.
+
 ### Preprocessing in the public native Alethe exporter
 
 The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`
