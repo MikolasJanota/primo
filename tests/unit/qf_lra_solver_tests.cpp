@@ -472,15 +472,27 @@ void rejects_two_variable_multiplication() {
   assert(result.message.find("literal rational coefficient") != std::string::npos);
 }
 
-void rejects_three_operand_multiplication() {
+void linear_products_and_quotients() {
   const auto result = check_sat_smtlib(R"(
     (set-logic QF_LRA)
     (declare-fun x () Real)
     (assert (<= (* 2 3 x) 5))
     (check-sat)
   )");
-  assert(result.result == CheckSatResult::Unsupported);
-  assert(result.message.find("* has wrong arity") != std::string::npos);
+  assert(result.result == CheckSatResult::Sat);
+  assert(check_sat_smtlib(R"(
+    (set-logic QF_LRA)
+    (declare-const x Real)
+    (assert (= (* 2 x 3 4) 24))
+    (assert (not (= (/ x 2 3) (/ 1 6))))
+    (check-sat)
+  )")
+             .result == CheckSatResult::Unsat);
+  for (const auto* term : {"(* x 2 x)", "(/ x 2 x)", "(/ x 2 0)", "(* x)", "(/ x)"}) {
+    const auto query = std::string("(set-logic QF_LRA)(declare-const x Real)(assert (= ") + term +
+                       " 0))(check-sat)";
+    assert(check_sat_smtlib(query).result == CheckSatResult::Unsupported);
+  }
 }
 
 void accepts_linear_term_division() {
@@ -5109,7 +5121,7 @@ int main() {
   accepts_coefficient_times_compound_linear_term();
   recognizes_let_bound_literal_coefficients();
   rejects_two_variable_multiplication();
-  rejects_three_operand_multiplication();
+  linear_products_and_quotients();
   accepts_linear_term_division();
   routes_combined_equality_and_arithmetic_to_mixed_solver();
   accepts_separable_qf_uf_lra_mix();

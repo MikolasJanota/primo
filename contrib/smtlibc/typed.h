@@ -107,6 +107,11 @@ bool smt_uf_pop(smt_uf_session* session);
 // The limits bound recursive depth and expanded visits per operation.
 bool smt_uf_expand(smt_uf_session* session, size_t term, size_t* root);
 
+// Reapply a declared function or Core head to the same number of checked
+// arguments. The caller owns args. Returns a session ID, as for smt_uf_core.
+bool smt_uf_rebuild(smt_uf_session* session, size_t original, const size_t* args, size_t arity,
+                    size_t* root);
+
 // Construct a checked Core operator over existing term IDs.
 bool smt_uf_core(smt_uf_session* session, smt_operator op, const size_t* args, size_t arity,
                  size_t* root);

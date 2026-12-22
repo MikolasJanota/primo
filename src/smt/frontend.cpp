@@ -1095,64 +1095,48 @@ void TermBuilder::dispatch_minus(const smtlib::SExpr& expr, Continuation k) {
 }
 
 void TermBuilder::dispatch_times(const smtlib::SExpr& expr, Continuation k) {
-  Frontend::Implementation::require_arity(expr, 3, "*");
+  if (expr.list.size() < 3) throw UnsupportedInput("* has wrong arity");
   schedule_all(
       collect(expr, 1), [this, k = std::move(k)](std::vector<core::TermId> operands) mutable {
-        const core::TermId lhs = operands[0];
-        const core::TermId rhs = operands[1];
-        const bool lhs_is_literal = frontend_.terms_.get(lhs).kind == core::TermKind::Rational;
-        const bool rhs_is_literal = frontend_.terms_.get(rhs).kind == core::TermKind::Rational;
-        if (lhs_is_literal && rhs_is_literal) {
-          resume(std::move(k),
-                 frontend_.terms_.mk_rational(frontend_.terms_.get(lhs).rational_value *
-                                                  frontend_.terms_.get(rhs).rational_value,
-                                              frontend_.terms_.get(lhs).sort));
-          return;
+        auto& terms = frontend_.terms_;
+        util::Rational scale(1);
+        std::optional<core::TermId> variable;
+        for (auto id : operands) {
+          const auto& arg = terms.get(id);
+          if (arg.kind == core::TermKind::Rational)
+            scale *= arg.rational_value;
+          else if (!variable)
+            variable = id;
+          else
+            throw UnsupportedInput("* requires a literal rational coefficient operand (QF_LRA)");
         }
-        if (lhs_is_literal) {
-          resume(std::move(k),
-                 frontend_.terms_.mk_times(frontend_.terms_.get(lhs).rational_value, rhs));
-          return;
-        }
-        if (rhs_is_literal) {
-          resume(std::move(k),
-                 frontend_.terms_.mk_times(frontend_.terms_.get(rhs).rational_value, lhs));
-          return;
-        }
-        throw UnsupportedInput("* requires a literal rational coefficient operand (QF_LRA)");
+        const auto sort = terms.get(operands.front()).sort;
+        resume(std::move(k),
+               variable ? terms.mk_times(scale, *variable) : terms.mk_rational(scale, sort));
       });
 }
 
 void TermBuilder::dispatch_divide(const smtlib::SExpr& expr, Continuation k) {
-  Frontend::Implementation::require_arity(expr, 3, "/");
-  schedule_all(collect(expr, 1), [this,
-                                  k = std::move(k)](std::vector<core::TermId> operands) mutable {
-    const core::TermId lhs = operands[0];
-    const core::TermId rhs = operands[1];
-    if (frontend_.terms_.get(lhs).sort == frontend_.symbols_.int_sort() ||
-        frontend_.terms_.get(rhs).sort == frontend_.symbols_.int_sort()) {
-      throw UnsupportedInput(
-          "/ is a Real operator; integer arithmetic has no supported division (div/mod "
-          "unsupported)");
-    }
-    // Only the divisor has to be a literal. Dividing a linear term by a
-    // nonzero rational is linear -- (/ t c) is (* (1/c) t) -- so it belongs in
-    // QF_LRA, and both z3 and Yices accept it. Requiring the dividend to be a
-    // literal too rejected ordinary input such as (/ x 2.0).
-    if (frontend_.terms_.get(rhs).kind != core::TermKind::Rational) {
-      throw UnsupportedInput("/ requires a literal rational divisor (QF_LRA)");
-    }
-    const util::Rational& denominator = frontend_.terms_.get(rhs).rational_value;
-    if (denominator.is_zero()) {
-      throw UnsupportedInput("division by zero is not a valid QF_LRA literal");
-    }
-    if (frontend_.terms_.get(lhs).kind == core::TermKind::Rational) {
-      resume(std::move(k),
-             frontend_.terms_.mk_rational(frontend_.terms_.get(lhs).rational_value / denominator));
-      return;
-    }
-    resume(std::move(k), frontend_.terms_.mk_times(util::Rational(1) / denominator, lhs));
-  });
+  if (expr.list.size() < 3) throw UnsupportedInput("/ has wrong arity");
+  schedule_all(collect(expr, 1),
+               [this, k = std::move(k)](std::vector<core::TermId> operands) mutable {
+                 auto& terms = frontend_.terms_;
+                 util::Rational denominator(1);
+                 for (std::size_t i = 0; i < operands.size(); ++i) {
+                   const auto& arg = terms.get(operands[i]);
+                   if (arg.sort == frontend_.symbols_.int_sort())
+                     throw UnsupportedInput(
+                         "/ is a Real operator; integer arithmetic has no supported division "
+                         "(div/mod unsupported)");
+                   if (i == 0) continue;
+                   if (arg.kind != core::TermKind::Rational)
+                     throw UnsupportedInput("/ requires a literal rational divisor (QF_LRA)");
+                   if (arg.rational_value.is_zero())
+                     throw UnsupportedInput("division by zero is not a valid QF_LRA literal");
+                   denominator *= arg.rational_value;
+                 }
+                 resume(std::move(k), terms.mk_times(util::Rational(1) / denominator, operands[0]));
+               });
 }
 
 // `div` is :left-assoc in the Ints theory, so (div a b c) is (div (div a b) c);

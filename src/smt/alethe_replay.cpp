@@ -273,6 +273,41 @@ void Replay::boolean(int id) {
     if (op == "ite") real_ite(id, args);
     return;
   }
+  // Alethe 94/96. Keep the original term as one endpoint of a checked
+  // equivalence. The growing Boolean pass also visits its binary gates.
+  const bool distinct = op == "distinct";
+  const bool chain = op == "=" || op == "<" || op == "<=" || op == ">" || op == ">=";
+  if (distinct || (chain && args.size() > 2)) {
+    const auto n = args.size();
+    if (n < 2) throw UnsupportedInput("comparison needs two operands");
+    int expansion = 0;
+    if (distinct && n > 2 && !terms.node(args.front()).real) {
+      expansion = terms.intern("false", {}, false);
+    } else {
+      if (distinct && n > 200000 / (n - 1)) throw AletheTermLimit();
+      Clause parts;
+      for (std::size_t i = 0; i + 1 < n; ++i) {
+        const auto end = distinct ? n : i + 2;
+        for (std::size_t j = i + 1; j < end; ++j) {
+          const int pair = terms.intern(distinct ? "=" : op, {args[i], args[j]}, false);
+          parts.push_back(distinct ? terms.intern("not", {pair}, false) : pair);
+        }
+      }
+      expansion = parts.size() == 1 ? parts.front() : terms.intern("and", std::move(parts), false);
+    }
+    add({terms.intern("=", {id, expansion}, false)}, distinct ? "distinct_elim" : "nary_elim");
+    return;
+  }
+  if ((op == "=>" || op == "xor") && args.size() > 2) {
+    const bool right = op == "=>";
+    int acc = right ? args.back() : args.front();
+    for (std::size_t i = 1; i < args.size(); ++i) {
+      acc = right ? terms.intern(op, {args[args.size() - 1 - i], acc}, false)
+                  : terms.intern(op, {acc, args[i]}, false);
+    }
+    add({terms.intern("=", {id, acc}, false)}, "nary_elim");
+    return;
+  }
   if (op == "true" || op == "false") add({op == "true" ? id : -id}, op);
   if (op == "and" || op == "or") {
     const int sign = op == "and" ? 1 : -1;
@@ -1164,6 +1199,40 @@ std::string Replay::build(bool prepared, bool incremental, Mode mode) {
     assertion_ids.push_back(clauses.size());
     assumptions.insert(add({assertion}, "", {}, label,
                            "(assume " + label + " " + terms.literal(assertion) + ")\n"));
+  }
+  // The arithmetic checker only collects binary products. Apply rule 96
+  // to each wide factor and transport the source literal by congruence.
+  // Leave the original assertion (and its position) intact.
+  std::map<int, int> products;
+  const int limit = terms.size();
+  for (int id = 1; id < limit; ++id) {
+    const auto& t = terms.node(id);
+    if (t.op != "*" || t.children.size() < 3) continue;
+    const auto children = t.children;
+    int value = children.front();
+    for (std::size_t i = 1; i < children.size(); ++i)
+      value = terms.intern("*", {value, children[i]}, true);
+    products.emplace(id, value);
+  }
+  if (!products.empty()) {
+    for (int atom = 1; atom < limit; ++atom) {
+      const auto t = terms.node(atom);
+      if (t.real || t.children.size() != 2 || !terms.node(t.children.front()).real) continue;
+      std::map<int, Unit> substitutions;
+      std::ostringstream out;
+      const auto tag = terms.prefix() + "product" + std::to_string(atom);
+      for (int child : t.children) {
+        const auto where = products.find(child);
+        if (where == products.end() || substitutions.contains(child)) continue;
+        const auto premise = tag + ".p" + std::to_string(child);
+        out << "(step " << premise << " (cl (= " << terms.literal(child) << " "
+            << terms.literal(where->second) << ")) :rule nary_elim)\n";
+        substitutions.emplace(child, Unit{where->second, premise});
+      }
+      if (substitutions.empty()) continue;
+      auto [other, proof] = substitute_many(atom, std::move(substitutions), tag, out, false);
+      add({terms.intern("=", {atom, other}, false)}, "", {}, proof, out.str());
+    }
   }
   if (prepared && problem.closing_fact) {
     std::ostringstream out;

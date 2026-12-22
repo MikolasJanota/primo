@@ -704,6 +704,22 @@ bool smt_uf_pop(smt_uf_session* s) {
   while (b->published.n > mark) b->names.data[b->published.data[--b->published.n]].function = NONE;
   return true;
 }
+bool smt_uf_rebuild(smt_uf_session* s, size_t original, const size_t* args, size_t arity,
+                    size_t* root) {
+  builder* b = &s->state;
+  if (b->diag.message) return false;
+  if (original >= b->p->nodes.n) return fail(b, b->input.pos, "unknown head");
+  smt_node n = b->p->nodes.data[original];
+  if (n.op > SMT_ITE || n.arity != arity || (arity && !args))
+    return fail(b, b->input.pos, "expected matching expanded application");
+  for (size_t i = 0; i < arity; ++i)
+    if (args[i] >= b->p->nodes.n ||
+        b->p->nodes.data[args[i]].sort != b->p->nodes.data[n.children[i]].sort)
+      return fail(b, b->input.pos, "incompatible replacement");
+  n.children = args;
+  return intern_node(b, n, b->input.pos, root);
+}
+
 bool smt_uf_core(smt_uf_session* s, smt_operator op, const size_t* args, size_t arity,
                  size_t* root) {
   builder* b = &s->state;

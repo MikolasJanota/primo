@@ -40,6 +40,18 @@ static void scoped(void) {
 }
 int main(void) {
   scoped();
+  smt_reader cursor;
+  smt_uf_session* session = start("", &cursor);
+  const smt_problem* g = smt_uf_graph(session);
+  size_t root = smt_get_assertion(g, 0)->root;
+  size_t f = smt_get_node(g, root)->children[1], x = f;
+  for (size_t i = 0; i < 4096; ++i) {
+    size_t old = x;
+    assert(smt_uf_rebuild(session, f, &old, 1, &x));
+    assert(smt_get_node(g, x)->children[0] == old);
+  }
+  assert(!smt_uf_rebuild(session, f, &root, 1, &x));
+  smt_uf_close(session);
   const char* bad[] = {"(assume a (f true))",
                        "(assume a (= x false))",
                        "(assume a (let ((y x)(z y)) z))",
