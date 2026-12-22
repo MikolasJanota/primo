@@ -1,5 +1,7 @@
 # uM changes for Mirek
 
+The [v54 source identifier queue](uf-typed-v54/README.md) checks reserved words and theory names in the UF and arithmetic readers. It includes v53.
+
 The [v51 native Alethe queue](uf-typed-v51/README.md) indexes written Boolean gates in the source prover and includes v50.
 
 The [v50 native Alethe queue](uf-typed-v50/README.md) adds C completion and replay for original QF_UF proofs and shares the Alethe lexer with QF_LRA. It includes the v49 builder.

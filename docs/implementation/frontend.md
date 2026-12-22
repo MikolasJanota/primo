@@ -51,6 +51,23 @@ name, not the binding construct. Symbol lookup must use both the grammatical
 role and the canonical name; removing delimiters without preserving category
 would conflate these cases.
 
+SMT-LIB 2.7 §3.1 reserves command names even when the command itself is
+unsupported. For example, `(declare-const define-const Bool)` fails while
+`(declare-const |define-const| Bool)` declares an ordinary Boolean.
+This lexical rule leaves the command support table unchanged.
+
+The active logic determines which function names a user can bind.
+{source}`Frontend::Implementation::require_user_name <src/smt/frontend.cpp>`
+checks the canonical spelling before installing a function declaration,
+definition, formal parameter, `let` binding or quantified variable. The
+check borrows the name for the call and reads the frontend's current logic.
+Core names such as `and` and `|true|` are protected even before logic
+selection. Real and integer logics additionally protect their respective
+arithmetic operators. For example, `(let ((+ true)) +)` is legal in QF_UF
+and rejected in QF_LRA. This implements the binder restriction in §3.6,
+Remark 7 for the supported signatures. Sort names have their own namespace.
+The check leaves existing user-name shadowing and parallel binding rules intact.
+
 The implemented compatibility policy accepts commas in simple names and literal
 backslashes/control bytes inside quoted names. A backslash does not escape a
 closing pipe. It rejects leading-zero numerals and decimal integer parts,

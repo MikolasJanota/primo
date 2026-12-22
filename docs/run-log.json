@@ -3,6 +3,61 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-source-names",
+      "date": "2026-12-22",
+      "kind": "SMT-LIB 2.7 reserved words and theory shadowing",
+      "commit": "fdd7182674f573ae9a162321c4d7e940b55a5910",
+      "um": "761cd5bb64a3f5a51a041db2a9a786caef2c9656",
+      "queue": "contrib/patches/micromath/uf-typed-v54",
+      "queue_manifest_sha256": "e2d8d589dde6c4e4994f24a6e0c16860884d1b7cd14a971ebd7ee3eb54130660",
+      "environment": "SLURM compute,gpu. scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm for Release (8 CPUs) and Debug ASan (6 CPUs). Release post-build preflight retried successfully after filesystem delay.",
+      "jobs": {
+        "release": 586623,
+        "asan": 586624,
+        "um": 586627,
+        "um_sanitizers": 586727,
+        "comparison": 586672,
+        "parser": 586674,
+        "nary": 586675,
+        "generated": 586676,
+        "python": 586698,
+        "asan_tests": 586708
+      },
+      "comparison": {
+        "corpus": "MikolasJanota/smt-testing@f37567bbc4b86e70ded008421b9efb2f933a41e2",
+        "manifest_sha256": "12176ec3ee7718fe30a56413941c9282b9a5e2d7ccd38aa0a21da72479e2e082",
+        "baseline": "SLURM 586620, Primo 7c1040e8, 301/311",
+        "command": "python3.11 run.py --solver '$PRIMO --quiet {input}' --jsonl primo.jsonl (substitute the binary path for $PRIMO)",
+        "timeout_seconds_per_process": 10,
+        "results": "310/311, 119/119 name cases, no regressions. Job exited 1 for the known unsupported check-sat-assuming case. SMTLIBC=./libtyped.so python3.11 -m unittest passed 17 tests including the 117 QF_UF name controls."
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/source-names-proofs.jsonl.gz": "12599fc02b26337ff8628a6803c4389eb72bf5dd0a0eb41b05ae03271d286856",
+        "docs/evidence/data/source-names-primo.jsonl.gz": "29da891bced378aee8c0b38e121b52c90e97bc65b1841b3b6c79c30ee921613e"
+      },
+      "results": "34 parser and 108 n-ary cases followed by 2,000 generated cases. Z3 and Primo agreed on all 2,142. Carcara and uM checked all 1,040 UNSAT proofs (17, 54 and 969 respectively). For fixed batches omit --seed, adding --parser-corners only for the 34 parser cases.",
+      "fuzz": {
+        "generator": "scripts/qualification/source_prefix/check_nary.py",
+        "sha256": "59e471a8486d323502ce1b1004bbc876c3050235037c869e3d3b0e71a6aaec81",
+        "command": "python3.11 \"$HOME/primo-names-fdd71826/scripts/qualification/source_prefix/check_nary.py\" --um \"$PWD/names-586627\" --translator \"$PWD/names-586627/smt/translate-typed-uf\" --ax \"$PWD/ax\" --finitary \"$PWD/finitary.umd\" --solver \"$HOME/primo-names-fdd71826/build-slurm-rel/primo\" --reference \"$Z3\" --carcara \"$CARCARA\" --cadical \"$CADICAL\" --seed \"$((2026122700+SLURM_ARRAY_TASK_ID))\" --out \"fuzz-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 original.smt2",
+        "solver": "$PRIMO --quiet original.smt2",
+        "job": 586676,
+        "seeds": "2026122700 through 2026122719, each 50 QF_UF and 50 QF_LRA",
+        "count": 2000,
+        "timeout_seconds_per_process": 45,
+        "passed": 2000,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/fuzz-586676/<task>/, no failures"
+      },
+      "verification": "make lint, focused clang-tidy-21 with style advisories and no include-cleaner findings, make docs and assembled link checks. 597 Python tests and 55/55 CTest via make asan-test -o asan-build on the prebuilt sanitizer tree. uM tests/test-source-names.py on UF source, typed UF, LRA and LIA, also under ASan/UBSan. Prepared/typed/native UF suites including 1000 generated pairs. Restored v54 offline, verified bundle and replayed series to identical tree."
+    },
+    {
       "id": "2026-12-22-parser-corners",
       "date": "2026-12-22",
       "kind": "Parser edge cases through native proof production and checking",
