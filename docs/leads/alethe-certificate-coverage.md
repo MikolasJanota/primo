@@ -2570,6 +2570,63 @@ settings, then `bash test.sh`. The
 rejects a missing swap, a satisfiable challenge and replay of the valid
 certificate against that different challenge.
 
+#### Sharing a Boolean lemma in Alethe
+
+The {download}`44-line Alethe proof <../../scripts/qualification/uf_swap/swap.alethe>`
+uses the same two QF_UF assertions. It shares a smaller fact than the
+native experiment. Write $R(p,q)=((p\lor q)\land(p\Rightarrow q))\Rightarrow q$.
+The quantifiers occur only in the proof. The
+[Alethe specification](https://alethe-proofs.github.io/specification.pdf)
+gives the relevant rules in entries 18, 21 and 81.
+
+* The anchor fixes two fresh Boolean variables. Steps `s1` through `s11`
+  prove $R(p,q)=\top$ without using an input assumption. The closing
+  `bind` lifts this equality under universal quantification.
+  `qnt_simplify` reduces the quantified constant on the right. Equality
+  reasoning gives the unit theorem `lemma`.
+* Steps `i0` and `i1` use `forall_inst` with the two equality atoms in
+  opposite orders. Each instance still has a negated universal premise.
+  Both resolve against `lemma`. Reconstructing the two orders of the
+  source disjunction and projecting the negative literals yields the
+  negations of both guards. Steps `ca`, `cb` and `end` use coverage.
+* Run {download}`check-alethe.sh <../../scripts/qualification/uf_swap/check-alethe.sh>`
+  with Bash from the fixture directory on SLURM with `CARCARA` set.
+  Job 591732 passed strict parsing and checked the elaborated proof
+  with Carcara 1.1.0 at `819f309`. Swapping only the arguments of `i1`
+  failed at `forall_inst`. Removing a resolution premise failed at `s5`.
+
+This construction establishes a reusable statement under fresh variables.
+It gives no permission to rename a ground conclusion while retaining
+assumptions about the old constants. Any dependency moved by the
+permutation must be discharged, parameterized or independently justified.
+The v58 native reader does not implement this quantified proof fragment.
+The native and Alethe certificates were built independently.
+
+#### Connections to certified SAT symmetry breaking
+
+[Resolution with symmetry](https://ac.tuwien.ac.at/files/pub/Szeider07c.pdf)
+distinguishes global invariance from invariance of the premises actually
+used by a derivation. For the example above, abstracting the small
+propositional dependency is enough. For a general branch, preserving
+explicit dependencies is the central obligation.
+
+Two SAT approaches address adding constraints that can discard models.
+
+* [Bogaerts et al.](https://jakobnordstrom.se/docs/publications/CertifiedDominanceSymmetryBreaking_JAIR.pdf)
+  justify dominance breaking with a witness and an order. This is useful
+  when several lexicographic constraints interact.
+  [Anders et al.](https://doi.org/10.1609/AAAI.V40I17.38426) encode orders
+  with auxiliary variables to avoid large integer coefficients.
+* [Substitution redundancy](https://www.cs.cmu.edu/~mheule/publications/SRcheck.pdf)
+  justifies adding a clause by mapping models of the current formula
+  that falsify the clause to satisfying
+  assignments for the strengthened formula. Anders, Codel and Heule
+  apply it to [orbitopal fixing](https://arxiv.org/abs/2601.16855)
+  and [stabilizer-based cuts](https://doi.org/10.4230/LIPIcs.SAT.2026.4).
+  A SAT permutation alone leaves open whether the transformed assignment
+  respects UF congruence. For Primo, an explicit source permutation and
+  checked equality reasoning can establish the required transfer.
+
 #### Matching Primo's value restrictions
 
 In {download}`preprocessing.cpp <../../src/smt/preprocessing.cpp>`,

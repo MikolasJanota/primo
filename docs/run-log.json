@@ -3,6 +3,24 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-swap-alethe",
+      "date": "2026-12-23",
+      "kind": "Shared Boolean theorem in Alethe on unchanged QF_UF swap fixture",
+      "commit": "f4e04a35c9601cfb1924814d6d9072866c7f2ee9",
+      "parent": "2026-12-23-uf-swap",
+      "job": 591732,
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. One CPU, 2 GiB, two minutes. Carcara 1.1.0 819f309.",
+      "carcara_sha256": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+      "command": "cd scripts/qualification/uf_swap && bash check-alethe.sh",
+      "sha256": {
+        "original.smt2": "f0d794c30c7a01ceb9c46f095d7afffeae299805fd1b87ef5d4941067fe74bf2",
+        "swap.alethe": "b2052f756d851b6873f5a8c44c70f79e3e693d0af51018b2c5193ab4ebf3a9cb",
+        "check-alethe.sh": "9773c71f7a7901e7e13ddab7409bec76f6474da666f66330c4020736e6156ca6"
+      },
+      "result": "Original proof 44 lines 4193 bytes valid under strict parsing. Elaborated 49 lines 3512 bytes valid at elaborated granularity. Incorrect instantiation rejected at i1 and missing premise at s5. Independently authored Alethe proof, no v58 replay of this file. No solver or coverage change.",
+      "development": "591726 basic check, 591727 mutations, 591729 strict parsing passed but elaboration status line was included in proof file, 591730 excluded status and verified elaborated proof."
+    },
+    {
       "id": "2026-12-23-uf-swap",
       "date": "2026-12-23",
       "kind": "Two-case symmetry proof with one uM Boolean lemma",
