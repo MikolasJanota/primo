@@ -3,6 +3,70 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-predicates",
+      "date": "2026-12-22",
+      "kind": "Shared EUF congruence proofs for positive-arity predicates over object arguments",
+      "commit": "8aa66f5faaaa8996c35ae1f08ed870592637e1bc",
+      "um": "be883c5d792875586fa289c983c09d487e807bce",
+      "queue": "contrib/patches/micromath/uf-typed-v56",
+      "queue_manifest_sha256": "5a098d13ba29e3828c9533e25d792205b639f59ac10399a366ceb1191cc1f5ed",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-predicates-results.jsonl.gz": "098cc19495c7bc0184f9fde937447ecd8e6623c745c757752ee24243290d07fe",
+        "docs/evidence/data/uf-predicates-jobs.jsonl.gz": "4db5a205b319a4fa48c61aa1889f1234a62108b7fb6e0fe1f59d1a7295c9942d",
+        "docs/evidence/data/uf-predicates-matrix.jsonl.gz": "ffb16d6f4845e62193283907c7c33e53851e81821651c84e936037ad78ca44e9"
+      },
+      "environment": "SLURM Release 587605 and ASan 587606 via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm. CaDiCaL 3.0.0-7b99c07. Jobs in primo-uf-typed-v50-ce5aeb90 on compute,gpu excluding node-01,dgx-3. The jobs file contains the submitted scripts followed by seed summaries and executable hashes. names56.tgz is the uM source archive. The tested tree 085e0f6c12096fcce277a5f4e847993e9d084be8 differs from the queue tip only in the complexity wording in PreparedUF.md. Initial build 587607 failed on a declaration order and 587608 exposed a premature declaration table lookup in the new native test. Both were corrected before qualification.",
+      "jobs": {
+        "asan": 587631,
+        "full2": 587656,
+        "fuzz": 587610,
+        "matrix2": 587677,
+        "real": 587630,
+        "test2": 587847,
+        "um": 587609
+      },
+      "qualification": "Job 587630 selects all 162 rows of uf-indexed-signatures with predicate application nodes and no Boolean argument application nodes. Rechecked manifest index, path and SHA-256 plus original challenge digest against um-typed-v49. Auto without symmetry, core reduction, preprocessing lemmas, native refinement, Carcara on the original, raw uM replay and standalone check-solution. Temporary files discarded. Stage times include startup. Address space 8 GiB. Per-stage timeouts in seconds are 120 challenge/export, 300 completion/Carcara/kernel and 900 replay.",
+      "outcomes": {
+        "export Boolean argument declaration": 10,
+        "verified": 142,
+        "export timeout": 6,
+        "carcara out of memory": 2,
+        "complete expanded term limit": 2
+      },
+      "coverage": {
+        "declared_unsat": 4361,
+        "previous_verified": 4144,
+        "added": 142,
+        "combined_verified": 4286,
+        "remaining": 75,
+        "scope": "Union by manifest index across versions and limits. Prior verified cases not rerun. Ten of the 162 declare functions with Boolean arguments that have no application nodes. Another 19 inputs actually apply functions with Boolean arguments and were outside this run. The earlier 28 export timeouts, seven unknowns and one Carcara allocation failure were not rerun."
+      },
+      "verification": "make asan-test -o asan-build ASAN_BUILD_DIR=build-slurm-rel 55/55, full Python suite 597/597, n-ary UF and LRA matrix 108/108 including 54 UNSAT proofs. Native uM normal and ASan/UBSan controls include a checked predicate proof and six corruptions. Offline recovery verified by fsck, bundle fetch and patch replay. make lint, make docs and local/Git links passed.",
+      "fuzz": {
+        "generator": "scripts/qualify_multisort_alethe.py",
+        "sha256": "be7e80834c7066b54ec249ccde0b74ab94545f57612585c048d2b54cb71072b7",
+        "command": "python3.11 -P pred56.py --predicates --solver \"$HOME/primo-names-8aa66f5f/build-slurm-rel/primo\" --um \"$PWD/names-587609\" --reference \"$Z3\" --cadical \"$CADICAL\" --carcara \"$CARCARA\" --seed \"$((2026122900 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$PWD/ms-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 source.smt2",
+        "solver": "Primo with --preprocessing-mode=off and auto, see generator",
+        "job": 587610,
+        "seeds": "2026122900 through 2026122919, 50 QF_UF cases per seed. Generator copied as pred56.py.",
+        "count": 1000,
+        "timeout_seconds_per_process": 30,
+        "passed": 1000,
+        "sat": 360,
+        "unsat": 640,
+        "verified_proofs": 1280,
+        "rejected_bad_argument_sorts": 1280,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/ms-587610/<task>/summary.json and failure/ on error. No failures."
+      }
+    },
+    {
       "id": "2026-12-22-uf-indexed",
       "date": "2026-12-22",
       "kind": "Original QF_UF Alethe completion and shared indexed gate proofs",

@@ -1333,7 +1333,7 @@ cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antece
 | Version, logic, typed signature, quoted names | Select the reader by version. Write the logic, uninterpreted sorts and function declarations or arithmetic and Boolean constants in the SMT-LIB problem. Preserve distinct sorts and symbol identity. For experimental sort erasure, use the exported signature and record the choice as provenance. | Bool and Int constants exercised. Full signature round-trip open. |
 | Input CNF, including Tseitin clauses, Boolean argument proxies and lowered equality or ite definitions | Assert each exported clause, with a matching top-level proof assumption. For multiple literals use an SMT-LIB disjunction and Alethe’s `or` rule to obtain a clause. A singleton is an asserted literal. An empty clause becomes an assertion of `false`, from which the empty clause must be derived. An empty CNF contributes zero assumptions. | Nonempty clauses and units checked. Test false, Boolean constants, duplicates, tautologies and auxiliary-name collisions. |
 | Retained theory conflicts and propagation reasons | Derive the clause of the **complements** of the signed premises. Complementing a negative premise yields its positive atom. Only input assertions may be introduced as top-level assumptions. A theory clause must have its own justification. | Polarity exercised in the integer example. |
-| v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. The object-equality export below covers nested object functions, equality paths and nullary Boolean auxiliaries. Predicate and Boolean-argument theory explanations are open. |
+| v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. The object-equality export below covers nested object functions, equality paths and nullary Boolean auxiliaries. The v56 typed route also checks predicate congruence over object arguments. Boolean arguments remain open. |
 | v2 real inequalities and exact Farkas weights | Use `la_generic` on the complement clause with exact coefficient arguments aligned to its literal order. Preserve strictness when the weighted bound is zero. Omit unused zero-weight entries from the arithmetic step and weaken back to the full retained clause if necessary. | The real writer and reader below cover signed strict bounds, fractional weights and weakening. |
 | v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. The experimental exporter and reader below implement this conversion. Broader qualification is tracked separately. |
 | none, CORE, MUS and coefficient minimization | Emit proofs for the selected lemmas and their actual weights. Activation variables and optimization queries are private. The UNSAT proof need not establish subset minimality. | Same selection can feed both outputs. |
@@ -1767,10 +1767,9 @@ check the following extensions to v43.
   {download}`proof <../examples/alethe/uf-boolean/signs.alethe>`.
   Each gate owns its operand and depth arrays until `primo_free`.
 
-This fragment still requires nullary Boolean declarations. Functions
-with Boolean arguments and predicates with arguments are outside both
-the {download}`Primo Alethe export signature <../../src/smt/cnf_export.cpp>`
-and the uM EUF reader. Use binary equality, implication and XOR.
+The historical v44 fragment required nullary Boolean declarations. It
+excluded predicates with arguments and functions taking Boolean arguments
+from both Primo export and uM replay. Use binary equality, implication and XOR.
 In v44, object-valued conditionals, definitions and preprocessing remain
 unsupported. A gate proof can also exceed the uM Boolean prover's
 search budget. Run the {download}`qualification script <../../scripts/qualify_alethe_fragments.py>`
@@ -1922,9 +1921,9 @@ borrows the `core::SymbolTable` and writes declarations to the
 collector. This takes time linear in the signature text.
 The CLI reserves `--experimental-export-erase-sorts` for CNF export.
 
-The signature check still rejects positive-arity predicates and functions
-with Boolean arguments, including unused declarations. Boolean constants
-remain supported. The {download}`CLI tests <../../tests/cnf_export_cli.py>`
+The signature check accepts predicates over object sorts. Functions
+with Boolean arguments remain unsupported, including unused declarations.
+See {ref}`predicate congruence <predicate-congruence-in-source-uf-replay>`. The {download}`CLI tests <../../tests/cnf_export_cli.py>`
 check cross-sort congruence and preservation of the previous output pair
 on a type error or an unsupported signature.
 

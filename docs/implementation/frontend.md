@@ -605,20 +605,23 @@ steps on a balanced tree. The prover checks the resulting clause against
 the SAT body, including any double negation cancellation. Other gate rows
 still use bounded Boolean search. The challenge and kernel are unchanged.
 
+(predicate-congruence-in-source-uf-replay)=
 #### Predicate congruence in source UF replay
 
-The design uses the existing equality explanation graph for applications
-over object arguments. In `src/smt/alethe_equality.cpp`, `EqualityProof`
+The {download}`v56 queue <../../contrib/patches/micromath/uf-typed-v56/README.md>`
+works with Primo’s existing equality explanation graph for applications
+over object arguments. {download}`EqualityProof <../../src/smt/alethe_equality.cpp>`
 collects the predicate application itself and its subterms. Only positive
 object equations merge classes by assumption. Predicate truth values do
 not merge objects. Congruence edges still require the same symbol and
 pairwise equal arguments. The graph and the signed premise indices live
 for one lemma. After saturation, seek a negative predicate application
-whose class contains a positive one. For `P(a)` and `(not (P b))`, derive
-`(= (P a) (P b))`, use `equiv_pos2` to obtain the forward implication as
-a clause, and resolve the equality and both premises. The scan for an
-opposite pair is at worst quadratic in the number of premises, in addition
-to the existing saturation and explanation costs.
+whose class contains a positive one. Given `(= a b)`, `(P a)` and
+`(not (P b))`, derive `(= (P a) (P b))` by congruence, use `equiv_pos2` to
+obtain the forward implication as a clause, and resolve the derived
+equality and both predicate premises. The scan for an opposite pair
+makes at most quadratically many class comparisons in the number of
+premises, in addition to the existing saturation and explanation work.
 
 The native uM reader checks the signed endpoints, equality chain and
 resolution references before importing a clause. The independent uM
@@ -628,8 +631,11 @@ application. The prover lifts the tuple equality through the function
 and its Boolean rounding wrapper, then rewrites the positive assumption
 under the conflict guard and refutes the negative one. No predicate
 interpretation is assumed. The ordinary SAT mapping retains a single
-atom per predicate application. Boolean arguments remain outside this
-replay fragment.
+atom per predicate application. The residual query also retains predicate
+applications so refinement can recover missing congruence lemmas after
+preprocessing. The {download}`signature check <../../src/smt/cnf_export.cpp>`
+rejects Boolean arguments even on unused declarations. The typed
+challenge builder can encode them independently.
 
 #### Arithmetic reuse
 

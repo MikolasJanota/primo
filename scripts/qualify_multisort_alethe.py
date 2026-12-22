@@ -15,7 +15,7 @@ from check_lra_certificate import parse, spelling
 from qualify_alethe_fragments import digest, require, run, uf_case
 
 
-def generate(rng, index):
+def generate(rng, index, predicates=False):
     # Lift the final disequality through fresh functions. Each argument must
     # keep its original sort, including the shared parameter on binary steps.
     lines = uf_case(rng, index).splitlines()
@@ -36,7 +36,22 @@ def generate(rng, index):
         extra = [f"k{i}"] if binary else []
         left, right = [symbol, left, *extra], [symbol, right, *extra]
         previous = sort
-    lines[pos] = spelling(["assert", ["not", ["=", left, right]]])
+    if predicates:
+        # Preserve the generated equalities. Vary the predicate position,
+        # polarity and arity. Distinct heads also give satisfiable controls.
+        binary = rng.choice([False, True])
+        domain = previous + (" S0" if binary else "")
+        declarations.extend(f"(declare-fun {p} ({domain}) Bool)" for p in ("p", "q"))
+        if rng.randrange(2):
+            left, right = right, left
+        args = ["k0"] if binary else []
+        positive = ["p", left, *args]
+        negative = ["q" if index % 7 == 1 else "p", right, *args]
+        facts = [positive, ["not", negative]]
+        rng.shuffle(facts)
+        lines[pos : pos + 1] = [spelling(["assert", fact]) for fact in facts]
+    else:
+        lines[pos] = spelling(["assert", ["not", ["=", left, right]]])
     lines[2:2] = declarations
     return "\n".join(lines)
 
@@ -94,6 +109,8 @@ def check(args, work, answer, mode):
     run([tool, source, proof, challenge, cert, "--raw"], "challenge proven")
     run([args.um / "check-solution", challenge, cert], "challenge proven")
 
+    if args.predicates:
+        require(":rule equiv_pos2" in proof.read_text(), "missing predicate transfer")
     # k0 has sort S0. The first argument to f must have sort U, even though
     # both sorts will share a carrier once the typed check succeeds.
     bad, output = work / "bad.alethe", work / "bad.ump"
@@ -114,6 +131,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("count", "seed"):
         parser.add_argument("--" + name, type=int, required=True)
+    parser.add_argument("--predicates", action="store_true")
     args = parser.parse_args()
     job = os.environ["SLURM_JOB_ID"]
     args.out.mkdir(parents=True)
@@ -140,7 +158,7 @@ def main():
         with TemporaryDirectory(dir=args.out) as tmp:
             work = Path(tmp)
             source = work / "source.smt2"
-            source.write_text(generate(rng, index))
+            source.write_text(generate(rng, index, args.predicates))
             try:
                 answer = run([args.reference, source])
                 require(answer in ("sat", "unsat"), "inconclusive reference")
