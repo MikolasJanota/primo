@@ -697,10 +697,33 @@ def alethe_regressions(solver: str, directory: Path) -> None:
             require(
                 f"(declare-sort {sort} 0)" in statement.read_text(), "lost unused sort"
             )
+    mixed = unused + "(declare-fun cross (U) Last)(declare-const dead Spare)"
+    result = invoke(
+        [*command, "--preprocessing-mode=off"],
+        mixed + CONGRUENCE.replace("(f ", "(cross "),
+    )
+    require(result.returncode == 0 and result.stdout.strip() == "unsat", str(result))
+    prepared = statement.read_text()
+    for declaration in (
+        "(declare-sort Spare 0)",
+        "(declare-sort U 0)",
+        "(declare-sort Last 0)",
+        "(declare-fun cross (U) Last)",
+        "(declare-fun dead () Spare)",
+    ):
+        require(declaration in prepared, f"lost declaration {declaration}")
+    require(":rule cong" in sidecar.read_text(), "missing cross-sort congruence")
     saved = statement.read_bytes(), sidecar.read_bytes()
-    for extra in ("(declare-fun dead (Last) U)", "(declare-const dead Spare)"):
-        result = invoke(command, unused + extra + CONGRUENCE)
-        require("one object sort" in result.stderr, str(result))
+    for bad in (
+        mixed + "(assert (= a dead))(check-sat)",
+        mixed + "(assert (= (cross dead) (cross a)))(check-sat)",
+        mixed + "(declare-fun pred (Last) Bool)" + CONGRUENCE,
+        mixed + "(declare-fun use (Bool) Last)" + CONGRUENCE,
+    ):
+        result = invoke(command, bad)
+        require(
+            result.stdout.strip() not in ("sat", "unsat") and result.stderr, str(result)
+        )
         require(
             saved == (statement.read_bytes(), sidecar.read_bytes()),
             "changed rejected pair",
