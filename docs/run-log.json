@@ -3,6 +3,243 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-proof-sharing",
+      "date": "2026-12-22",
+      "kind": "QF_UF equality reconstruction, native term sharing and finite symmetry controls",
+      "parent": "2026-12-22-uf-remaining-v57",
+      "commit": "0e12d04dd06c2f159dac0846e8cf9933a081f1ec",
+      "first_writer": "661017864122a1dab17b804bcc637d1748d6c2fe",
+      "um": "e014502c5e6161b07e6737bfe16ad5a927c074c7",
+      "queue": "contrib/patches/micromath/uf-typed-v58",
+      "queue_commit": "98776d781cadab7fe1e374082823db129ba76fb0",
+      "orbit_commit": "8e52991625405527e5ea8a9d80a8d30c49ba426c",
+      "queue_checksums_sha256": "a385550d6dad2034b3aba05a2fe21653981694ae565b3c20ad68b3ba51f1d640",
+      "jobs": {
+        "check": 588812,
+        "combined": 588815,
+        "diagnosis": 588689,
+        "full": 588724,
+        "fuzz": 588654,
+        "newfuzz": 588723,
+        "newstats": 588722,
+        "newunit": 588761,
+        "newwide": 588721,
+        "newwriter": 588720,
+        "normal": 588795,
+        "orbit": 588725,
+        "orbitwide": 588763,
+        "prefix": 588645,
+        "probe": 588692,
+        "prototype": 588641,
+        "remainingstats": 588823,
+        "retry": 588806,
+        "sanitized": 588796,
+        "stats": 588677,
+        "unit": 588680,
+        "wide": 588675,
+        "writer": 588647
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-proof-sharing-results.jsonl.gz": "6f65a7ca2da64777ac172273269e8513992c3b68492919e2e7c50f23bcd43d82",
+        "docs/evidence/data/uf-proof-sharing-jobs.jsonl.gz": "cd63ebadc906bcb82d7519f49abc47734d0ea4e37ad55318595e4e804d73ae30",
+        "docs/evidence/data/uf-proof-sharing-tests.jsonl.gz": "ab0ba2e1eae9990a1b18be9f004ad380fecedd07136c66879f43e6da77884391",
+        "docs/evidence/data/uf-proof-sharing-profiles.jsonl.gz": "8bff04b48e6213b9c6c1806dd7a95a9d2b2e30c0aab68fd7c2bc9e3f41dfb37b"
+      },
+      "builds": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --reuse-dependencies. Release and ASan builds on SLURM 588631/588630 for 66101786 and 588685/588686 for 0e12d04d. Jobs use workspace primo-uf-typed-v50-ce5aeb90, partition compute,gpu excluding node-01,dgx-3. Exact commands in jobs evidence. uM prototype 588641 tree 6cea1742744d1ea72e2481ac7d761c09d1fb74da before suffix aliases. uM 588692 tree be3193d9f3640d45a63180adb3e66f90f4d2935c at 3b8a7b2, identical implementation to v58 tip. Later changes only documentation and tests. names-588025 is v57.",
+      "qualification": "Jobs 588680 and 588761 make asan-test -o asan-build, 55/55 each. Job 588724 Python 597/597. Release job 588812 requested make check against a solver-only build missing test executables including primo_parser_corpus. Job 588815 repeats make check using the full sanitizer test build and Release CLI with make lint separate. All 55 CTests and 597 Python tests passed in 588815. Jobs 588795 and 588796 native regression and sanitizer tests, including collision and corrupt binding and sort rejections. Verified archive fsck, bundle import and 28-patch replay.",
+      "generator_sha256": "be7e80834c7066b54ec249ccde0b74ab94545f57612585c048d2b54cb71072b7",
+      "fuzz": [
+        {
+          "commit": "661017864122a1dab17b804bcc637d1748d6c2fe",
+          "um": "v57",
+          "job": 588654,
+          "seed_range": [
+            2026123100,
+            2026123119
+          ],
+          "generator": "scripts/qualify_multisort_alethe.py --predicates as pred56.py",
+          "command": "python3.11 -P pred56.py --predicates --solver \"$HOME/primo-equality-66101786/build-slurm-rel/primo\" --um \"$PWD/names-588025\" --reference \"$Z3\" --cadical \"$CADICAL\" --carcara \"$CARCARA\" --seed \"$((2026123100 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$PWD/ms-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+          "reference": "$Z3 INPUT",
+          "count": 1000,
+          "timeout_per_command_s": 30,
+          "passed": 1000,
+          "sat": 360,
+          "unsat": 640,
+          "modes": [
+            "off",
+            "auto"
+          ],
+          "solver_calls": 2000,
+          "certified": 1280,
+          "bad_sort_rejected": 1280,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "artifact_dir": "primo-uf-typed-v50-ce5aeb90/ms-588654/TASK/failure (on failure)"
+        },
+        {
+          "commit": "0e12d04dd06c2f159dac0846e8cf9933a081f1ec",
+          "um": "v58",
+          "job": 588723,
+          "seed_range": [
+            2027010100,
+            2027010119
+          ],
+          "generator": "scripts/qualify_multisort_alethe.py --predicates as pred56.py",
+          "command": "python3.11 -P pred56.py --predicates --solver \"$HOME/primo-equality-0e12d04d/build-slurm-rel/primo\" --um \"$PWD/names-588692\" --reference \"$Z3\" --cadical \"$CADICAL\" --carcara \"$CARCARA\" --seed \"$((2027010100 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$PWD/ms-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+          "reference": "$Z3 INPUT",
+          "count": 1000,
+          "timeout_per_command_s": 30,
+          "passed": 1000,
+          "sat": 360,
+          "unsat": 640,
+          "modes": [
+            "off",
+            "auto"
+          ],
+          "solver_calls": 2000,
+          "certified": 1280,
+          "bad_sort_rejected": 1280,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_or_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "artifact_dir": "primo-uf-typed-v50-ce5aeb90/ms-588723/TASK/failure (on failure)"
+        }
+      ],
+      "selection": "Previous 46-case run minus five successes and 32 completion timeouts. Nine remaining original declared UNSAT inputs with reconstruction or expansion failures. Index, path, source and typed challenge SHA-256 matched the previous records. Ordinary run follows every proof attempt. Temporary proof artifacts, hashes and per-stage CPU, wall seconds and wait4 max RSS in KiB recorded. Killed descendant use can be undercounted. Tool hash order is primo, translate-typed-uf, prove-lrat, build-typed-challenge, check-solution, Carcara, CaDiCaL, ax.",
+      "limits": "Challenge 120 s, completion 300 s, Carcara 300 s, raw replay 900 s, kernel 300 s, ordinary 120 s. Prefix prototype with previous Primo and wide prototype with first writer, writer with v57, newwide with v58 use 16 GiB address space. wide and newwide set the main stack to 256 MiB after Carcara stack overflow on 1917. newwriter uses v58, 32 GiB address space and Carcara 480 s. retry uses newwriter settings with completion 600 s on 1494 and 3090. All with original internal reconstruction deadline. Timing and completion rates across limits are not controlled speed comparisons.",
+      "profiles": "Residual PEQ019_size7, index 1036, v57 translator, one core. Previous 588288 reached 10416 of 35664 in 60.000105 s. 588677 completed all in 40.245963 s. 588722 with spelling cache completed all in 41.748918 s, then the full completion wrapper hit its 210 s limit. No demonstrated speedup from the cache. Qualification uses separate jobs. Proof bytes for 1036 decreased from 12898077669 to 5056751802 with v58 and the second writer.",
+      "outcomes": {
+        "prefix": {
+          "carcara stack overflow": 1,
+          "verified": 1
+        },
+        "wide": {
+          "verified": 2
+        },
+        "writer": {
+          "carcara memory": 4,
+          "complete reconstruction limit": 2,
+          "verified": 1
+        },
+        "newwide": {
+          "verified": 2
+        },
+        "newwriter": {
+          "verified": 5,
+          "complete timeout": 1,
+          "complete reconstruction limit": 1
+        },
+        "retry": {
+          "carcara memory": 1,
+          "complete reconstruction limit": 1
+        }
+      },
+      "coverage": {
+        "declared_unsat": 4361,
+        "previous_verified": 4320,
+        "added": 7,
+        "indices": [
+          1036,
+          1504,
+          1557,
+          1917,
+          4886,
+          5633,
+          6382
+        ],
+        "combined_verified": 4327,
+        "remaining": 34,
+        "scope": "Distinct original inputs verified by Carcara, raw uM replay and standalone kernel across revisions and limits. No rerun of the entire corpus."
+      },
+      "symmetry": {
+        "job": 588763,
+        "script": "scripts/qualify_uf_orbit.py",
+        "sha256": "8075bcef86308ae72a8457995e5d1d4f0b6ed6ba033e4e54aa932db6f6658d7f",
+        "preliminary": "588725 function subset reproduced by 588763",
+        "verified": 9,
+        "missing_branch_rejected": 9,
+        "sat_rejected": 9,
+        "timeout_per_command_s": 30,
+        "scope": "Explicit value permutations of untrusted anchor proposals in generated fixtures only, Z3 reference, no symmetry premises in the original proof. No general symmetry-breaking promotion."
+      },
+      "final_attempts": {
+        "verified": 7,
+        "carcara memory": 1,
+        "complete reconstruction limit": 1
+      },
+      "remaining_indices": [
+        700,
+        708,
+        915,
+        919,
+        1007,
+        1056,
+        1068,
+        1494,
+        1924,
+        2487,
+        2838,
+        2858,
+        3090,
+        3221,
+        3344,
+        3437,
+        3449,
+        3839,
+        3962,
+        4021,
+        4375,
+        4476,
+        4534,
+        4549,
+        5057,
+        5745,
+        6158,
+        6369,
+        6474,
+        6573,
+        6769,
+        7347,
+        7359,
+        7426
+      ],
+      "comparison_bytes": {
+        "1036": [
+          12898077669,
+          5056751802
+        ],
+        "1504": [
+          16890116864,
+          6891499057
+        ],
+        "1557": [
+          5224751191,
+          3040097090
+        ],
+        "5633": [
+          3994003596,
+          1922732722
+        ],
+        "6382": [
+          15076866838,
+          6140676942
+        ]
+      },
+      "comparison_order": "588647 first writer with v57, 588720 second writer with v58. Five matched completions. Bytes of Alethe output only.",
+      "remaining_profiles": "Job 588823 with v58 stats wrapper, 300 s. SEQ026_size6 reconstructed 69584/69584 in 43.651981 s. Job 588806 completed its proof in 316.8639 s but Carcara failed to allocate memory at 32 GiB. PEQ016_size6 residual solve 130.728349 s, core reduction 27.140257 s, 98713 of 292241 reconstructed in 60.000470 s. No proof on either attempt. No change to ordinary solve or reconstruction limits.",
+      "matched_bytes": {
+        "first_writer_v57": 54083816158,
+        "second_writer_v58": 23051757613
+      }
+    },
+    {
       "id": "2026-12-22-uf-remaining-v57",
       "date": "2026-12-22",
       "kind": "QF_UF v57 source-first completion on the remaining 46 declared UNSAT cases",
