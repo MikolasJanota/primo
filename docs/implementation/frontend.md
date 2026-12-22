@@ -519,6 +519,17 @@ smt/translate-typed-uf input.smt2 full.alethe challenge.umd solution.ump
 ```
 
 For an existing complete proof start at the Carcara command.
+
+To exercise several object sorts, use the
+{download}`two-sort example <../examples/qf-uf-export-multisort.smt2>`
+as `input.smt2` throughout, including challenge construction.
+From `a = b` in sort `A`, congruence gives `embed(a) = embed(b)` in
+sort `B` and then equality of the two applications of `step`.
+Primo preserves both sorts in the prepared statement. The
+{download}`v51 tools <../../contrib/patches/micromath/uf-typed-v51/README.md>`
+check typed terms before projecting object sorts onto the common
+uM carrier. Carcara checks the proof against the original sorted source.
+
 {download}`Patch 15 <../../contrib/patches/micromath/uf-typed-v50/0015-Complete-source-fragments-in-C-with-positive-LRAT-an.patch>`
 implements the positive LRAT and residual-query designs in
 [the Alethe design note](../leads/alethe-certificate-coverage.md).

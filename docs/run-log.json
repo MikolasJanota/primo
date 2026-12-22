@@ -3,6 +3,65 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-multisort",
+      "date": "2026-12-22",
+      "kind": "Typed QF_UF Alethe export across multiple object sorts",
+      "commit": "889cc09d6d3019c10e0101fce9f27163b5085a9c",
+      "um": "7c11c0afc81970c3a2620afb108d054964093943",
+      "queue": "contrib/patches/micromath/uf-typed-v51",
+      "baseline": "2026-12-22-um-typed-v50. Select all rows with native_failure = export multiple sorts from um-typed-v50.jsonl.gz. Index is the zero-based uf-auto-v49.jsonl.gz row. Check source hashes and compare challenge digests by path with um-typed-v49.jsonl.gz.",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-multisort.jsonl.gz": "8d9c8900ca0d480adc09838deb5838e85f7b8cff27133d99539a78ab790d4f98",
+        "docs/evidence/data/uf-multisort-jobs.jsonl.gz": "0dec3138e35e15ca15b33e48d703c55bbb2b7bb01130fe015c479cd603740823"
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm using cadical-3.0.0-7b99c07, Release 584394 and Debug address sanitizer 584393. Workspace primo-uf-typed-v50-ce5aeb90, fast/ contains v51 tools and ax contains equality axioms. See v50 for environment. The jobs file contains the submitted scripts followed by generator summaries and executable hashes.",
+      "coverage": {
+        "job": 584421,
+        "inputs": 211,
+        "typed_challenges_identical": 211,
+        "exported_unsat": 99,
+        "verified_original_carcara_and_um": 8,
+        "unsupported_replay_operator_with_distinct": 91,
+        "unsupported_signature": 112,
+        "signature_audit_job": 584690,
+        "predicate_only": 94,
+        "bool_domain_only": 8,
+        "both": 10,
+        "signature_also_has_distinct": 105,
+        "baseline_verified": 3978,
+        "combined_verified": 3986,
+        "declared_unsat": 4361
+      },
+      "notes": "The two signature fields count declare-fun commands with a Boolean argument and positive-arity Boolean results respectively. All 91 replay failures contain distinct, which replay rejects. Other restrictions may overlap. Combined coverage carries forward unchanged cases. Only these 211 were rerun. Per-stage times include startup. Temporary proofs discarded after hashing. Job 584151 tested an inapplicable CNF-only erasure option and failed at argument parsing on all 211.",
+      "fuzz": {
+        "job": 584660,
+        "generator": "scripts/qualify_multisort_alethe.py copied as ms_gate.py, reusing qualify_alethe_fragments.uf_case",
+        "sha256": "e93646a224e7db7e694323be4a9ea6272d2997ef0e002d947b4bc145694fc11f",
+        "command": "python3.11 -P ms_gate.py --solver \"$HOME/primo-uf-ms-889cc09d/build-slurm-rel/primo\" --um \"$PWD/fast\" --reference \"$Z3\" --cadical \"$CADICAL\" --carcara \"$CARCARA\" --seed \"$((2026122200 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$PWD/ms-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 source.smt2",
+        "seeds": "2026122200..2026122219, 50 each",
+        "count": 1000,
+        "timeout_seconds_per_stage": 30,
+        "pass": 1000,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "counts": {
+          "off_sat": 260,
+          "auto_sat": 260,
+          "off_unsat": 740,
+          "auto_unsat": 740
+        },
+        "verified_proofs": 1480,
+        "rejected_bad_argument_sorts": 1480,
+        "artifacts": "ms-584660/<task>/summary.json, failures would be saved in failure/ beside each summary. Job 584636 stopped in test cleanup on private directories after intentional proof rejection. Repeated with separate directories per mode."
+      },
+      "verification": "ASAN_OPTIONS=detect_leaks=1:strict_init_order=1 ctest --test-dir build-slurm-rel --output-on-failure -j2 (584680, 55/55), Release primo_cnf_export_cli (584690), 23/23 Alethe integration tests (584746). make lint, make docs, local/Git link checks (352 pages, zero failures). External linkcheck failed with 18 broken and 23 timed out across the two books."
+    },
+    {
       "id": "2026-12-22-um-typed-v50",
       "date": "2026-12-22",
       "kind": "Native complete Alethe production and original-source replay, shared arithmetic syntax, v51 gate indexing",

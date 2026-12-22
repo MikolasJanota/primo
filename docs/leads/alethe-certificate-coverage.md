@@ -1913,22 +1913,23 @@ With the v46 exporter the original files still fail the sort check.
 ### Unused sort declarations in EUF proofs
 
 The {download}`QF_UF exporter <../../src/smt/cnf_export.cpp>` preserves
-every declared object sort in the prepared statement. Before solving,
-it scans all symbol results and arguments. A local optional
-`core::SortId` records the first uninterpreted sort encountered. Each
-later object sort must match it, even on a function that appears in
-no assertion. Boolean-only signatures need no object sort. This check
-takes linear time in the signature and constant extra space.
+every object sort in the prepared Alethe statement. For example,
+a function from `U` to `I` keeps both sorts even when no assertion
+mentions it. The front end checks application arguments and equality
+operands against the original sorts. During export, `append_signature`
+borrows the `core::SymbolTable` and writes declarations to the
+`smtlib::ConflictSpool` owned by `export_cnf_once` and borrowed by the
+collector. This takes time linear in the signature text.
+The CLI reserves `--experimental-export-erase-sorts` for CNF export.
 
-For example, declaring both `U` and `I` is harmless if all constants
-and functions use only `I`. Adding an unused function of type
-`U → I` requires two object sorts and fails ordinary Alethe export.
-Explicit experimental sort erasure remains a separate option.
-The {download}`CLI tests <../../tests/cnf_export_cli.py>` check that
-a rejected signature leaves the previous statement and proof intact.
+The signature check still rejects positive-arity predicates and functions
+with Boolean arguments, including unused declarations. Boolean constants
+remain supported. The {download}`CLI tests <../../tests/cnf_export_cli.py>`
+check cross-sort congruence and preservation of the previous output pair
+on a type error or an unsupported signature.
 
-Use the {download}`v47 queue <../../contrib/patches/micromath/uf-sort-v47/README.md>`
-for the original-source commands and `--unused-sort-uf` for qualification.
+**Historical v47 behavior.** The {download}`v47 queue <../../contrib/patches/micromath/uf-sort-v47/README.md>`
+supports spare sort declarations with one active object sort.
 The {download}`shared native reader <../../contrib/patches/micromath/uf-sort-v47/0009-Accept-spare-sorts-in-source-and-prepared-EUF-signat.patch>`
 indexes declared sort names until the first assertion or final query.
 It copies the first non-Boolean result sort for use through replay.
