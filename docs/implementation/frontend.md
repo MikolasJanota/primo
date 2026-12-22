@@ -556,9 +556,9 @@ prover budget from 16,384 to 1,048,576.
 
 This subset uses Primo's step names and order. Object functions and Boolean
 constants are supported. Positive-arity predicates and Boolean arguments
-remain limited to challenge construction. The v52 reader checks the
+remain limited to challenge construction. The v53 reader checks the
 expansions of `distinct`, chained equality, implication and exclusive or.
-Carcara 1.1.0 rejects the n-ary exclusive-or elimination. A failure to close the
+For exclusive or, it matches the left fold directly in the assumption. A failure to close the
 abstraction leaves the original problem undecided by this route.
 
 The {download}`v51 queue <../../contrib/patches/micromath/uf-typed-v51/README.md>`
@@ -603,21 +603,20 @@ The [SMT-LIB Core declaration](https://smt-lib.org/theories-Core.shtml)
 and [Reals declaration](https://smt-lib.org/theories-Reals.shtml)
 specify the operand order. The proof contracts are rules 94 and 96 in
 the [Alethe specification](https://alethe-proofs.github.io/specification.pdf#page=49).
-Keep the source assertion and its original arity visible to the checker.
-Only the proof may introduce a justified expansion.
+Both checkers receive the original file. A proof can use a standard
+spelling of a premise or an explicit elimination step.
 
 * In the linear fragment, [`TermBuilder`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/smt/frontend.cpp#L1097) accumulates a rational scale and
   at most one symbolic factor. Division uses a product of nonzero literal
   divisors. Copy the scale before allocating terms. Work is linear in the
   number of operands apart from rational arithmetic.
-* For a Boolean-valued application, [`Replay::boolean`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/smt/alethe_replay.cpp#L276) copies its operand
-  IDs before interning the expansion in `AletheTerms`. Equality and Real
-  comparisons use adjacent pairs. Implication associates to the right,
-  exclusive or to the left. Conjunction and disjunction retain their arity.
+* For a Boolean-valued application, [`Replay::boolean`](https://github.com/MikolasJanota/primo/blob/d5381dce9e71922950860a6d68bd72cbbc202a5f/src/smt/alethe_replay.cpp#L280) copies its operand
+  IDs before interning the expansion in `AletheTerms`. Chained equality
+  uses adjacent pairs. Implication associates to the right. Conjunction and disjunction retain their arity.
   Object and Real `distinct` use all unordered pairs. Boolean `distinct`
   above arity two is false. Pair enumeration has quadratic cost and must
   respect the proof term budget.
-* A unit equality justified by elimination connects the original application
+* For these eliminations a unit equality connects the original application
   to the expansion. Binary Boolean gates then propagate its truth value.
   Check both polarities, including a contradiction that needs a later
   operand. Compare with Z3 and require Carcara on the original source and
@@ -628,7 +627,8 @@ For a wide product directly inside a binary Real comparison,
 It derives the product equation by `nary_elim` and transports the
 comparison by congruence. This does not cover arbitrary nesting.
 The uM reader checks the written fold and proves equality by arithmetic
-normalization. Division has no equivalent checked bridge here.
+normalization. Wide division
+uses a separate arithmetic identity described below.
 
 The {download}`v52 queue <../../contrib/patches/micromath/uf-typed-v52/README.md>`
 implements the UF bridge in C in {download}`patch 17 <../../contrib/patches/micromath/uf-typed-v52/0017-Check-Alethe-eliminations-against-original-UF-and-li.patch>`. The translator visits children before
@@ -644,3 +644,40 @@ challenge builder still receives the original file.
 
 See the [original-file audit](../leads/alethe-certificate-coverage.md#checking-n-ary-applications-on-the-original-files)
 for tested cases and checker limitations.
+
+### Matching the standard spelling of an assumption
+
+The Core and Reals attributes cited above also define equivalent spellings
+at the Alethe assumption boundary. For source terms, use a left fold for
+`xor` and Real division, and a conjunction of adjacent pairs for ordered
+relations. Preserve operand order and process children first, including
+those under local bindings. The session owns the resulting IDs. This costs
+linear work and space per application apart from interning. Neither the input
+stream nor the challenge builder receives a rewritten file. Require Carcara
+to match the assumption to the original assertion and uM to check the same
+challenge. Negative tests must change order, association or a later operand.
+
+For a wide quotient with nonzero numeral divisors, record a second ID
+for multiplication by the reciprocal of their product. The local
+`AletheTerms` table maps the written fold to this arithmetic form.
+At a binary comparison use Carcara's `poly_simp` to prove the equality,
+then congruence to transport the comparison. Keep the quotient opaque
+in linear row collection so `la_generic` uses the justified form. The
+uM reader must derive the same equality through exact affine normalization.
+This is a linear traversal apart from rational operations and map lookups.
+
+[Source lowering](https://github.com/MikolasJanota/primo/blob/d5381dce9e71922950860a6d68bd72cbbc202a5f/src/smt/alethe_terms.cpp)
+and [arithmetic replay](https://github.com/MikolasJanota/primo/blob/d5381dce9e71922950860a6d68bd72cbbc202a5f/src/smt/alethe_replay.cpp)
+implement this path. The quotient bridge handles direct operands of binary
+comparisons with nonzero numeral divisors. Compound divisors and arbitrary
+nesting may still prevent checked export. Carcara checks the assumption
+against the original assertion in ordinary checking mode.
+
+In {download}`uM v53 <../../contrib/patches/micromath/uf-typed-v53/README.md>`,
+{download}`patch 18 <../../contrib/patches/micromath/uf-typed-v53/0018-Match-xor-assumptions-and-prove-affine-poly_simp-ide.patch>`
+uses the same left fold for UF exclusive or before matching the assumption.
+The reader rebuilds parents with the original argument sorts. Other UF
+eliminations still require explicit proof steps. For Real arithmetic the
+reader accepts only a unit `poly_simp` equation without premises and
+derives it using the existing affine normalizer. The independent challenge
+builders and kernel remain unchanged.

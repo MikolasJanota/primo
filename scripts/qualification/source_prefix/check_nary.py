@@ -2,9 +2,11 @@
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import random
+import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -75,11 +77,23 @@ def generated(uf, rng, i):
         rhs = str(expected) if expected >= 0 else f"(- {-expected})"
         term = f"(= ({op} x {' '.join(map(str, factors))}) {rhs})"
         return op, [f"(= x {x})"], term, True
-    op = rng.choice(["and", "or", "=>", "="])
+    if not uf and i % 4 == 1:
+        op = rng.choice(["<", ">", "<=", ">="])
+        operands = rng.choices("xyzw", k=n)
+        assignment = {x: rng.randrange(5) for x in "xyzw"}
+        facts = [f"(= {x} {v})" for x, v in assignment.items()]
+        values = [assignment[x] for x in operands]
+        truth = all(
+            {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
+            for a, b in itertools.pairwise(values)
+        )
+        return op, facts, f"({op} {' '.join(operands)})", truth
+    op = rng.choice(["and", "or", "=>", "=", "xor"])
     assignment = {b: rng.choice([True, False]) for b in "pqrs"}
     operands = rng.choices(list(assignment), k=n)
     values = [assignment[b] for b in operands]
     truth = {
+        "xor": sum(values) % 2 == 1,
         "and": all(values),
         "or": any(values),
         "=": len(set(values)) == 1,
@@ -122,8 +136,6 @@ def test(a, d, uf, facts, term, truth, unsat, row):
     answer = b"unsat" if unsat else b"sat"
     run("reference", [a.reference, source], answer)
     run("ordinary", [a.solver, "--quiet", source], answer)
-    if row.get("ordinary_only"):
-        return
     proof, ch, sol = d / "full.alethe", d / "ch", d / "cert"
     cmd = [a.solver, "--quiet"]
     tool = a.um / "smt/translate-typed-uf"
@@ -190,6 +202,25 @@ def test(a, d, uf, facts, term, truth, unsat, row):
         if (d / "bad.ump").exists():
             raise ValueError("published damaged proof")
         row["mutation_rejected"] = True
+    if row["name"] == "real-/":
+        # In the fixed cases x/4 and x/8 cannot equal 2*x identically.
+        text, count = re.subn(
+            r"(\(cl \(= [^ ()]+ )[^ ()]+(\)\) :rule poly_simp\))",
+            r"\g<1>(* 2.0 x)\g<2>",
+            proof.read_text(),
+            count=1,
+        )
+        if count != 1:
+            raise ValueError("missing quotient identity")
+        altered = d / "bad-product.alethe"
+        altered.write_text(text)
+        run(
+            "mutation",
+            [*replay[:2], altered, d / "bad-product.ump", *replay[4:]],
+            reject=True,
+        )
+        run("mutation", [a.carcara, "check", *flags, altered, source], reject=True)
+        row["bad_factor_rejected_by_both"] = True
     if not uf and "n" in row:
         for rule, wrong in [
             ("nary_elim", "distinct_elim"),
@@ -222,7 +253,6 @@ def plans(args):
                     "case": i,
                     "name": name,
                     "unsat": rng.choice([True, False]),
-                    "ordinary_only": name == "/",
                 },
                 facts,
                 term,

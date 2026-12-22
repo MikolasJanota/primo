@@ -24,6 +24,12 @@ class CheckedAletheCli(unittest.TestCase):
             "(not (= (+ x 2 3) 13))",
             "(not (= (- x 2 3) 3))",
             "(not (= (* x 2 3) 48))",
+            "(not (= (/ x 2 2 2) 1))",
+            "(not (xor p p p))",
+            "(< 1 x 7)",
+            "(<= 1 2 x 7)",
+            "(> 9 x 10)",
+            "(>= 10 9 x 10)",
         ):
             with self.subTest(term=term), tempfile.TemporaryDirectory() as tmp:
                 original = Path(tmp) / "input.smt2"
@@ -71,6 +77,54 @@ class CheckedAletheCli(unittest.TestCase):
                     checked.stderr,
                 )
                 self.assertEqual(original.read_bytes(), data)
+
+    def test_nary_assumption_matching(self):
+        # Keep the input fixed and require rejection at the assumption
+        # before the checker can reach the resolution step.
+        for wide, precise, damaged in [
+            ("(xor p q r)", "(xor (xor p q) r)", "(xor p q)"),
+            ("(< x y z)", "(and (< x y) (< y z))", "(and (< x y) (< x z))"),
+            ("(= (/ x 2 3) y)", "(= (/ (/ x 2) 3) y)", "(= (/ x (/ 2 3)) y)"),
+        ]:
+            with self.subTest(term=wide), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "original.smt2"
+                proof = Path(tmp) / "test.alethe"
+                path.write_text(
+                    "(set-logic QF_LRA)"
+                    "(declare-const p Bool)(declare-const q Bool)(declare-const r Bool)"
+                    "(declare-const x Real)(declare-const y Real)(declare-const z Real)"
+                    f"(assert {wide})(assert (not {precise}))(check-sat)"
+                )
+                for assumption in (precise, damaged):
+                    proof.write_text(
+                        f"(assume i {assumption})(assume j (not {precise}))"
+                        "(step e (cl) :rule resolution :premises (i j))"
+                    )
+                    check = subprocess.run(
+                        [
+                            os.environ["CARCARA"],
+                            "check",
+                            "--allow-int-real-subtyping",
+                            proof,
+                            path,
+                        ],
+                        capture_output=True,
+                        timeout=45,
+                        check=False,
+                    )
+                    if assumption == precise:
+                        self.assertEqual(
+                            (check.returncode, check.stdout.strip()),
+                            (0, b"valid"),
+                            check.stderr,
+                        )
+                    else:
+                        self.assertEqual(
+                            (check.returncode, check.stdout.strip()),
+                            (1, b"invalid"),
+                            check.stderr,
+                        )
+                        self.assertIn(b"assume", check.stderr)
 
     def test_checked_proof_and_failure_controls(self):
         # Metadata contains SMT-escaped quotes and a semicolon. The quoted numeric

@@ -1,0 +1,120 @@
+From 871aee083020a32b9debce6f5a7a8ca3dc0ee816 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 02:21:00 +0100
+Subject: [PATCH 14/15] Allow streaming native proof export and exercise
+ complete replay with an empty PATH
+
+---
+ smt/uf-alethe.c         |  5 +--
+ tests/test-native-uf.py | 79 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 82 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test-native-uf.py
+
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index ba0d8d5..7181e5c 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -367,7 +367,8 @@ static void run(char* const argv[], bool verify) {
+ }
+ int main(int argc, char** argv) {
+   file = argv[0];
+-  if (argc != 5) die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump");
++  if (argc != 5 && !(argc == 6 && !strcmp(argv[5], "--raw")))
++    die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump [--raw]");
+   struct stat st;
+   check(lstat(argv[4], &st) < 0 && errno == ENOENT, "output already exists or is inaccessible");
+   size_t n, m;
+@@ -414,7 +415,7 @@ int main(int argc, char** argv) {
+   char* base = strndup(argv[0], (size_t)(slash - argv[0]));
+   check(base != NULL, "executable path");
+   char *prover = format("%s/prove-lrat", base), *checker = format("%s/../check-solution", base);
+-  run((char*[]){prover, "--source", argv[3], src, trace, solution, NULL}, false);
++  run((char*[]){prover, "--source", argv[3], src, trace, solution, argv[5], NULL}, false);
+   run((char*[]){checker, argv[3], solution, NULL}, true);
+   check(!link(solution, argv[4]), "publication failed");
+   free(prover);
+diff --git a/tests/test-native-uf.py b/tests/test-native-uf.py
+new file mode 100644
+index 0000000..be7c4ec
+--- /dev/null
++++ b/tests/test-native-uf.py
+@@ -0,0 +1,79 @@
++"""Complete source replay, without an interpreter or SAT solver on PATH."""
++
++import os
++import subprocess
++import tempfile
++from pathlib import Path
++
++source = """(set-logic QF_UF)
++(declare-sort U 0)
++(declare-const a U)
++(declare-const b U)
++(declare-fun f (U) U)
++(assert (! (= a b) :named ab))
++(assert (not (= (f a) (f b))))
++(check-sat)
++"""
++proof = """(assume i0 (let ((k a)) (= k b)))
++(assume i1 (not (= (f a) (f b))))
++(anchor :step lemma.0.discharge)
++(assume lemma.0.p0 (= a b))
++(assume lemma.0.p1 (not (= (f a) (f b))))
++(define-fun @fa () U (f a))
++(step lemma.0.e0 (cl (= @fa (f b))) :rule cong :premises (lemma.0.p0))
++(step lemma.0.empty (cl) :rule resolution :premises (lemma.0.e0 lemma.0.p1))
++(step lemma.0.discharge (cl (not (= a b)) (not (not (= (f a) (f b)))) false) :rule subproof :discharge (lemma.0.p0 lemma.0.p1))
++(step lemma.0.false (cl (not false)) :rule false)
++(step lemma.0.p1.dn (cl (not (not (not (= (f a) (f b))))) (= (f a) (f b))) :rule not_not)
++(step lemma.0 (cl (not (= a b)) (= (f a) (f b))) :rule resolution :premises (lemma.0.discharge lemma.0.false lemma.0.p1.dn))
++(step r0 (cl (= (f a) (f b))) :rule resolution :premises (i0 lemma.0))
++(step r1 (cl) :rule resolution :premises (r0 i1))
++"""
++
++
++def run(*args, ok=True):
++    result = subprocess.run(args, capture_output=True, timeout=20, env=dict(os.environ, PATH=""))
++    if result.returncode != (0 if ok else 1) or b"Sanitizer" in result.stderr:
++        raise AssertionError((args, result.returncode, result.stderr[:800]))
++    return result.stdout
++
++
++with tempfile.TemporaryDirectory() as tmp:
++    ax, src, pr, ch, out = (Path(tmp) / n for n in ("ax", "src", "proof", "ch", "out.ump"))
++    cmd = [os.getenv("UF_TRANSLATOR", "smt/translate-typed-uf"), src, pr, ch, out]
++    src.write_text(source)
++    pr.write_text(proof)
++    run("./build-axioms", "--fragment", "equality", ax)
++    run("smt/build-typed-challenge", ax, src, ch, "--typed-source")
++    for flags in ([], ["--raw"]):
++        assert run(*cmd, *flags).strip() == b"challenge proven"
++        assert run("./check-solution", ch, out).strip() == b"challenge proven"
++        saved = out.read_bytes()
++        run(*cmd, ok=False)
++        assert saved and out.read_bytes() == saved
++        out.unlink()
++    for before, after in [
++        ("(k a)", "(k b)"),
++        ("i1 (not", "i0 (not"),
++        ("@fa () U (f a)", "@fa () U @fa"),
++        ("@fa () U", "@fa () Bool"),
++        ("@fa () U", "@fa () U @later) (define-fun @later () U"),
++        ("(not (not (= (f a)", "(not (not (= @fa"),
++        ("(lemma.0.p0))", "(lemma.0.e0))"),
++        (":rule cong", ":rule refl"),
++        ("(i0 lemma.0)", "(i0 i1)"),
++        ("r0 (cl (= (f a)", "r0 (cl (= (f b)"),
++        ("r1 (cl)", "r1 (cl true)"),
++        ("r1 (cl)", "r1 (bad)"),
++        ("(r0 i1)", "(r0 lemma.0.p1)"),
++        ("(r0 i1))", "(r0 i1)) (assume extra true)"),
++    ]:
++        assert before in proof
++        pr.write_text(proof.replace(before, after, 1))
++        run(*cmd, ok=False)
++        assert not out.exists()
++    pr.write_text(proof)
++    run(*cmd, "--unknown", ok=False)
++    assert not out.exists()
++    assert not list(Path(tmp).glob("out.ump.*"))
++print("native EUF controls passed")
