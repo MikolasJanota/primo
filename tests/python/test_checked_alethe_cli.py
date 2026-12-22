@@ -15,29 +15,35 @@ from pathlib import Path
 class CheckedAletheCli(unittest.TestCase):
     def test_nary_lra_on_original_file(self):
         # Each contradiction depends on an operand beyond the first two.
-        for term in (
-            "(= x x 7)",
-            "(distinct x 7 6 x)",
-            "(= p p false)",
-            "(distinct p false p)",
-            "(not (=> p p p p))",
-            "(not (= (+ x 2 3) 13))",
-            "(not (= (- x 2 3) 3))",
-            "(not (= (* x 2 3) 48))",
-            "(not (= (/ x 2 2 2) 1))",
-            "(not (xor p p p))",
-            "(< 1 x 7)",
-            "(<= 1 2 x 7)",
-            "(> 9 x 10)",
-            "(>= 10 9 x 10)",
-        ):
+        cases = [
+            ("8", term)
+            for term in (
+                "(= x x 7)",
+                "(distinct x 7 6 x)",
+                "(= p p false)",
+                "(distinct p false p)",
+                "(not (=> p p p p))",
+                "(not (= (+ x 2 3) 13))",
+                "(not (= (- x 2 3) 3))",
+                "(not (= (* x 2 3) 48))",
+                "(not (= (/ x 2 2 2) 1))",
+                "(not (xor p p p))",
+                "(< 1 x 7)",
+                "(<= 1 2 x 7)",
+                "(> 9 x 10)",
+                "(>= 10 9 x 10)",
+            )
+        ]
+        # A source decimal and the solved equality must have the same pivot.
+        cases.append(("0.001", "(not (<= 0.0 x 0.001 17.00))"))
+        for value, term in cases:
             with self.subTest(term=term), tempfile.TemporaryDirectory() as tmp:
                 original = Path(tmp) / "input.smt2"
                 proof = Path(tmp) / "checked.alethe"
                 data = (
                     "(set-logic QF_LRA)\r\n(set-info :source |unchanged|)\r\n"
                     "(declare-const x Real)(declare-const p Bool)"
-                    f"(assert (= x 8))(assert p)(assert {term})(check-sat)(exit)\r\n"
+                    f"(assert (= x {value}))(assert p)(assert {term})(check-sat)(exit)\r\n"
                 ).encode()
                 original.write_bytes(data)
                 result = subprocess.run(

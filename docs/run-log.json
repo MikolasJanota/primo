@@ -3,6 +3,49 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-parser-corners",
+      "date": "2026-12-22",
+      "kind": "Parser edge cases through native proof production and checking",
+      "commit": "7c1040e8d127f94fa4f652ea4fd28cd105c4c57b",
+      "um": "681c84d35ae6cc651178066437b3f588d38f2d40",
+      "baseline": "2026-12-22-stock-nary. Job 586119 on d5381dce passed 32/34. Job 586120 rechecked the unchanged UF macro proof with --apply-function-defs and captured the failing decimal pivot in a temporary copy of the LRA candidate. Same 34 source hashes repeated. Job 586132 lacked the compiler header manifest, supplied in 586157.",
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm. Release 586124 (8 CPUs), Debug address sanitizer 586123 (6 CPUs). Same tools and environment as 2026-12-22-stock-nary. Upload the driver as parser_gate.py and the changed test_checked_alethe_cli.py as test_decimal_cli.py. Submitted scripts include resource limits.",
+      "jobs": {
+        "corner": 586130,
+        "control2": 586131,
+        "ctyped": 586157,
+        "matrix2": 586133,
+        "fuzz2": 586136,
+        "full2": 586156,
+        "test2": 586183
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/parser-corners-results.jsonl.gz": "48787b9994c59d33cc03f25071626d16c8af992fbf307e1db9aad12af6af604e",
+        "docs/evidence/data/parser-corners-jobs.jsonl.gz": "cb3ba500ac9c89f7f260dada38474ab35330b3d0d3de130b7874cc80bfce7918"
+      },
+      "results": "34 parser cases, 108 matrix cases and 2000 generated cases in that order. 17, 54 and 987 UNSAT respectively. Require original bytes at every stage, Carcara valid on the original and independent uM kernel challenge proven. All SAT cases require no proof. All matrix and generated input hashes and all 1041 corresponding UNSAT proof hashes matched stock-nary records.",
+      "fuzz": {
+        "generator": "scripts/qualification/source_prefix/check_nary.py",
+        "sha256": "59e471a8486d323502ce1b1004bbc876c3050235037c869e3d3b0e71a6aaec81",
+        "command": "python3.11 parser_gate.py --um \"$PWD/n53\" --translator \"$PWD/n53/smt/nary-asan\" --ax \"$PWD/ax\" --finitary \"$PWD/finitary.umd\" --solver \"$HOME/primo-nary-7c1040e8/build-slurm-rel/primo\" --reference \"$Z3\" --carcara \"$CARCARA\" --cadical \"$CADICAL\" --seed \"$((2026122300+SLURM_ARRAY_TASK_ID))\" --out \"fuzz-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 original.smt2",
+        "solver": "$PRIMO --quiet original.smt2",
+        "job": 586136,
+        "seeds": "2026122300 through 2026122319, 50 per logic per seed",
+        "count": 2000,
+        "timeout_seconds_per_process": 45,
+        "passed": 2000,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/fuzz-586136/<task>/, no failures"
+      },
+      "verification": "make lint RUFF=/workspace/.venv/bin/ruff, focused clang-tidy-21 with existing style advisories, misc-include-cleaner clean. ASan CTest 55 of 55, Python discovery 597 of 597, updated CLI module 3 of 3 and four standalone C reader sanitizer suites passed."
+    },
+    {
       "id": "2026-12-22-stock-nary",
       "date": "2026-12-22",
       "kind": "N-ary Alethe proofs on unmodified Carcara and independent uM challenges",

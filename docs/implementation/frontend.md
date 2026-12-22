@@ -681,3 +681,25 @@ eliminations still require explicit proof steps. For Real arithmetic the
 reader accepts only a unit `poly_simp` equation without premises and
 derives it using the existing affine normalizer. The independent challenge
 builders and kernel remain unchanged.
+
+#### Decimal pivots
+
+A source decimal can have a single exact rational token in the proof.
+When lowering the same rational from a solver term,
+[`AletheTerms::rational`](https://github.com/MikolasJanota/primo/blob/7c1040e8d127f94fa4f652ea4fd28cd105c4c57b/src/smt/alethe_terms.cpp#L62)
+reuses that interned token before constructing a division. Otherwise a registered unit can
+have a different pivot from its source proof. For each selected preprocessing fact registered as a unit,
+[`Replay::selected`](https://github.com/MikolasJanota/primo/blob/7c1040e8d127f94fa4f652ea4fd28cd105c4c57b/src/smt/alethe_replay.cpp#L1091)
+compares the derived signed literal with the registered unit and rejects
+any discrepancy. Test an equality substitution with the same decimal in
+a chained comparison.
+
+The {download}`proof qualification driver <../../scripts/qualification/source_prefix/check_nary.py>`
+accepts `--parser-corners` to exercise patterns from Primo's parser,
+session and byte-offset tests on complete single-query inputs. The
+suite combines quoted identifiers, shadowing, parallel bindings,
+embedded command delimiters, comments, definitions and exact decimals
+with n-ary operators. Every shape has a SAT and an UNSAT case.
+Carcara expands definitions in both logics. Neither reader needs a
+modified file. The syntax-only rejection and incremental tests remain
+separate. See record `2026-12-22-parser-corners` in the run log.

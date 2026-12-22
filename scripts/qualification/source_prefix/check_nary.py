@@ -56,6 +56,29 @@ def cases(uf, n):
         yield f"real-{op}", ["(= x 8)"], f"(= ({op} x {rest}) {expected[n - 3]})", True
 
 
+def parser_corners(uf):
+    # Adapt the lexical categories and metadata in smtlib_parser_tests.cpp,
+    # canonical_names_and_categories in smt_session_tests.cpp, and the
+    # misleading command delimiters in parser_corpus_smoke.py.
+    yield "shadow-quoted", ["p"], "(let ((|p| false)) (xor p true true))", False
+    yield "shadow-bare", ["|p|"], "(let ((p false)) (xor |p| true true))", False
+    yield "parallel", ["p"], "(let ((p false) (q |p|)) (=> q true |p|))", False
+    yield "comment", ["p"], "(xor p ; ignored ) (check-sat)\r\n false true)", False
+    yield "quoted-close", ["|a)|"], "(= |a)| true false)", False
+    yield "quoted-head", ["|let|"], "(xor |let| true false)", False
+    yield "macro", ["p"], "(xor saved false true)", False
+    if uf:
+        yield (
+            "quoted-object",
+            ["(= |+i| x)"],
+            "(let ((?x |+i|)) (distinct ?x y x))",
+            False,
+        )
+    else:
+        yield "numeric-name", ["(= |17| 8)"], "(< 1 |17| 17)", True
+        yield "decimal", ["(= x 0.001)"], "(<= 0.0 x 0.001 17.00)", True
+
+
 def generated(uf, rng, i):
     # Change both arity and positions. Include repeated terms and make
     # truth depend on operands beyond the first two.
@@ -114,6 +137,15 @@ def test(a, d, uf, facts, term, truth, unsat, row):
         problem += ["(declare-sort U 0)", "(declare-fun f (U) U)"]
     problem += [f"(declare-const {x} {sort})" for x in "xyzw"]
     problem += [f"(declare-const {x} Bool)" for x in "pqrs"]
+    if row.get("parser_corner"):
+        problem += [
+            '(set-info :notes "quoted ""; (check-sat)""")',
+            "(set-info :category |two\nlines|)",
+            "(declare-const |a)| Bool)",
+            "(declare-const |let| Bool)",
+            "(define-fun saved () Bool |p|)",
+            "(declare-const |+i| U)" if uf else "(declare-const |17| Real)",
+        ]
     problem += [
         f"(assert {x})" for x in [*facts, term if truth != unsat else f"(not {term})"]
     ]
@@ -155,7 +187,7 @@ def test(a, d, uf, facts, term, truth, unsat, row):
         if any(x.exists() for x in [proof, d / "pre", d / "pre.alethe"]):
             raise ValueError("SAT published output")
         return
-    flags = ["--expand-let-bindings"]
+    flags = ["--expand-let-bindings", "--apply-function-defs"]
     if uf:
         run(
             "complete",
@@ -176,7 +208,7 @@ def test(a, d, uf, facts, term, truth, unsat, row):
         )
         replay = [tool, source, proof, ch, sol, "--raw"]
     else:
-        flags += ["--apply-function-defs", "--allow-int-real-subtyping"]
+        flags.append("--allow-int-real-subtyping")
         run("challenge", [a.um / "smt/build-lra-challenge", a.finitary, source, ch])
         replay = [
             a.um / "smt/prove-typed-lra",
@@ -241,6 +273,22 @@ def test(a, d, uf, facts, term, truth, unsat, row):
 
 
 def plans(args):
+    if args.parser_corners:
+        for uf in (False, True):
+            for name, facts, term, truth in parser_corners(uf):
+                for unsat in (False, True):
+                    yield (
+                        {
+                            "logic": "uf" if uf else "lra",
+                            "name": name,
+                            "unsat": unsat,
+                            "parser_corner": True,
+                        },
+                        facts,
+                        term,
+                        truth,
+                    )
+        return
     if args.seed is not None:
         rng = random.Random(args.seed)
         for i in range(100):
@@ -290,7 +338,9 @@ def main():
         "translator",
     ]:
         parser.add_argument("--" + name, type=Path, required=name != "translator")
-    parser.add_argument("--seed", type=int)
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--seed", type=int)
+    suite.add_argument("--parser-corners", action="store_true")
     args = parser.parse_args()
     if not os.getenv("SLURM_JOB_ID"):
         parser.error("requires SLURM")
