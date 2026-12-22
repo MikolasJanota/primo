@@ -3,6 +3,81 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-uf-bool-arguments",
+      "date": "2026-12-22",
+      "kind": "UF Bool arguments in native source completion and checked replay",
+      "commit": "8aa66f5faaaa8996c35ae1f08ed870592637e1bc",
+      "um": "2e947d98889f23ad4fc188942565844ea62fdb34",
+      "queue": "contrib/patches/micromath/uf-typed-v57",
+      "queue_manifest_sha256": "9c770d2d27893dbc92077bb04dda1e16fba1fdab2b06f4210f29ae2dda22e2e7",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-bool-arguments-results.jsonl.gz": "19dfc58f844e711031b5732679eebb46bcc20005a9a3a288432001122769c800",
+        "docs/evidence/data/uf-bool-arguments-jobs.jsonl.gz": "1c1272b6adad76bb40f59c3ba3c30437b62406484988a4d66f138159871fa7d7",
+        "docs/evidence/data/uf-bool-arguments-matrix.jsonl.gz": "ffb16d6f4845e62193283907c7c33e53851e81821651c84e936037ad78ca44e9",
+        "docs/evidence/data/uf-bool-arguments-tests.jsonl.gz": "71d89cff131d9534418ad7663c3493cbd27d95e8cef5f2a34b5a171a16212f8d",
+        "docs/evidence/data/uf-bool-arguments-cvc5.jsonl.gz": "6a257ee6360ced534e5fa1e2c2db311e6254f3bf961f43be1c853ac4f6aaf566"
+      },
+      "environment": "SLURM Release 587605 via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm. Jobs in primo-uf-typed-v50-ce5aeb90 on compute,gpu excluding node-01,dgx-3. The jobs evidence contains submitted scripts. names57.tgz was archived from staged uM tree adf9f126aac4d2fdfb6140bb5d66d3f131c0884a. Only NativeUF.md, PreparedUF.md and TypedUF.md changed after testing. Earlier development jobs 587975, 587977 and 587982 ran the build, nine probes and the initial 29 cases.",
+      "jobs": {
+        "asan": 588026,
+        "compare": 588081,
+        "final": 588049,
+        "full2": 588048,
+        "fuzz": 588027,
+        "matrix2": 588047,
+        "retry": 588113,
+        "um": 588025
+      },
+      "executables_sha256": {
+        "Z3": "54bae839dd54e262edac6f755fc99659ce2a121301faff20a3e3b94478dcead0",
+        "PRIMO": "9e256be99a317112a61da49da0703f3242ce7f3c4dd71a1de871c5661a0c13b0",
+        "CADICAL": "ad26fd4658a9ddd45925f7f39992aee3b759b28c999a34f8086e09c5b9a01bc4",
+        "CARCARA": "281fc8209f524bc04d2ffe56f85b827f9706fa68fc05c22f9d9caf810d57e756",
+        "translate-typed-uf": "634444fa45af0f8d42aa7e24b76303e3614fecf168f165b22a84dfe682a30841",
+        "build-typed-challenge": "c5c994e7cafc34cde42c5e06f5ba0a3d50ada5bab52323a7d9592cb7fca90812",
+        "prove-lrat": "ac42d7acaed7aa46c62b7c4829d471c014ca5b186380b32902a905d610f90359",
+        "check-solution": "10e19822f965588031949313425d18a8883c04e4ae5b89b4aac6bed3cb5c8e37",
+        "cvc5": "7562a8b0b835e3eaad5f1a7b4616cd762350cf567b6be03d7e8ee24fa5ced5ee"
+      },
+      "qualification": "Job 588049 selects all 29 Boolean-domain declarations by manifest row, including 19 with applications and 10 unused. Rechecked path and SHA-256 plus original challenge digest against um-typed-v49. Ordinary solve separately, then native --complete-source with CaDiCaL and one optional Primo refinement. Carcara and raw uM replay on original, standalone check-solution. Temporary proofs discarded. Stage times include startup. Address space 8 GiB. Limits in seconds are 120 challenge/ordinary, 300 completion/Carcara/kernel and 900 replay.",
+      "outcomes": {
+        "verified": 29
+      },
+      "coverage": {
+        "declared_unsat": 4361,
+        "previous_verified": 4286,
+        "added": 29,
+        "combined_verified": 4315,
+        "remaining": 46,
+        "scope": "Union across versions and limits. Prior verified cases not rerun. Remaining historical classifications are 34 export timeouts, seven unknowns, three Carcara memory failures and two expanded term limits."
+      },
+      "comparison": "cvc5 1.3.4 f3b21c4, --dump-proofs --proof-format-mode=alethe. Removed only the UNSAT answer line. All 29 answers UNSAT. Identical proof digests across jobs. Carcara 1.1.0 819f309 default (588113) valid 1, holey 21, invalid 7 (six ite-eq, one distinct-false unknown). With --expand-let-bindings --apply-function-defs (588081, same settings as v57) valid 1, holey 10, invalid 18 including 11 premise mismatches. No extra rule files or ignored rules. 13 separate small controls with default generator all holey, including control-2 where the two disjunctions are connected via true, trans and cong but six rewrites have holes. Two nondefault producer modes also recorded. This tests interoperability, not solver soundness.",
+      "verification": "588025 normal and 588026 ASan/UBSan including 11 fixed UNSAT, one SAT and a corrupted link rejected without a certificate. 588047 UF/LRA n-ary matrix 108/108 including 54 UNSAT proofs. 588048 Python suite 597/597. Verified recovery by fsck, bundle fetch and patch replay with identical tip tree.",
+      "fuzz": {
+        "generator": "uM tests/test-boolean-arguments.py",
+        "sha256": "0ee0641a6e2f9c4d9026e0a57980b485ab86cf8eedb6d3e1e04780a3a36e617a",
+        "command": "python3.11 tests/test-boolean-arguments.py --seed \"$((2026123000 + SLURM_ARRAY_TASK_ID))\" --count 50 --out \"$out/failures\" >\"$out/data\"",
+        "reference": "$Z3 input.smt2",
+        "solver": "$PRIMO --quiet input.smt2",
+        "job": 588027,
+        "seeds": "2026123000 through 2026123019, 50 QF_UF cases per seed",
+        "count": 1000,
+        "timeout_seconds_per_process": 30,
+        "passed": 1000,
+        "sat": 500,
+        "unsat": 500,
+        "verified_proofs": 500,
+        "rejected_sat": 500,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/boolean-588027/<task>/data and failures/. No failures."
+      }
+    },
+    {
       "id": "2026-12-22-uf-predicates",
       "date": "2026-12-22",
       "kind": "Shared EUF congruence proofs for positive-arity predicates over object arguments",
