@@ -6,6 +6,7 @@
 #include <cassert>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -15,6 +16,7 @@
 #include "core/symbol_table.hpp"
 #include "core/term_manager.hpp"
 #include "sat/cadical_backend.hpp"
+#include "smt/alethe_lemma.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/clausifier.hpp"
 #include "smt/conflict_ackermann.hpp"
@@ -605,6 +607,43 @@ void mixed_boolean_and_euf_conflict_is_unsat() {
     (check-sat)
   )");
   assert(result.result == CheckSatResult::Unsat);
+}
+
+void equality_proof_marks_only_needed_congruences() {
+  primo::core::SymbolTable symbols;
+  const auto sort = symbols.declare_sort("A");
+  const auto a_id = symbols.declare_constant("a", sort);
+  const auto b_id = symbols.declare_constant("b", sort);
+  const auto c_id = symbols.declare_constant("c", sort);
+  const auto f = symbols.declare_function("f", {sort}, sort);
+  const auto g = symbols.declare_function("g", {sort}, sort);
+  primo::core::TermManager terms(symbols);
+  const auto a = terms.mk_constant(a_id), b = terms.mk_constant(b_id), c = terms.mk_constant(c_id);
+  const auto fa = terms.mk_app(f, {a}), fc = terms.mk_app(f, {c});
+  const auto ffa = terms.mk_app(f, {fa}), ffc = terms.mk_app(f, {fc});
+  const auto ga = terms.mk_app(g, {a}), gc = terms.mk_app(g, {c});
+  using Fact = std::pair<primo::core::TermId, bool>;
+  // Include both g terms without equating them. Only f is needed.
+  std::vector<Fact> facts{{terms.mk_eq(b, a), false},
+                          {terms.mk_eq(b, c), false},
+                          {terms.mk_eq(ga, fa), true},
+                          {terms.mk_eq(gc, fc), true},
+                          {terms.mk_eq(ffa, ffc), true}};
+  std::ostringstream out;
+  assert(primo::smt::write_alethe_equality_lemma(out, 0, terms, facts, {}));
+  const auto proof = out.str();
+  const auto first = proof.find(":rule cong");
+  assert(first != std::string::npos);
+  const auto second = proof.find(":rule cong", first + 1);
+  assert(second != std::string::npos && proof.find(":rule cong", second + 1) == std::string::npos);
+  assert(proof.find(":rule trans") != std::string::npos);
+  assert(!primo::smt::write_alethe_equality_lemma(out, 1, terms, facts, [] { return true; }));
+  facts.pop_back();
+  try {
+    primo::smt::write_alethe_equality_lemma(out, 2, terms, facts, {});
+    assert(false);
+  } catch (const std::invalid_argument&) {
+  }
 }
 
 void predicate_applications_respect_congruence() {
@@ -3615,6 +3654,7 @@ int main() {
   distinct_lowers_to_pairwise_disequalities();
   mixed_boolean_and_euf_can_be_sat();
   mixed_boolean_and_euf_conflict_is_unsat();
+  equality_proof_marks_only_needed_congruences();
   predicate_applications_respect_congruence();
   annotated_assertions_are_solved();
   define_fun_macros_are_expanded();

@@ -637,6 +637,35 @@ preprocessing. The {download}`signature check <../../src/smt/cnf_export.cpp>`
 rejects Boolean arguments even on unused declarations. The typed
 challenge builder can encode them independently.
 
+#### Building an equality explanation for one Alethe anchor
+
+The design here uses Primo's existing union-find and an explanation
+forest. It is a local proof reconstruction algorithm. It does not rely
+on the theory solver's merge order or retain solver pointers.
+
+* Collect the subterms of the signed facts and number them locally.
+  Only successful unions enter the forest. Premise edges store their
+  assumption labels. Derived edges store the two applications.
+* Index applications by symbol and the ordered list of current argument
+  representatives. Equal keys justify a merge. Unions can make old keys
+  stale, but never invalidate equality witnessed by a key. Rebuild the
+  index on every pass until no union succeeds. One pass over A applications
+  of bounded arity costs O(A log A) ordered map work plus representative
+  lookups. There can be as many changing passes as successful unions.
+* After choosing the contradiction, root each tree and trace the unique
+  path between the required endpoints. Scan merges backwards to mark
+  needed argument paths. When an application pair merged, its argument
+  paths already existed. Later unions connect different trees and cannot
+  change those paths. Thus every dependency points to an earlier merge.
+  Emit marked congruences in forward order with explicit orientations
+  and reflexivity for identical arguments. All assumptions remain in the
+  discharge, including ones that need no intermediate steps.
+* Storage for numbering, classes and forest is linear in collected terms.
+  Walking paths costs their total length, which can be quadratic. The
+  writer keeps the graph for one anchor and never creates source terms.
+  Check nested congruences, reversed paths, irrelevant applications,
+  cancellation and predicate conflicts with independent replay.
+
 #### Boolean arguments in source UF replay
 
 Use the {download}`v57 queue <../../contrib/patches/micromath/uf-typed-v57/README.md>`

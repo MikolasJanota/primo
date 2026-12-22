@@ -1,10 +1,9 @@
-#include <algorithm>
-#include <iterator>
 #include <map>
 #include <ostream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "core/term_manager.hpp"
@@ -19,7 +18,7 @@ using core::TermId;
 class EqualityProof {
  public:
   EqualityProof(std::ostream& out, const core::TermManager& terms, std::string prefix)
-      : out_(out), terms_(terms), prefix_(std::move(prefix)), classes_(terms.size()) {}
+      : out_(out), terms_(terms), prefix_(std::move(prefix)) {}
 
   std::string term(TermId id) const {
     std::ostringstream text;
@@ -31,70 +30,137 @@ class EqualityProof {
     while (!pending.empty()) {
       const auto id = pending.back();
       pending.pop_back();
-      if (!edges_.try_emplace(id).second) continue;
+      if (!index_.try_emplace(id, vertices_.size()).second) continue;
+      vertices_.push_back(Vertex{id});
       const auto& node = terms_.get(id);
       pending.insert(pending.end(), node.children.begin(), node.children.end());
     }
   }
-  void join(TermId a, TermId b, const std::string& reference) {
-    if (!classes_.unite(a, b)) return;
-    edges_.at(a).push_back({b, reference, false});
-    edges_.at(b).push_back({a, reference, true});
+
+  void initialize() { classes_.reset(vertices_.size()); }
+
+  void join(TermId a, TermId b, std::string reference) {
+    auto i = index_.at(a), j = index_.at(b);
+    if (!classes_.unite(i, j)) return;
+    vertices_[i].edges.push_back(edges_.size());
+    vertices_[j].edges.push_back(edges_.size());
+    edges_.push_back({i, j, std::move(reference)});
   }
-  std::string explain(TermId a, TermId b) {
-    if (a == b) return step(a, b, "refl", {});
-    std::map<TermId, Edge> previous;
-    std::vector<TermId> queue{a};
-    previous.emplace(a, Edge{a, {}, false});
-    for (std::size_t i = 0; i < queue.size() && !previous.contains(b); ++i) {
-      for (const auto& edge : edges_.at(queue[i])) {
-        if (previous.emplace(edge.other, Edge{queue[i], edge.id, edge.reverse}).second)
-          queue.push_back(edge.other);
-      }
-    }
-    std::vector<std::string> path;
-    for (auto id = b; id != a;) {
-      const auto& edge = previous.at(id);
-      path.push_back(edge.reverse ? step(edge.other, id, "symm", {edge.id}) : edge.id);
-      id = edge.other;
-    }
-    std::ranges::reverse(path);
-    return path.size() == 1 ? path.front() : step(a, b, "trans", path);
-  }
-  bool connected(TermId a, TermId b) const { return classes_.same(a, b); }
+
+  bool connected(TermId a, TermId b) const { return classes_.same(index_.at(a), index_.at(b)); }
+
+  // docs/implementation/frontend.md, "Building an equality explanation".
+  // A stale key can miss a new equality but cannot justify a false one.
   bool saturate(const std::function<bool()>& cancelled) {
-    bool changed = true;
-    while (changed) {
-      changed = false;
-      for (auto i = edges_.begin(); i != edges_.end(); ++i) {
+    std::size_t before = 0;
+    do {
+      before = edges_.size();
+      std::map<std::vector<std::size_t>, TermId> signatures;
+      for (const auto& vertex : vertices_) {
         if (cancelled && cancelled()) return false;
-        const auto& left = terms_.get(i->first);
-        if (left.kind != core::TermKind::Application) continue;
-        for (auto j = std::next(i); j != edges_.end(); ++j) {
-          const auto& right = terms_.get(j->first);
-          if (left.kind != right.kind || left.symbol != right.symbol ||
-              connected(i->first, j->first))
-            continue;
-          if (!std::ranges::equal(left.children, right.children,
-                                  [this](auto a, auto b) { return connected(a, b); }))
-            continue;
-          std::vector<std::string> args;
-          for (std::size_t k = 0; k < left.children.size(); ++k)
-            args.push_back(explain(left.children[k], right.children[k]));
-          join(i->first, j->first, step(i->first, j->first, "cong", args));
-          changed = true;
-        }
+        const auto& node = terms_.get(vertex.id);
+        if (node.kind != core::TermKind::Application || node.children.empty()) continue;
+        std::vector<std::size_t> key;
+        key.reserve(node.children.size() + 1);
+        key.push_back(node.symbol);
+        for (auto child : node.children) key.push_back(classes_.find(index_.at(child)));
+        const auto [pos, inserted] = signatures.try_emplace(std::move(key), vertex.id);
+        if (!inserted) join(pos->second, vertex.id, {});
       }
-    }
+    } while (before != edges_.size());
     return true;
   }
 
+  std::string explain(TermId a, TermId b) {
+    root_forest();
+    mark(a, b);
+    // A unique path between already connected children never changes.
+    // Therefore every dependency precedes the edge that needs it.
+    for (auto it = edges_.rbegin(); it != edges_.rend(); ++it) {
+      if (!it->needed || !it->id.empty()) continue;
+      arguments(*it, [&](TermId l, TermId r) { mark(l, r); });
+    }
+    for (auto& edge : edges_) {
+      if (!edge.needed || !edge.id.empty()) continue;
+      std::vector<std::string> args;
+      arguments(edge, [&](TermId l, TermId r) { args.push_back(path(l, r)); });
+      edge.id = step(vertices_[edge.left].id, vertices_[edge.right].id, "cong", args);
+    }
+    return path(a, b);
+  }
+
  private:
-  struct Edge {
-    TermId other;
-    std::string id;
-    bool reverse;
+  struct Vertex {
+    TermId id;
+    std::vector<std::size_t> edges{};
+    std::size_t depth = 0;
+    std::size_t parent_edge = 0;
   };
+  struct Edge {
+    std::size_t left, right;
+    std::string id;
+    bool needed = false;
+  };
+
+  template <class F>
+  void arguments(const Edge& edge, F visit) const {
+    const auto& left = terms_.get(vertices_[edge.left].id).children;
+    const auto& right = terms_.get(vertices_[edge.right].id).children;
+    for (std::size_t i = 0; i < left.size(); ++i) visit(left[i], right[i]);
+  }
+
+  void root_forest() {
+    std::vector<std::size_t> pending;
+    for (std::size_t root = 0; root < vertices_.size(); ++root) {
+      if (vertices_[root].depth) continue;
+      vertices_[root].depth = 1;
+      pending.push_back(root);
+      while (!pending.empty()) {
+        const auto next = pending.back();
+        pending.pop_back();
+        for (auto index : vertices_[next].edges) {
+          const auto& edge = edges_[index];
+          auto child = edge.left == next ? edge.right : edge.left;
+          if (vertices_[child].depth) continue;
+          vertices_[child].depth = vertices_[next].depth + 1;
+          vertices_[child].parent_edge = index;
+          pending.push_back(child);
+        }
+      }
+    }
+  }
+
+  template <class F>
+  void walk(TermId a, TermId b, F visit) {
+    auto i = index_.at(a), j = index_.at(b);
+    while (i != j) {
+      bool backward = vertices_[i].depth < vertices_[j].depth;
+      auto& child = backward ? j : i;
+      if (vertices_[child].depth <= 1) throw std::logic_error("disconnected equality path");
+      auto& edge = edges_[vertices_[child].parent_edge];
+      const bool from_left = child == edge.left;
+      visit(edge, backward, from_left == backward);
+      child = from_left ? edge.right : edge.left;
+    }
+  }
+
+  void mark(TermId a, TermId b) {
+    walk(a, b, [](Edge& edge, bool, bool) { edge.needed = true; });
+  }
+
+  std::string path(TermId a, TermId b) {
+    if (a == b) return step(a, b, "refl", {});
+    std::vector<std::string> head, tail;
+    walk(a, b, [&](const Edge& edge, bool backward, bool reverse) {
+      if (edge.id.empty()) throw std::logic_error("forward congruence reference");
+      (backward ? tail : head)
+          .push_back(
+              reverse ? step(vertices_[edge.right].id, vertices_[edge.left].id, "symm", {edge.id})
+                      : edge.id);
+    });
+    head.insert(head.end(), tail.rbegin(), tail.rend());
+    return head.size() == 1 ? head.front() : step(a, b, "trans", head);
+  }
   std::string step(TermId a, TermId b, std::string_view rule,
                    const std::vector<std::string>& refs) {
     const auto id = prefix_ + "e" + std::to_string(next_++);
@@ -111,7 +177,9 @@ class EqualityProof {
   const core::TermManager& terms_;
   std::string prefix_;
   theory::equality::UnionFind classes_;
-  std::map<TermId, std::vector<Edge>> edges_;
+  std::unordered_map<TermId, std::size_t> index_;
+  std::vector<Vertex> vertices_;
+  std::vector<Edge> edges_;
   std::size_t next_ = 0;
 };
 }  // namespace
@@ -143,7 +211,13 @@ bool write_alethe_equality_lemma(std::ostream& out, std::size_t index,
     complements.push_back(negative ? expression : "(not " + expression + ")");
     ids.push_back(prefix + "p" + std::to_string(ids.size()));
     out << "(assume " << ids.back() << ' ' << signed_facts.back() << ")\n";
-    if (!predicate && !negative) proof.join(node.children[0], node.children[1], ids.back());
+  }
+  proof.initialize();
+  for (std::size_t i = 0; i < facts.size(); ++i) {
+    const auto [atom, negative] = facts[i];
+    const auto& node = terms.get(atom);
+    if (node.kind == core::TermKind::Equality && !negative)
+      proof.join(node.children[0], node.children[1], ids[i]);
   }
   if (!proof.saturate(cancelled)) return false;
   for (std::size_t i = 0; i < facts.size(); ++i) {
