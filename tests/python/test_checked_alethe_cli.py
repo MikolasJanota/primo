@@ -13,6 +13,65 @@ from pathlib import Path
     "set PRIMO, CADICAL and CARCARA for checked proof export",
 )
 class CheckedAletheCli(unittest.TestCase):
+    def test_nary_lra_on_original_file(self):
+        # Each contradiction depends on an operand beyond the first two.
+        for term in (
+            "(= x x 7)",
+            "(distinct x 7 6 x)",
+            "(= p p false)",
+            "(distinct p false p)",
+            "(not (=> p p p p))",
+            "(not (= (+ x 2 3) 13))",
+            "(not (= (- x 2 3) 3))",
+            "(not (= (* x 2 3) 48))",
+        ):
+            with self.subTest(term=term), tempfile.TemporaryDirectory() as tmp:
+                original = Path(tmp) / "input.smt2"
+                proof = Path(tmp) / "checked.alethe"
+                data = (
+                    "(set-logic QF_LRA)\r\n(set-info :source |unchanged|)\r\n"
+                    "(declare-const x Real)(declare-const p Bool)"
+                    f"(assert (= x 8))(assert p)(assert {term})(check-sat)(exit)\r\n"
+                ).encode()
+                original.write_bytes(data)
+                result = subprocess.run(
+                    [
+                        os.environ["PRIMO"],
+                        "--quiet",
+                        "--export-alethe",
+                        proof,
+                        original,
+                    ],
+                    capture_output=True,
+                    timeout=45,
+                    check=False,
+                )
+                self.assertEqual(
+                    (result.returncode, result.stdout.strip()),
+                    (0, b"unsat"),
+                    result.stderr,
+                )
+                checked = subprocess.run(
+                    [
+                        os.environ["CARCARA"],
+                        "check",
+                        "--allow-int-real-subtyping",
+                        "--expand-let-bindings",
+                        "--apply-function-defs",
+                        proof,
+                        original,
+                    ],
+                    capture_output=True,
+                    timeout=45,
+                    check=False,
+                )
+                self.assertEqual(
+                    (checked.returncode, checked.stdout.strip()),
+                    (0, b"valid"),
+                    checked.stderr,
+                )
+                self.assertEqual(original.read_bytes(), data)
+
     def test_checked_proof_and_failure_controls(self):
         # Metadata contains SMT-escaped quotes and a semicolon. The quoted numeric
         # variable and the bare numeral must remain distinct in the proof.

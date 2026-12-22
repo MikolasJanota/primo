@@ -4632,3 +4632,63 @@ link each proof to its kernel job. The
 {download}`qualification archive <../evidence/data/qflra-default-532181.zip>`
 includes the model checks, mutation inputs, replay receipts, family
 totals and reproduction scripts.
+
+## Checking n-ary applications on the original files
+
+For checked QF_LRA export, [`src/main.cpp`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/main.cpp) opens the file in binary mode.
+[`src/cli/checked_alethe.cpp`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/cli/checked_alethe.cpp) takes a byte snapshot of the input stream.
+Both source and prepared proof attempts go to Carcara against that
+snapshot. The checker expands lets and definitions and allows Int/Real
+subtyping. Publication requires exit zero and the single verdict `valid`.
+The separate uM builder reads the original assertions and constructs the
+challenge from their negated conjunction. Replay must identify each
+assumption or prove the change of spelling. The kernel checks the
+resulting challenge. Its verdict still depends on correct translation
+from SMT-LIB to that challenge.
+
+SLURM job 585133 compared source and proof hashes with the archived
+manifests before checking, ran Carcara on the original paths, rebuilt
+the uM challenges and checked the input hashes again. All 661 default
+and 458 frozen records passed. These overlap in 185 source/proof pairs,
+giving 934 pairs on 661 inputs. Every challenge matched a historical
+digest for that source. The default triples match earlier kernel receipts.
+The frozen proofs have separate v50 kernel results, including nine
+retries. This audit reused those kernel results.
+See the {download}`per-record audit <../evidence/data/alethe-original-audit.jsonl.gz>`.
+
+The older UF diagnostic and oracle workflows had a different boundary.
+[`uf_source_audit.py`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/scripts/uf_source_audit.py) removed metadata and the final exit for legacy tools.
+Carcara still read the original. [`uf_source_probe.py`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/scripts/uf_source_probe.py) also tried dropping
+unused sorts in a diagnostic. Such runs cannot establish that both readers
+accept the original bytes. Native UF completion and replay use the original
+path, as do Carcara and the independent challenge builder. Internally the
+translator writes a private projection for Boolean replay after justifying
+the changes in the proof. Checks of prepared fragments alone do not qualify
+as original-file certificates.
+
+Job 585381 counted applications with more than two operands in assertions
+and definitions across 1,753 QF_LRA files. Among the operators surveyed,
+632 files used wide `and`, 550 used wide `or` and 554 used wide `+`.
+The groups overlap. Existing solver tests included ternary `<=` and
+subtraction, but required rejection of a three-factor product.
+They did not establish end-to-end proof coverage.
+
+The {download}`test driver <../../scripts/qualification/source_prefix/check_nary.py>`
+pairs SAT and UNSAT at arities three and four. It checks original bytes
+after each process. Job 585493 used Carcara 1.1.0 at `819f309` and the
+v52 uM reader. Ordinary Primo and Z3 agreed on all 108 cases.
+
+| Logic | SAT without proof | UNSAT accepted by both | UNSAT blocked at Carcara |
+| --- | ---: | ---: | ---: |
+| QF_LRA | 34 | 22 | 12 |
+| QF_UF | 20 | 18 | 2 |
+
+Both logics failed on wide `xor`. LRA also failed on all four ordered
+relations and division. The isolated tests in jobs 584865 and 585379
+show that this checker rejects `nary_elim` for those operators. The
+division example also failed arithmetic checking without elimination.
+LRA stops at checked export, before uM replay. Both UF exclusive-or
+proofs passed uM alone. The test driver exits unsuccessfully on these
+14 cases and keeps the failure directories. Thirty mutations of proof
+steps were rejected. See the {download}`case results <../evidence/data/nary-core.jsonl.gz>`
+and record `2026-12-22-nary` in `docs/run-log.json`.

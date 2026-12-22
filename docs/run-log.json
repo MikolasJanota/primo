@@ -3,6 +3,106 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-22-nary",
+      "date": "2026-12-22",
+      "kind": "Original-file certificate audit and n-ary Core and Real tests",
+      "commit": "3b12249c26c2dee34af8a8cae99408dc5b21a44a",
+      "um": "e3b2a189a3bfa16a257f16771411e4fb36c11cc9",
+      "queue": "contrib/patches/micromath/uf-typed-v52",
+      "queue_manifest_sha256": "9a56b933264f0f5d77c38f3565238aaa8ea12a2dcdb24d5338ea222aa33d6c5d",
+      "evidence_sha256": {
+        "docs/evidence/data/alethe-original-audit.jsonl.gz": "e31ef7db36a9aae7ac1fad7f733350995de366210ed222978bf5b04b0a96b73e",
+        "docs/evidence/data/lra-arity.jsonl.gz": "0035db0adbe8364bda1b1cef1adb34344eceb6c3342331cf23eef0ad9f6be7dd",
+        "docs/evidence/data/nary-core.jsonl.gz": "fa74caa2fa4925f5f29091088703427d6514ca9b2ddce7698386231ea892e77a",
+        "docs/evidence/data/nary-generated.jsonl.gz": "bf14cc891adcf38eb1dfccf8f246d7901fd9858ead810ae4f74c7c966f4af686",
+        "docs/evidence/data/nary-uf-diagnostic.jsonl.gz": "6db9e9ce34df1e86ef6974e1d673cc3f20f27cdfc6df5a632b8497fd27e68399",
+        "docs/evidence/data/nary-jobs.jsonl.gz": "ccb6842089005d801b17bdcfaedf022cbd3721f5af7ebf781349995f169fe116"
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm, Release 585483 (8 CPUs) and Debug address sanitizer 585482 (6 CPUs), cadical-3.0.0-7b99c07. Native tools in primo-uf-typed-v50-ce5aeb90/n52. Carcara 1.1.0 git 819f309. nary-jobs records submitted scripts, limits and rule probes. v52 is v51 plus the files in patch 17. Job 585488 rebuilt the translator and arithmetic reader, ran C session ASan/UBSan and native controls. Standalone kernel and axioms unchanged.",
+      "audit": {
+        "job": 585133,
+        "default": 661,
+        "frozen": 458,
+        "distinct_inputs": 661,
+        "distinct_pairs": 934,
+        "matched_challenges": 1119,
+        "valid_original": 1119,
+        "checks": "Join kind,index against qflra-default-532181 and qflra-native-alethe-80f907b0-corpus. Compare before and after hashes, rebuild with um/smt/build-lra-challenge. Original kernel receipt triples for default from qflra-full-auto-515474, qflra-witness-527759 and archived qflra-*.zip receipts. For frozen, join um-typed-lra-v50 by index and path, comparing both verified solution hashes including retry where present. No fresh corpus kernel run.",
+        "inventory_job": 585381,
+        "files": 1753,
+        "wide_in_assert_or_definition": {
+          "and": 632,
+          "or": 550,
+          "+": 554
+        },
+        "inventory_format": "[index, status, application counts by head]"
+      },
+      "matrix": {
+        "job": 585493,
+        "driver": "scripts/qualification/source_prefix/check_nary.py",
+        "cases": 108,
+        "sat": 54,
+        "unsat": 54,
+        "ordinary_agree": 108,
+        "both_verified": 40,
+        "lra_verified": 22,
+        "uf_verified": 18,
+        "mutation_rejected": 30,
+        "failed": 14,
+        "notes": "Nonzero exit. UF and LRA ternary and quaternary xor, LRA < <= > >= and / blocked by Carcara. UF xor passes uM. Checked LRA export stops before uM. Isolated elimination probes 584865,584885,585379. Retained failures in matrix-585493. The seed option changes only the generated suite."
+      },
+      "fuzz": {
+        "job": 585517,
+        "generator": "scripts/qualification/source_prefix/check_nary.py",
+        "sha256": "47019bf53892ca7f8abe22321e44fa0b8f84e6a36e3f6b54ff41b4303e60a039",
+        "command": "python3.11 check_nary.py --um \"$PWD/n52\" --translator \"$PWD/n52/smt/nary-asan\" --ax \"$PWD/ax\" --finitary \"$PWD/finitary.umd\" --solver \"$HOME/primo-nary-3b12249c/build-slurm-rel/primo\" --reference \"$Z3\" --carcara \"$CARCARA\" --cadical \"$CADICAL\" --seed \"$((2026122300+SLURM_ARRAY_TASK_ID))\" --out \"fuzz-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 original.smt2",
+        "solver": "$PRIMO --quiet original.smt2",
+        "seeds": "2026122300..2026122319 inclusive, 50 LRA and 50 UF per seed, arity 3..8",
+        "count": 2000,
+        "timeout_seconds_per_process": 45,
+        "passed": 2000,
+        "sat": 996,
+        "unsat": 1004,
+        "wrong": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "ordinary_only_division": 126,
+        "unsat_both_verified": 940,
+        "mutation_rejected": 248,
+        "artifacts": "primo-uf-typed-v50-ce5aeb90/fuzz-585517/<task>/, failures saved by ordinal, none. nary-generated.jsonl.gz records all outcomes. Generated operators and, or, =>, =, +, -, *, /. Matrix tests the other operators. 585494 also excluded multiplication from proof checks, superseded."
+      },
+      "uf_diagnostic": {
+        "baseline": "2026-12-22-uf-multisort",
+        "commit": "889cc09d6d3019c10e0101fce9f27163b5085a9c",
+        "manifest": "uf-auto-v49.jsonl.gz",
+        "job": 584968,
+        "retries": [
+          585264,
+          585302
+        ],
+        "cases": 159,
+        "first_verified": 137,
+        "retry_verified": 16,
+        "verified": 153,
+        "carcara_memory": [
+          915,
+          2080
+        ],
+        "replay_timeout": [
+          1366,
+          2310,
+          3718,
+          5173
+        ],
+        "notes": "Exploratory run of pre-release v52 UF translator during development. Additional Boolean distinct handling was developed during retries. Original v51 challenge builder, every digest matched um-typed-v49 by path. Source SHA checked before and after. Default stage limit 120 seconds unless specified in scripts. 8 GiB address limit, retries 22 GiB with large gates. Do not interpret as a full run on the final revision."
+      },
+      "verification": "SLURM 585518 ctest address sanitizer 55/55. 585514 Alethe Python tests 23/23 and 585516 new CLI regression eight cases passed. 585547 lacked Ruff, repeated with RUFF in 585555 (593 passed, two skipped). Repeated the workflow module with MICROMATH_TIME in 585578 (8/8, including both skips). Local make lint RUFF=/workspace/.venv/bin/ruff. Focused clang-tidy-21 and misc-include-cleaner on changed C++ units, existing advisories. Queue fsck, archive clone, bundle verification, exact revision fetch and patch replay tree comparison passed."
+    },
+    {
       "id": "2026-12-22-uf-multisort",
       "date": "2026-12-22",
       "kind": "Typed QF_UF Alethe export across multiple object sorts",

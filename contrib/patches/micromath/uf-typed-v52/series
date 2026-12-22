@@ -1,0 +1,17 @@
+0001-Replay-scoped-EUF-Alethe-lemmas-against-prepared-cla.patch
+0002-Check-complete-prepared-EUF-Alethe-proofs-without-SA.patch
+0003-Derive-EUF-clauses-from-original-assertion-conjuncti.patch
+0004-Prove-signed-Boolean-gate-clauses-during-original-EU.patch
+0005-Check-Boolean-equivalence-constants-repeated-signs-a.patch
+0006-Clarify-embedded-constant-units-and-SAT-numbering-in.patch
+0007-Check-object-ite-selections-against-original-EUF-ter.patch
+0008-Share-arithmetic-binding-scopes-with-original-EUF-le.patch
+0009-Accept-spare-sorts-in-source-and-prepared-EUF-signat.patch
+0010-Build-optional-typed-QF_UF-challenges-with-the-share.patch
+0011-Encode-predicates-and-Boolean-domains-using-existing.patch
+0012-Use-validated-query-status-instead-of-rescanning-typ.patch
+0013-Translate-complete-typed-EUF-proofs-and-read-arithme.patch
+0014-Allow-streaming-native-proof-export-and-exercise-com.patch
+0015-Complete-source-fragments-in-C-with-positive-LRAT-an.patch
+0016-Intern-source-Boolean-gates-by-full-written-key-duri.patch
+0017-Check-Alethe-eliminations-against-original-UF-and-li.patch

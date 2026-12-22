@@ -129,8 +129,8 @@ Chained comparisons become conjunctions of adjacent comparisons. `distinct`
 uses pairwise disequalities, which can create quadratically many pairs.
 
 Arithmetic syntax is limited to the supported linear fragment: multiplication
-requires a literal coefficient and Real division requires a nonzero literal
-divisor. Integer `div`, `mod`, and `abs` reach the
+allows one nonliteral factor and Real division requires each divisor to be
+a nonzero rational literal. Integer `div`, `mod`, and `abs` reach the
 [extended-term transformations](preprocessing.md); parsing them does not add
 nonlinear arithmetic support. General mixed Int/Real input is not admitted.
 
@@ -556,8 +556,9 @@ prover budget from 16,384 to 1,048,576.
 
 This subset uses Primo's step names and order. Object functions and Boolean
 constants are supported. Positive-arity predicates and Boolean arguments
-remain limited to challenge construction. Replay rejects `distinct` and
-nonbinary equality, implication and exclusive or. A failure to close the
+remain limited to challenge construction. The v52 reader checks the
+expansions of `distinct`, chained equality, implication and exclusive or.
+Carcara 1.1.0 rejects the n-ary exclusive-or elimination. A failure to close the
 abstraction leaves the original problem undecided by this route.
 
 The {download}`v51 queue <../../contrib/patches/micromath/uf-typed-v51/README.md>`
@@ -595,3 +596,51 @@ inline definitions from §4.1.6, nonrecursive definitions from §4.2
 binding trail and hash tables are local design choices. The paper’s
 typed handler interface, token batching and chunked input remain outside
 this slice.
+
+### N-ary applications in checked proofs
+
+The [SMT-LIB Core declaration](https://smt-lib.org/theories-Core.shtml)
+and [Reals declaration](https://smt-lib.org/theories-Reals.shtml)
+specify the operand order. The proof contracts are rules 94 and 96 in
+the [Alethe specification](https://alethe-proofs.github.io/specification.pdf#page=49).
+Keep the source assertion and its original arity visible to the checker.
+Only the proof may introduce a justified expansion.
+
+* In the linear fragment, [`TermBuilder`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/smt/frontend.cpp#L1097) accumulates a rational scale and
+  at most one symbolic factor. Division uses a product of nonzero literal
+  divisors. Copy the scale before allocating terms. Work is linear in the
+  number of operands apart from rational arithmetic.
+* For a Boolean-valued application, [`Replay::boolean`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/src/smt/alethe_replay.cpp#L276) copies its operand
+  IDs before interning the expansion in `AletheTerms`. Equality and Real
+  comparisons use adjacent pairs. Implication associates to the right,
+  exclusive or to the left. Conjunction and disjunction retain their arity.
+  Object and Real `distinct` use all unordered pairs. Boolean `distinct`
+  above arity two is false. Pair enumeration has quadratic cost and must
+  respect the proof term budget.
+* A unit equality justified by elimination connects the original application
+  to the expansion. Binary Boolean gates then propagate its truth value.
+  Check both polarities, including a contradiction that needs a later
+  operand. Compare with Z3 and require Carcara on the original source and
+  an independent uM challenge from the same bytes.
+
+For a wide product directly inside a binary Real comparison,
+`Replay::build` records the left fold in a local map of term IDs.
+It derives the product equation by `nary_elim` and transports the
+comparison by congruence. This does not cover arbitrary nesting.
+The uM reader checks the written fold and proves equality by arithmetic
+normalization. Division has no equivalent checked bridge here.
+
+The {download}`v52 queue <../../contrib/patches/micromath/uf-typed-v52/README.md>`
+implements the UF bridge in C in {download}`patch 17 <../../contrib/patches/micromath/uf-typed-v52/0017-Check-Alethe-eliminations-against-original-UF-and-li.patch>`. The translator visits children before
+parents, copying child IDs before interning. The session owns the graph.
+[`smt_uf_rebuild`](https://github.com/MikolasJanota/primo/blob/3b12249c26c2dee34af8a8cae99408dc5b21a44a/contrib/smtlibc/typed.c#L707) preserves the expanded head and checks the arity and
+each replacement sort. Retain the resulting ID across mutation and
+reacquire node pointers from the graph. Congruence lifts child equations
+to the parent. Transitivity joins that step to operator elimination.
+The translator projects only after deriving the new assertion by
+`equiv1` and resolution. For Boolean `distinct` with at least three operands it also proves that
+the three disequalities among the first three operands imply false. The independent
+challenge builder still receives the original file.
+
+See the [original-file audit](../leads/alethe-certificate-coverage.md#checking-n-ary-applications-on-the-original-files)
+for tested cases and checker limitations.
