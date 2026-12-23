@@ -2,16 +2,20 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
+#include <map>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "core/ids.hpp"
 #include "core/symbol_table.hpp"
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
+#include "smt/alethe_lrat.hpp"
 #include "smt/frontend.hpp"
 #include "smt/preprocessing.hpp"
 #include "smt/solver_error.hpp"
@@ -98,9 +102,272 @@ class Proof {
   string universal_;
 };
 
+// See "Lifting the restricted SAT refutation" in the Alethe coverage note.
+// Each consecutive triple names the two domain literals and the consequence.
+using Words = std::vector<string>;
+string join(const Words& xs) {
+  string s;
+  for (const auto& x : xs) {
+    if (!s.empty()) s += ' ';
+    s += x;
+  }
+  return s;
+}
+string conjunction(const Words& xs) { return "(and " + join(xs) + ")"; }
+string arrow(const string& a, const string& b) { return "(=> " + a + " " + b + ")"; }
+
+struct Selection {
+  std::size_t kept, forward;
+};
+struct Statement {
+  Words parts;
+  string guard, goal, body;
+  Statement(const Words& args, const std::vector<Selection>& rows, std::size_t restricted) {
+    Words goals;
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+      const auto base = 3 * i;
+      const string& p = args[base + rows[i].kept];
+      const string& q = args[base + 1 - rows[i].kept];
+      const string& r = args[base + 2];
+      parts.push_back("(or " + args[base] + " " + args[base + 1] + ")");
+      parts.push_back(arrow(p, r));
+      parts.push_back(i < restricted ? neg(q) : arrow(q, r));
+      goals.push_back(r);
+    }
+    guard = conjunction(parts);
+    goal = conjunction(goals);
+    body = arrow(guard, goal);
+  }
+};
+
+// Lift the sliced solver trace, propagating exactly the side literals on
+// which each resolution step depends. A breaker is never a source assumption.
+class NestedProof : public Proof {
+  std::vector<Selection> rows_;
+  Words ground_;
+  string previous_, lemma_;
+  std::size_t serial_ = 0;
+
+  string emit(const string& clause, const string& rule, const Words& parents = {},
+              const string& args = {}) {
+    string id = string("s") + std::to_string(++serial_);
+    step(id, clause, rule, join(parents), args);
+    return id;
+  }
+  string project(const Statement& s, std::size_t i) {
+    return emit(neg(s.guard) + " " + s.parts[i], "and_pos", {}, std::to_string(i));
+  }
+  string combine(const Statement& s) {
+    Words clause{s.guard};
+    for (const auto& part : s.parts) clause.push_back(neg(part));
+    return emit(join(clause), "and_neg");
+  }
+  string branch(const Words& args, const Statement& s, const AletheSolve& solve) {
+    struct Lift {
+      string id;
+      bool guard, goal;
+    };
+    std::map<std::size_t, Lift> labels;
+    std::vector<std::vector<int>> cnf;
+    std::vector<int> denied;
+    auto add = [&](std::vector<int> c, string label, bool goal = false) {
+      cnf.push_back(std::move(c));
+      labels.emplace(cnf.size(), Lift{std::move(label), !goal, goal});
+    };
+    Words last{s.goal};
+    for (std::size_t i = 0; i < rows_.size(); ++i) {
+      const auto b = 3 * i, p = b + rows_[i].kept, q = b + 1 - rows_[i].kept;
+      const int x = static_cast<int>(b) + 1, r = x + 2;
+      const string domain = args[b] + " " + args[b + 1];
+      string d = emit(neg(s.parts[b]) + " " + domain, "or_pos");
+      add({x, x + 1}, emit(neg(s.guard) + " " + domain, "resolution", {d, project(s, b)}));
+      string impl = neg(args[p]) + " " + args[b + 2];
+      string a = emit(neg(s.parts[b + 1]) + " " + impl, "implies_pos");
+      add({-static_cast<int>(p + 1), r},
+          emit(neg(s.guard) + " " + impl, "resolution", {a, project(s, b + 1)}));
+      add({-static_cast<int>(q + 1)}, project(s, b + 2));
+      denied.push_back(-r);
+      last.push_back(neg(args[b + 2]));
+    }
+    add(denied, emit(join(last), "and_neg"), true);
+    auto trace = solve(cnf, args.size(), 0);
+    require_pattern(!trace.steps.empty());
+    Lift result{};
+    for (const auto& row : trace.steps) {
+      require_pattern(row.rule == AletheResolution::Rule::Resolution && row.parents.size() > 1);
+      Words premises, clause;
+      result = {};
+      for (auto it = row.parents.rbegin(); it != row.parents.rend(); ++it) {
+        const auto& link = labels.at(*it);
+        result.guard |= link.guard;
+        result.goal |= link.goal;
+        premises.push_back(link.id);
+      }
+      if (result.guard) clause.push_back(neg(s.guard));
+      if (result.goal) clause.push_back(s.goal);
+      for (int lit : row.clause) {
+        const auto& x = args.at(static_cast<std::size_t>(std::abs(lit)) - 1);
+        clause.push_back(lit < 0 ? neg(x) : x);
+      }
+      result.id = emit(join(clause), "resolution", premises);
+      require_pattern(labels.emplace(row.id, result).second);
+    }
+    require_pattern(trace.steps.back().clause.empty() && result.guard && result.goal);
+    return result.id;
+  }
+  string instantiate(const Words& args, const Statement& old) {
+    string pair = neg(previous_) + " " + old.body;
+    string instance = emit("(or " + pair + ")", "forall_inst", {}, join(args));
+    string opened = emit(pair, "or", {instance});
+    string law = emit(old.body, "resolution", {opened, lemma_});
+    return emit(neg(old.guard) + " " + old.goal, "implies", {law});
+  }
+  string discharge(const Words& args, const Statement& s, std::size_t row) {
+    const auto b = 3 * row;
+    Words shared;
+    for (std::size_t j = 0; j < args.size(); ++j) shared.push_back(project(s, j));
+    string bottom = emit("(not false)", "false");
+    Words split{shared[b]};
+    for (std::size_t i = 0; i < 2; i++) {
+      Words sub = args;
+      const auto& selected = args[b + (i == 0 ? rows_[row].kept : 1 - rows_[row].kept)];
+      sub[b + rows_[row].kept] = selected;
+      sub[b + 1 - rows_[row].kept] = "false";
+      Statement old(sub, rows_, row + 1);
+      Words links{instantiate(sub, old), combine(old)};
+      for (std::size_t j = 0; j < args.size(); ++j) {
+        if (j == b)
+          links.push_back(emit(old.parts[b] + " " + neg(selected), "or_neg", {},
+                               std::to_string(rows_[row].kept)));
+        else if (j == b + 1)
+          links.push_back(shared[b + 1 + i]);
+        else if (j == b + 2)
+          links.push_back(bottom);
+        else
+          links.push_back(shared[j]);
+      }
+      split.push_back(emit(neg(s.guard) + " " + s.goal + " " + neg(selected), "resolution", links));
+    }
+    string open = emit(neg(s.parts[b]) + " " + args[b] + " " + args[b + 1], "or_pos");
+    split[0] =
+        emit(neg(s.guard) + " " + args[b] + " " + args[b + 1], "resolution", {open, shared[b]});
+    return emit(neg(s.guard) + " " + s.goal, "resolution", split);
+  }
+
+  void close(const string& anchor, const string& params, const Statement& s,
+             const string& implication) {
+    const string& body = s.body;
+    auto a = emit(body + " " + s.guard, "implies_neg1");
+    auto b = emit(body + " " + neg(s.goal), "implies_neg2");
+    auto fact = emit(body, "resolution", {implication, a, b});
+    auto e = eq(body, "true");
+    auto simp = emit(eq(e, body), "equiv_simplify");
+    auto link = emit(e + " " + neg(body), "equiv2", {simp});
+    emit(e, "resolution", {link, fact});
+    previous_ = "(forall " + params + " " + body + ")";
+    const string trivial = "(forall " + params + " true)";
+    step(anchor, eq(previous_, trivial), "bind");
+    auto t = emit(eq(trivial, "true"), "qnt_simplify");
+    auto u = emit(eq(previous_, "true"), "trans", {anchor, t});
+    auto v = emit(previous_ + " (not true)", "equiv2", {u});
+    lemma_ = emit(previous_, "resolution", {v, emit("true", "true")});
+  }
+
+ public:
+  string construct(const core::TermManager& terms, TermId root,
+                   const UfSymmetryBreakingResult& result, const std::unordered_set<string>& names,
+                   const AletheSolve& solve) {
+    auto children = [&](TermId id, TermKind kind, std::size_t arity) -> const auto& {
+      const auto& t = terms.get(id);
+      require_pattern(t.kind == kind && t.children.size() == arity);
+      return t.children;
+    };
+    const auto n = result.constraints.size();
+    require_pattern(n >= 2 && n <= 16 && result.accepted_sets == n && result.values == 2 * n &&
+                    result.terms == n);
+    const auto& input = children(root, TermKind::And, 2);
+    const auto& groups = children(input[0], TermKind::And, n);
+    const auto& goals = children(children(input[1], TermKind::Not, 1)[0], TermKind::And, n);
+    std::map<TermId, TermId> exclusions;
+    for (auto c : result.constraints) {
+      const auto& e = children(children(c, TermKind::Not, 1)[0], TermKind::Equality, 2);
+      require_pattern(exclusions.emplace(e[0], e[1]).second);
+    }
+    std::unordered_set<TermId> used;
+    auto print = [&](TermId t) { return smtlib::print_term(terms, t); };
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto& row = children(groups[i], TermKind::And, 2);
+      const auto& facts = children(row[0], TermKind::And, 2);
+      const auto& d = children(facts[0], TermKind::Or, 2);
+      const auto& arrows = children(facts[1], TermKind::And, 2);
+      const auto& lhs = children(d[0], TermKind::Equality, 2);
+      const auto& rhs = children(d[1], TermKind::Equality, 2);
+      const auto& diff = children(children(row[1], TermKind::Not, 1)[0], TermKind::Equality, 2);
+      const auto& goal = children(goals[i], TermKind::Equality, 2);
+      const TermId t = lhs[1];
+      require_pattern(
+          rhs[1] == t && goal[0] == t && exclusions.contains(t) &&
+          ((diff[0] == lhs[0] && diff[1] == rhs[0]) || (diff[0] == rhs[0] && diff[1] == lhs[0])));
+      for (auto id : {lhs[0], rhs[0], t, goal[1]})
+        require_pattern(terms.get(id).kind == TermKind::Constant && used.insert(id).second);
+      const auto blocked = exclusions.at(t);
+      require_pattern(blocked == lhs[0] || blocked == rhs[0]);
+      const std::size_t keep = blocked == lhs[0] ? 1 : 0;
+      const std::size_t forward = children(arrows[0], TermKind::Implies, 2)[0] == d[keep] ? 0 : 1;
+      for (std::size_t j = 0; j < 2; ++j) {
+        const auto& implication = children(arrows[j], TermKind::Implies, 2);
+        require_pattern(implication[0] == d[j == forward ? keep : 1 - keep] &&
+                        implication[1] == goals[i]);
+      }
+      rows_.push_back({keep, forward});
+      for (auto id : {d[0], d[1], goals[i]}) ground_.push_back(print(id));
+    }
+    out << "(assume input0 " << print(root) << ")\n";
+    string prefix = "primo!";
+    for (const auto& name : names)
+      if (name.starts_with(prefix)) {
+        while (prefix.size() < name.size() && name[prefix.size()] == '!') prefix += '!';
+        prefix += '!';
+      }
+    for (std::size_t level = n;; --level) {
+      Words args, binders;
+      for (std::size_t j = 0; j < ground_.size(); ++j) {
+        args.push_back(prefix + std::to_string(level) + "x" + std::to_string(j));
+        binders.push_back("(" + args.back() + " Bool)");
+      }
+      string params = "(" + join(binders) + ")", anchor = "bind" + std::to_string(level);
+      out << "(anchor :step " << anchor << " :args " << params << ")\n";
+      Statement s(args, rows_, level);
+      const auto implication = level == n ? branch(args, s, solve) : discharge(args, s, level);
+      close(anchor, params, s, implication);
+      if (!level) break;
+    }
+    Statement goal(ground_, rows_, 0);
+    Words links{instantiate(ground_, goal), combine(goal)};
+    auto projection = [&](const string& label, TermId id, std::size_t i) {
+      return emit(print(id), "and", {label}, std::to_string(i));
+    };
+    auto all = projection("input0", input[0], 0);
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto& row = terms.get(groups[i]).children;
+      const auto& facts = terms.get(row[0]).children;
+      const auto& arrows = terms.get(facts[1]).children;
+      auto group = projection(all, groups[i], i);
+      auto pair = projection(group, row[0], 0);
+      links.push_back(projection(pair, facts[0], 0));
+      auto arr = projection(pair, facts[1], 1);
+      for (auto j : {rows_[i].forward, 1 - rows_[i].forward})
+        links.push_back(projection(arr, arrows[j], j));
+    }
+    links.push_back(projection("input0", input[1], 1));
+    emit("", "resolution", links);
+    return out.str();
+  }
+};
+
 }  // namespace
 
-string construct_symmetry_alethe(std::string_view input) {
+string construct_symmetry_alethe(std::string_view input, const AletheSolve& solve) {
   Frontend frontend;
   smtlib::Parser parser(input);
   std::vector<TermId> roots;
@@ -127,10 +394,11 @@ string construct_symmetry_alethe(std::string_view input) {
     }
     frontend.process_command(*cmd, roots);
   }
-  require_pattern(frontend.saw_check_sat() && roots.size() == 3);
+  require_pattern(frontend.saw_check_sat() && (roots.size() == 3 || roots.size() == 1));
   auto& terms = frontend.terms();
   // Run the real detector before borrowing any term children.
   const auto result = UfSymmetryBreaker(terms).break_symmetries(roots);
+  if (roots.size() == 1) return NestedProof{}.construct(terms, roots.front(), result, names, solve);
   require_pattern(result.accepted_sets == 1 && result.terms == 1 && result.values == 2 &&
                   result.constraints.size() == 1);
   const auto children = [&](TermId id, TermKind kind,

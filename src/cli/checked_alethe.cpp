@@ -134,17 +134,6 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
   std::ostringstream data;
   data << stream.rdbuf();
   if (stream.bad()) throw std::runtime_error("cannot read Alethe input snapshot");
-  if (symmetry) {
-    const auto proof = smt::construct_symmetry_alethe(data.view());
-    std::ofstream output(candidate, std::ios::binary);
-    output.exceptions(std::ios::failbit | std::ios::badbit);
-    output << proof;
-    output.close();
-    ::alarm(0);
-    if (!checked(work, candidate, original))
-      throw std::runtime_error("Carcara rejected the symmetry proof");
-    return 20;
-  }
   smt::CheckSatOptions options;
   options.export_source_prefix = true;
   options.export_cnf_reduction = smt::ExportCnfReduction::Core;
@@ -180,6 +169,17 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
     std::ifstream trace(trace_path);
     return smt::read_alethe_lrat(trace, clauses, variables);
   };
+  if (symmetry) {
+    const auto proof = smt::construct_symmetry_alethe(data.view(), solve);
+    std::ofstream output(candidate, std::ios::binary);
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output << proof;
+    output.close();
+    ::alarm(0);
+    if (!checked(work, candidate, original))
+      throw std::runtime_error("Carcara rejected the symmetry proof");
+    return 20;
+  }
   const auto result = smt::export_cnf_once(
       data.view(), options, [&](const smt::AletheProblem& p, const core::TermManager& m) {
         ::alarm(0);
