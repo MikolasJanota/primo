@@ -737,6 +737,7 @@ the checker's stack. On NEQ015_size6 the default stack failed in Carcara.
 The qualification job used `ulimit -s 262144` (256 MiB) before checking
 both NEQ originals.
 
+(restricted-boolean-lemma-replay)=
 #### Restricted Boolean lemma replay
 
 The {download}`v59 queue <../../contrib/patches/micromath/uf-typed-v59/README.md>`

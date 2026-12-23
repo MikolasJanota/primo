@@ -18,7 +18,7 @@ for that capture.
 | `--quiet`, `-q` | Off | Suppress the startup banner; SMT-LIB responses remain enabled. |
 | `--stats` | Off | Write query statistics to stderr. See [](../reference/statistics.md). |
 | `--export-cnf FILE` | Off | Write one UNSAT CNF/conflict artifact for QF_UF (version 1), experimental QF_LRA (version 2), or bounded experimental QF_LIA (version 3). See [](qf-uf-conflicts.md), [](qf-lra-certificates.md) and [](qf-lia-certificates.md). Incremental solving is unsupported. |
-| `--export-alethe FILE` | Off | For a single QF_LRA query, publish a complete Alethe proof at a new path after Carcara checks it against the original assertions. See [checked proof export](#checked-proof-export). |
+| `--export-alethe FILE` | Off | For one QF_LRA query or the [two-value QF_UF pattern](#two-value-uf-proof), publish a complete Alethe proof at a new path after Carcara checks it against the original assertions. See [checked proof export](#checked-proof-export). |
 | `--export-alethe-fragment FILE` | Off | Write the prepared SMT-LIB statement and its retained theory proofs to `FILE` and `FILE.alethe` for one UNSAT query. Supports bounded integer proofs, affine real inequalities and ground object equalities. See [](../leads/alethe-certificate-coverage.md). |
 | `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe-fragment`. Projection records select v5, derived facts select v4, fresh Real conditional definitions select v3, and retained affine Real conflicts alone select v2. Otherwise the producer emits v1. Source export disables UF symmetry breaking. See [](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix). |
 | `--export-cnf-reduction=none\|core\|mus` | `none` | With `--export-cnf`, `--export-alethe-fragment` or `--export-source-prefix`, retain all theory lemmas, an UNSAT core, or a subset-minimal set relative to fixed input CNF. See [](qf-uf-conflicts.md#reducing-theory-lemmas). |
@@ -81,7 +81,7 @@ the proof atomically once Carcara reports `valid`. If neither route produces a
 checked refutation, the command returns an error and leaves the path uncreated.
 
 The Linux executable constructs the proof in C++. Put CaDiCaL and Carcara on
-`PATH`, or set `CADICAL` and `CARCARA` to their executable paths. Only
+`PATH`, or set `CADICAL` and `CARCARA` to their executable paths. For QF_LRA, only
 `--quiet` can accompany this command. Ordinary solving requires neither tool.
 
 By default, local prepared-clause justifications share one in-process
@@ -142,6 +142,28 @@ The initial query has a 90-second limit. Each CaDiCaL call has 20 seconds and
 each Carcara call has 30 seconds. An export can require several calls. Use
 `--export-alethe-fragment` for a prepared statement and separate theory lemmas.
 [Native ownership, pruning and qualification](../leads/alethe-certificate-coverage.md#native-construction-port)
+
+(two-value-uf-proof)=
+### Two-value UF proof
+
+Explicitly combining `--uf-symmetry-breaking` with `--export-alethe`
+selects the experimental QF_UF exporter. Ordinary solving and the default
+QF_LRA proof command are unchanged.
+
+```sh
+primo --uf-symmetry-breaking --export-alethe exclusion.alethe scripts/qualification/uf_swap/exclusion.smt2
+carcara check --strict-parsing exclusion.alethe scripts/qualification/uf_swap/exclusion.smt2
+```
+
+Use one final `check-sat` and three assertions over object constants.
+For $P=(a=t)$ and $Q=(b=t)$, assert their disjunction, the conjunction
+of the forward and reverse implications, and `(not (= a b))`.
+The detector must produce a single two-value exclusion. Primo writes a
+proof only after Carcara checks the original input. This mode accepts
+`--quiet`, needs no external SAT solver and has no SAT reporting path.
+An unsupported query, including a satisfiable control, returns an error
+without publishing a proof. See the
+{ref}`derivation <producing-a-two-value-exclusion-proof>`.
 
 ## Phase option names and compatibility
 

@@ -215,6 +215,9 @@ sphinx:
       adaptivephasesource:
         - "https://github.com/primo-solver/primo/blob/ea618ba9bc8f2909ff87aa70f53c04a5bc81dd1b/%s"
         - "%s"
+      symproofsource:
+        - "https://github.com/MikolasJanota/primo/blob/696a4a38720f01ae026c485133119b278c1a7c92/%s"
+        - "%s"
       smtlibcsource:
         - "https://github.com/MikolasJanota/primo/blob/c0aba606ba3ae8d5d6c63d9a94cdda484ae8303b/%s"
         - "%s"

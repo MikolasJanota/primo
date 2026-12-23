@@ -2620,8 +2620,7 @@ SLURM jobs 598521 and 598522 produced identical certificates in ordinary
 and sanitizer builds. Both also checked a compound argument and a second
 anchor, and rejected 18 negative controls including an escaping premise,
 a changed challenge and an incorrect substitution. See run-log entry
-`2026-12-23-uf-boolean-lemmas`. The input proofs are still hand-written.
-Primo does not yet emit these derivations for detected symmetries.
+`2026-12-23-uf-boolean-lemmas`. Those measurements used hand-written input proofs.
 
 #### Connections to certified SAT symmetry breaking
 
@@ -2711,6 +2710,40 @@ generator at the count check. Separately, the standalone checker must
 reject the original proof on the satisfiable challenge. The test also
 checks the swapped arguments in both proof routes. This is a small
 example of the coverage argument, without a general symmetry exporter.
+
+(producing-a-two-value-exclusion-proof)=
+#### Producing a two-value exclusion proof
+
+The [opt-in exporter](../reference/options.md#two-value-uf-proof) takes the three original assertions in any order. Write
+$P=(a=t)$ and $Q=(b=t)$. Require $P\lor Q$, the conjunction of the two
+opposite implications, and $a\ne b$. Run {symproofsource}`UfSymmetryBreaker <src/smt/preprocessing.cpp#L5341-L5391>` on the
+original typed roots. Accept exactly one group with two values, one
+fixed term and one exclusion involving that term and one of the values.
+
+For an exclusion of $b$, prove $Q$ first. This refutes the proposed
+restriction. The same closed Boolean proof with exchanged parameters
+proves $P$. Orient the two equality proofs to derive $a=b$ and resolve
+against the input disequality. Neither the detector's invariance test nor
+the exclusion is a proof premise. The exporter uses a fixed number of
+steps after detection, with output size linear in the printed names.
+
+{symproofsource}`construct_symmetry_alethe <src/smt/alethe_symmetry.cpp>` uses
+one query-local `Frontend`. The term manager owns the three roots and
+the detected restriction. The exporter examines child IDs only after
+detection finishes. It checks both implications by ID and takes their
+projection indices from the input. The binder names avoid declarations.
+The emitter constructs the closed schema once and writes two
+`forall_inst` steps. The {symproofsource}`checked driver <src/cli/checked_alethe.cpp>`
+runs Carcara on the original snapshot before publishing. For the exclusion
+fixture, the {ref}`v59 translator <restricted-boolean-lemma-replay>`
+can consume the published file with `--bool-lemmas`. Its separate reader
+limits include 2048 declarations, including unused ones.
+
+This specialized proof does not replay a SAT trace. It handles one
+unconditional exclusion with equalities written value first, and the
+disequality in either order. The earlier Boolean swap fixture lacks
+an explicit disequality, so it does not trigger this exporter. Multiple
+groups, guarded clauses and arbitrary branch refutations remain open.
 
 ### Preprocessing in the public native Alethe exporter
 
