@@ -249,7 +249,7 @@ the unique constraints, disables further preprocessing and runs one UF search.
 term binding. The stored input clauses come first in `RestrictedUfProof`,
 followed by those conflicts. The LRAT callback receives that sequence once
 on UNSAT. Only conflict IDs in the returned slice go to `AletheEqualityWriter`.
-The returned strings use the original names and the term IDs remain valid
+The explanations use the fresh parameter names described below. Term IDs remain valid
 only while the frontend lives.
 This costs one additional linear pass over the collected conflict literals
 and one copy of their integers. A SAT or inconclusive result must never
@@ -287,3 +287,25 @@ For a stand-alone check of the fragment, redirect the output of
 `carcara check --strict-parsing` with that proof and
 `tests/fixtures/symmetry/restricted-predicate.smt2`. This fixture explicitly
 asserts the restriction. It tests the inner refutation only.
+
+### Abstracting restricted constants
+
+For the closed theorem, collect the union of accepted value IDs in
+first-group order. Choose a fresh name at each ID, avoiding the input
+signature, and use the constant's declared sort in the binder. Pass the
+same name map to the ground printer for guard projections, LRAT variables
+and equality explanations. This is simultaneous substitution at constant
+leaves. Functions and predicates retain their declared interpretations.
+No term node or user symbol is modified. The map needs one entry per
+abstracted constant and must remain live through printing.
+
+After closing the guard scope, derive equality of the negated guard with
+true. Close the surrounding `bind` scope and simplify the universal closure
+of true, as in the existing independent-pair exporter. Specializing the
+result at the original constants must recover the exact ground negated
+guard. This identity test checks scope and sorts before trying an exchange.
+
+Collection rejects Boolean values and nonconstant parameters. Rendering
+requires a nonempty parameter list. The identity instance restores the
+original names. Carcara checks the substitution when run on the emitted
+fragment. The renderer does not check its own output.

@@ -39,6 +39,7 @@ void restricted_predicate_refutation(bool print) {
     const std::string source = std::string(R"(
       (set-logic QF_UF)
       (declare-sort U 0)
+      (declare-const primo!value0 U)
       (declare-const a U)
       (declare-const b U)
       (declare-const x U)
@@ -75,6 +76,9 @@ void restricted_predicate_refutation(bool print) {
     assert(proof.explanations.find(":rule cong") != std::string::npos);
     assert(proof.slice.steps.back().clause.empty());
     const auto fragment = render_restricted_uf(frontend.terms(), proof);
+    assert(proof.parameters.size() == 2);
+    assert(fragment.find("primo!value0") == std::string::npos);
+    assert(fragment.find(":rule forall_inst") != std::string::npos);
     assert(fragment.find(":discharge (restricted.guard)") != std::string::npos);
     assert(fragment.find("(step restricted (cl (not (and ") != std::string::npos);
     if (print) {

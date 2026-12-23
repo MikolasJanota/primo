@@ -178,7 +178,8 @@ std::string print_term(const core::TermManager& terms, core::TermId root) {
   return out;
 }
 
-void print_ground_term(std::ostream& output, const core::TermManager& terms, core::TermId root) {
+void print_ground_term(std::ostream& output, const core::TermManager& terms, core::TermId root,
+                       const std::unordered_map<core::TermId, std::string>* names) {
   // Expand the textual tree using IDs and punctuation only; unlike print_term,
   // do not retain a string cache proportional to expanded subterm output.
   std::vector<Step> steps{{Step::Kind::Term, root, {}, 0}};
@@ -195,6 +196,12 @@ void print_ground_term(std::ostream& output, const core::TermManager& terms, cor
       continue;
     }
     if (node.kind == core::TermKind::Constant) {
+      if (names) {
+        if (const auto found = names->find(step.term); found != names->end()) {
+          output << symbol_text(found->second);
+          continue;
+        }
+      }
       output << symbol_text(terms.symbols().get_symbol(node.symbol).name);
       continue;
     }

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "core/ids.hpp"
@@ -23,6 +24,8 @@ struct RestrictedUfProof {
   std::vector<std::vector<int>> clauses;
   std::size_t input_count = 0;
   AletheLratSlice slice;
+  std::vector<core::TermId> parameters;
+  std::unordered_map<core::TermId, std::string> names;
   std::string explanations;
 };
 

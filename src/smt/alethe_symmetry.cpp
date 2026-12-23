@@ -403,7 +403,22 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   candidate.clauses = std::move(problem.clauses);
   for (auto& clause : problem.uf_conflicts) candidate.clauses.push_back(std::move(clause));
   candidate.slice = solve(candidate.clauses, candidate.bindings.size(), 0);
-  AletheEqualityWriter writer(terms);
+  std::size_t fresh = 0;
+  for (const auto& group : *candidate.symmetry.proof) {
+    for (auto value : group.values) {
+      if (candidate.names.contains(value)) continue;
+      const auto& node = terms.get(value);
+      if (node.kind != TermKind::Constant || node.sort == terms.symbols().bool_sort())
+        throw UnsupportedInput("expected interchangeable object constants");
+      string name;
+      do {
+        name = "primo!value" + std::to_string(fresh++);
+      } while (terms.symbols().lookup_symbol(name) || terms.symbols().lookup_sort(name));
+      candidate.parameters.push_back(value);
+      candidate.names.emplace(value, std::move(name));
+    }
+  }
+  AletheEqualityWriter writer(terms, candidate.names);
   std::ostringstream out;
   for (auto id : candidate.slice.input_ids) {
     if (!id || id > candidate.clauses.size()) throw UnsupportedInput("bad restricted input ID");
@@ -426,7 +441,7 @@ std::string render_restricted_uf(const core::TermManager& terms, const Restricte
     throw UnsupportedInput("missing restricted contradiction");
   const auto print = [&](TermId id) {
     std::ostringstream text;
-    smtlib::print_ground_term(text, terms, id);
+    smtlib::print_ground_term(text, terms, id, &proof.names);
     return std::move(text).str();
   };
   std::vector<string> atoms, labels(proof.clauses.size());
@@ -470,6 +485,15 @@ std::string render_restricted_uf(const core::TermManager& terms, const Restricte
   }
   guard << ')';
   std::ostringstream out;
+  std::ostringstream binders, args;
+  for (auto value : proof.parameters) {
+    const auto& node = terms.get(value);
+    binders << " (" << proof.names.at(value) << ' '
+            << smtlib::print_sort(terms.symbols(), node.sort) << ')';
+    args << ' ' << smtlib::symbol_text(terms.symbols().get_symbol(node.symbol).name);
+  }
+  const auto params = "(" + binders.str() + ")";
+  if (!proof.parameters.empty()) out << "(anchor :step schema :args " << params << ")\n";
   out << "(anchor :step restricted.close)\n(assume restricted.guard " << guard.str() << ")\n"
       << proof.explanations;
   for (const auto id : proof.slice.input_ids) {
@@ -499,8 +523,37 @@ std::string render_restricted_uf(const core::TermManager& terms, const Restricte
   out << "(step restricted.close (cl (not " << guard.str()
       << ") false) :rule subproof :discharge (restricted.guard))\n"
       << "(step restricted.false (cl (not false)) :rule false)\n"
-      << "(step restricted (cl (not " << guard.str()
+      << "(step restricted.body (cl (not " << guard.str()
       << ")) :rule resolution :premises (restricted.close restricted.false))\n";
+  if (proof.parameters.empty()) throw UnsupportedInput("no restricted proof parameters");
+  // Reuse the bind and qnt_simplify closure of NestedProof, now over object sorts.
+  const string body = neg(guard.str()), fact = eq(body, "true");
+  const auto universal = "(forall " + params + " " + body + ")";
+  const auto trivial = "(forall " + params + " true)";
+  std::ostringstream ground;
+  ground << "(and";
+  for (auto root : proof.roots) {
+    ground << ' ';
+    smtlib::print_ground_term(ground, terms, root);
+  }
+  ground << ')';
+  const auto instance = neg(ground.str());
+  const auto pair = neg(universal) + " " + instance;
+  const auto emit = [&](const string& id, const string& clause, const string& rule) {
+    out << "(step " << id << " (cl " << clause << ") :rule " << rule << ")\n";
+  };
+  emit("schema.simp", eq(fact, body), "equiv_simplify");
+  emit("schema.link", fact + " " + neg(body), "equiv2 :premises (schema.simp)");
+  emit("schema.fact", fact, "resolution :premises (schema.link restricted.body)");
+  emit("schema", eq(universal, trivial), "bind");
+  emit("schema.true", eq(trivial, "true"), "qnt_simplify");
+  emit("schema.eq", eq(universal, "true"), "trans :premises (schema schema.true)");
+  emit("schema.unit", universal + " (not true)", "equiv2 :premises (schema.eq)");
+  emit("schema.truth", "true", "true");
+  emit("schema.closed", universal, "resolution :premises (schema.unit schema.truth)");
+  emit("schema.inst", "(or " + pair + ")", "forall_inst :args (" + args.str() + ")");
+  emit("schema.open", pair, "or :premises (schema.inst)");
+  emit("restricted", instance, "resolution :premises (schema.open schema.closed)");
   return std::move(out).str();
 }
 

@@ -2,6 +2,7 @@
 
 #include <iosfwd>
 #include <string>
+#include <unordered_map>
 
 #include "core/ids.hpp"
 
@@ -36,6 +37,8 @@ std::string print_term(const core::TermManager& terms, core::TermId term);
 // text. The caller must not mutate terms through stream callbacks. Quantifiers,
 // open terms and integer-specific operators are rejected. Arithmetic supports
 // rational constants, sums, literal scaling and Le/Lt comparisons.
-void print_ground_term(std::ostream& output, const core::TermManager& terms, core::TermId term);
+// Optional replacements are unquoted names for constant leaves only.
+void print_ground_term(std::ostream& output, const core::TermManager& terms, core::TermId term,
+                       const std::unordered_map<core::TermId, std::string>* names = nullptr);
 
 }  // namespace primo::smtlib

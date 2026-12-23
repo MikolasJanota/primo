@@ -28,7 +28,7 @@ class AletheEqualityWriter::Proof {
   std::string term(TermId id) const {
     if (const auto it = writer_.cache_.find(id); it != writer_.cache_.end()) return it->second;
     std::ostringstream text;
-    smtlib::print_ground_term(text, terms_, id);
+    smtlib::print_ground_term(text, terms_, id, writer_.names_.empty() ? nullptr : &writer_.names_);
     auto result = std::move(text).str();
     if (writer_.cache_.size() < 65536 && result.size() <= writer_.remaining_bytes_) {
       writer_.remaining_bytes_ -= result.size();

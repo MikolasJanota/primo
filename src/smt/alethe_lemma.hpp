@@ -20,6 +20,9 @@ namespace primo::smt {
 class AletheEqualityWriter {
  public:
   explicit AletheEqualityWriter(const core::TermManager& terms) : terms_(terms) {}
+  AletheEqualityWriter(const core::TermManager& terms,
+                       const std::unordered_map<core::TermId, std::string>& names)
+      : terms_(terms), names_(names) {}
   bool write(std::ostream& out, std::size_t index,
              std::span<const std::pair<core::TermId, bool>> facts,
              const std::function<bool()>& cancelled);
@@ -27,6 +30,7 @@ class AletheEqualityWriter {
  private:
   class Proof;
   const core::TermManager& terms_;
+  std::unordered_map<core::TermId, std::string> names_;
   std::unordered_map<core::TermId, std::string> cache_;
   std::size_t remaining_bytes_ = 16 * 1024 * 1024;
 };
