@@ -29,7 +29,7 @@ static Symbol implies(Symbol a, Symbol b) { return term(boolean.Impl, a, b); }
 // Remove only assertion wrappers and align connective definitions. Stop at
 // equality atoms. Every rewrite uses the actual challenge definition.
 static Theorem align(const SatClauses* s, Symbol id, unsigned depth) {
-  theory_require(depth < 6 && id <= s->last_symbol && s->definitions[id] != UINT64_MAX,
+  theory_require(depth < 20 && id <= s->last_symbol && s->definitions[id] != UINT64_MAX,
                  "fixture node");
   Theorem d = s->definitions[id];
   ThmBody h = *get_thm(d);
@@ -136,9 +136,12 @@ static Theorem exclusion(const SatClauses* s, Symbol p, Symbol q, bool wrong) {
   return apply(result, trans);
 }
 
+#include "nested.h"
+
 int main(int argc, char** argv) {
   bool finite = argc >= 4 && !strcmp(argv[3], "--exclusion");
-  int next = finite ? 4 : 3;
+  bool chain = argc >= 4 && !strcmp(argv[3], "--nested");
+  int next = finite || chain ? 4 : 3;
   bool wrong = argc == next + 1 && !strcmp(argv[next], "--wrong-swap");
   if (argc != next && !wrong) return 2;
   SatClauses s;
@@ -150,12 +153,17 @@ int main(int argc, char** argv) {
   axioms_prove_equality_metadata();
   proof_cache_begin(4096);
   proof_recipes_begin_standard(256, true);
-  theory_require(s.count == (finite ? 3u : 2u), "assertion count");
-  ThmBody disjunction = *get_thm(s.definitions[s.clauses[0]]);
-  theory_require(disjunction.f == boolean.Or, "first assertion");
+  theory_require(s.count == (chain ? 1u : finite ? 3u : 2u), "assertion count");
   Theorem aligned = align(&s, s.cnf, 0);
-  Theorem answer = finite ? exclusion(&s, disjunction.x, disjunction.y, wrong)
-                          : refute(disjunction.x, disjunction.y, wrong);
+  Theorem answer;
+  if (chain) {
+    answer = nested(&s, get_thm(aligned)->f, wrong);
+  } else {
+    ThmBody disjunction = *get_thm(s.definitions[s.clauses[0]]);
+    theory_require(disjunction.f == boolean.Or, "first assertion");
+    answer = finite ? exclusion(&s, disjunction.x, disjunction.y, wrong)
+                    : refute(disjunction.x, disjunction.y, wrong);
+  }
   Theorem original =
       proof_trans(answer, proof_symm(proof_diagonal_congruence(boolean.Not, aligned)));
   Symbol challenge;
