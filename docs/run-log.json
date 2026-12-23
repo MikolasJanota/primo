@@ -3,6 +3,133 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-adjacent-discharge",
+      "date": "2026-12-23",
+      "kind": "Finite adjacent exchange checks and typed stock Carcara compatibility",
+      "commit": "f2c1e9a48e5aa3e8fd3db2d26e1fff14233a15fa",
+      "finite": {
+        "commit": "d67b2f6d24a874b9338a667b90bdea13d04d8431",
+        "command": "timeout 15 python3 scripts/check_symmetry_discharge.py",
+        "environment": "local finite enumeration without solver",
+        "precedence": {
+          "identities": 53409,
+          "exchanges": 13965
+        },
+        "weak": {
+          "identities": 43562,
+          "exchanges": 12584
+        },
+        "prior_exclusions": {
+          "preserved": 4,
+          "rejected": 4
+        }
+      },
+      "checker": "Carcara 819f309",
+      "probe": {
+        "jobs": [
+          602141,
+          602146,
+          602207
+        ],
+        "environment": "SLURM, 1 GiB, 120s for standalone checks and 180s for controls, 15s per control",
+        "commands": [
+          "carcara check specialization.alethe specialization.smt2",
+          "carcara check --strict-parsing specialization.alethe specialization.smt2",
+          "bash scripts/qualification/uf_swap/check_specialization.sh checks-$SLURM_JOB_ID"
+        ],
+        "valid": [
+          "original",
+          "extra unused declaration"
+        ],
+        "invalid": [
+          "changed substitution",
+          "escaped assumption",
+          "wrong pivot",
+          "changed challenge"
+        ],
+        "artifacts": "primo-adjacent-d4f06d46/checks-602207",
+        "sha256": {
+          "tests/fixtures/symmetry/specialization.alethe": "ef765b4c1a9f1b6301b1ad1ba8d570dab510336003baa5fc67325b4de5f5a576",
+          "tests/fixtures/symmetry/specialization.smt2": "7e1cb26757231d05aad2701ed2c6d7f958f1d57f6a9dbcf8a924b3f85093af70"
+        }
+      },
+      "limitations": "The probe has no uM verdict. No production promotion or size comparison.",
+      "build_attempts": [
+        {
+          "job": 602180,
+          "commit": "d4f06d46660b336456679638a68cb8268d1d676c",
+          "result": "missing standard C++ headers"
+        },
+        {
+          "job": 602201,
+          "result": "Release passed",
+          "command": "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --jobs 5 --reuse-dependencies --cxx-header-manifest <staged include-paths.txt> --extra-target primo_preprocessing_tests --extra-target primo_alethe_lrat_tests",
+          "limits": "8 GiB, 30 minutes"
+        },
+        {
+          "job": 602267,
+          "result": "Missing /usr/lib64/libasan.so.6.0.0 at link. Dependent suite 602274 cancelled."
+        }
+      ],
+      "focused": {
+        "job": 602202,
+        "command": "ctest --output-on-failure -R '^primo_(preprocessing|alethe_lrat)_tests$'",
+        "limits": "3 GiB, 4 minutes",
+        "passed": 2
+      },
+      "fuzz": {
+        "job": 602209,
+        "generator": "scripts/qualification/uf_swap/qualify_export.py",
+        "command": "python3.11 scripts/qualification/uf_swap/qualify_export.py $((2026122700+SLURM_ARRAY_TASK_ID)) 100 controls-602209/$SLURM_ARRAY_TASK_ID --nested",
+        "seeds": [
+          2026122700,
+          2026122729
+        ],
+        "reference": "z3 case.smt2",
+        "solver": "primo --quiet --uf-symmetry-breaking case.smt2",
+        "limits": "45 s per command, 4 GiB and 10 minutes per shard",
+        "count": 3000,
+        "pass": 3000,
+        "sat_export_declined": 1500,
+        "unsat_carcara_and_kernel": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unsupported_solver": 0,
+        "reference_disagreement": 0,
+        "artifacts": "docs/evidence/data/uf-adjacent-controls.jsonl",
+        "failure_directory": "primo-adjacent-d4f06d46/controls-602209/",
+        "scope": "Existing independent-pair exporter, v60 replay. Does not qualify the new internal collector or renderer."
+      },
+      "um_probe": {
+        "job": 602250,
+        "version": "uf-typed-v60",
+        "queue_tip": "7ba1082d30acb04e843113e9efe8dc0f446fda33",
+        "commands": [
+          "smt/build-typed-challenge ax specialization.smt2 input.umd --typed-source",
+          "smt/translate-typed-uf --bool-lemmas specialization.smt2 specialization.alethe input.umd output.ump"
+        ],
+        "challenge": 0,
+        "translation": 1,
+        "diagnostic": "Boolean lemma byte 0: expected declared constant",
+        "kernel": "not reached",
+        "limits": "20 minutes, 8 GiB"
+      },
+      "suite": {
+        "job": 602227,
+        "limits": "20 minutes, 8 GiB",
+        "commands": [
+          "cmake --build build-slurm-rel -j4",
+          "make -o build -o lint check PYTHON=python3.11 BUILD_DIR=build-slurm-rel PRIMO=$PRIMO"
+        ],
+        "native": 55,
+        "python": 599,
+        "failures": 0,
+        "lint": "make lint separately on workstation"
+      }
+    },
+    {
       "id": "2026-12-23-uf-nested-export",
       "date": "2026-12-23",
       "kind": "Guarded LRAT lift and repeated Boolean specialization for independent UF pairs",
