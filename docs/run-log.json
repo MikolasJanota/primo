@@ -241,6 +241,119 @@
         "parser_type_error": 0,
         "artifacts": "docs/evidence/data/uf-adjacent-pilot.jsonl.gz",
         "failure_directory": "primo-adjacent-44e085bb/pilot-602470"
+      },
+      "clausal_candidate": {
+        "commit": "410bf5f4ea904d171ded0dca17c526436b8f86d7",
+        "release": 602472,
+        "commands": [
+          "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --jobs 5 --reuse-dependencies --cxx-header-manifest <staged include-paths.txt> --extra-target primo_preprocessing_tests --extra-target primo_alethe_lrat_tests",
+          "bash scripts/qualification/uf_swap/check_exchange.sh proofs-602478",
+          "bash scripts/qualification/uf_swap/check_pigeonhole.sh pigeon-602481",
+          "smt/build-typed-challenge ax SOURCE input.umd --typed-source",
+          "smt/translate-typed-uf --bool-lemmas SOURCE PROOF input.umd output.ump"
+        ],
+        "jobs": {
+          "exchange": 602478,
+          "pigeonhole": 602481,
+          "um": 602482
+        },
+        "environment": "SLURM CPU tasks. Release build on compute (8 GiB, 30 min). Small checks scheduled on gpu partition without requesting GPUs, respectively 2 GiB 2 min, 4 GiB 5 min, 8 GiB 2 min.",
+        "carcara_revision": "819f309",
+        "um_queue": "contrib/patches/micromath/uf-typed-v60",
+        "artifact": "docs/evidence/data/uf-adjacent-proofs.tar.gz",
+        "sha256": "1aeb6be800b86fec986754c65e5d18496f9ab7f006a4d40f301916a97ae9f635",
+        "carcara_valid": 10,
+        "sat_controls": 8,
+        "bad_exchange_rejected": 1,
+        "sat_challenge_rejected": 1,
+        "um_challenges": 5,
+        "translation_rejections": {
+          "positive_arity": 4,
+          "object_binder": 2,
+          "nary_term": 4
+        },
+        "kernel_attempts": 0,
+        "promotion": false,
+        "domain_gate": {
+          "job": 602477,
+          "command": "python3.11 scripts/qualification/uf_swap/check_domains.py $((373000 + 100 * SLURM_ARRAY_TASK_ID)) 100 domains-602477/$SLURM_ARRAY_TASK_ID",
+          "script_commit": "34d9af66",
+          "limits": "30 SLURM compute tasks, 2 GiB 5 min each, 45s per command",
+          "reference": "z3 case.smt2",
+          "checker": "carcara check --strict-parsing candidate.alethe case.smt2",
+          "solver": "build-slurm-rel/primo_alethe_lrat_tests --exchange|--weak case.smt2",
+          "seeds": [
+            373000,
+            375999
+          ],
+          "count": 3000,
+          "pass": 3000,
+          "sat_without_proof": 1500,
+          "checked_unsat": 1500,
+          "with_functions_checked_unsat": 754,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_error": 0,
+          "timeout": 0,
+          "unsupported": 0,
+          "reference_disagreement": 0,
+          "failure_directory": "primo-adjacent-410bf5f4/domains-602477",
+          "artifacts": "docs/evidence/data/uf-adjacent-domains.jsonl.gz",
+          "kernel": "not attempted for generated cases",
+          "modes": {
+            "exchange": {
+              "proofs": 750,
+              "applications": 6740,
+              "median_bytes": 81883
+            },
+            "weak": {
+              "proofs": 750,
+              "applications": 4912,
+              "median_bytes": 73182
+            }
+          }
+        },
+        "static_review": {
+          "lint": "make lint passed",
+          "docs": "make docs passed",
+          "tools": "clang-tidy 21.1.8 and misc-include-cleaner",
+          "limitations": "First whole-tree scan covered 165 units during editing. Its unused-include gate flagged 10 headers in incremental_rup.cpp because the installed dependency omitted cadical/tracer.hpp. Rechecked that unit and all changed translation units with matching header from contrib/src/cadical and repeated the 165-unit include scan on frozen source. No unused headers in the repeat. Advisory diagnostics remain. No clean whole-tree tidy verdict claimed."
+        },
+        "replay_repeat": {
+          "job": 602515,
+          "command": "bash scripts/qualification/uf_swap/replay_exchange.sh proofs-602478 pigeon-602481 repeat-602515",
+          "artifacts": "docs/evidence/data/uf-adjacent-replay.txt",
+          "exit_code": 1,
+          "limits": "SLURM CPU, 2 GiB, 2 min, 45 seconds each for translator and kernel",
+          "failed_translations": 10,
+          "kernel_attempts": 0,
+          "diagnostics": "All ten rejections reproduced. Basenames replace cluster paths in the log."
+        },
+        "suite": {
+          "job": 602476,
+          "limits": "10 minutes, 8 GiB, 4 CPUs on gpu partition",
+          "commands": [
+            "cmake --build build-slurm-rel -j4",
+            "make -o build -o lint check PYTHON=python3.11 BUILD_DIR=build-slurm-rel PRIMO=$PRIMO"
+          ],
+          "ctest_passed": 55,
+          "python_passed": 599,
+          "failures": 0,
+          "lint": "make lint separately on workstation"
+        },
+        "asan": {
+          "build": 602474,
+          "test": 602479,
+          "command": "make -o asan-build asan-test ASAN_BUILD_DIR=build-slurm-rel",
+          "build_flags": [
+            "CMAKE_BUILD_TYPE=Debug",
+            "PRIMO_SANITIZERS=address",
+            "CMAKE_EXE_LINKER_FLAGS=-no-pie -L/export/eb/software/GCCcore/11.3.0/lib64 -Wl,-rpath,/export/eb/software/GCCcore/11.3.0/lib64"
+          ],
+          "limits": "8 GiB, SLURM CPU, build 10 min on compute, suite 12 min on gpu partition",
+          "passed": 55,
+          "failed": 0
+        }
       }
     },
     {

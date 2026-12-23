@@ -1,0 +1,41 @@
+SMT challenge: renamed 'primo!value0' to 'smt_7072696d6f2176616c756530'
+bb3cf9781f2b6f91b6b802bfc3c728a7ac95bd37b8037e76ce9d668452ed4baf  predicate.smt2
+7984c0b39c7c6206e2210922a3e8efcca2c1e2fe8641c4a0578d646cccc2ae03  predicate.umd
+4a9ad81e5683cf4b894d375c449d3daf6c8d500a0953fafe1c2619f244691afb  predicate-weak.alethe
+predicate-weak translation=1 kernel=not-run
+Boolean lemma byte 0: expected declared constant
+4a9ad81e5683cf4b894d375c449d3daf6c8d500a0953fafe1c2619f244691afb  predicate-exchange.alethe
+predicate-exchange translation=1 kernel=not-run
+Boolean lemma byte 0: expected declared constant
+545088baa5e046dd1b744a196f4e708a0fbaaf7a1cbc24eb5959ccb6510f3718  shared.smt2
+996d957cd702393ec7409d758607521f2aab1df3c5cbbd8f74f588b06bf4a6fc  shared.umd
+8e642b400073987ba4f5485e26b48b33541372e20d133e528179920a4b1b2e65  shared-weak.alethe
+shared-weak translation=1 kernel=not-run
+Boolean lemma byte 0: expected declared constant
+71bb02e7369418643141adca87eca2e6fd5ceb4a72389b3304f262990b4019ff  shared-exchange.alethe
+shared-exchange translation=1 kernel=not-run
+Boolean lemma byte 0: expected declared constant
+a878517b555d572675b2c53766b7478716860cc80ed705d3c5f505dac248de33  2-3.smt2
+de01a3749e1ecabae41330151053630a976c746728ec660a4ae573bc8724b376  2-3.umd
+cb257c5958fb00d00243fbbd53925cfcd34da278d9a54a0abad521c4331f6fdb  2-3-weak
+2-3-weak translation=1 kernel=not-run
+Boolean lemma byte 286: fresh Bool variable required
+1ed1b43ad9f5fa125e3c7285086918d619eb2690bffa6ef37a6e68bacd6f6d01  2-3-exchange
+2-3-exchange translation=1 kernel=not-run
+Boolean lemma byte 293: fresh Bool variable required
+4ecc04b5587e25d4642e03bd871c56d28f751e59af09c4bd476f178704b93de7  3-4.smt2
+293d48f14ed22cf60f00aec2bfeb85f39e9e3d307e8793583d009999d2ff4116  3-4.umd
+e78dbfb5420b15068ddf5a3e3c1b82b81b292139e389de48f9325753e5544c9b  3-4-weak
+3-4-weak translation=1 kernel=not-run
+Boolean lemma byte 342: expected unary or binary term
+4f599370e4d222bb55c538ed6483154746289ac8d02b4069fb39c7104a355d52  3-4-exchange
+3-4-exchange translation=1 kernel=not-run
+Boolean lemma byte 342: expected unary or binary term
+6e107a2219363d5e9ea8784750e38aa597ac1f56595ac49dc8af2d1a737b8ed4  4-5.smt2
+895195c2160081f0bb5a0084cf160cff53819acaf6300a36d928a7344f455e4a  4-5.umd
+c748280d8d13317fd1ca61e9eff843b74b0386001436456b2b128b9feeb42ebd  4-5-weak
+4-5-weak translation=1 kernel=not-run
+Boolean lemma byte 608: expected unary or binary term
+37fdf527ee7768d7179206f789aa58d1f506fb1c2590f82c5ed506419ade68fd  4-5-exchange
+4-5-exchange translation=1 kernel=not-run
+Boolean lemma byte 624: expected unary or binary term

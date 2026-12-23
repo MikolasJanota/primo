@@ -352,3 +352,49 @@ Disjunction reordering requires distinct target disjuncts and matching
 literal text. The `--exchange` mode enables precedence and `--weak` uses
 exclusions only. Both print `sat` for satisfiable inputs. Only UNSAT
 candidates go to Carcara.
+
+### Original-input checks and replay boundary
+
+At `410bf5f4`, the test route produced the following
+{download}`original statements and Alethe candidates <../evidence/data/uf-adjacent-proofs.tar.gz>`.
+The archive includes SHA-256 digests, application counts and first rejection
+messages in `results.json`. For each row, stock Carcara accepted both
+candidates against the same original. The input files contain no symmetry
+restriction. The predicate case has one restriction and three applications
+in both modes, with byte-identical proofs. The other four inputs have
+more restrictions with precedence enabled.
+
+| Original | Exclusions only, bytes | With precedence, bytes | First v60 replay failure |
+|---|---:|---:|---|
+| Predicate, two values | 14,849 | 14,849 | Positive-arity declaration |
+| Shared terms, three values | 74,552 | 156,759 | Positive-arity declaration |
+| Three terms, two holes | 23,357 | 57,978 | Object parameter |
+| Four terms, three holes | 93,596 | 270,079 | N-ary disjunction |
+| Five terms, four holes | 279,522 | 835,666 | N-ary disjunction |
+
+Jobs `602478` and `602481` ran `check_exchange.sh` and
+`check_pigeonhole.sh` under `scripts/qualification/uf_swap/`.
+Job `602482` built the original challenges and tried the same proof
+files through the v60 Boolean lemma driver. No candidate reached
+`check-solution`. In `smt/prove-uf-lemmas.c`, the declaration loop
+expects constants, `value` accepts n-ary conjunction but only binary
+disjunction, and `anchor` requires Boolean parameters. Changing those
+checks alone would leave typed applications, local assumption discharge
+and theorem specialization unjustified. These results do not qualify
+the route for public export.
+
+To reproduce the replay check, run `replay_exchange.sh` from the same
+suite with the two output directories and a fresh destination. Set
+`UM` to the absolute path of the typed uM build and `AX` to the equality
+axioms file. The script checks every translation before returning failure
+if any case lacks kernel acceptance. Job `602515` returned 1 and reproduced
+the {download}`ten translation failures <../evidence/data/uf-adjacent-replay.txt>`.
+
+The separate {download}`generated results <../evidence/data/uf-adjacent-domains.jsonl.gz>`
+from SLURM array `602477` cover seeds 373000 through 375999 of `check_domains.py`.
+Each of 30 tasks covers 100 seeds.
+The test route agreed with Z3 on all 3,000 cases. Carcara accepted all
+1,500 UNSAT candidates. The generator varies two to four values, one to
+three fixed terms and the use of a function from one object sort to another.
+These cases have no kernel verdict. They do not measure scaling or cover
+arbitrary Boolean structure.
