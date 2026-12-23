@@ -127,6 +127,120 @@
         "python": 599,
         "failures": 0,
         "lint": "make lint separately on workstation"
+      },
+      "asan": {
+        "build": 602345,
+        "test": 602346,
+        "command": "make -o asan-build asan-test ASAN_BUILD_DIR=build-slurm-rel",
+        "build_flags": [
+          "CMAKE_BUILD_TYPE=Debug",
+          "PRIMO_SANITIZERS=address",
+          "CMAKE_EXE_LINKER_FLAGS=-no-pie -L/export/eb/software/GCCcore/11.3.0/lib64 -Wl,-rpath,/export/eb/software/GCCcore/11.3.0/lib64"
+        ],
+        "limits": "8 GiB, build 30 min, suite 10 min",
+        "passed": 55,
+        "failed": 0
+      },
+      "restricted": {
+        "commands": [
+          "ctest -R ^primo_(preprocessing|alethe_lrat)_tests$",
+          "primo_alethe_lrat_tests --print-restricted > fragment.alethe",
+          "carcara check --strict-parsing fragment.alethe tests/fixtures/symmetry/restricted-predicate.smt2"
+        ],
+        "scope": "Restriction assumed in these inputs. Neither result establishes symmetry discharge. Each build uses the release helper and the same staged headers.",
+        "limits": "8 GiB, build 30 minutes, checks 2 minutes",
+        "results": [
+          {
+            "commit": "01c0b7f0ada1010d720012459f44063797dd2d68",
+            "build": 602352,
+            "test": 602354,
+            "passed": 2,
+            "checker": "valid",
+            "bytes": 2164,
+            "lines": 26,
+            "sha256": "2393aac5ae5227fe0e7feca048b2d12fe3638875462cf075d257f0ca32625331"
+          },
+          {
+            "commit": "e019f6a84a677cfc2e143f4ed5fc663618f20d45",
+            "build": 602373,
+            "test": 602374,
+            "passed": 2,
+            "checker": "valid",
+            "bytes": 5849,
+            "lines": 39,
+            "sha256": "84dc7a5a697628a1a8fb23a44757c8776bd4062eb60bcbb3f0ba29ed82dba095",
+            "artifact": "docs/evidence/data/uf-restricted-bound.alethe"
+          }
+        ]
+      },
+      "original_clauses": {
+        "commit": "44e085bbff21ad4d93d70e830c21366a32b9da2e",
+        "build": 602384,
+        "jobs": [
+          602385,
+          602394
+        ],
+        "commands": [
+          "bash scripts/qualification/uf_swap/check_exchange.sh proofs-$SLURM_JOB_ID",
+          "smt/build-typed-challenge ax SOURCE input.umd --typed-source",
+          "smt/translate-typed-uf --bool-lemmas SOURCE PROOF input.umd output.ump"
+        ],
+        "limits": "3 min 2 GiB per Carcara job, 15s Z3, 45s emitter, 60s checker. uM 2 min 8 GiB.",
+        "fixtures": "tests/fixtures/symmetry",
+        "artifacts": "primo-adjacent-44e085bb/proofs-602394",
+        "predicate": {
+          "both_modes": {
+            "lines": 89,
+            "bytes": 14849,
+            "applications": 3
+          }
+        },
+        "shared": {
+          "weak": {
+            "lines": 262,
+            "bytes": 74552,
+            "applications": 7
+          },
+          "exchange": {
+            "lines": 481,
+            "bytes": 156759,
+            "applications": 13
+          }
+        },
+        "carcara": "All four valid against the originals, with warnings about assumption order. Both SAT controls returned sat. Job 602394 also rejected a wrong substitution and changed challenge.",
+        "um": {
+          "job": 602395,
+          "challenges": 2,
+          "translations": 0,
+          "rejected": 4,
+          "diagnostic": "Boolean lemma byte 0: expected declared constant",
+          "kernel": "not reached"
+        }
+      },
+      "pilot": {
+        "job": 602470,
+        "commit": "44e085bbff21ad4d93d70e830c21366a32b9da2e",
+        "command": "python3.11 scripts/qualification/uf_swap/check_domains.py 331000 72 pilot-602470",
+        "reference": "z3 case.smt2",
+        "solver": "primo_alethe_lrat_tests --exchange|--weak case.smt2",
+        "checker": "carcara check --strict-parsing candidate.alethe case.smt2",
+        "limits": "2 GiB, 3 minutes, 45s per command",
+        "seeds": [
+          331000,
+          331071
+        ],
+        "count": 72,
+        "pass": 72,
+        "checked_unsat": 36,
+        "sat": 36,
+        "wrong_answer": 0,
+        "reference_disagreement": 0,
+        "timeout": 0,
+        "unsupported": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "artifacts": "docs/evidence/data/uf-adjacent-pilot.jsonl.gz",
+        "failure_directory": "primo-adjacent-44e085bb/pilot-602470"
       }
     },
     {
