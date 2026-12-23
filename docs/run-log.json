@@ -3,6 +3,174 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-nested-substitutions",
+      "date": "2026-12-23",
+      "kind": "Native nested theorem substitution for independent pairs of object constants",
+      "commit": "3bcb9bbf10c37f45133d299e7ebfdb987e8ac133",
+      "parent": "2026-12-23-uf-symmetry-export",
+      "um": "6976119f012f23a5633f88ec4ba8e438d3c2d17c",
+      "primo": "696a4a38720f01ae026c485133119b278c1a7c92",
+      "jobs": {
+        "ordinary": 601028,
+        "asan_ubsan": 601029
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. One CPU, 4 GiB and five minutes per job. Fresh swap binaries in private copies of v59 builds 598521 and 598522 with the uf_swap fixture directory overlaid. ASan leak detection off. Exact commands and logs archived.",
+      "preliminary": "600994 and 601002 established nested proof feasibility. 601010 and 601011 stopped at the expected constraint count for one group. 601013 showed Basic reports zero for one group. Retained that size as a separate proof control.",
+      "fixture_sha256": {
+        "check-alethe.sh": "9773c71f7a7901e7e13ddab7409bec76f6474da666f66330c4020736e6156ca6",
+        "coincident.smt2": "ed7f8ba623f95996fefb31caafd5c069579d95675b8b76565d90e10521ed125e",
+        "control.smt2": "352ccd05067c4cca2eb6837c5e845ea003d9e9215428e38f92138f9819fa68c0",
+        "exclusion.alethe": "242af8f5ee97df9a9d088c2b431aa114c05502203e75f818d8841da151a76085",
+        "exclusion.sh": "698ffd43e89b6448c5e55828208149b69b6cfc27a961899f0b5ab90c772c530d",
+        "exclusion.smt2": "6e187c30ce583afae784f243f78ab7bae5c107db6ce49d7c73d6f2161332b8cd",
+        "nested.h": "4df4ebd6e798f84bc54419a971ab238fc6df4327378fc1348e28ea78714c4ced",
+        "nested.sh": "09eb5929dd752b6dd9fd0b3be64925c28468be53ee0910ddee9f62b664b37d59",
+        "original.smt2": "f0d794c30c7a01ceb9c46f095d7afffeae299805fd1b87ef5d4941067fe74bf2",
+        "qualify_export.py": "4c027cd194f6cda67d44047e4aa7b2ed785c0fc10436670f33d0879d21426f66",
+        "swap.alethe": "b2052f756d851b6873f5a8c44c70f79e3e693d0af51018b2c5193ab4ebf3a9cb",
+        "swap.c": "a0aa70cba69281285a68b4f48aade15c1f8a0d3d38bab923386626d66d389405",
+        "swap.mk": "80396b8d5fa622deba9e97681196ad57478b79dff8f882218f7423f525cce8c0",
+        "test.sh": "a1d64c8cc91dd9b173bf1551545ce3bdedb7c9be504932e5073bab18b81e52f7"
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-nested-substitutions-64.ump.gz": "c495cbb137df40a5b5ac3e1520d65e966a7620a443eca938bcbf165790b170ed",
+        "docs/evidence/data/uf-nested-substitutions-jobs.jsonl.gz": "910073595b41f6f97c12af968b8d130ceae73f4c45fccd75e302bbf0f84dd710"
+      },
+      "metrics": "branch_calls counts construction of the restricted refutation. discharge_calls includes swap_calls. kept lists sliced proof steps in tag order (setup/closure, branch, swaps, other discharge). peak_slots counts peak theorem scratch slots sampled before closing the challenge.",
+      "counts": [
+        {
+          "groups": 1,
+          "branch_calls": 4952,
+          "swap_calls": 53,
+          "discharge_calls": 6381,
+          "peak_slots": 469,
+          "exported": 5702,
+          "bytes": 50264,
+          "sha256": "28a3531286e2ede7c558bd3e020d3a955253caffc3fd8f2e231bdfddd31da039",
+          "kept": [
+            242,
+            3022,
+            53,
+            2385
+          ]
+        },
+        {
+          "groups": 2,
+          "branch_calls": 5743,
+          "swap_calls": 191,
+          "discharge_calls": 6993,
+          "peak_slots": 508,
+          "exported": 6592,
+          "bytes": 59597,
+          "sha256": "9c43f8b0d049ab37558697e3a802b43bae1c49f1866549819babf8dff90165fc",
+          "kept": [
+            266,
+            3476,
+            181,
+            2669
+          ]
+        },
+        {
+          "groups": 3,
+          "branch_calls": 6786,
+          "swap_calls": 409,
+          "discharge_calls": 7774,
+          "peak_slots": 547,
+          "exported": 7692,
+          "bytes": 71123,
+          "sha256": "e74db7b58f49c1b879a8ba30623be9612ced2740b3822980e3f01eec00199177",
+          "kept": [
+            290,
+            4049,
+            367,
+            2986
+          ]
+        },
+        {
+          "groups": 4,
+          "branch_calls": 8007,
+          "swap_calls": 700,
+          "discharge_calls": 8683,
+          "peak_slots": 582,
+          "exported": 8926,
+          "bytes": 82751,
+          "sha256": "cbd10216383b00b0a4be38daa108753ff2ac911e8e1b4133ab290d093f8b742e",
+          "kept": [
+            314,
+            4707,
+            578,
+            3327
+          ]
+        },
+        {
+          "groups": 8,
+          "branch_calls": 14979,
+          "swap_calls": 2650,
+          "discharge_calls": 13785,
+          "peak_slots": 726,
+          "exported": 15602,
+          "bytes": 146522,
+          "sha256": "949f347e1dfb2e17e2cf1386283bc7a2b5a00af0fe052817a04f04281934fab7",
+          "kept": [
+            410,
+            8325,
+            1936,
+            4931
+          ]
+        },
+        {
+          "groups": 16,
+          "branch_calls": 38131,
+          "swap_calls": 10262,
+          "discharge_calls": 30577,
+          "peak_slots": 1099,
+          "exported": 36522,
+          "bytes": 348191,
+          "sha256": "5de459688bc2c0e76ccac8a3219225e5ca1e64385e0f0588f3f4122e70b6fb0e",
+          "kept": [
+            602,
+            19913,
+            6860,
+            9147
+          ]
+        },
+        {
+          "groups": 32,
+          "branch_calls": 120131,
+          "swap_calls": 40302,
+          "discharge_calls": 89913,
+          "peak_slots": 2187,
+          "exported": 107706,
+          "bytes": 1040106,
+          "sha256": "a00cfb872870823e7e469f023c852b36c8e5416e128db4fd442f2b545fc925c9",
+          "kept": [
+            986,
+            59953,
+            25444,
+            21323
+          ]
+        },
+        {
+          "groups": 64,
+          "branch_calls": 424643,
+          "swap_calls": 159582,
+          "discharge_calls": 310393,
+          "peak_slots": 4363,
+          "exported": 365594,
+          "bytes": 3582176,
+          "sha256": "e72c5f0877dd3a675c6fde280e0f707f6bc327db40ee31685f809ba21b8e4150",
+          "kept": [
+            1754,
+            206401,
+            97364,
+            60075
+          ]
+        }
+      ],
+      "outcome": "All eight proofs passed independent uM replay in both builds with matching certificate digests. Wrong final substitutions and changed satisfiable challenges rejected. Basic Primo and Z3 agreed on all original inputs and SAT controls. Detector reported k restrictions at all k > 1. Existing two swap fixtures passed.",
+      "scope": "Independent two-value groups up to 64. Constructs the proof in the native fixture, with no solver trace import or Alethe translation for these nested proofs. No changes to uM, the kernel or production solver."
+    },
+    {
       "id": "2026-12-23-uf-symmetry-export",
       "date": "2026-12-23",
       "kind": "Automatic two-value QF_UF Alethe proof production with independent replay",

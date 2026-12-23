@@ -2745,6 +2745,75 @@ disequality in either order. The earlier Boolean swap fixture lacks
 an explicit disequality, so it does not trigger this exporter. Multiple
 groups, guarded clauses and arbitrary branch refutations remain open.
 
+#### Nested substitutions of object values
+
+This experiment tests Mirek's discharge argument on independent pairs.
+For each group write $p_i=(a_i=t_i)$, $q_i=(b_i=t_i)$ and $r_i=(t_i=u_i)$.
+A row asserts the domain $p_i\lor q_i$, both implications to $r_i$
+and $a_i\ne b_i$. Let $H$ assert all rows and deny the conjunction of
+the $r_i$. Let $G_0=H$ and $G_i=G_{i-1}\land\neg q_i$.
+
+Build a single proof of $\neg G_k$ using only $p_i\Rightarrow r_i$
+of the two implications in each row. Exchanging the two values turns
+this premise into $q_i\Rightarrow r_i$.
+For each decreasing $i$, keep that theorem and specialize it with the
+two object projections exchanged. Prove row invariance by congruence,
+commutativity and equality symmetry. Lift it through the conjunction
+to recover the same $G_{i-1}$ on both sides. The two refutations imply
+$p_i$ and $q_i$ under this guard, contradicting $a_i\ne b_i$ by equality
+transitivity. Keep just the proof of $\neg G_{i-1}$ across the scratch reset.
+
+The {download}`native experiment <../../scripts/qualification/uf_swap/nested.h>`
+uses v59's existing `proof_template_instantiate`. The declarations of
+each row are ordered $a_i,b_i,t_i,u_i$. All are object constants.
+The typed challenge builder assigns them projections of the kernel
+argument $X$. Repack the same balanced pair tree with two leaves
+exchanged and leave $Y$ fixed. The original theorem handle supplies
+the identity case. The substitution rule refers to that theorem and
+specializes its statement without replaying the derivation. The fixture
+checks the resulting theorem shape before using it. The scratch reset
+retains the new refutation, while the proof recorder keeps dependencies
+for the final slice.
+
+The statement grows linearly with the number of groups. Repeated
+traversal of conjunctions, transport of the guard and tuple substitutions
+still cost work at each discharge. The measured step counts are consistent
+with quadratic growth over these sizes. Expanding both uses as a tree
+would produce $2^k$ leaves.
+
+| Groups | Substitution calls to kernel | Exported steps | Certificate bytes |
+|---:|---:|---:|---:|
+| 1 | 53 | 5,702 | 50,264 |
+| 2 | 191 | 6,592 | 59,597 |
+| 3 | 409 | 7,692 | 71,123 |
+| 4 | 700 | 8,926 | 82,751 |
+| 8 | 2,650 | 15,602 | 146,522 |
+| 16 | 10,262 | 36,522 | 348,191 |
+| 32 | 40,302 | 107,706 | 1,040,106 |
+| 64 | 159,582 | 365,594 | 3,582,176 |
+
+The second column counts all kernel calls during swapped specialization
+before slicing. At 64 groups the sliced proof retained 206,401 steps
+from the original restricted branch, 97,364 from the 64 specializations,
+60,075 from the remaining discharge work and 1,754 from setup and closure.
+
+SLURM jobs 601028 and 601029 checked ordinary and ASan/UBSan builds.
+In a SLURM compute job, use a private v59 build with the equality tools.
+Copy the contents of
+`scripts/qualification/uf_swap`, build `make -f Makefile -f swap.mk swap`
+and run {download}`bash nested.sh <../../scripts/qualification/uf_swap/nested.sh>`
+with absolute paths in `PRIMO` and `Z3`. Each size checks the original
+challenge, omits the final swap as a negative test and separately
+checks rejection against a satisfiable input in which a second
+$p_1\Rightarrow r_1$ replaces $q_1\Rightarrow r_1$. See run-log entry `2026-12-23-uf-nested-substitutions`.
+
+Basic preprocessing in Primo reported one exclusion per group for
+every multi-group input and zero for the single-group control.
+The fixture chooses its own exclusions and constructs the restricted
+refutation directly in uM. These measurements establish reuse for
+independent pairs. They do not cover one domain with many values,
+nested Alethe translation or extraction from the SAT proof.
+
 ### Preprocessing in the public native Alethe exporter
 
 The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`
