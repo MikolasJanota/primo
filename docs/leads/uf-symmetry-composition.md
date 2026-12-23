@@ -133,3 +133,85 @@ freezes both corrected native identities for the full selection. This compares
 the subsequent EUF changes with the corrected `13230b6d` baseline; it does not
 measure the entire branch against `main`. Qualification of this repair does not
 certify the full branch for merging.
+
+## Proof design for adjacent exchanges
+
+This section specifies a proposed certificate construction. The existing
+experimental exporter still specializes independent pairs. The argument below
+uses the evolving formula of §4, Algorithm 1 and Theorem 7, and the generators
+of §3, Lemma 6 {cite:p}`deharbe2011symmetry`. Theorem 5 renames a model.
+The two applications of a closed refutation below are a separate Primo design.
+
+### Inputs and proof order
+
+At entry to an accepted group, let $B$ conjoin the assertions and all earlier
+groups' restrictions. Require proofs that $B$ entails pairwise distinctness of
+the ordered values and that $B$ implies its image under each required adjacent
+exchange. The detector's cycle and swap tests motivate the latter obligation.
+For example, conjugating the first swap by powers of the cycle produces every
+adjacent swap. A successful detector comparison alone supplies no proof step.
+
+Index fixed terms and the $d$ values from zero. A fixed term contains none of this
+group's values, so the exchanges leave it unchanged. Use the following rows
+in increasing $i$ and **decreasing** $j$, for $1\le j<d$.
+
+* If $j>i$, take $C_{ij}$ to be $t_i\ne v_j$.
+* Otherwise take $C_{ij}$ to be
+  $t_i=v_j\Rightarrow\bigvee_{k<i}t_k=v_{j-1}$ in precedence mode.
+  Omit this entry in the weaker mode.
+
+These are the sets produced in `src/smt/preprocessing.cpp` by
+`add_value_precedence_constraints` and `add_paper_symmetry_constraints`.
+In the latter, each fixed term contributes no used values and the loop marks
+one additional value per row until exhaustion. Keep the solver order intact.
+A proof record should index the query's stable `TermId`s by group and row,
+with a prefix length in proof order, and reference the original domain and
+disequality witnesses. If `add_unique_symmetry_constraint` suppresses a
+duplicate, supply the earlier occurrence when reading this logical prefix.
+The term manager must outlive all such references. The order needs $O(md)$
+entries for $m$ terms, with up to $O(m^2d)$ guard occurrences if expanded.
+
+### One discharge
+
+Write $P$ for all earlier entries of this group and $C=C_{ij}$. Universally
+close the refutation of $B\land P\land C$ over the interchangeable object
+constants of all groups together, using one fresh parameter per distinct
+symbol with its original sort. Discharge all open assumptions before
+generalizing. Keep functions
+and predicates fixed. Under $B\land P$, the identity instance closes the
+$C$ branch. In the other branch let $\tau$ exchange $v_{j-1}$ and $v_j$.
+
+1. Failure gives $t_i=v_j$. Distinctness gives $t_i\ne v_{j-1}$, proving
+   $\tau C$ even when the guard is empty.
+2. For an exclusion, every $k<i$ has $k<j-1$, so both labels were excluded
+   in that row. For a guarded entry, failure excludes $v_{j-1}$ at every
+   earlier position. An earlier $v_j$ would violate its exclusion or require
+   an even earlier $v_{j-1}$. Thus both labels are absent in either case.
+3. Every equality test in earlier rows therefore retains its truth value,
+   including tests in guards. In the current row, preceding entries test
+   higher values. Their guards mention only earlier positions. This proves
+   $\tau P$. For example, when discharging $(2,2)$, the already discharged entry
+   for $(2,1)$ is outside the prefix. Reversing the order at row zero would
+   already fail on $t_0=v_2$ since swapping down would violate $t_0\ne v_1$.
+4. Use the group-entry invariance proof for $\tau B$. This preserves earlier
+   groups **as a conjunction**, even if a swap moves their terms or permutes
+   their clauses. Overlapping symbols must share the same substitution.
+   Invariance of the original assertions alone would leave a missing premise.
+
+Apply the exchanged instance and resolve the branches. Retain the resulting
+closed theorem for the next discharge in reverse order, crossing group
+boundaries only after removing the entire current group. This costs two
+instances per restriction plus the final specialization. Missing witnesses
+or a failed invariance derivation must block this route.
+
+### Bounded check
+
+Run `python3 scripts/check_symmetry_discharge.py`. For two through five
+values and one through five terms, it enumerates all sequences of labels
+plus one outside class in both modes. It checks each satisfied prefix through
+the first failure and reevaluates that entire prefix including the failed
+entry after exchange. A separate check enumerates the eight subsets of
+three labels excluded at one term by a prior conjunction and tests whether
+exchanging the last two labels preserves that conjunction. These small
+checks exercise the order and a limited overlap example. They do not
+validate the detector, proof serialization or replay.
