@@ -31,6 +31,7 @@
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
+#include "smt/alethe_symmetry.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
 #include "smt/solver_error.hpp"
@@ -125,13 +126,25 @@ bool checked(const fs::path& work, const fs::path& candidate, const fs::path& or
   return status == 0 && in.eof() && !in.bad() && verdicts == 1 && valid;
 }
 
-int construct(const fs::path& work, const fs::path& original, const fs::path& candidate) {
+int construct(const fs::path& work, const fs::path& original, const fs::path& candidate,
+              bool symmetry) {
   ::signal(SIGALRM, SIG_DFL);
   ::alarm(90);
   std::ifstream stream(original, std::ios::binary);
   std::ostringstream data;
   data << stream.rdbuf();
   if (stream.bad()) throw std::runtime_error("cannot read Alethe input snapshot");
+  if (symmetry) {
+    const auto proof = smt::construct_symmetry_alethe(data.view());
+    std::ofstream output(candidate, std::ios::binary);
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output << proof;
+    output.close();
+    ::alarm(0);
+    if (!checked(work, candidate, original))
+      throw std::runtime_error("Carcara rejected the symmetry proof");
+    return 20;
+  }
   smt::CheckSatOptions options;
   options.export_source_prefix = true;
   options.export_cnf_reduction = smt::ExportCnfReduction::Core;
@@ -198,7 +211,7 @@ int construct(const fs::path& work, const fs::path& original, const fs::path& ca
 }  // namespace
 
 bool export_checked_alethe(std::istream& input, const fs::path& destination,
-                           const std::function<bool()>& cancelled) {
+                           const std::function<bool()>& cancelled, bool symmetry) {
   if (fs::exists(fs::symlink_status(destination)))
     throw std::runtime_error("proof destination already exists");
   Directory work(fs::temp_directory_path()), publication(destination.parent_path());
@@ -219,7 +232,7 @@ bool export_checked_alethe(std::istream& input, const fs::path& destination,
     ::signal(SIGTERM, SIG_DFL);
     ::signal(SIGINT, SIG_DFL);
     try {
-      _exit(construct(work.path, original, candidate));
+      _exit(construct(work.path, original, candidate, symmetry));
     } catch (const std::exception& e) {
       std::fprintf(stderr, "error: Alethe export: %s\n", e.what());
       _exit(2);

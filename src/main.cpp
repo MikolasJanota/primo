@@ -395,7 +395,8 @@ int run_main(int argc, char** argv) {
       ->type_name("FILE");
   std::string checked_proof_path;
   auto* checked_proof = app.add_option("--export-alethe", checked_proof_path,
-                                       "Write a complete, Carcara-checked QF_LRA proof to FILE")
+                                       "Write a Carcara-checked QF_LRA proof, or a two-value QF_UF "
+                                       "proof with explicit --uf-symmetry-breaking")
                             ->type_name("FILE");
   std::string alethe_path;
   app.add_option(
@@ -1155,9 +1156,12 @@ int run_main(int argc, char** argv) {
     if (files.size() > 1 || checked_proof_path.empty()) {
       throw std::runtime_error("--export-alethe requires an output path and at most one input");
     }
+    const auto* symmetry = app.get_option("--uf-symmetry-breaking");
+    if (symmetry->count() && !solver_options.uf_symmetry_breaking)
+      throw std::runtime_error("expected enabled symmetry breaking for QF_UF proof export");
     for (auto* option : app.get_options()) {
-      if (option->count() && option != checked_proof && option != app.get_option("--quiet") &&
-          option != app.get_option("files")) {
+      if (option->count() && option != symmetry && option != checked_proof &&
+          option != app.get_option("--quiet") && option != app.get_option("files")) {
         throw std::runtime_error("unsupported option with --export-alethe: " + option->get_name());
       }
     }
@@ -1166,8 +1170,9 @@ int run_main(int argc, char** argv) {
       file.open(files.front(), std::ios::binary);
       if (!file) throw std::runtime_error("cannot read Alethe input file");
     }
-    const bool unsat = primo::cli::export_checked_alethe(
-        files.empty() ? std::cin : file, checked_proof_path, solver_options.cancelled);
+    const bool unsat =
+        primo::cli::export_checked_alethe(files.empty() ? std::cin : file, checked_proof_path,
+                                          solver_options.cancelled, symmetry->count() != 0);
     std::cout << (unsat ? "unsat" : "sat") << '\n';
     return 0;
   }
