@@ -5,10 +5,12 @@
 #include <cassert>
 #include <cstddef>
 #include <fstream>
+#include <iostream>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -28,7 +30,7 @@
 #include "util/statistics.hpp"
 
 namespace {
-void restricted_predicate_refutation() {
+void restricted_predicate_refutation(bool print) {
   using namespace primo::smt;
   using primo::sat::IncrementalRup;
   if (!IncrementalRup::available()) return;
@@ -72,6 +74,15 @@ void restricted_predicate_refutation() {
     assert(proof.symmetry.constraints.size() == 1 && proof.symmetry.proof);
     assert(proof.explanations.find(":rule cong") != std::string::npos);
     assert(proof.slice.steps.back().clause.empty());
+    const auto fragment = render_restricted_uf(frontend.terms(), proof);
+    assert(fragment.find(":discharge (restricted.guard)") != std::string::npos);
+    assert(fragment.find("(step restricted (cl (not (and ") != std::string::npos);
+    if (print) {
+      std::cout << "(assume premise (and (not (= a b)) (or (= x a) (= x b)) (p a) (p b) (not (p "
+                   "x)) (not (= x b))))\n"
+                << fragment << "(step end (cl) :rule resolution :premises (restricted premise))\n";
+    }
+
     const std::vector<std::vector<int>> base(
         proof.clauses.begin(),
         proof.clauses.begin() + static_cast<std::ptrdiff_t>(proof.input_count));
@@ -171,6 +182,11 @@ void sliced_source_limit() {
 
 int main(int argc, char** argv) {
   assert(argc == 2);
+  if (std::string_view(argv[1]) == "--print-restricted") {
+    assert(primo::sat::IncrementalRup::available());
+    restricted_predicate_refutation(true);
+    return 0;
+  }
   {
     primo::smt::AletheProblem order;
     order.lemmas.resize(4);
@@ -179,7 +195,7 @@ int main(int argc, char** argv) {
     ++order.reused_witnesses;
     assert(order.prefer_prepared());
   }
-  restricted_predicate_refutation();
+  restricted_predicate_refutation(false);
   incremental_refutations();
   sliced_source_limit();
   {

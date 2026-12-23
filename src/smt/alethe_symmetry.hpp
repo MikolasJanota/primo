@@ -18,6 +18,7 @@ class Frontend;
 // Internal proof input only. The frontend owns all referenced terms.
 struct RestrictedUfProof {
   UfSymmetryBreakingResult symmetry;
+  std::vector<core::TermId> roots;
   std::vector<core::TermId> bindings;
   std::vector<std::vector<int>> clauses;
   std::size_t input_count = 0;
@@ -28,6 +29,9 @@ struct RestrictedUfProof {
 CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<core::TermId> assertions,
                                      bool precedence, const AletheSolve& solve,
                                      RestrictedUfProof& proof);
+
+// Fragment only. Its final unit negates the restricted conjunction.
+std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof);
 
 // Produce a candidate only for the two-value pattern in the coverage note.
 // The checked exporter must validate this against the original input.

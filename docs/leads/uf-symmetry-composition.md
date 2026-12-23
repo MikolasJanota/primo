@@ -221,7 +221,7 @@ validate the detector, proof serialization or replay.
 With `UfSymmetryBreakingOptions::record_proof` enabled, the result owns
 a vector of `UfSymmetryGroupProof` records. The default leaves the optional
 vector disengaged. During recognition two temporary maps retain the
-disequality conjunct for each ordered pair and the winning disjunction
+disequality conjunct for each pair in canonical order and the winning disjunction
 for each candidate. These are terms from the detector input. A caller
 that has already rewritten the assertions still owes a derivation from
 the original input. Each group copies the IDs for its terms, domains and
@@ -263,3 +263,27 @@ It requires a congruence step, checks that deleting all theory clauses
 makes the Boolean problem satisfiable, and removes the denial as a SAT
 control. This test requires the incremental RUP backend. The public
 experimental exporter still uses its existing restricted patterns.
+
+### Checking a restricted clause slice
+
+For the clausal subset, make a single temporary assumption containing the
+conjunction of detector inputs and emitted constraints. Index conjuncts
+by their signed variable vectors. A positive binding denotes the exact
+term, and a negative literal contributes one outer negation. Match the
+whole vector, including order and multiplicity. For every cited input,
+project its conjunct with `and`, then use `or` or `implies` where required.
+Use the selected `lemma.N` references for theory clauses. Finish the
+LRAT slice before discharging the single assumption. This yields a
+negated guard. It cannot prove the original input until every restriction
+is discharged. Require at least two roots and a positive binding
+for an implication antecedent used by the `implies` rule. Reject unmatched
+cited clauses, including unsupported gates.
+This design needs a linear number of variable bindings and clause entries,
+plus the ordered map lookup cost and the size of the rendered slice.
+
+
+For a stand-alone check of the fragment, redirect the output of
+`primo_alethe_lrat_tests --print-restricted` to a temporary proof and run
+`carcara check --strict-parsing` with that proof and
+`tests/fixtures/symmetry/restricted-predicate.smt2`. This fixture explicitly
+asserts the restriction. It tests the inner refutation only.

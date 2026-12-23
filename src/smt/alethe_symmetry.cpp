@@ -386,6 +386,7 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
       assertions, {.value_precedence = precedence, .record_proof = true});
   const auto& constraints = candidate.symmetry.constraints;
   assertions.insert(assertions.end(), constraints.begin(), constraints.end());
+  candidate.roots = assertions;
   AletheProblem problem;
   smtlib::ConflictSpool spool(false, smtlib::ConflictFormat::QfUfV1);
   CnfConflictCollector collector(terms, spool, ExportCnfReduction::None, false, ExportCnfTheory::Uf,
@@ -416,6 +417,91 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   candidate.explanations = std::move(out).str();
   proof = std::move(candidate);
   return outcome.result;
+}
+
+// See "Checking a restricted clause slice" in the symmetry composition note.
+std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof) {
+  if (proof.roots.size() < 2 || proof.slice.steps.empty() ||
+      !proof.slice.steps.back().clause.empty())
+    throw UnsupportedInput("missing restricted contradiction");
+  const auto print = [&](TermId id) {
+    std::ostringstream text;
+    smtlib::print_ground_term(text, terms, id);
+    return std::move(text).str();
+  };
+  std::vector<string> atoms, labels(proof.clauses.size());
+  std::map<TermId, int> variables;
+  for (auto term : proof.bindings) {
+    atoms.push_back(print(term));
+    variables.emplace(term, static_cast<int>(atoms.size()));
+  }
+  const auto literal = [&](TermId id) {
+    const auto& term = terms.get(id);
+    const bool negative = term.kind == TermKind::Not;
+    const auto found = variables.find(negative ? term.children.at(0) : id);
+    if (found == variables.end()) return 0;
+    return negative ? -found->second : found->second;
+  };
+  struct Projection {
+    std::size_t index;
+    string rule;
+  };
+  std::map<std::vector<int>, Projection> projections;
+  std::ostringstream guard;
+  guard << "(and";
+  for (std::size_t i = 0; i < proof.roots.size(); ++i) {
+    const auto root = proof.roots[i];
+    guard << ' ' << print(root);
+    const auto& term = terms.get(root);
+    std::vector<int> clause;
+    string rule;
+    if (term.kind == TermKind::Or) {
+      for (auto child : term.children) clause.push_back(literal(child));
+      rule = "or";
+    } else if (term.kind == TermKind::Implies) {
+      const int lhs = literal(term.children.at(0));
+      if (lhs <= 0) continue;
+      clause = {-lhs, literal(term.children.at(1))};
+      rule = "implies";
+    } else {
+      clause.push_back(literal(root));
+    }
+    projections.try_emplace(std::move(clause), Projection{i, rule});
+  }
+  guard << ')';
+  std::ostringstream out;
+  out << "(anchor :step restricted.close)\n(assume restricted.guard " << guard.str() << ")\n"
+      << proof.explanations;
+  for (const auto id : proof.slice.input_ids) {
+    auto& name = labels.at(id - 1);
+    if (id > proof.input_count) {
+      name = "lemma." + std::to_string(id);
+      continue;
+    }
+    const auto& clause = proof.clauses.at(id - 1);
+    const auto found = projections.find(clause);
+    if (found == projections.end()) throw UnsupportedInput("unmatched restricted input clause");
+    const auto& [index, rule] = found->second;
+    name = "restricted.c" + std::to_string(id);
+    out << "(step " << name << " (cl " << print(proof.roots.at(index))
+        << ") :rule and :premises (restricted.guard) :args (" << index << "))\n";
+    if (!rule.empty()) {
+      out << "(step " << name << ".open (cl";
+      for (int lit : clause) {
+        const auto& atom = atoms.at(static_cast<std::size_t>(std::abs(lit) - 1));
+        out << ' ' << (lit < 0 ? neg(atom) : atom);
+      }
+      out << ") :rule " << rule << " :premises (" << name << "))\n";
+      name += ".open";
+    }
+  }
+  proof.slice.write(out, labels, atoms, "restricted.r");
+  out << "(step restricted.close (cl (not " << guard.str()
+      << ") false) :rule subproof :discharge (restricted.guard))\n"
+      << "(step restricted.false (cl (not false)) :rule false)\n"
+      << "(step restricted (cl (not " << guard.str()
+      << ")) :rule resolution :premises (restricted.close restricted.false))\n";
+  return std::move(out).str();
 }
 
 string construct_symmetry_alethe(std::string_view input, const AletheSolve& solve) {
