@@ -5405,12 +5405,12 @@ UfSymmetryBreakingResult UfSymmetryBreaker::break_symmetries(
       proof.values = group.values;
       for (const auto& fixed : fixed_terms) {
         proof.fixed_terms.push_back(fixed.term);
-        proof.domains.push_back(domains->at(fixed.term));
+        proof.domains.push_back(domains.value().at(fixed.term));
       }
       for (std::size_t i = 0; i < group.values.size(); ++i) {
         for (std::size_t j = i + 1; j < group.values.size(); ++j) {
           proof.disequalities.push_back(
-              sources->at(ordered_pair(group.values[i], group.values[j])));
+              sources.value().at(ordered_pair(group.values[i], group.values[j])));
         }
       }
     }

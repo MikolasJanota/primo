@@ -388,7 +388,7 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   const auto& constraints = candidate.symmetry.constraints;
   candidate.roots = assertions;
   assertions.insert(assertions.end(), constraints.begin(), constraints.end());
-  for (const auto& group : *candidate.symmetry.proof)
+  for (const auto& group : candidate.symmetry.proof.value())
     for (const auto& entry : group.restrictions)
       if (entry.emitted) candidate.roots.push_back(entry.formula);
   AletheProblem problem;
@@ -408,7 +408,7 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   for (auto& clause : problem.uf_conflicts) candidate.clauses.push_back(std::move(clause));
   candidate.slice = solve(candidate.clauses, candidate.bindings.size(), 0);
   std::size_t fresh = 0;
-  for (const auto& group : *candidate.symmetry.proof) {
+  for (const auto& group : candidate.symmetry.proof.value()) {
     for (auto value : group.values) {
       if (candidate.names.contains(value)) continue;
       const auto& node = terms.get(value);
@@ -449,8 +449,8 @@ class Exchange {
            std::ostringstream& out, string universal)
       : terms_(manager), proof_(proof), out_(out), universal_(std::move(universal)) {}
 
-  void run() {
-    for (const auto& group : *proof_.symmetry.proof) {
+  string run() {
+    for (const auto& group : proof_.symmetry.proof.value()) {
       for (const auto& entry : group.restrictions) {
         if (!entry.emitted) throw UnsupportedInput("duplicate restriction in exchange");
         entries_.emplace_back(&group, &entry);
@@ -463,13 +463,15 @@ class Exchange {
         throw UnsupportedInput("unsorted restriction prefix");
     for (auto n = entries_.size(); n > 0; --n) discharge(source + n - 1, n - 1);
     Names original;
+    std::ostringstream prefix;
     std::vector<string> assumptions;
     for (std::size_t i = 0; i < source; ++i) {
       const auto name = fresh();
-      out_ << "(assume " << name << ' ' << text(proof_.roots[i], original) << ")\n";
+      prefix << "(assume " << name << ' ' << text(proof_.roots[i], original) << ")\n";
       assumptions.push_back(name);
     }
     contradict(source, original, assumptions);
+    return std::move(prefix).str();
   }
 
  private:
@@ -806,8 +808,8 @@ std::string render_restricted_uf(const core::TermManager& terms, const Restricte
   emit("schema.truth", "true", "true");
   emit("schema.closed", universal, "resolution :premises (schema.unit schema.truth)");
   if (discharge) {
-    Exchange(terms, proof, out, universal).run();
-    return std::move(out).str();
+    auto prefix = Exchange(terms, proof, out, universal).run();
+    return prefix + std::move(out).str();
   }
   emit("schema.inst", "(or " + pair + ")", "forall_inst :args (" + args.str() + ")");
   emit("schema.open", pair, "or :premises (schema.inst)");

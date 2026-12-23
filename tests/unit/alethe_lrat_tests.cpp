@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/ids.hpp"
 #include "core/symbol_table.hpp"
 #include "core/term_manager.hpp"
 #include "sat/incremental_rup.hpp"
@@ -30,7 +31,17 @@
 #include "util/statistics.hpp"
 
 namespace {
-void restricted_predicate_refutation(bool print, bool original = false) {
+primo::smt::AletheLratSlice trace_uf(const std::vector<std::vector<int>>& clauses,
+                                     std::size_t count, std::size_t common) {
+  assert(common == 0);
+  primo::sat::IncrementalRup solver(clauses);
+  auto trace = solver.solve({});
+  assert(trace);
+  std::istringstream stream(*trace);
+  return primo::smt::read_alethe_lrat(stream, clauses, count);
+}
+
+void restricted_predicate_refutation(bool print) {
   using namespace primo::smt;
   using primo::sat::IncrementalRup;
   if (!IncrementalRup::available()) return;
@@ -58,13 +69,8 @@ void restricted_predicate_refutation(bool print, bool original = false) {
     const auto result = collect_restricted_uf(
         frontend, roots, true,
         [&](const auto& clauses, std::size_t count, std::size_t common) {
-          assert(common == 0);
           ++calls;
-          IncrementalRup solver(clauses);
-          auto trace = solver.solve({});
-          assert(trace);
-          std::istringstream stream(*trace);
-          return read_alethe_lrat(stream, clauses, count);
+          return trace_uf(clauses, count, common);
         },
         proof);
     if (!contradiction) {
@@ -83,9 +89,8 @@ void restricted_predicate_refutation(bool print, bool original = false) {
     assert(fragment.find("(step restricted (cl (not (and ") != std::string::npos);
     const auto complete = render_restricted_uf(frontend.terms(), proof, true);
     assert(complete.find(":rule trans") != std::string::npos);
-    if (original)
-      std::cout << complete;
-    else if (print) {
+    assert(complete.starts_with("(assume "));
+    if (print) {
       std::cout << "(assume premise (and (not (= a b)) (or (= x a) (= x b)) (p a) (p b) (not (p "
                    "x)) (not (= x b))))\n"
                 << fragment << "(step end (cl) :rule resolution :premises (restricted premise))\n";
@@ -204,16 +209,7 @@ int main(int argc, char** argv) {
     while (auto cmd = parser.next_command()) frontend.process_command(*cmd, roots);
     RestrictedUfProof proof;
     const auto result = collect_restricted_uf(
-        frontend, roots, std::string_view(argv[1]) == "--exchange",
-        [](const auto& clauses, std::size_t count, std::size_t common) {
-          assert(common == 0);
-          primo::sat::IncrementalRup solver(clauses);
-          auto trace = solver.solve({});
-          assert(trace);
-          std::istringstream stream(*trace);
-          return read_alethe_lrat(stream, clauses, count);
-        },
-        proof);
+        frontend, roots, std::string_view(argv[1]) == "--exchange", trace_uf, proof);
     if (result == CheckSatResult::Sat) {
       std::cout << "sat\n";
       return 0;
@@ -223,11 +219,6 @@ int main(int argc, char** argv) {
     return 0;
   }
   assert(argc == 2);
-  if (std::string_view(argv[1]) == "--print-original") {
-    assert(primo::sat::IncrementalRup::available());
-    restricted_predicate_refutation(false, true);
-    return 0;
-  }
   if (std::string_view(argv[1]) == "--print-restricted") {
     assert(primo::sat::IncrementalRup::available());
     restricted_predicate_refutation(true);
