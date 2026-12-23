@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
@@ -471,7 +472,26 @@ class FiniteDomainEvaluator {
   core::TermManager& terms_;
 };
 
+// See docs/leads/uf-symmetry-composition.md. IDs belong to the query's term manager.
+struct UfSymmetryRestriction {
+  core::TermId formula;
+  std::size_t row;
+  std::size_t value;  // Exchange this column with its immediate predecessor.
+  bool guarded;       // Guard uses rows [0, row) of the predecessor column.
+  bool emitted;       // False for an existing assertion or restriction.
+};
+
+struct UfSymmetryGroupProof {
+  std::vector<core::TermId> values;
+  std::vector<core::TermId> fixed_terms;
+  std::vector<core::TermId> domains;        // Parallel to fixed_terms.
+  std::vector<core::TermId> disequalities;  // Lexicographic pairs i < j.
+  // Prefix = all preceding groups and all preceding entries in this vector.
+  std::vector<UfSymmetryRestriction> restrictions;
+};
+
 struct UfSymmetryBreakingResult {
+  std::optional<std::vector<UfSymmetryGroupProof>> proof;
   std::vector<core::TermId> constraints;
   std::size_t accepted_sets = 0;
   std::size_t values = 0;
@@ -484,6 +504,7 @@ struct UfSymmetryBreakingResult {
 
 struct UfSymmetryBreakingOptions {
   bool value_precedence = true;
+  bool record_proof = false;
 };
 
 class UfSymmetryBreaker {

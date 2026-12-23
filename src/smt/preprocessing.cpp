@@ -1697,8 +1697,11 @@ core::TermId simplify_with_congruence(core::TermManager& terms, core::TermId ter
   return memo.at(term);
 }
 
+using DisequalitySources =
+    std::unordered_map<std::pair<core::TermId, core::TermId>, core::TermId, PairHash>;
 std::unordered_set<std::pair<core::TermId, core::TermId>, PairHash> collect_disequalities(
-    const core::TermManager& terms, const std::vector<core::TermId>& assertions) {
+    const core::TermManager& terms, const std::vector<core::TermId>& assertions,
+    DisequalitySources* sources = nullptr) {
   std::vector<core::TermId> conjuncts;
   for (const core::TermId assertion : assertions) {
     collect_conjuncts(terms, assertion, conjuncts);
@@ -1714,7 +1717,9 @@ std::unordered_set<std::pair<core::TermId, core::TermId>, PairHash> collect_dise
     if (child.kind != core::TermKind::Equality) {
       continue;
     }
-    disequalities.insert(ordered_pair(child.children.at(0), child.children.at(1)));
+    const auto pair = ordered_pair(child.children.at(0), child.children.at(1));
+    disequalities.insert(pair);
+    if (sources) sources->try_emplace(pair, conjunct);
   }
   return disequalities;
 }
@@ -1837,7 +1842,8 @@ bool all_values_are_constants(const core::TermManager& terms,
 std::unordered_map<core::TermId, FiniteDomainChoice> collect_finite_domain_choices(
     const core::TermManager& terms, const std::vector<core::TermId>& assertions,
     const std::unordered_set<std::pair<core::TermId, core::TermId>, PairHash>& disequalities,
-    FiniteDomainRecognitionStats* recognition_stats = nullptr) {
+    FiniteDomainRecognitionStats* recognition_stats = nullptr,
+    std::unordered_map<core::TermId, core::TermId>* domains = nullptr) {
   std::vector<core::TermId> work = assertions;
   std::unordered_map<core::TermId, FiniteDomainChoice> choices;
 
@@ -1881,6 +1887,7 @@ std::unordered_map<core::TermId, FiniteDomainChoice> collect_finite_domain_choic
 
     const auto existing = choices.find(candidate);
     if (existing == choices.end() || existing->second.values.size() < choice.values.size()) {
+      if (domains) (*domains)[candidate] = term_id;
       choices[candidate] = std::move(choice);
     }
   }
@@ -3078,8 +3085,13 @@ bool application_is_congruence_candidate(
 }
 
 void add_unique_symmetry_constraint(std::unordered_set<core::TermId>& emitted,
-                                    UfSymmetryBreakingResult& result, core::TermId constraint) {
-  if (emitted.insert(constraint).second) {
+                                    UfSymmetryBreakingResult& result, core::TermId constraint,
+                                    std::size_t row, std::size_t value, bool guarded) {
+  const bool fresh = emitted.insert(constraint).second;
+  if (result.proof) {
+    result.proof->back().restrictions.push_back({constraint, row, value, guarded, fresh});
+  }
+  if (fresh) {
     result.constraints.push_back(constraint);
   }
 }
@@ -3091,7 +3103,8 @@ void add_paper_symmetry_constraints(core::TermManager& terms, const SymmetryGrou
   // Déharbe et al., Algorithm 1, tracks constants already used by selected fixed
   // terms. Moving terms are filtered out before this fallback is reached.
   std::unordered_set<core::TermId> used_constants;
-  for (const SymmetryTerm& term : terms_to_restrict) {
+  for (std::size_t row = 0; row < terms_to_restrict.size(); ++row) {
+    const auto& term = terms_to_restrict[row];
     for (const core::TermId used_value : term.used_values) {
       used_constants.insert(used_value);
     }
@@ -3104,10 +3117,11 @@ void add_paper_symmetry_constraints(core::TermManager& terms, const SymmetryGrou
     if (used_constants.size() == group.values.size()) {
       continue;
     }
-    for (const core::TermId value : group.values) {
+    for (std::size_t column = 0; column < group.values.size(); ++column) {
+      const auto value = group.values[column];
       if (!used_constants.contains(value)) {
-        add_unique_symmetry_constraint(emitted, result,
-                                       terms.mk_not(terms.mk_eq(term.term, value)));
+        add_unique_symmetry_constraint(emitted, result, terms.mk_not(terms.mk_eq(term.term, value)),
+                                       row, column, false);
       }
     }
   }
@@ -3137,7 +3151,8 @@ void add_value_precedence_constraints(core::TermManager& terms,
     for (std::size_t value_index = term_index + 1; value_index < values.size(); ++value_index) {
       add_unique_symmetry_constraint(
           emitted, result,
-          terms.mk_not(terms.mk_eq(fixed_terms[term_index].term, values[value_index])));
+          terms.mk_not(terms.mk_eq(fixed_terms[term_index].term, values[value_index])), term_index,
+          value_index, false);
     }
 
     const std::size_t max_guarded_value = std::min(term_index, values.size() - 1);
@@ -3149,7 +3164,8 @@ void add_value_precedence_constraints(core::TermManager& terms,
       for (std::size_t prior_index = 0; prior_index < term_index; ++prior_index) {
         clause.push_back(terms.mk_eq(fixed_terms[prior_index].term, values[value_index - 1]));
       }
-      add_unique_symmetry_constraint(emitted, result, terms.mk_or(std::move(clause)));
+      add_unique_symmetry_constraint(emitted, result, terms.mk_or(std::move(clause)), term_index,
+                                     value_index, true);
     }
   }
 }
@@ -5341,8 +5357,17 @@ UfSymmetryBreaker::UfSymmetryBreaker(core::TermManager& terms) : terms_(terms) {
 UfSymmetryBreakingResult UfSymmetryBreaker::break_symmetries(
     const std::vector<core::TermId>& assertions, UfSymmetryBreakingOptions options) {
   UfSymmetryBreakingResult result;
-  const auto disequalities = collect_disequalities(terms_, assertions);
-  const auto choices = collect_finite_domain_choices(terms_, assertions, disequalities);
+  std::optional<DisequalitySources> sources;
+  std::optional<std::unordered_map<core::TermId, core::TermId>> domains;
+  if (options.record_proof) {
+    result.proof.emplace();
+    sources.emplace();
+    domains.emplace();
+  }
+  const auto disequalities =
+      collect_disequalities(terms_, assertions, sources ? &*sources : nullptr);
+  const auto choices = collect_finite_domain_choices(terms_, assertions, disequalities, nullptr,
+                                                     domains ? &*domains : nullptr);
   std::vector<SymmetryGroup> groups = build_groups(terms_, choices);
   std::unordered_set<core::TermId> emitted(assertions.begin(), assertions.end());
 
@@ -5375,17 +5400,36 @@ UfSymmetryBreakingResult UfSymmetryBreaker::break_symmetries(
 
     ++result.accepted_sets;
     result.values += group.values.size();
+    if (result.proof) {
+      auto& proof = result.proof->emplace_back();
+      proof.values = group.values;
+      for (const auto& fixed : fixed_terms) {
+        proof.fixed_terms.push_back(fixed.term);
+        proof.domains.push_back(domains->at(fixed.term));
+      }
+      for (std::size_t i = 0; i < group.values.size(); ++i) {
+        for (std::size_t j = i + 1; j < group.values.size(); ++j) {
+          proof.disequalities.push_back(
+              sources->at(ordered_pair(group.values[i], group.values[j])));
+        }
+      }
+    }
     if (options.value_precedence) {
       const std::size_t constraints_before = result.constraints.size();
       result.terms += fixed_terms.size();
       add_value_precedence_constraints(terms_, fixed_terms, group.values, emitted, result);
       result.value_precedence_terms += fixed_terms.size();
       result.value_precedence_constraints += result.constraints.size() - constraints_before;
-      continue;
+    } else {
+      result.terms += fixed_terms.size();
+      add_paper_symmetry_constraints(terms_, group, fixed_terms, emitted, result);
     }
-
-    result.terms += fixed_terms.size();
-    add_paper_symmetry_constraints(terms_, group, fixed_terms, emitted, result);
+    if (result.proof) {
+      auto& entries = result.proof->back().restrictions;
+      std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+        return a.row == b.row ? a.value > b.value : a.row < b.row;
+      });
+    }
   }
 
   return result;

@@ -647,6 +647,36 @@ void symmetric_fixed_terms_get_value_precedence() {
   check(result.terms == 3);
   check(result.rejected_noninvariant == 0);
   check(result.constraints.size() == 6);
+  check(!result.proof);
+  for (const bool precedence : {false, true}) {
+    const auto recorded = breaker.break_symmetries(
+        assertions, {.value_precedence = precedence, .record_proof = true});
+    check(recorded.constraints ==
+          breaker.break_symmetries(assertions, {.value_precedence = precedence}).constraints);
+    check(recorded.proof && recorded.proof->size() == 1);
+    const auto& group = recorded.proof->front();
+    check(group.values == values);
+    check(group.disequalities == fixture.value_disequalities());
+    check(group.domains.size() == 3 && group.fixed_terms.size() == 3);
+    check(group.restrictions.size() == (precedence ? 6U : 3U));
+    std::size_t index = 0;
+    for (std::size_t i = 0; i < 3; ++i) {
+      check(group.domains[i] == assertions.at(4 + i));
+      for (std::size_t j = 2; j > 0; --j) {
+        if (!precedence && j <= i) continue;
+        const auto& entry = group.restrictions.at(index++);
+        check(entry.row == i && entry.value == j && entry.guarded == (j <= i));
+        check(entry.emitted);
+        std::vector<primo::core::TermId> clause{
+            fixture.terms.mk_not(fixture.terms.mk_eq(group.fixed_terms[i], values[j]))};
+        if (entry.guarded) {
+          for (std::size_t k = 0; k < i; ++k)
+            clause.push_back(fixture.terms.mk_eq(group.fixed_terms[k], values[j - 1]));
+        }
+        check(entry.formula == (entry.guarded ? fixture.terms.mk_or(clause) : clause.front()));
+      }
+    }
+  }
 }
 
 void asymmetric_value_use_is_rejected() {

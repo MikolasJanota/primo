@@ -1,0 +1,7 @@
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-sort V 0)
+(declare-fun f (U) V)
+(declare-const a U)
+(assert (not (= (f a) (f a))))
+(check-sat)

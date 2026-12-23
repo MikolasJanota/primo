@@ -215,3 +215,26 @@ three labels excluded at one term by a prior conjunction and tests whether
 exchanging the last two labels preserves that conjunction. These small
 checks exercise the order and a limited overlap example. They do not
 validate the detector, proof serialization or replay.
+
+### Detector records and checker probe
+
+With `UfSymmetryBreakingOptions::record_proof` enabled, the result owns
+a vector of `UfSymmetryGroupProof` records. The default leaves the optional
+vector disengaged. During recognition two temporary maps retain the
+disequality conjunct for each ordered pair and the winning disjunction
+for each candidate. These are terms from the detector input. A caller
+that has already rewritten the assertions still owes a derivation from
+the original input. Each group copies the IDs for its terms, domains and
+pairwise disequalities. Each `UfSymmetryRestriction` stores the formula,
+row, column, guard flag and whether insertion succeeded. Only this record
+vector is sorted into proof order, taking $O(r\log r)$ time for $r$
+restrictions. The solver keeps its existing order. The preprocessing unit
+test reconstructs each recorded formula in both modes.
+
+The files `tests/fixtures/symmetry/specialization.{smt2,alethe}` exercise
+a proof-local unary definition, nested discharge inside a sorted binder,
+and specialization at a constant whose image under a function has another
+sort. Run `carcara check specialization.alethe specialization.smt2` in that
+directory. This checks the syntax needed for specialization independently
+of the detector. It does not establish native uM replay or connect the
+records to a restricted refutation.
