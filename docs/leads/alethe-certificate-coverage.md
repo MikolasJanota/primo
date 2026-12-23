@@ -2649,6 +2649,48 @@ argument does not apply directly. For example, after $t_0\ne v_1$,
 exchanging $v_0,v_1$ to handle a later guard need not preserve that
 earlier restriction. The experiment leaves this case open.
 
+#### Checking a single two-value exclusion
+
+The {download}`two-value input <../../scripts/qualification/uf_swap/exclusion.smt2>`
+has $p=(a=t)$, $q=(b=t)$ and three assertions
+
+$$
+p\lor q,\qquad(p\Rightarrow q)\land(q\Rightarrow p),\qquad a\ne b.
+$$
+
+Primo with Basic preprocessing and UF symmetry breaking reports one
+constraint both with and without value precedence. The
+{download}`control <../../scripts/qualification/uf_swap/coincident.smt2>`
+omits the disequality. It has the model $a=b=t$ and gets no breaker.
+The counter checks how many constraints Primo generated. The certificates
+below are independent of the solver trace.
+
+Choosing $t\ne b$ leaves a branch refuted by the domain and the forward
+implication alone. The shared theorem $R(p,q)$ above states exactly
+that these premises force $q$. Swapping the arguments gives $p$ using
+the reverse implication. Both instances are needed. Equality symmetry
+turns $b=t$ into $t=b$, and transitivity gives $a=b$. This contradicts
+the last original assertion. Equivalently, that assertion supplies
+coverage $\neg p\lor\neg q$. No breaker is assumed in the challenge.
+
+The {download}`Alethe proof <../../scripts/qualification/uf_swap/exclusion.alethe>`
+uses the same quantified lemma as the Boolean example. Independently,
+`swap ex.umd ex.ump --exclusion` uses one retained uM lemma with two argument orders.
+The closing Boolean proof treats the two implications as opaque atoms
+and uses checked `eq_symmetry` and `eq_transitivity` instances. Both
+fixtures share `instantiate_pair`. Its counters start after statement
+construction. The older 3,832-operation measurement above included
+two operations for constructing the statement.
+
+In the fresh build described above, after `bash test.sh`, run
+{download}`exclusion.sh <../../scripts/qualification/uf_swap/exclusion.sh>`
+with Bash and absolute paths in `Z3`, `CARCARA` and `PRIMO`. The fixture
+requires three assertions in this order. Missing the third stops the
+generator at the count check. Separately, the standalone checker must
+reject the original proof on the satisfiable challenge. The test also
+checks the swapped arguments in both proof routes. This is a small
+example of the coverage argument, without a general symmetry exporter.
+
 ### Preprocessing in the public native Alethe exporter
 
 The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`

@@ -3,6 +3,47 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-exclusion",
+      "date": "2026-12-23",
+      "kind": "One finite-domain exclusion on an unchanged two-value QF_UF challenge",
+      "commit": "0e210f3831998af0b714ac551f3ba79fb637bf53",
+      "parent": "2026-12-23-uf-swap-alethe",
+      "um": "e014502c5e6161b07e6737bfe16ad5a927c074c7",
+      "primo": "0e12d04dd06c2f159dac0846e8cf9933a081f1ec",
+      "jobs": {
+        "ordinary": 591960,
+        "asan_ubsan": 591961
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3, one CPU, 4 GiB, 5 minutes per task. Archived fixture directory unpacked in private copies of v58 builds 588795 and 588796. Reused Release build 588685. Exact commands and logs in jobs evidence. Prototypes 591956 and 591958 preceded the shared helper and final controls.",
+      "fixture_sha256": {
+        "check-alethe.sh": "9773c71f7a7901e7e13ddab7409bec76f6474da666f66330c4020736e6156ca6",
+        "coincident.smt2": "ed7f8ba623f95996fefb31caafd5c069579d95675b8b76565d90e10521ed125e",
+        "control.smt2": "352ccd05067c4cca2eb6837c5e845ea003d9e9215428e38f92138f9819fa68c0",
+        "exclusion.alethe": "242af8f5ee97df9a9d088c2b431aa114c05502203e75f818d8841da151a76085",
+        "exclusion.sh": "698ffd43e89b6448c5e55828208149b69b6cfc27a961899f0b5ab90c772c530d",
+        "exclusion.smt2": "6e187c30ce583afae784f243f78ab7bae5c107db6ce49d7c73d6f2161332b8cd",
+        "original.smt2": "f0d794c30c7a01ceb9c46f095d7afffeae299805fd1b87ef5d4941067fe74bf2",
+        "swap.alethe": "b2052f756d851b6873f5a8c44c70f79e3e693d0af51018b2c5193ab4ebf3a9cb",
+        "swap.c": "c1c3f7edc5fa14da8e45669cb805db3c321b343bb7f4dff213b2d5afa4092aa1",
+        "swap.mk": "aed2425b4a02d1c3272c495ba9c5cd4ae34783862eaef5e6a7920c1ffee086b4",
+        "test.sh": "a1d64c8cc91dd9b173bf1551545ce3bdedb7c9be504932e5073bab18b81e52f7"
+      },
+      "evidence_sha256": {
+        "docs/evidence/data/uf-exclusion.ump.gz": "0553dc7635073c27d77c57bd8b6f6959c7c6c73e98a65c7e396599bbf8c6ded3",
+        "docs/evidence/data/uf-exclusion-jobs.jsonl.gz": "1042c42b8acfa01f05a6fa7bec992671798255e3582ecacf878d2cdbe39d749b"
+      },
+      "certificate_sha256": "a680579db038464add24403d2629cfeeb1371ed633eb8192a0394dba2ba99eee",
+      "outcome": "Both builds passed test.sh and exclusion.sh. Primo Basic UNSAT with one constraint both with and without value precedence. Removing the disequality gave SAT and zero constraints. Z3 agreed. Carcara accepted the strict Alethe proof. Independent uM checker accepted the identical native certificate from both builds. Both routes rejected wrong swaps and the satisfiable control.",
+      "counts": {
+        "derive": 3153,
+        "first": 17,
+        "swapped": 20,
+        "sliced_steps": 8868,
+        "bytes": 79788
+      },
+      "scope": "Tests the proof principle on a fixed formula shape. No automatic connection to the Primo trace, no Alethe to uM translation, no kernel changes and no corpus coverage change."
+    },
+    {
       "id": "2026-12-23-uf-swap-alethe",
       "date": "2026-12-23",
       "kind": "Shared Boolean theorem in Alethe on unchanged QF_UF swap fixture",
