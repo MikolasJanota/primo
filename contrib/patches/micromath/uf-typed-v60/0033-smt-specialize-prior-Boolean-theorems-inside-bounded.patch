@@ -1,0 +1,467 @@
+From 4cde669932d8ed336f36d9b90944b7355f3741fa Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 23 Dec 2026 22:32:05 +0100
+Subject: [PATCH 33/34] smt: specialize prior Boolean theorems inside bounded
+ Alethe anchors
+
+---
+ smt/prove-uf-lemmas.c | 293 ++++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 265 insertions(+), 28 deletions(-)
+
+diff --git a/smt/prove-uf-lemmas.c b/smt/prove-uf-lemmas.c
+index 9073873..1caf1da 100644
+--- a/smt/prove-uf-lemmas.c
++++ b/smt/prove-uf-lemmas.c
+@@ -24,7 +24,7 @@
+ #include "theorem-dump.h"
+ #include "typed.h"
+ 
+-enum { WIDTH = 32, ROWS = 2048, NODES = 65536, DEPTH = 64, PARAMS = 8, ATOMS = 64 };
++enum { WIDTH = 64, ROWS = 4096, NODES = 1500000, DEPTH = 64, PARAMS = 48, ATOMS = 64 };
+ static smt_reader reader;
+ static smt_uf_session* session;
+ static const smt_problem* graph;
+@@ -100,12 +100,17 @@ static bool binary(Expr* x, const char* op, Expr* a, Expr* b) {
+ typedef struct Schema Schema;
+ struct Schema {
+   Expr *label, *params, *universal, *constant;
++  Theorem nested, cases[2];
++  Symbol choice[2];
++  Schema* parent;
++  size_t index, ncases;
+   BooleanLemma* lemma;
+   Symbol formal[PARAMS];
+   size_t applications;
+ };
+ typedef enum {
+   CLAUSE,
++  WIDE,
+   BIND,
+   SIMPLIFY,
+   QUANT_TRUE,
+@@ -154,7 +159,9 @@ static void fields(Expr* cmd, Row* r) {
+       require(word(key, ":premises") && !r->m, "invalid or duplicate field");
+       for (size_t j = 0; j < list->n; j++) {
+         Row* p = lookup(at(list, j));
+-        require(p && p->scope == scope, "unknown or out-of-scope premise");
++        require(p && (p->scope == scope || (scope && j == 1 && p->kind == UNIVERSAL &&
++                                            r->prem[0]->kind == INSTANCE_PAIR)),
++                "unknown or out-of-scope premise");
+         r->prem[r->m++] = p;
+       }
+     }
+@@ -197,9 +204,15 @@ static void resolution(Row* r) {
+ static size_t position(Row* r) {
+   require(r->args && r->args->n == 1, "expected one index");
+   Expr* x = at(r->args, 0);
+-  require(word(x, "0") || word(x, "1"), "binary index");
+-  return word(x, "0") ? 1 : 2;
++  char buf[8];
++  for (size_t i = 0; i < WIDTH; i++) {
++    snprintf(buf, sizeof buf, "%zu", i);
++    if (word(x, buf)) return i + 1;
++  }
++  require(false, "projection index");
++  return 0;
+ }
++static bool conjunction(Expr* x) { return x->n >= 3 && word(at(x, 0), "and"); }
+ static void propositional(Row* r, Expr* rule) {
+   for (size_t i = 0; i < r->m; i++)
+     require(r->prem[i]->kind == CLAUSE, "unexpected quantified premise");
+@@ -214,7 +227,7 @@ static void propositional(Row* r, Expr* rule) {
+   if (r->m) {
+     Expr* p = unit(r->prem[0]);
+     if (word(rule, "and"))
+-      ok = r->n == 1 && form(p, "and", 2) && same(a, at(p, position(r)));
++      ok = r->n == 1 && conjunction(p) && same(a, at(p, position(r)));
+     else if (!r->args && r->n == 2) {
+       if (word(rule, "or")) ok = binary(p, "or", a, b);
+       if (word(rule, "implies"))
+@@ -223,14 +236,17 @@ static void propositional(Row* r, Expr* rule) {
+         ok = scope && form(p, "=", 2) && same(a, at(p, 1)) && negative(b, at(p, 2));
+     }
+   } else if (word(rule, "and_pos")) {
+-    ok = r->n == 2 && form(a, "not", 1) && form(at(a, 1), "and", 2) &&
++    ok = r->n == 2 && form(a, "not", 1) && conjunction(at(a, 1)) &&
+          same(b, at(at(a, 1), position(r)));
+   } else if (word(rule, "or_neg")) {
+     ok = r->n == 2 && form(a, "or", 2) && negative(b, at(a, position(r)));
+   } else if (!r->args) {
+     if (word(rule, "or_pos")) ok = r->n == 3 && form(a, "not", 1) && binary(at(a, 1), "or", b, c);
+-    if (word(rule, "and_neg"))
+-      ok = r->n == 3 && form(a, "and", 2) && negative(b, at(a, 1)) && negative(c, at(a, 2));
++    if (word(rule, "and_neg")) {
++      ok = conjunction(a) && r->n == a->n;
++      for (size_t j = 1; ok && j < r->n; j++) ok = negative(r->lit[j], at(a, j));
++    }
++    if (word(rule, "false")) ok = r->n == 1 && form(a, "not", 1) && word(at(a, 1), "false");
+     if (word(rule, "implies_pos"))
+       ok = r->n == 3 && form(a, "not", 1) && form(at(a, 1), "=>", 2) &&
+            negative(b, at(at(a, 1), 1)) && same(c, at(at(a, 1), 2));
+@@ -271,6 +287,7 @@ static Symbol op(smt_operator h) {
+   }
+ }
+ static unsigned visits;
++static Symbol tree(Symbol, const Symbol*, size_t);
+ static Symbol value(size_t id, unsigned depth) {
+   require(depth < DEPTH && ++visits <= 1000000, "ground traversal limit");
+   const smt_node* n = smt_get_node(graph, id);
+@@ -280,6 +297,12 @@ static Symbol value(size_t id, unsigned depth) {
+   }
+   if (n->op == SMT_TRUE) return boolean.True;
+   if (n->op == SMT_FALSE) return boolean.False;
++  if (n->op == SMT_AND) {
++    require(n->arity >= 2 && n->arity <= WIDTH, "and arity");
++    Symbol v[WIDTH];
++    for (size_t i = 0; i < n->arity; i++) v[i] = value(n->children[i], depth + 1);
++    return tree(boolean.And, v, n->arity);
++  }
+   require(n->arity == (n->op == SMT_NOT ? 1u : 2u), "expected unary or binary term");
+   Symbol x = value(n->children[0], depth + 1);
+   if (n->op == SMT_NOT) return unary(boolean.Not, x);
+@@ -356,7 +379,86 @@ static void project(Symbol root, size_t start, size_t n, Theorem path) {
+             bool_implication_transitive(path, step));
+   }
+ }
++// NestedLemmas.md. Match the balanced conjunctions in the typed challenge
++// and use the same split for the tuple of Boolean arguments over X.
++static Symbol tree(Symbol opid, const Symbol* v, size_t n) {
++  if (n == 1) return *v;
++  size_t m = (n + 1) / 2;
++  Symbol l = tree(opid, v, m);
++  return term(opid, l, tree(opid, v + m, n - m));
++}
++static void parameters(Symbol* v, size_t n, Symbol root) {
++  if (n == 1) {
++    *v = root;
++    return;
++  }
++  size_t m = (n + 1) / 2;
++  parameters(v, m, unary(boolean.P0, root));
++  parameters(v + m, n - m, unary(boolean.P1, root));
++}
++static Theorem conjoin(const Theorem* v, size_t n) {
++  if (n == 1) return *v;
++  size_t m = (n + 1) / 2;
++  Theorem l = conjoin(v, m);
++  return bool_implications_conjoin(l, conjoin(v + m, n - m));
++}
++static ThmBody children(Symbol s, Symbol opid) {
++  require(s != X && s != Y && theory_node(s).definition != UINT64_MAX, "expected compound");
++  ThmBody h = *get_thm(theory_node(s).definition);
++  require(h.f == opid, "unexpected operator");
++  return h;
++}
++static Theorem select_part(Theorem path, size_t n, size_t i) {
++  require(i < n, "projection index");
++  while (n > 1) {
++    size_t m = (n + 1) / 2;
++    ThmBody h = children(get_thm(path)->y, boolean.And);
++    path = bool_implication_transitive(path, bool_and_projection(h.x, h.y, i >= m));
++    if (i < m)
++      n = m;
++    else {
++      i -= m;
++      n -= m;
++    }
++  }
++  return path;
++}
++static Theorem self(Symbol g) { return as_impl(proof_symm(bool_implies_refl(g)), g, g); }
++static Theorem small(Theorem facts, Symbol goal, size_t n, Symbol* vars) {
++  Symbol prior = get_thm(facts)->y;
++  return bool_implication_transitive(
++      facts, as_impl(boolean_tautology(impl(prior, goal), n, vars), prior, goal));
++}
++// A wide and_neg is a deferred clause, consumed only by this exact
++// resolution pattern. Build G from guarded units, then use G => T.
++static Theorem finish(Row* r) {
++  Row *p = r->prem[0], *w = r->prem[1];
++  size_t n = w->n - 1;
++  require(
++      !r->n && r->m == n + 3 && p->kind == CLAUSE && p->n == 2 && negative(p->lit[0], w->lit[0]),
++      "final resolution");
++  Theorem parts[WIDTH];
++  for (size_t i = 0; i <= n; i++) {
++    Row* t = r->prem[i + 2];
++    require(t->kind == CLAUSE &&
++                (i < n ? negative(w->lit[i + 1], unit(t)) : negative(unit(t), p->lit[1])),
++            "final units");
++    parts[i] = t->proof;
++  }
++  resolution(r);
++  Theorem g = conjoin(parts, n);
++  Symbol vars[] = {get_thm(g)->y, value(ground(p->lit[1]), 0)};
++  Theorem t = small(bool_implications_conjoin(g, p->proof), vars[1], 2, vars);
++  return small(bool_implications_conjoin(t, parts[n]), boolean.False, 1, vars + 1);
++}
++
+ static Theorem ground_step(Row* r, Expr* rule) {
++  if (word(rule, "resolution") && r->m >= 2 && r->prem[1]->kind == WIDE) return finish(r);
++  if (word(rule, "and_neg") && r->n > 3) {
++    propositional(r, rule);
++    r->kind = WIDE;
++    return 0;
++  }
+   Symbol out = r->clause = clause(r);
+   bool sym = word(rule, "symm"), trans = word(rule, "trans");
+   if (sym || trans) {
+@@ -365,6 +467,13 @@ static Theorem ground_step(Row* r, Expr* rule) {
+       require(r->prem[i]->kind == CLAUSE && form(unit(r->prem[i]), "=", 2), "equality premise");
+   } else
+     propositional(r, rule);
++  if (word(rule, "and"))
++    return select_part(r->prem[0]->proof, unit(r->prem[0])->n - 1, position(r) - 1);
++  if (word(rule, "implies")) {
++    ThmBody h = children(r->prem[0]->clause, boolean.Impl);
++    Symbol vars[] = {h.x, h.y};
++    return small(r->prem[0]->proof, out, 2, vars);
++  }
+   if (!r->m) return weaken(boolean_tautology(out, natoms, atoms), out);
+   Theorem path = r->prem[0]->proof;
+   Symbol prior = r->prem[0]->clause;
+@@ -402,7 +511,7 @@ static smt_operator connective(Expr* x) {
+   if (word(x, "true")) return SMT_TRUE;
+   if (word(x, "false")) return SMT_FALSE;
+   if (form(x, "not", 1)) return SMT_NOT;
+-  if (form(x, "and", 2)) return SMT_AND;
++  if (conjunction(x)) return SMT_AND;
+   if (form(x, "or", 2)) return SMT_OR;
+   if (form(x, "=>", 2)) return SMT_IMPLIES;
+   require(!x->n, "unsupported schema operator");
+@@ -413,13 +522,18 @@ static Symbol abstract_body(Schema* s, Expr* x) {
+   if (h == SMT_PARAMETER) return s->formal[formal_index(s, x)];
+   if (h == SMT_TRUE) return boolean.True;
+   if (h == SMT_FALSE) return boolean.False;
++  if (h == SMT_AND) {
++    Symbol v[WIDTH];
++    for (size_t i = 1; i < x->n; i++) v[i - 1] = abstract_body(s, at(x, i));
++    return tree(boolean.And, v, x->n - 1);
++  }
+   Symbol a = abstract_body(s, at(x, 1));
+   return h == SMT_NOT ? unary(boolean.Not, a) : term(op(h), a, abstract_body(s, at(x, 2)));
+ }
+ static size_t substitute(Schema* s, Expr* x, const size_t* args) {
+   smt_operator h = connective(x);
+   if (h == SMT_PARAMETER) return args[formal_index(s, x)];
+-  size_t children[2], id, n = x->n ? x->n - 1 : 0;
++  size_t children[WIDTH], id, n = x->n ? x->n - 1 : 0;
+   for (size_t i = 0; i < n; i++) children[i] = substitute(s, at(x, i + 1), args);
+   require(smt_uf_core(session, h, children, n, &id), "invalid typed substitution");
+   return id;
+@@ -433,7 +547,15 @@ static void anchor(Expr* cmd) {
+   require(!lookup(scope->label), "used anchor label");
+   Expr* params = scope->params = at(cmd, 4);
+   require(params->n && params->n <= PARAMS, "formal count");
+-  Symbol next = X;
++  if (params->n >= 6)
++    parameters(scope->formal, params->n, X);
++  else {
++    Symbol next = X;
++    for (size_t i = 0; i < params->n; i++) {
++      scope->formal[i] = unary(boolean.P0, next);
++      next = unary(boolean.P1, next);
++    }
++  }
+   for (size_t i = 0; i < params->n; i++) {
+     Expr *pair = at(params, i), *v = at(pair, 0);
+     smt_reader cursor = reader;
+@@ -453,10 +575,99 @@ static void anchor(Expr* cmd) {
+                   memcmp(source + name.offset, reader.data + v->tok.offset, name.length),
+               "formal shadows source");
+     }
+-    scope->formal[i] = unary(boolean.P0, next);
+-    next = unary(boolean.P1, next);
+   }
+ }
++// Check the base implication one triple at a time. A truth table over
++// all parameters would defeat the sharing even before specialization.
++static Theorem restricted(Symbol g, Symbol goal, size_t n) {
++  Theorem rows_out[PARAMS / 3];
++  Theorem root = self(g), target = self(goal);
++  for (size_t i = 0; i < n; i++) {
++    Theorem d = select_part(root, 3 * n, 3 * i);
++    ThmBody dom = children(get_thm(d)->y, boolean.Or);
++    Symbol vars[] = {dom.x, dom.y, get_thm(select_part(target, n, i))->y};
++    Theorem pair = bool_implications_conjoin(d, select_part(root, 3 * n, 3 * i + 1));
++    rows_out[i] = small(bool_implications_conjoin(pair, select_part(root, 3 * n, 3 * i + 2)),
++                        vars[2], 3, vars);
++  }
++  return proof_equation(conjoin(rows_out, n));
++}
++static Theorem apply_fact(Theorem chain, Theorem fact) {
++  ThmBody h = children(get_thm(chain)->f, boolean.Impl);
++  return bool_apply_implication(as_impl(chain, h.x, h.y), fact);
++}
++static Theorem discharge(Symbol g, Symbol goal, size_t n) {
++  require(scope->ncases == 2, "two applications required");
++  size_t b = scope->index;
++  Theorem d = select_part(self(g), 3 * n, b);
++  ThmBody dom = children(get_thm(d)->y, boolean.Or);
++  Symbol vars[] = {g, dom.x, dom.y, goal};
++  Theorem cases[2];
++  for (size_t i = 0; i < 2; i++) {
++    Symbol choice = scope->choice[i], start = both(g, choice);
++    ThmBody old = children(get_thm(scope->cases[i])->f, boolean.Impl);
++    require(old.y == goal, "changed target");
++    Theorem from = bool_and_projection(g, choice, false), prior = self(old.x);
++    Theorem parts[PARAMS];
++    for (size_t j = 0; j < 3 * n; j++) {
++      Symbol wanted = get_thm(select_part(prior, 3 * n, j))->y;
++      if (j == b || j == b + 2)
++        parts[j] = small(bool_and_projection(g, choice, true), wanted, 1, &choice);
++      else {
++        size_t pos = j;
++        if (j == b + 1 && get_thm(select_part(from, 3 * n, j))->y != wanted) pos++;
++        parts[j] = select_part(from, 3 * n, pos);
++      }
++      require(get_thm(parts[j])->y == wanted, "changed conjunct");
++    }
++    cases[i] = proof_equation(
++        bool_implication_transitive(conjoin(parts, 3 * n), as_impl(scope->cases[i], old.x, goal)));
++    require(get_thm(cases[i])->f == impl(start, goal), "case mismatch");
++  }
++  Symbol result = impl(g, goal);
++  for (size_t i = 2; i > 0; i--) result = impl(get_thm(cases[i - 1])->f, result);
++  Theorem coverage = proof_equation(d);
++  Theorem split = boolean_tautology(impl(get_thm(coverage)->f, result), 4, vars);
++  return apply_fact(apply_fact(apply_fact(split, coverage), cases[0]), cases[1]);
++}
++static Theorem nested(Symbol body) {
++  size_t n = scope->params->n / 3;
++  Expr* f = at(scope->universal, 2);
++  require(n >= 2 && scope->params->n == 3 * n && form(f, "=>", 2) && form(at(f, 1), "and", 3 * n) &&
++              form(at(f, 2), "and", n),
++          "nested implication shape");
++  ThmBody h = children(body, boolean.Impl);
++  ScratchMark mark = theory_scratch_mark();
++  Theorem t = scope->ncases ? discharge(h.x, h.y, n) : restricted(h.x, h.y, n);
++  ThmBody check = *get_thm(t);
++  require(check.out == boolean.True && check.f == body && check.x == X && check.y == Y,
++          "nested conclusion");
++  return theory_scratch_return(mark, t);
++}
++static bool matches(Schema* s, Expr* pattern, Expr* actual, Expr* args) {
++  if (connective(pattern) == SMT_PARAMETER) return same(at(args, formal_index(s, pattern)), actual);
++  if (!pattern->n) return same(pattern, actual);
++  if (pattern->n != actual->n || !same(at(pattern, 0), at(actual, 0))) return false;
++  for (size_t i = 1; i < pattern->n; i++)
++    if (!matches(s, at(pattern, i), at(actual, i), args)) return false;
++  return true;
++}
++static void remember(Schema* s, Symbol* args, Theorem fact) {
++  size_t n = scope->params->n, b = n;
++  require(scope->ncases < 2 && s->params->n == n, "unexpected application");
++  for (size_t j = 0; j < n; j++)
++    if (args[j] == boolean.False) {
++      require(b == n && j % 3 != 2, "expected one eliminated slot");
++      b = j - j % 3;
++    }
++  require(b < n && (!scope->ncases || (scope->parent == s && scope->index == b)),
++          "changed predecessor or pair");
++  scope->parent = s;
++  scope->index = b;
++  scope->choice[scope->ncases] = args[b] == boolean.False ? args[b + 1] : args[b];
++  scope->cases[scope->ncases++] = fact;
++}
++
+ static uint64_t preparation, application;
+ static void bind_schema(Row* r) {
+   require(scope && !r->m && !r->args && same(scope->label, r->label) && count &&
+@@ -471,9 +682,15 @@ static void bind_schema(Row* r) {
+           "bind body or parameters");
+   Symbol body = abstract_body(scope, at(u, 2));
+   uint64_t start = record_proof_input_steps();
+-  require(boolean_lemma_acquire(body, scope->params->n, scope->formal, BOOLEAN_DEFAULT_BUDGET,
+-                                &scope->lemma) == BOOLEAN_PROVED,
+-          "schema not independently proved");
++  Expr* f = at(u, 2);
++  size_t width = scope->params->n;
++  if (width > 8 || scope->ncases ||
++      (width == 6 && form(f, "=>", 2) && form(at(f, 1), "and", 6) && form(at(f, 2), "and", 2)))
++    scope->nested = nested(body);
++  else
++    require(boolean_lemma_acquire(body, scope->params->n, scope->formal, BOOLEAN_DEFAULT_BUDGET,
++                                  &scope->lemma) == BOOLEAN_PROVED,
++            "schema not independently proved");
+   preparation += record_proof_input_steps() - start;
+   r->kind = BIND;
+   r->schema = scope;
+@@ -489,13 +706,22 @@ static void instance(Row* r) {
+   for (size_t i = 0; i < count; i++)
+     if (rows[i].kind == UNIVERSAL && same(unit(&rows[i]), u)) s = rows[i].schema;
+   require(s && r->args->n == s->params->n, "unknown universal or wrong argument count");
+-  size_t ids[PARAMS];
+-  for (size_t i = 0; i < r->args->n; i++) {
+-    ids[i] = ground(at(r->args, i));
+-    r->arguments[i] = value(ids[i], 0);
++  if (scope) {
++    require(s->nested && matches(s, at(u, 2), at(dis, 2), r->args), "local substitution mismatch");
++    for (size_t i = 0; i < r->args->n; i++) {
++      Expr* arg = at(r->args, i);
++      require(!arg->n, "expected literal argument");
++      r->arguments[i] = abstract_body(scope, arg);
++    }
++  } else {
++    size_t ids[PARAMS];
++    for (size_t i = 0; i < r->args->n; i++) {
++      ids[i] = ground(at(r->args, i));
++      r->arguments[i] = value(ids[i], 0);
++    }
++    size_t expected = substitute(s, at(u, 2), ids);
++    require(ground(at(dis, 2)) == expected, "forall_inst substitution mismatch");
+   }
+-  size_t expected = substitute(s, at(u, 2), ids);
+-  require(ground(at(dis, 2)) == expected, "forall_inst substitution mismatch");
+   r->schema = s;
+   r->kind = INSTANCE;
+ }
+@@ -542,14 +768,20 @@ static bool special(Row* r, Expr* rule) {
+   } else if (p->kind == INSTANCE_PAIR && word(rule, "resolution")) {
+     require(r->m == 2 && q->kind == UNIVERSAL && q->schema == s && same(unit(r), p->lit[1]),
+             "instance discharge");
+-    r->clause = clause(r);
++    r->clause = scope ? abstract_body(scope, unit(r)) : clause(r);
+     uint64_t start = record_proof_input_steps();
+-    Theorem fact = boolean_lemma_apply(s->lemma, s->params->n, p->prem[0]->arguments);
++    Theorem fact = s->nested
++                       ? proof_template_instantiate(
++                             s->nested, tree(boolean.Pair, p->prem[0]->arguments, s->params->n), Y)
++                       : boolean_lemma_apply(s->lemma, s->params->n, p->prem[0]->arguments);
+     application += record_proof_input_steps() - start;
+     ThmBody h = *get_thm(fact);
+     require(h.out == boolean.True && h.f == r->clause && h.x == X && h.y == Y,
+             "instantiated statement");
+-    r->proof = weaken(fact, r->clause);
++    if (scope)
++      remember(s, p->prem[0]->arguments, fact);
++    else
++      r->proof = weaken(fact, r->clause);
+     s->applications++;
+   } else
+     require(false, "unsupported universal use");
+@@ -601,8 +833,13 @@ static Theorem replay(void) {
+         bind_schema(r);
+       else if (scope) {
+         require(!same(scope->label, r->label), "reserved anchor label");
+-        for (size_t i = 0; i < r->n; i++) local_formula(r->lit[i]);
+-        propositional(r, rule);
++        if (word(rule, "forall_inst") ||
++            (r->m && (r->prem[0]->kind == INSTANCE || r->prem[0]->kind == INSTANCE_PAIR)))
++          require(special(r, rule), "invalid local instance");
++        else {
++          for (size_t i = 0; i < r->n; i++) local_formula(r->lit[i]);
++          propositional(r, rule);
++        }
+       } else if (!special(r, rule)) {
+         r->proof = ground_step(r, rule);
+         empty = !r->n;
+@@ -613,7 +850,7 @@ static Theorem replay(void) {
+   require(empty && !scope && schema_count, "missing final contradiction or schema");
+   for (size_t i = 0; i < schema_count; i++) {
+     require(schemas[i].applications, "unused schema");
+-    boolean_lemma_release(schemas[i].lemma);
++    if (schemas[i].lemma) boolean_lemma_release(schemas[i].lemma);
+   }
+   Symbol not_guard = unary(boolean.Not, guard);
+   Theorem to_not = boolean_equation(impl(guard, boolean.False), not_guard, 1, &guard);

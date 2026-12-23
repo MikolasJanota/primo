@@ -155,12 +155,30 @@ primo --uf-symmetry-breaking --export-alethe exclusion.alethe scripts/qualificat
 carcara check --strict-parsing exclusion.alethe scripts/qualification/uf_swap/exclusion.smt2
 ```
 
-Use one final `check-sat` and three assertions over object constants.
+Use one final `check-sat`. The first supported form has three assertions over object constants.
 For $P=(a=t)$ and $Q=(b=t)$, assert their disjunction, the conjunction
 of the forward and reverse implications, and `(not (= a b))`.
-The detector must produce a single two-value exclusion. Primo writes a
+The detector must produce a single two-value exclusion. This form
+needs no external SAT solver.
+
+The second form uses one assertion over 2 to 16 independent pairs.
+For each row use four distinct constant symbols of object sort, disjoint across rows.
+Write $R=(t=u)$. The row is
+`(and (and (or P Q) (and (=> P R) (=> Q R))) (not (= a b)))`.
+Assert the conjunction of the row conjunction and the negation of
+the conjunction of the corresponding consequences in row order.
+Each row must yield one exclusion. Set `CADICAL` to a CaDiCaL executable
+with LRAT support, or put `cadical` on PATH. For example, generate
+a four-pair instance and export its {ref}`shared proof <lifting-restricted-sat>`.
+
+```sh
+bash scripts/qualification/uf_swap/generate_nested.sh 4 unsat > four.smt2
+primo --uf-symmetry-breaking --export-alethe four.alethe four.smt2
+```
+
+In both cases Primo writes a
 proof only after Carcara checks the original input. This mode accepts
-`--quiet`, needs no external SAT solver and has no SAT reporting path.
+`--quiet` and has no SAT reporting path.
 An unsupported query, including a satisfiable control, returns an error
 without publishing a proof. See the
 {ref}`derivation <producing-a-two-value-exclusion-proof>`.

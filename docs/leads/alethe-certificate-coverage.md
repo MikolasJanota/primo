@@ -2742,8 +2742,8 @@ limits include 2048 declarations, including unused ones.
 This specialized proof does not replay a SAT trace. It handles one
 unconditional exclusion with equalities written value first, and the
 disequality in either order. The earlier Boolean swap fixture lacks
-an explicit disequality, so it does not trigger this exporter. Multiple
-groups, guarded clauses and arbitrary branch refutations remain open.
+an explicit disequality, so it does not trigger this exporter. The separate
+{ref}`multi-group exporter <lifting-restricted-sat>` handles a different row shape.
 
 #### Nested substitutions of object values
 
@@ -2813,6 +2813,52 @@ The fixture chooses its own exclusions and constructs the restricted
 refutation directly in uM. These measurements establish reuse for
 independent pairs. They do not cover one domain with many values,
 nested Alethe translation or extraction from the SAT proof.
+
+(lifting-restricted-sat)=
+#### Lifting the restricted SAT refutation
+
+For the independent rows above, name the retained equality $p$, the
+excluded equality $q$, the consequence $r$ and the domain $D=p\lor q$.
+Order Boolean slots by input row and map each detector exclusion to
+its row by object IDs. Write $T$ for the conjunction of consequences.
+Start with a flat conjunction $G$ of triples $D,p\Rightarrow r,\neg q$.
+The smaller branch omits redundant implications and disequalities.
+Ask CaDiCaL once about the corresponding clauses and the denial of $T$.
+Keep its LRAT dependencies. Lift input clauses to tautologies with
+the extra literal $\neg G$ or $T$, propagate those literals through
+resolution, and close the first Boolean schema $G\Rightarrow T$.
+
+To discharge a row, replace its last conjunct by $q\Rightarrow r$.
+For this substitution, list slots in retained, excluded and consequence
+order regardless of their order in the domain. Under the new guard,
+instantiate the old theorem at $(p,\bot,r)$
+and $(q,\bot,r)$ for that row only. The first old guard follows if $p$
+holds and the second follows if $q$ holds. Resolve against the domain.
+Setting the unused argument to false is a substitution into a universally
+proved Boolean theorem. It never changes an object equality in the input.
+Each later schema cites only the preceding universal unit. Finally
+substitute the ground equalities and project the original assertions.
+No general permutation rule, extra premise or modified challenge is needed.
+
+The {nestedproofsource}`NestedProof emitter <src/smt/alethe_symmetry.cpp>`
+owns row choices, ground spellings and the preceding universal statement
+for one export. It reads immutable term IDs after detection. Its branch
+table maps LRAT IDs to step names and two flags for the extra literals.
+The {nestedproofsource}`driver <src/cli/checked_alethe.cpp>` supplies
+the same external SAT callback used by arithmetic export. This is a
+specialized reconstruction of the selected clauses. Ordinary DPLL(T)
+search is unchanged. The {ref}`command <two-value-uf-proof>` requires
+2 to 16 independent pairs for this form.
+
+With $k$ rows there are $k+1$ schemas, $2k$ local applications and
+one ground application. The projection steps grow quadratically.
+Repeating the guards in full can cost cubic text space. There is no
+support here for a single domain with more than two values or arbitrary
+guarded symmetry constraints. The
+{download}`SLURM checks <../../scripts/qualification/uf_swap/check_nested.sh>`
+count SAT invocations and test corruptions against strict Carcara and
+the {download}`v60 translator <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
+See run-log entry `2026-12-23-uf-nested-export`.
 
 ### Preprocessing in the public native Alethe exporter
 

@@ -1,0 +1,67 @@
+From 7ba1082d30acb04e843113e9efe8dc0f446fda33 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 23 Dec 2026 22:34:31 +0100
+Subject: [PATCH 34/34] UF nested lemmas 3/3: document replay bounds and
+ independent controls
+
+---
+ smt/BooleanLemmas.md |  3 +++
+ smt/NestedLemmas.md  | 29 ++++++++++++++++++++++++++++-
+ 2 files changed, 31 insertions(+), 1 deletion(-)
+
+diff --git a/smt/BooleanLemmas.md b/smt/BooleanLemmas.md
+index 4f74e75..bbc628f 100644
+--- a/smt/BooleanLemmas.md
++++ b/smt/BooleanLemmas.md
+@@ -1,5 +1,8 @@
+ # Boolean lemma reconstruction (v59)
+ 
++For v60 see NestedLemmas.md for the scoped instance exception, n-ary
++conjunction, specialized proof reconstruction and revised bounds.
++
+ Local design for the Alethe rules in Primo's certificate coverage note,
+ “Sharing a Boolean lemma in Alethe” and “Checking a single two-value
+ exclusion”. This is a separate bounded reader for untrusted proofs.
+diff --git a/smt/NestedLemmas.md b/smt/NestedLemmas.md
+index 5731b85..dc89500 100644
+--- a/smt/NestedLemmas.md
++++ b/smt/NestedLemmas.md
+@@ -1,6 +1,6 @@
+ # Lifting the restricted SAT refutation
+ 
+-For the independent rows above, name the retained equality $p$, the
++For independent two-value rows, name the retained equality $p$, the
+ excluded equality $q$, the consequence $r$ and the domain $D=p\lor q$.
+ Order Boolean slots by input row and map each detector exclusion to
+ its row by object IDs. Write $T$ for the conjunction of consequences.
+@@ -27,3 +27,30 @@ escaping local labels and broken pivots. Expect a single branch trace
+ and two specializations per group. Repeated formula text can dominate
+ file size. Check the original file independently and compare the result
+ with native uM replay.
++
++## Native replay
++
++Use smt/translate-typed-uf --bool-lemmas as in BooleanLemmas.md.
++Each anchor closes before the next opens. Only the second premise
++of instance discharge may cross that boundary, and it must be the
++matching universal unit. Compare local arguments by syntax and final
++arguments by typed ID. Keep two applications of the same predecessor
++at the same pair. The local clause trace is checked structurally.
++Independently construct the base theorem by balanced projections and
++one three-atom implication per row. For each successor use the previous
++template twice and prove coverage with the guard and target opaque.
++The same balanced split packs arguments and projects parameters over X.
++Each schema holds its closed theorem for the one-shot process lifetime.
++A wide ground and_neg is deferred until final resolution. Require every
++guarded unit in order and reconstruct the conjunction before closing.
++
++For the generated shapes, expect quadratic projection count and
++logarithmic paths, with cubic formula text in the Alethe file. Limits
++are 16 MiB per input, 1500000 syntax nodes, 4096 rows, 64 literals
++or premises, 48 parameters and 64 ground atoms. The 6-slot triple
++shape and schemas above 8 slots use specialized reconstruction.
++Run Primo's scripts/qualification/uf_swap/check_nested.sh from the
++built uM tree on SLURM with a fresh absolute output path and AX,
++PRIMO, Z3, CARCARA and CADICAL exported as absolute paths. This checks
++2 through 16 pairs at selected sizes, counts solves, and corrupts
++the lifted pivot, substitution and challenge independently.

@@ -54,6 +54,44 @@ def generate(rng, number, variant):
     )
 
 
+def nested(rng, number, variant, groups):
+    declarations, rows, goals = [], [], []
+    for i in range(groups):
+        names = [
+            f"a{number}x{i}",
+            f"|value {number} {i}|",
+            f"t{number}x{i}",
+            f"u{number}x{i}",
+        ]
+        if not i:
+            names[0] = "primo!0x0"
+        rng.shuffle(names)
+        a, b, t, u = names
+        declarations.extend(names)
+        p, q, r = f"(= {a} {t})", f"(= {b} {t})", f"(= {t} {u})"
+        if rng.randrange(2):
+            p, q = q, p
+        arrows = [f"(=> {p} {r})", f"(=> {q} {r})"]
+        if variant % 2 and not i:
+            arrows[variant // 2] = arrows[1 - variant // 2]
+        rng.shuffle(arrows)
+        rows.append(
+            f"(and (and (or {p} {q}) (and {' '.join(arrows)})) (not (= {a} {b})))"
+        )
+        goals.append(r)
+    rng.shuffle(declarations)
+    return "\n".join(
+        [
+            "(set-logic QF_UF)",
+            "(declare-sort U 0)",
+            *(f"(declare-const {n} U)" for n in declarations),
+            f"(assert (and (and {' '.join(rows)}) (not (and {' '.join(goals)}))))",
+            "(check-sat)",
+            "",
+        ]
+    )
+
+
 def main():
     if not os.getenv("SLURM_JOB_ID"):
         raise RuntimeError("SLURM required")
@@ -67,7 +105,12 @@ def main():
     solver, z3, checker, ax = (os.environ[k] for k in ("PRIMO", "Z3", "CARCARA", "AX"))
     results = {"seed": seed, "checked": 0, "declined_sat": 0}
     for i in range(count):
-        text = generate(rng, seed * count + i, i % 4)
+        groups = rng.randint(2, 5) if "--nested" in sys.argv else 0
+        text = (
+            nested(rng, seed * count + i, i % 4, groups)
+            if groups
+            else generate(rng, seed * count + i, i % 4)
+        )
         source.write_text(text)
         expected = "sat" if i % 2 else "unsat"
         for cmd in (
@@ -103,10 +146,20 @@ def main():
                 proof,
                 challenge,
                 cert,
-                message="schemas=1 applications=2",
+                message=f"schemas={groups + 1} applications={2 * groups + 1}"
+                if groups
+                else "schemas=1 applications=2",
             )
             if run("./check-solution", challenge, cert) != "challenge proven":
                 raise RuntimeError(("invalid certificate", i))
+            if groups:
+                data = proof.read_text()
+                if (
+                    data.count("(anchor "),
+                    data.count(":rule forall_inst "),
+                    data.count("(assume "),
+                ) != (groups + 1, 2 * groups + 1, 1):
+                    raise RuntimeError(("unexpected sharing", i))
             results["checked"] += 1
         if source.read_text() != text:
             raise RuntimeError("source modified")

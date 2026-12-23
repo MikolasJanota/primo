@@ -772,6 +772,26 @@ link and a final empty clause. It allows up to eight parameters per lemma,
 of positive arity and automatic completion are outside this mode.
 The ordinary native reader remains available separately.
 
+#### Using a closed theorem inside a later anchor
+
+The {download}`v60 queue <../../contrib/patches/micromath/uf-typed-v60/README.md>`
+extends the same command for {ref}`independent pairs <lifting-restricted-sat>`.
+The {download}`translator change <../../contrib/patches/micromath/uf-typed-v60/0033-smt-specialize-prior-Boolean-theorems-inside-bounded.patch>`
+allows a local resolution to cite an earlier universal unit as its
+second premise when discharging that precise instance. Anchors remain
+sequential. Local substitutions match by syntax, ground ones by typed ID.
+
+The helper checks local resolution structurally and separately constructs
+a closed theorem for the restricted implication from three-atom laws.
+It stores the theorem in its `Schema` until process exit. Later schemas
+specialize that theorem twice with balanced argument tuples and prove
+the two cases cover the current domain. A wide ground `and_neg` stays
+deferred until final resolution can reconstruct its conjunction from
+guarded units. The unchanged checker verifies the resulting certificate.
+Bounds include 48 parameters, 64 premises, 4096 rows, 1.5 million syntax
+nodes and 16 MiB per text input. Specialized reconstruction handles the
+six-parameter triple pattern and is required above eight parameters.
+
 #### Arithmetic reuse
 
 Build `smt/prove-typed-lra` with the same `SMTLIBC_DIR` and use the existing

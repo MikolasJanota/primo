@@ -1,0 +1,168 @@
+From 7c11c0afc81970c3a2620afb108d054964093943 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 02:44:11 +0100
+Subject: [PATCH] Intern source Boolean gates by full written key during native
+ replay
+
+---
+ smt/GateIndex.md        | 16 ++++++++++++
+ smt/primo.c             | 58 +++++++++++++++++++++++++++++++++--------
+ tests/test-gate-index.c | 43 ++++++++++++++++++++++++++++++
+ 3 files changed, 106 insertions(+), 11 deletions(-)
+ create mode 100644 smt/GateIndex.md
+ create mode 100644 tests/test-gate-index.c
+
+diff --git a/smt/GateIndex.md b/smt/GateIndex.md
+new file mode 100644
+index 0000000..1ae7d7d
+--- /dev/null
++++ b/smt/GateIndex.md
+@@ -0,0 +1,16 @@
++# Indexing written source gates
++
++Design checklist for the source reader in primo.c. Keep gate IDs in
++postorder and use the existing mix and linear probing scheme of its term
++index. A key has the operator and arity, followed by each literal's kind,
++a, b and exact negation depth in order. Compare every field on a hit.
++Do not read struct padding or sort arguments. Index slots contain ID plus
++one, with zero for empty. Double at half occupancy and reinsert in ID
++order. Reacquire array elements by ID after growth. Free the index at the
++end of each load. No changes to formula encoding, inference or proof order.
++
++Expected work is linear in visited child positions for bounded fan-in
++and well distributed hashes. Resizing rescans gate arguments. Worst-case
++probe cost remains linear per lookup. Check duplicates, different depths,
++order, collisions and growth against the original scan. Compare output
++certificates and confirm independent acceptance on the large QG inputs.
+diff --git a/smt/primo.c b/smt/primo.c
+index 8f10d57..7609c24 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -276,6 +276,51 @@ static PrimoLiteral literal(const Expr *e) {
+ /* PreparedUF.md. Children are interned before the parent. No pointer
+  * into the gate array crosses a recursive call. */
+ static size_t gate_capacity;
++/* GateIndex.md. Compare the complete written key on every occupied slot.
++ * IDs survive relocation of problem.gates, pointers do not. */
++static size_t *gate_index,gate_slots;
++static uint64_t gate_hash(PrimoGate g) {
++  uint64_t h=mix(g.op+1)^mix(g.count);
++  for (size_t j=0;j<g.count;++j) {
++    PrimoLiteral v=g.args[j];
++    h=mix(h+v.kind+1); h=mix(h+v.a+1); h=mix(h+v.b+1);
++    h=mix(h+g.depths[j]+1);
++  }
++  return h;
++}
++static size_t gate_position(PrimoGate g) {
++  size_t slot=gate_hash(g)&(gate_slots-1);
++  while (gate_index[slot]) {
++    PrimoGate other=problem.gates[gate_index[slot]-1];
++    if (g.op==other.op && g.count==other.count) {
++      size_t j=0;
++      for (;j<g.count;++j) {
++        PrimoLiteral a=g.args[j],b=other.args[j];
++        if (g.depths[j]!=other.depths[j] || a.kind!=b.kind || a.a!=b.a || a.b!=b.b) break;
++      }
++      if (j==g.count) break;
++    }
++    slot=(slot+1)&(gate_slots-1);
++  }
++  return slot;
++}
++static size_t gate_lookup(PrimoGate g) {
++  if (problem.gate_count>=gate_slots/2) {
++    primo_require(gate_slots<=SIZE_MAX/2,"gate index overflow");
++    gate_slots=gate_slots ? 2*gate_slots : 64;
++    free(gate_index);
++    gate_index=primo_alloc(gate_slots,sizeof(*gate_index));
++    for (size_t i=0;i<problem.gate_count;++i) {
++      size_t slot=gate_position(problem.gates[i]);
++      gate_index[slot]=i+1;
++    }
++  }
++  size_t slot=gate_position(g);
++  if (gate_index[slot]) return gate_index[slot]-1;
++  gate_index[slot]=problem.gate_count+1;
++  return problem.gate_count;
++}
++
+ static PrimoLiteral source_literal(const Expr *e) {
+   bool neg=false;
+   while (form(e,"not")) {
+@@ -304,17 +349,7 @@ static PrimoLiteral source_literal(const Expr *e) {
+       child=child->items[1];
+     }
+   }
+-  size_t i=0;
+-  for (;i<problem.gate_count;++i) {
+-    PrimoGate h=problem.gates[i];
+-    if (h.op!=op || h.count!=n) continue;
+-    size_t j=0;
+-    for (;j<n;++j) {
+-      PrimoLiteral a=g.args[j],b=h.args[j];
+-      if (g.depths[j]!=h.depths[j] || a.kind!=b.kind || a.a!=b.a || a.b!=b.b) break;
+-    }
+-    if (j==n) break;
+-  }
++  size_t i=gate_lookup(g);
+   if (i==problem.gate_count) {
+     problem.gates=primo_grow(problem.gates,&gate_capacity,i+1,sizeof(g));
+     problem.gates[problem.gate_count++]=g;
+@@ -462,6 +497,7 @@ finish:
+   if (file!=stdin) primo_require(!fclose(file),"close input");
+   free(reader.word); free(sort_name); sort_name=NULL;
+   free(source_names.entries); source_names=(Index){0};
++  free(gate_index); gate_index=NULL; gate_slots=0;
+   free(term_table); term_table=NULL; table_capacity=term_capacity=0;
+   problem.decls=declarations; problem.decl_count=declaration_count;
+   declarations=NULL; declaration_count=declaration_capacity=0;
+diff --git a/tests/test-gate-index.c b/tests/test-gate-index.c
+new file mode 100644
+index 0000000..cf2332f
+--- /dev/null
++++ b/tests/test-gate-index.c
+@@ -0,0 +1,43 @@
++#define _XOPEN_SOURCE 700
++// Compare original scan semantics with the private table in one translation unit.
++#include <assert.h>
++
++#include "../smt/primo.c"
++
++static size_t scan(PrimoGate g) {
++  for (size_t i = 0; i < problem.gate_count; ++i) {
++    PrimoGate h = problem.gates[i];
++    if (h.op != g.op || h.count != g.count) continue;
++    size_t j = 0;
++    for (; j < g.count; ++j) {
++      PrimoLiteral x = g.args[j], y = h.args[j];
++      if (g.depths[j] != h.depths[j] || x.kind != y.kind || x.a != y.a || x.b != y.b) break;
++    }
++    if (j == g.count) return i;
++  }
++  return problem.gate_count;
++}
++int main(void) {
++  size_t collisions = 0;
++  for (size_t i = 0; i < 4096; ++i) {
++    PrimoLiteral ab = {PRIMO_EQ, i / 16, 1 + i % 2}, cd = {PRIMO_EQ, 512, 513};
++    PrimoLiteral args[] = {i & 2 ? ab : cd, i & 2 ? cd : ab};
++    size_t depths[] = {i & 4 ? 2 : 0, 0};
++    PrimoGate g = {i & 8 ? UF_AND : UF_OR, 2, args, depths};
++    size_t expected = scan(g);
++    assert(expected == i && gate_lookup(g) == expected);
++    if (gate_index[gate_hash(g) & (gate_slots - 1)] != i + 1) ++collisions;
++    problem.gates = primo_grow(problem.gates, &gate_capacity, i + 1, sizeof(g));
++    g.args = primo_alloc(2, sizeof(*args));
++    g.depths = primo_alloc(2, sizeof(*depths));
++    memcpy(g.args, args, sizeof(args));
++    memcpy(g.depths, depths, sizeof(depths));
++    problem.gates[problem.gate_count++] = g;
++    assert(gate_lookup(g) == i);
++  }
++  assert(collisions > 0 && gate_slots >= 8192);
++  for (size_t i = 0; i < problem.gate_count; ++i) assert(gate_lookup(problem.gates[i]) == i);
++  printf("%zu distinct gates, %zu initial bucket collisions\n", problem.gate_count, collisions);
++  free(gate_index);
++  primo_free(&problem);
++}
