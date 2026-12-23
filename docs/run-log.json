@@ -3,6 +3,30 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-boolean-lemmas",
+      "date": "2026-12-23",
+      "kind": "Restricted Alethe Boolean lemma reconstruction on unchanged typed challenges",
+      "commit": "b11b1e3a64fd063c789667a07a4e3f0b67a6a305",
+      "parent": "2026-12-23-uf-exclusion",
+      "um": "6976119f012f23a5633f88ec4ba8e438d3c2d17c",
+      "um_tree": "427003c31f05f107968a5836186d29910cce985e",
+      "queue": "contrib/patches/micromath/uf-typed-v59",
+      "primo": "0e12d04dd06c2f159dac0846e8cf9933a081f1ec",
+      "jobs": {
+        "ordinary": 598521,
+        "asan_ubsan": 598522
+      },
+      "environment": "SLURM compute,gpu excluding node-01,dgx-3. Six CPUs, 8 GiB and 15 min per job. Clean builds from staged uM tree, six fixture files from scripts/qualification/uf_swap, existing smtlibc and Primo release, equality fragment. ASan leak detection off. Exact commands, outputs, counters and hashes in jobs evidence.",
+      "preliminary": "598419 stale v58 executable rejected new flag. Rebuilding both binaries fixed setup. 598422 passed both original examples. 598510 tested four positives and 17 negatives before the final equality control.",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-boolean-lemmas-jobs.jsonl.gz": "dd3406e36ab832a24ef44e9ce5a8660e4d239736b4100eab9e762d3bb0f5fa91",
+        "docs/evidence/data/uf-boolean-lemmas-swap.ump.gz": "b932fe8c34d67f2e63dd5a908264f9eb4ae95c06620393692cc0aadb8db1547c",
+        "docs/evidence/data/uf-boolean-lemmas-exclusion.ump.gz": "607499137000082d8383d2189b3cc34ea141a25e05f8dc3a40c2ff5a7f7e0eeb"
+      },
+      "outcome": "Both builds passed native UF, prepared, Boolean and sharing controls, strict Carcara checks and independent uM verification on four proofs. All 18 negative controls rejected with no output. Identical certificate digests across builds. Ordinary job also checked source names and typed challenges including 1000 generated pairs.",
+      "scope": "Handwritten Alethe inputs, opt-in native translator. No kernel, axiom, challenge or Primo solver change. No automatic exporter or corpus coverage claim."
+    },
+    {
       "id": "2026-12-23-uf-exclusion",
       "date": "2026-12-23",
       "kind": "One finite-domain exclusion on an unchanged two-value QF_UF challenge",

@@ -2602,6 +2602,27 @@ permutation must be discharged, parameterized or independently justified.
 The v58 native reader does not implement this quantified proof fragment.
 The native and Alethe certificates were built independently.
 
+#### Replaying both Alethe examples in uM
+
+The {download}`v59 translator <../../contrib/patches/micromath/uf-typed-v59/README.md>`
+now takes the very same `swap.alethe` and `exclusion.alethe` files that
+Carcara checks. The universal statement serves as a proof-local schema.
+uM proves its Boolean body once without ground assumptions and applies
+it in both argument orders. The two applications together cost 33 kernel
+calls in each example. The counts below include the rest of the replay.
+
+| Input proof | Schema preparation calls | Total kernel calls | Exported steps | Bytes |
+|---|---:|---:|---:|---:|
+| `swap.alethe` | 2,972 | 13,345 | 4,173 | 36,670 |
+| `exclusion.alethe` | 2,892 | 16,480 | 6,064 | 53,300 |
+
+SLURM jobs 598521 and 598522 produced identical certificates in ordinary
+and sanitizer builds. Both also checked a compound argument and a second
+anchor, and rejected 18 negative controls including an escaping premise,
+a changed challenge and an incorrect substitution. See run-log entry
+`2026-12-23-uf-boolean-lemmas`. The input proofs are still hand-written.
+Primo does not yet emit these derivations for detected symmetries.
+
 #### Connections to certified SAT symmetry breaking
 
 [Resolution with symmetry](https://ac.tuwien.ac.at/files/pub/Szeider07c.pdf)

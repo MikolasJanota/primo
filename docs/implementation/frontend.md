@@ -737,6 +737,40 @@ the checker's stack. On NEQ015_size6 the default stack failed in Carcara.
 The qualification job used `ulimit -s 262144` (256 MiB) before checking
 both NEQ originals.
 
+#### Restricted Boolean lemma replay
+
+The {download}`v59 queue <../../contrib/patches/micromath/uf-typed-v59/README.md>`
+adds an opt-in path for the two symmetry proofs in
+`scripts/qualification/uf_swap`. Build the driver and its sibling
+`smt/prove-uf-lemmas` together. From the recovered uM root, with
+`AX` pointing to the equality fragment and `F` to that fixture directory, run
+
+```sh
+smt/build-typed-challenge "$AX" "$F/original.smt2" original.umd --typed-source
+smt/translate-typed-uf --bool-lemmas "$F/original.smt2" "$F/swap.alethe" original.umd swap.ump
+./check-solution original.umd swap.ump
+```
+
+The {download}`C helper in patch 30 <../../contrib/patches/micromath/uf-typed-v59/0030-UF-Boolean-lemmas-2-3-reconstruct-closed-schemas-and.patch>`
+uses the typed UF session for ground terms. Its proof syntax nodes borrow
+spans from the proof buffer. The one-shot process retains both inputs and
+the session through replay. Each `Row` can refer only to earlier rows in
+the same scope. Ground theorems remain conditional on the original
+assertions. A local `anchor` admits only fresh Boolean parameters and
+closed propositional derivations. At `bind`, the helper separately proves
+the body over projections and retains a `BooleanLemma` until replay ends.
+A typed substitution must match the claimed instance. Resolution against
+the corresponding universal unit then permits application of the lemma.
+The driver publishes the private result only after `check-solution` accepts
+the original challenge.
+
+This path accepts constants, object equality and a small Boolean fragment.
+It requires ordered assumptions, an unambiguous pivot at each resolution
+link and a final empty clause. It allows up to eight parameters per lemma,
+64 schemas and 2048 rows. Nested anchors, general quantification, functions
+of positive arity and automatic completion are outside this mode.
+The ordinary native reader remains available separately.
+
 #### Arithmetic reuse
 
 Build `smt/prove-typed-lra` with the same `SMTLIBC_DIR` and use the existing
