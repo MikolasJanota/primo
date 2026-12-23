@@ -309,3 +309,46 @@ Collection rejects Boolean values and nonconstant parameters. Rendering
 requires a nonempty parameter list. The identity instance restores the
 original names. Carcara checks the substitution when run on the emitted
 fragment. The renderer does not check its own output.
+
+### Clause-level discharge checklist
+
+For clausal inputs the intended implementation follows the preceding
+argument one restriction at a time. Keep the base theorem label and
+quantified formula. Each new scope binds fresh object parameters, assumes
+the shorter conjunction, and obtains its units by projection. An identity
+instance and `and_neg` yield the negation of the current restriction.
+Use `not_or` and `not_not` to obtain the failed equality and negative guard
+literals. For a guarded entry resolve each earlier guard with the proved
+absences. For an exclusion use the earlier exclusion units directly.
+
+To prove the current term differs from the predecessor, assume equality,
+apply `symm` and `trans` to the two equalities and contradict the distinctness
+unit. Close that local scope before using the disequality. In earlier rows,
+use an absence unit to reintroduce a swapped guarded restriction with
+`or_neg`. For an affected guard with unchanged antecedent, first eliminate
+all old guard literals by resolution. Recover the exchanged group-entry
+conjunction by matching its projected units, reversing equalities and
+reordering disjunctions as necessary. Refuse unmatched images. Apply the
+exchanged instance and close the shorter theorem using the same binder
+construction. See the Alethe rule catalogue, especially rules 5, 31,
+112 and 113 in Barbosa, Fleury, Fontaine and Schurr,
+[*The Alethe Proof Format*](https://alethe-proofs.github.io/specification.pdf).
+
+The internal `Exchange` writer in `src/smt/alethe_symmetry.cpp` implements
+this checklist for flat clausal inputs. It borrows the immutable proof
+record for one call and indexes its restrictions in prefix order. A
+theorem label and quantified formula survive each scope. The writer
+currently repeats the prefix in successive formulas and can take quadratic
+space in the number of restrictions even for bounded-size clauses.
+Duplicate restrictions, unsupported gate clauses and permutation images
+requiring general congruence over reordered subformulas are outside this
+subset. Use `primo_alethe_lrat_tests --exchange FILE` or `--weak FILE`
+to print an unchecked test candidate. Check it against the same file with
+Carcara. These test modes use the incremental RUP backend for the LRAT
+trace and never install a proof through the public CLI.
+
+Equality reversal applies to standalone equalities and disequalities.
+Disjunction reordering requires distinct target disjuncts and matching
+literal text. The `--exchange` mode enables precedence and `--weak` uses
+exclusions only. Both print `sat` for satisfiable inputs. Only UNSAT
+candidates go to Carcara.

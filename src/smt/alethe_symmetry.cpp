@@ -7,6 +7,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -385,8 +386,11 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   candidate.symmetry = UfSymmetryBreaker(terms).break_symmetries(
       assertions, {.value_precedence = precedence, .record_proof = true});
   const auto& constraints = candidate.symmetry.constraints;
-  assertions.insert(assertions.end(), constraints.begin(), constraints.end());
   candidate.roots = assertions;
+  assertions.insert(assertions.end(), constraints.begin(), constraints.end());
+  for (const auto& group : *candidate.symmetry.proof)
+    for (const auto& entry : group.restrictions)
+      if (entry.emitted) candidate.roots.push_back(entry.formula);
   AletheProblem problem;
   smtlib::ConflictSpool spool(false, smtlib::ConflictFormat::QfUfV1);
   CnfConflictCollector collector(terms, spool, ExportCnfReduction::None, false, ExportCnfTheory::Uf,
@@ -434,8 +438,258 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> ass
   return outcome.result;
 }
 
+namespace {
+using Names = std::unordered_map<TermId, string>;
+
+// See "Clause-level discharge checklist" in the UF symmetry composition note.
+// Only proof labels cross a scope boundary, and only after discharge or bind.
+class Exchange {
+ public:
+  Exchange(const core::TermManager& manager, const RestrictedUfProof& proof,
+           std::ostringstream& out, string universal)
+      : terms_(manager), proof_(proof), out_(out), universal_(std::move(universal)) {}
+
+  void run() {
+    for (const auto& group : *proof_.symmetry.proof) {
+      for (const auto& entry : group.restrictions) {
+        if (!entry.emitted) throw UnsupportedInput("duplicate restriction in exchange");
+        entries_.emplace_back(&group, &entry);
+      }
+    }
+    if (entries_.size() >= proof_.roots.size()) throw UnsupportedInput("empty UF source");
+    const auto source = proof_.roots.size() - entries_.size();
+    for (std::size_t i = 0; i < entries_.size(); ++i)
+      if (entries_[i].second->formula != proof_.roots.at(source + i))
+        throw UnsupportedInput("unsorted restriction prefix");
+    for (auto n = entries_.size(); n > 0; --n) discharge(source + n - 1, n - 1);
+    Names original;
+    std::vector<string> assumptions;
+    for (std::size_t i = 0; i < source; ++i) {
+      const auto name = fresh();
+      out_ << "(assume " << name << ' ' << text(proof_.roots[i], original) << ")\n";
+      assumptions.push_back(name);
+    }
+    contradict(source, original, assumptions);
+  }
+
+ private:
+  string fresh() { return "exchange." + std::to_string(next_++); }
+  string text(TermId id, const Names& names) const {
+    std::ostringstream out;
+    smtlib::print_ground_term(out, terms_, id, &names);
+    return std::move(out).str();
+  }
+  string step(const string& clause, const string& rule, const std::vector<string>& refs = {},
+              const string& args = {}, string name = {}) {
+    if (name.empty()) name = fresh();
+    out_ << "(step " << name << " (cl " << clause << ") :rule " << rule;
+    if (!refs.empty()) {
+      out_ << (rule == "subproof" ? " :discharge (" : " :premises (");
+      for (const auto& ref : refs) out_ << ' ' << ref;
+      out_ << ')';
+    }
+    if (!args.empty()) out_ << " :args (" << args << ')';
+    out_ << ")\n";
+    return name;
+  }
+  string conjunction(std::size_t size, const Names& names) const {
+    string result = "(and";
+    for (std::size_t i = 0; i < size; ++i) result += " " + text(proof_.roots[i], names);
+    return result + ")";
+  }
+  // Resolve the negated conjunction against a prefix of its positive units.
+  string contradict(std::size_t size, const Names& names, const std::vector<string>& units) {
+    string args;
+    for (auto value : proof_.parameters) args += " " + text(value, names);
+    const auto guard = conjunction(size, names);
+    const string pair = neg(universal_) + " " + neg(guard);
+    const auto instance = step("(or " + pair + ")", "forall_inst", {}, args);
+    const auto open = step(pair, "or", {instance});
+    const auto denied = step(neg(guard), "resolution", {open, lemma_});
+    string clause = guard;
+    for (std::size_t i = 0; i < size; ++i) clause += " " + neg(text(proof_.roots[i], names));
+    std::vector<string> refs{step(clause, "and_neg"), denied};
+    refs.insert(refs.end(), units.begin(), units.end());
+    return step(units.size() == size ? "" : neg(text(proof_.roots[size - 1], names)), "resolution",
+                refs);
+  }
+  string close(const string& assumption, const string& guard, const string& anchor) {
+    const auto end = step(neg(guard) + " false", "subproof", {assumption}, {}, anchor);
+    const auto f = step("(not false)", "false");
+    return step(neg(guard), "resolution", {end, f});
+  }
+  void bind(const string& params, const string& anchor, const string& body, const string& unit) {
+    const auto fact = eq(body, "true");
+    const auto simp = step(eq(fact, body), "equiv_simplify");
+    const auto link = step(fact + " " + neg(body), "equiv2", {simp});
+    step(fact, "resolution", {link, unit});
+    universal_ = "(forall " + params + " " + body + ")";
+    const auto trivial = "(forall " + params + " true)";
+    step(eq(universal_, trivial), "bind", {}, {}, anchor);
+    const auto t = step(eq(trivial, "true"), "qnt_simplify");
+    const auto u = step(eq(universal_, "true"), "trans", {anchor, t});
+    const auto v = step(universal_ + " (not true)", "equiv2", {u});
+    lemma_ = step(universal_, "resolution", {v, step("true", "true")});
+  }
+
+  // Recover a permuted input from the conjunction as a whole.
+  string image(TermId root, const Names& renamed, const std::map<string, string>& known) {
+    const auto target = text(root, renamed);
+    if (auto it = known.find(target); it != known.end()) return it->second;
+    const auto& node = terms_.get(root);
+    const bool negative = node.kind == TermKind::Not;
+    const auto& atom = negative ? terms_.get(node.children.at(0)) : node;
+    if (atom.kind == TermKind::Equality) {
+      auto reverse = eq(text(atom.children.at(1), renamed), text(atom.children.at(0), renamed));
+      if (negative) reverse = neg(reverse);
+      if (auto it = known.find(reverse); it != known.end())
+        return step(target, negative ? "not_symm" : "symm", {it->second});
+    }
+    if (node.kind == TermKind::Or) {
+      std::map<string, std::size_t> positions;
+      for (std::size_t i = 0; i < node.children.size(); ++i)
+        positions.emplace(text(node.children[i], renamed), i);
+      if (positions.size() != node.children.size()) throw UnsupportedInput("duplicate disjunct");
+      for (auto other : proof_.roots) {
+        const auto& candidate = terms_.get(other);
+        if (candidate.kind != TermKind::Or || candidate.children.size() != positions.size())
+          continue;
+        const auto found = known.find(text(other, names_));
+        if (found == known.end()) continue;
+        std::vector<string> children;
+        string clause;
+        for (auto child : candidate.children) {
+          auto value = text(child, names_);
+          if (!positions.contains(value)) break;
+          clause += " " + value;
+          children.push_back(std::move(value));
+        }
+        if (children.size() != positions.size()) continue;
+        std::vector<string> refs{step(clause, "or", {found->second})};
+        for (const auto& child : children)
+          refs.push_back(
+              step(target + " " + neg(child), "or_neg", {}, std::to_string(positions.at(child))));
+        return step(target, "resolution", refs);
+      }
+    }
+    throw UnsupportedInput("unsupported permutation image of UF premise");
+  }
+
+  void discharge(std::size_t size, std::size_t index);
+  const core::TermManager& terms_;
+  const RestrictedUfProof& proof_;
+  std::ostringstream& out_;
+  std::vector<std::pair<const UfSymmetryGroupProof*, const UfSymmetryRestriction*>> entries_;
+  Names names_;
+  string universal_, lemma_ = "schema.closed";
+  std::size_t next_ = 0;
+};
+void Exchange::discharge(std::size_t size, std::size_t index) {
+  const auto& [group, entry] = entries_.at(index);
+  const auto i = entry->row, j = entry->value;
+  names_.clear();
+  string params = "(";
+  for (auto value : proof_.parameters) {
+    string name;
+    do {
+      name = "primo!" + fresh();
+    } while (terms_.symbols().lookup_symbol(name) || terms_.symbols().lookup_sort(name));
+    names_.emplace(value, name);
+    params +=
+        " (" + name + " " + smtlib::print_sort(terms_.symbols(), terms_.get(value).sort) + ")";
+  }
+  params += ")";
+  Names swapped = names_;
+  std::swap(swapped.at(group->values.at(j - 1)), swapped.at(group->values.at(j)));
+  const auto anchor = fresh(), scope = fresh(), h = fresh(), guard = conjunction(size, names_);
+  out_ << "(anchor :step " << anchor << " :args " << params << ")\n"
+       << "(anchor :step " << scope << ")\n(assume " << h << ' ' << guard << ")\n";
+  std::vector<string> units;
+  std::map<string, string> known;
+  for (std::size_t k = 0; k < size; ++k) {
+    const auto formula = text(proof_.roots[k], names_);
+    units.push_back(step(formula, "and", {h}, std::to_string(k)));
+    known.emplace(formula, units.back());
+  }
+  const auto failed = contradict(size + 1, names_, units);
+  const auto value = [&](std::size_t a) { return names_.at(group->values.at(a)); };
+  const auto at = [&](std::size_t row, std::size_t col) {
+    return eq(text(group->fixed_terms.at(row), names_), value(col));
+  };
+  const auto positive = at(i, j);
+  auto dn = entry->guarded ? step(neg(neg(positive)), "not_or", {failed}, "0") : failed;
+  const auto eliminate = step(neg(neg(neg(positive))) + " " + positive, "not_not");
+  const auto hit = step(positive, "resolution", {dn, eliminate});
+  // The failure excludes both labels on every earlier row.
+  for (std::size_t k = 0; k < i; ++k) {
+    const auto low = neg(at(k, j - 1)), high = neg(at(k, j));
+    if (entry->guarded) known[low] = step(low, "not_or", {failed}, std::to_string(k + 1));
+    if (!known.contains(low)) throw UnsupportedInput("missing predecessor exclusion");
+    if (known.contains(high)) continue;
+    string clause = high;
+    std::vector<string> refs;
+    for (std::size_t r = 0; r < k; ++r) {
+      clause += " " + at(r, j - 1);
+      refs.push_back(known.at(neg(at(r, j - 1))));
+    }
+    const auto premise = known.find("(or " + clause + ")");
+    if (premise == known.end()) throw UnsupportedInput("missing earlier guard");
+    refs.insert(refs.begin(), step(clause, "or", {premise->second}));
+    known[high] = step(high, "resolution", refs);
+  }
+  const auto distinct = neg(eq(value(j - 1), value(j)));
+  auto neq =
+      image(group->disequalities.at((j - 1) * (2 * group->values.size() - j) / 2), names_, known);
+  if (!known.contains(distinct)) neq = step(distinct, "not_symm", {neq});
+  const auto pred = at(i, j - 1), local = fresh(), assumption = fresh();
+  out_ << "(anchor :step " << local << ")\n(assume " << assumption << ' ' << pred << ")\n";
+  const auto reverse =
+      step(eq(value(j - 1), text(group->fixed_terms.at(i), names_)), "symm", {assumption});
+  const auto clash = step(eq(value(j - 1), value(j)), "trans", {reverse, hit});
+  step("", "resolution", {clash, neq});
+  known[neg(pred)] = close(assumption, pred, local);
+
+  std::vector<string> exchanged;
+  const auto source = size - index;
+  for (std::size_t n = 0; n <= size; ++n) {
+    const auto root = proof_.roots.at(n);
+    if (n < source || entries_.at(n - source).first != group) {
+      exchanged.push_back(image(root, swapped, known));
+      continue;
+    }
+    const auto& prev = *entries_[n - source].second;
+    const auto target = text(root, swapped);
+    if (auto found = known.find(target); found != known.end()) {
+      exchanged.push_back(found->second);
+      continue;
+    }
+    if (!prev.guarded) throw UnsupportedInput("missing swapped exclusion");
+    const auto test =
+        eq(text(group->fixed_terms.at(prev.row), names_), swapped.at(group->values.at(prev.value)));
+    const auto absent = neg(test);
+    if (!known.contains(absent)) {
+      string clause = absent;
+      std::vector<string> refs;
+      for (std::size_t k = 0; k < prev.row; ++k) {
+        const auto old = at(k, prev.value - 1);
+        clause += " " + old;
+        refs.push_back(known.at(neg(old)));
+      }
+      refs.insert(refs.begin(), step(clause, "or", {units.at(n)}));
+      known[absent] = step(absent, "resolution", refs);
+    }
+    const auto intro = step(target + " " + neg(absent), "or_neg", {}, "0");
+    exchanged.push_back(step(target, "resolution", {intro, known.at(absent)}));
+  }
+  contradict(size + 1, swapped, exchanged);
+  const auto unit = close(h, guard, scope);
+  bind(params, anchor, neg(guard), unit);
+}
+}  // namespace
+
 // See "Checking a restricted clause slice" in the symmetry composition note.
-std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof) {
+std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof,
+                                 bool discharge) {
   if (proof.roots.size() < 2 || proof.slice.steps.empty() ||
       !proof.slice.steps.back().clause.empty())
     throw UnsupportedInput("missing restricted contradiction");
@@ -551,6 +805,10 @@ std::string render_restricted_uf(const core::TermManager& terms, const Restricte
   emit("schema.unit", universal + " (not true)", "equiv2 :premises (schema.eq)");
   emit("schema.truth", "true", "true");
   emit("schema.closed", universal, "resolution :premises (schema.unit schema.truth)");
+  if (discharge) {
+    Exchange(terms, proof, out, universal).run();
+    return std::move(out).str();
+  }
   emit("schema.inst", "(or " + pair + ")", "forall_inst :args (" + args.str() + ")");
   emit("schema.open", pair, "or :premises (schema.inst)");
   emit("restricted", instance, "resolution :premises (schema.open schema.closed)");

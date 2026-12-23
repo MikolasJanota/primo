@@ -30,7 +30,7 @@
 #include "util/statistics.hpp"
 
 namespace {
-void restricted_predicate_refutation(bool print) {
+void restricted_predicate_refutation(bool print, bool original = false) {
   using namespace primo::smt;
   using primo::sat::IncrementalRup;
   if (!IncrementalRup::available()) return;
@@ -81,7 +81,11 @@ void restricted_predicate_refutation(bool print) {
     assert(fragment.find(":rule forall_inst") != std::string::npos);
     assert(fragment.find(":discharge (restricted.guard)") != std::string::npos);
     assert(fragment.find("(step restricted (cl (not (and ") != std::string::npos);
-    if (print) {
+    const auto complete = render_restricted_uf(frontend.terms(), proof, true);
+    assert(complete.find(":rule trans") != std::string::npos);
+    if (original)
+      std::cout << complete;
+    else if (print) {
       std::cout << "(assume premise (and (not (= a b)) (or (= x a) (= x b)) (p a) (p b) (not (p "
                    "x)) (not (= x b))))\n"
                 << fragment << "(step end (cl) :rule resolution :premises (restricted premise))\n";
@@ -185,7 +189,45 @@ void sliced_source_limit() {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc == 3 &&
+      (std::string_view(argv[1]) == "--exchange" || std::string_view(argv[1]) == "--weak")) {
+    using namespace primo::smt;
+    assert(primo::sat::IncrementalRup::available());
+    std::ifstream input(argv[2]);
+    assert(input);
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    const auto source = std::move(buffer).str();
+    primo::smtlib::Parser parser(source);
+    Frontend frontend;
+    std::vector<primo::core::TermId> roots;
+    while (auto cmd = parser.next_command()) frontend.process_command(*cmd, roots);
+    RestrictedUfProof proof;
+    const auto result = collect_restricted_uf(
+        frontend, roots, std::string_view(argv[1]) == "--exchange",
+        [](const auto& clauses, std::size_t count, std::size_t common) {
+          assert(common == 0);
+          primo::sat::IncrementalRup solver(clauses);
+          auto trace = solver.solve({});
+          assert(trace);
+          std::istringstream stream(*trace);
+          return read_alethe_lrat(stream, clauses, count);
+        },
+        proof);
+    if (result == CheckSatResult::Sat) {
+      std::cout << "sat\n";
+      return 0;
+    }
+    assert(result == CheckSatResult::Unsat);
+    std::cout << render_restricted_uf(frontend.terms(), proof, true);
+    return 0;
+  }
   assert(argc == 2);
+  if (std::string_view(argv[1]) == "--print-original") {
+    assert(primo::sat::IncrementalRup::available());
+    restricted_predicate_refutation(false, true);
+    return 0;
+  }
   if (std::string_view(argv[1]) == "--print-restricted") {
     assert(primo::sat::IncrementalRup::available());
     restricted_predicate_refutation(true);

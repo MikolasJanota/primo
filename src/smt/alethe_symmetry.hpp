@@ -33,8 +33,10 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<core::TermI
                                      bool precedence, const AletheSolve& solve,
                                      RestrictedUfProof& proof);
 
-// Fragment only. Its final unit negates the restricted conjunction.
-std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof);
+// With discharge disabled the final unit negates the restricted conjunction.
+// With discharge enabled the result is an unchecked original-input candidate.
+std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof,
+                                 bool discharge = false);
 
 // Produce a candidate only for the two-value pattern in the coverage note.
 // The checked exporter must validate this against the original input.
