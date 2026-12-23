@@ -238,3 +238,28 @@ sort. Run `carcara check specialization.alethe specialization.smt2` in that
 directory. This checks the syntax needed for specialization independently
 of the detector. It does not establish native uM replay or connect the
 records to a restricted refutation.
+
+### Restricted refutation boundary
+
+The internal `collect_restricted_uf` function passes the same frontend and its
+assertion IDs to the detector and to `check_sat_frontend_export_once`. It appends
+the unique constraints, disables further preprocessing and runs one UF search.
+`CnfConflictCollector` copies signed theory clauses in callback order into
+`AletheProblem::uf_conflicts`, checking each variable against the positive
+term binding. The stored input clauses come first in `RestrictedUfProof`,
+followed by those conflicts. The LRAT callback receives that sequence once
+on UNSAT. Only conflict IDs in the returned slice go to `AletheEqualityWriter`.
+The returned strings use the original names and the term IDs remain valid
+only while the frontend lives.
+This costs one additional linear pass over the collected conflict literals
+and one copy of their integers. A SAT or inconclusive result must never
+produce a refutation. This boundary alone leaves the source-to-clause
+derivations, sorted abstraction and discharge to the proof writer.
+
+
+The predicate test in `tests/unit/alethe_lrat_tests.cpp` uses a choice of
+two objects, each satisfying a predicate denied at the chosen term.
+It requires a congruence step, checks that deleting all theory clauses
+makes the Boolean problem satisfiable, and removes the denial as a SAT
+control. This test requires the incremental RUP backend. The public
+experimental exporter still uses its existing restricted patterns.

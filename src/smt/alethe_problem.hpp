@@ -31,6 +31,8 @@ struct AletheProblem {
   std::vector<core::TermId> bindings;
   std::vector<std::pair<core::TermId, core::TermId>> definitions;
   std::vector<std::vector<int>> clauses;
+  // Same variable numbering as clauses, in theory callback order.
+  std::vector<std::vector<int>> uf_conflicts;
   std::vector<AletheArithmeticLemma> lemmas;
   std::size_t reused_witnesses = 0;
   bool prefer_prepared() const { return reused_witnesses > lemmas.size() / 2; }

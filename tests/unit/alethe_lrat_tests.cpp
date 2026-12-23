@@ -19,13 +19,67 @@
 #include "smt/alethe_problem.hpp"
 #include "smt/alethe_replay.hpp"
 #include "smt/alethe_source.hpp"
+#include "smt/alethe_symmetry.hpp"
 #include "smt/alethe_terms.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
+#include "smt/frontend.hpp"
 #include "smtlib/parser.hpp"
 #include "util/statistics.hpp"
 
 namespace {
+void restricted_predicate_refutation() {
+  using namespace primo::smt;
+  using primo::sat::IncrementalRup;
+  if (!IncrementalRup::available()) return;
+  RestrictedUfProof proof;
+  for (bool contradiction : {true, false}) {
+    const std::string source = std::string(R"(
+      (set-logic QF_UF)
+      (declare-sort U 0)
+      (declare-const a U)
+      (declare-const b U)
+      (declare-const x U)
+      (declare-fun p (U) Bool)
+      (assert (not (= a b)))
+      (assert (or (= x a) (= x b)))
+      (assert (p a))
+      (assert (p b))
+    )") + (contradiction ? "(assert (not (p x)))" : "") +
+                               "(check-sat)";
+    Frontend frontend;
+    primo::smtlib::Parser parser(source);
+    std::vector<primo::core::TermId> roots;
+    while (auto cmd = parser.next_command()) frontend.process_command(*cmd, roots);
+    int calls = 0;
+    const auto result = collect_restricted_uf(
+        frontend, roots, true,
+        [&](const auto& clauses, std::size_t count, std::size_t common) {
+          assert(common == 0);
+          ++calls;
+          IncrementalRup solver(clauses);
+          auto trace = solver.solve({});
+          assert(trace);
+          std::istringstream stream(*trace);
+          return read_alethe_lrat(stream, clauses, count);
+        },
+        proof);
+    if (!contradiction) {
+      assert(result == CheckSatResult::Sat && calls == 0 && proof.clauses.empty());
+      continue;
+    }
+    assert(result == CheckSatResult::Unsat && calls == 1);
+    assert(proof.symmetry.constraints.size() == 1 && proof.symmetry.proof);
+    assert(proof.explanations.find(":rule cong") != std::string::npos);
+    assert(proof.slice.steps.back().clause.empty());
+    const std::vector<std::vector<int>> base(
+        proof.clauses.begin(),
+        proof.clauses.begin() + static_cast<std::ptrdiff_t>(proof.input_count));
+    IncrementalRup without_theory(base);
+    assert(!without_theory.solve({}));
+  }
+}
+
 void incremental_refutations() {
   using primo::sat::IncrementalRup;
   if (!IncrementalRup::available()) return;
@@ -125,6 +179,7 @@ int main(int argc, char** argv) {
     ++order.reused_witnesses;
     assert(order.prefer_prepared());
   }
+  restricted_predicate_refutation();
   incremental_refutations();
   sliced_source_limit();
   {

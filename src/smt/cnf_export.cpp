@@ -392,7 +392,17 @@ void CnfConflictCollector::record_preprocessing_unsat() {
 void CnfConflictCollector::record(const sat::Clause& clause) {
   const auto started = std::chrono::steady_clock::now();
   if (numeric_) numeric_->append(clause);
-  if (theory_ == ExportCnfTheory::Uf && !document_.is_alethe())
+  if (proof_ && theory_ == ExportCnfTheory::Uf) {
+    auto& conflict = proof_->uf_conflicts.emplace_back();
+    conflict.reserve(clause.size());
+    for (auto lit : clause) {
+      const auto [atom, positive] = atoms_.at(std::abs(lit.value));
+      if (positive <= 0 || proof_->bindings.at(static_cast<std::size_t>(positive - 1)) != atom)
+        throw UnsupportedInput("inconsistent UF proof binding");
+      conflict.push_back(lit.value);
+    }
+  }
+  if (!proof_ && theory_ == ExportCnfTheory::Uf && !document_.is_alethe())
     document_.conflict([&](std::ostream& output) {
       for (const auto literal : clause) {
         const int variable = literal.value > 0 ? literal.value : -literal.value;

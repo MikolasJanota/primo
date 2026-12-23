@@ -15,11 +15,17 @@
 #include "core/symbol_table.hpp"
 #include "core/term.hpp"
 #include "core/term_manager.hpp"
+#include "smt/alethe_lemma.hpp"
 #include "smt/alethe_lrat.hpp"
+#include "smt/alethe_problem.hpp"
+#include "smt/check_sat.hpp"
+#include "smt/cnf_export.hpp"
 #include "smt/frontend.hpp"
 #include "smt/preprocessing.hpp"
 #include "smt/solver_error.hpp"
+#include "smt/solver_session.hpp"
 #include "smtlib/commands.hpp"
+#include "smtlib/conflict_spool.hpp"
 #include "smtlib/parser.hpp"
 #include "smtlib/term_printer.hpp"
 
@@ -366,6 +372,51 @@ class NestedProof : public Proof {
 };
 
 }  // namespace
+
+// docs/leads/uf-symmetry-composition.md, restricted refutation boundary.
+CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<TermId> assertions,
+                                     bool precedence, const AletheSolve& solve,
+                                     RestrictedUfProof& proof) {
+  proof = {};
+  if (frontend.logic() != "QF_UF" || !frontend.saw_check_sat())
+    throw UnsupportedInput("expected a complete QF_UF query");
+  auto& terms = frontend.terms();
+  RestrictedUfProof candidate;
+  candidate.symmetry = UfSymmetryBreaker(terms).break_symmetries(
+      assertions, {.value_precedence = precedence, .record_proof = true});
+  const auto& constraints = candidate.symmetry.constraints;
+  assertions.insert(assertions.end(), constraints.begin(), constraints.end());
+  AletheProblem problem;
+  smtlib::ConflictSpool spool(false, smtlib::ConflictFormat::QfUfV1);
+  CnfConflictCollector collector(terms, spool, ExportCnfReduction::None, false, ExportCnfTheory::Uf,
+                                 &problem);
+  CheckSatOptions options;
+  options.preprocessing_mode = PreprocessingMode::Off;
+  options.uf_symmetry_breaking = false;
+  const auto outcome =
+      check_sat_frontend_export_once(frontend, std::move(assertions), options, collector);
+  if (outcome.result != CheckSatResult::Unsat) return outcome.result;
+
+  candidate.bindings = std::move(problem.bindings);
+  candidate.input_count = problem.clauses.size();
+  candidate.clauses = std::move(problem.clauses);
+  for (auto& clause : problem.uf_conflicts) candidate.clauses.push_back(std::move(clause));
+  candidate.slice = solve(candidate.clauses, candidate.bindings.size(), 0);
+  AletheEqualityWriter writer(terms);
+  std::ostringstream out;
+  for (auto id : candidate.slice.input_ids) {
+    if (!id || id > candidate.clauses.size()) throw UnsupportedInput("bad restricted input ID");
+    if (id <= candidate.input_count) continue;
+    std::vector<std::pair<TermId, bool>> facts;
+    for (int lit : candidate.clauses.at(id - 1))
+      facts.emplace_back(candidate.bindings.at(static_cast<std::size_t>(std::abs(lit) - 1)),
+                         lit > 0);
+    if (!writer.write(out, id, facts, {})) throw UnsupportedInput("incomplete UF explanation");
+  }
+  candidate.explanations = std::move(out).str();
+  proof = std::move(candidate);
+  return outcome.result;
+}
 
 string construct_symmetry_alethe(std::string_view input, const AletheSolve& solve) {
   Frontend frontend;

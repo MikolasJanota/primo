@@ -1,11 +1,33 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "core/ids.hpp"
+#include "smt/alethe_lrat.hpp"
 #include "smt/alethe_replay.hpp"
+#include "smt/check_sat.hpp"
+#include "smt/preprocessing.hpp"
 
 namespace primo::smt {
+
+class Frontend;
+
+// Internal proof input only. The frontend owns all referenced terms.
+struct RestrictedUfProof {
+  UfSymmetryBreakingResult symmetry;
+  std::vector<core::TermId> bindings;
+  std::vector<std::vector<int>> clauses;
+  std::size_t input_count = 0;
+  AletheLratSlice slice;
+  std::string explanations;
+};
+
+CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<core::TermId> assertions,
+                                     bool precedence, const AletheSolve& solve,
+                                     RestrictedUfProof& proof);
 
 // Produce a candidate only for the two-value pattern in the coverage note.
 // The checked exporter must validate this against the original input.
