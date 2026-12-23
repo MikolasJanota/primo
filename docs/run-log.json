@@ -3,6 +3,67 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "2026-12-23-uf-symmetry-export",
+      "date": "2026-12-23",
+      "kind": "Automatic two-value QF_UF Alethe proof production with independent replay",
+      "commit": "696a4a38720f01ae026c485133119b278c1a7c92",
+      "parent": "2026-12-23-uf-boolean-lemmas",
+      "um": "6976119f012f23a5633f88ec4ba8e438d3c2d17c",
+      "jobs": {
+        "pilot": 598634,
+        "full": 598635,
+        "fuzz": 598637,
+        "san": 598638,
+        "test": 598639,
+        "negative": 598746
+      },
+      "environment": "SLURM clean builds 598624 (Release) and 598625 (Debug AddressSanitizer, all targets) via scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --jobs 5, 8 GiB and 30 minutes each. Tests in compute,gpu excluding node-01,dgx-3. Native uM from 598521. Clean build logs contained clock skew warnings. Job 598746 checked the three modified C++ source hashes against the local revision and across builds. Scripts, limits and logs in jobs evidence.",
+      "preliminary": "598591 caught the reserved Alethe label choice in a debug build. No proof published. Cancelled obsolete pending release 598582. Renamed the label and passed debug pilot 598633.",
+      "command": "primo --uf-symmetry-breaking --export-alethe generated.alethe scripts/qualification/uf_swap/exclusion.smt2",
+      "evidence_sha256": {
+        "docs/evidence/data/uf-symmetry-export-exclusion.alethe.gz": "abf77943448c148a629d81a4e0167de81443b1ca21ab940cf64bab8e664b44b7",
+        "docs/evidence/data/uf-symmetry-export-jobs.jsonl.gz": "30d5ee793f5e2fa64d0f0b711941217b34addda43af174fde346bf7780873474"
+      },
+      "source_sha256": "6e187c30ce583afae784f243f78ab7bae5c107db6ce49d7c73d6f2161332b8cd",
+      "proof_sha256": "eb4ab51f7c7cb6a78241e80860ccc6f42c3a32a886081f326b4a8e9c0bc00077",
+      "proof_bytes": 4854,
+      "certificate_sha256": "45b21cdd8075c556dd3e69de416e36c99f543f60261bf360ad073f9729b33362",
+      "certificate_path": "docs/evidence/data/uf-boolean-lemmas-exclusion.ump.gz",
+      "fuzz": {
+        "generator": "scripts/qualification/uf_swap/qualify_export.py",
+        "generator_sha256": "4c027cd194f6cda67d44047e4aa7b2ed785c0fc10436670f33d0879d21426f66",
+        "command": "python3.11 \"$suite/scripts/qualification/uf_swap/qualify_export.py\" \"$((2026122300+SLURM_ARRAY_TASK_ID))\" 50 \"$root/symmetry-$SLURM_ARRAY_JOB_ID/$SLURM_ARRAY_TASK_ID\"",
+        "reference": "$Z3 case.smt2",
+        "solver": "$PRIMO --quiet --uf-symmetry-breaking case.smt2 and checked export mode",
+        "job": 598637,
+        "seeds": "2026122300 through 2026122319, 50 cases each",
+        "count": 1000,
+        "timeout_seconds_per_command": 45,
+        "artifact_directory": "symmetry-598637/<array_index>",
+        "passed": 1000,
+        "verified_unsat": 500,
+        "expected_sat_declines": 500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_error": 0,
+        "timeout": 0,
+        "unexpected_unsupported": 0,
+        "reference_disagreement": 0
+      },
+      "outcome": "Both builds produced the same proof and certificate for the exclusion fixture. The v59 certificate matches the earlier hand-written route byte for byte. Strict Carcara and standalone uM verified each generated UNSAT case. Both routes rejected reversed instantiation arguments and a different satisfiable challenge. All SAT controls agreed with Z3 in ordinary mode and were declined without output in proof mode.",
+      "scope": "Restricted to a detected two-value exclusion and the documented three assertions. No arbitrary symmetry replay, solver default change, kernel change or performance claim.",
+      "verification": "make lint, make docs, assembled-site link checks, 599 Python tests and 55 ASan CTest tests passed. Changed C++ files checked with clang-tidy including advisory include cleaning. No full static rerun.",
+      "replay": {
+        "schemas": 1,
+        "applications": 2,
+        "preparation_calls": 2892,
+        "application_calls": 33,
+        "kernel_calls": 16480,
+        "exported_steps": 6064,
+        "certificate_bytes": 53300
+      }
+    },
+    {
       "id": "2026-12-23-uf-boolean-lemmas",
       "date": "2026-12-23",
       "kind": "Restricted Alethe Boolean lemma reconstruction on unchanged typed challenges",
