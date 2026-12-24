@@ -1,0 +1,341 @@
+From 3b8a7b2d4f68309a805d619a68ce00c7e5dc55cd Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 17:01:02 +0100
+Subject: [PATCH 27/28] UF proof sharing 2/3: preserve shared terms and
+ abbreviate resolution atoms
+
+---
+ Makefile            |   2 +-
+ smt/PreparedUF.md   |   9 +++-
+ smt/uf-alethe.c     |  15 +++++++
+ smt/uf-complete.inc |  23 +++++++++-
+ smt/uf-normalize.h  |  34 +++++++++++++--
+ smt/uf-sharing.inc  | 102 ++++++++++++++++++++++++++++++++++++++++++++
+ smt/uf-source.inc   |   8 +++-
+ 7 files changed, 185 insertions(+), 8 deletions(-)
+ create mode 100644 smt/uf-sharing.inc
+
+diff --git a/Makefile b/Makefile
+index 1daac70..03aea76 100644
+--- a/Makefile
++++ b/Makefile
+@@ -79,7 +79,7 @@ smt/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o build/
+ # Optional independent C11 reader. Do not add a dependency to the default build.
+ SMTLIBC_DIR ?= ../../smtlibc
+ SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
+-smt/translate-typed-uf: smt/uf-alethe.c smt/uf-normalize.h smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++smt/translate-typed-uf: smt/uf-alethe.c smt/uf-normalize.h smt/uf-sharing.inc smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) smt/uf-alethe.c $(SMTLIBC_SRC) $(LDFLAGS) -o $@
+ 
+ smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 3e5e84c..303b531 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -323,4 +323,11 @@ the problem or the typed challenge.
+   one sharing decision is linear in distinct reachable nodes and edges,
+   plus output size. Check nested diamonds, name collision, gate order,
+   damaged binding and both real prefix failures. Projection and proof
+-  search can independently be large. This is not cross-command sharing.
++  search can independently be large.
++* In the global resolution suffix, abbreviate repeated nonleaf atoms with
++  closed nullary proof definitions starting at the second occurrence.
++  Use a disjoint name family. Skip this optimization for seeded proofs
++  that already have proof definitions. Re-expand every abbreviation
++  through the existing typed reader before checking the exact pivot and
++  ordered residual. The trace owns one byte per SAT variable until close.
++  No new proof rule or symbol in the challenge is needed.
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index 0b2a36f..d4d93e8 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -237,9 +237,14 @@ static void original_name(FILE* out, smt_span name) {
+   fwrite(source_data + name.offset, 1, name.length, out);
+   if (quoted) fputc('|', out);
+ }
++#include "uf-sharing.inc"
+ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+   check(depth <= 1024 && *left, "expanded term limit");
+   --*left;
++  if (id < shape_cap && shapes[id].bound) {
++    alias(out, id);
++    return;
++  }
+   smt_node x = node(id);
+   static const char* ops[] = {"",    "true", "false", "not",      "and", "or",
+                               "xor", "=>",   "=",     "distinct", "ite"};
+@@ -277,6 +282,13 @@ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+ }
+ static void print_term(FILE* out, Id t) {
+   size_t left = 1000000;
++  if (out == generating || out == residual) {
++    Shape s = measure(t, 1);
++    if (s.weight >= SHARE_THRESHOLD) {
++      shared_term(out, t, s.height, &left);
++      return;
++    }
++  }
+   emit(out, t, 1, &left);
+ }
+ static void write_signature(bool query_mode) {
+@@ -522,6 +534,9 @@ int main(int argc, char** argv) {
+   free(slots);
+   free(vars);
+   free(visited);
++  free(shapes);
++  free(dag_prefix);
++  free(normalized);
+   free(values);
+   free(arguments.v);
+   smt_uf_close(session);
+diff --git a/smt/uf-complete.inc b/smt/uf-complete.inc
+index 0463b35..783d693 100644
+--- a/smt/uf-complete.inc
++++ b/smt/uf-complete.inc
+@@ -6,6 +6,7 @@ static void open_graph(const char* data, size_t n, const char* input, size_t m)
+   session = smt_uf_open(data, n, input, m, &diag);
+   if (!session) die("source byte %zu: %s", diag.offset, diag.message);
+   graph = smt_uf_graph(session);
++  sharing_names();
+   check(smt_has_complete_query(graph), "expected complete QF_UF statement");
+   truth = core(SMT_TRUE, 0, NULL);
+   falsity = core(SMT_FALSE, 0, NULL);
+@@ -82,6 +83,7 @@ typedef struct {
+ typedef struct {
+   size_t *live, cap, last, serial;
+   Id* atoms;
++  unsigned char* occurrences;
+   size_t *blocked, *target, *seen;
+ } Trace;
+ 
+@@ -116,12 +118,28 @@ static size_t resolve_reason(Trace* t, size_t left, Reason reason) {
+       lits[n++] = x;
+     }
+   }
++  // Closed abbreviations belong to the global resolution suffix only.
++  // With external definitions, stay out of their namespace entirely.
++  if (t->occurrences) {
++    for (size_t j = 0; j < n; ++j) {
++      int v = abs(lits[j]);
++      Id atom = t->atoms[v];
++      if (t->occurrences[v] >= 2 || !node(atom).arity) continue;
++      if (++t->occurrences[v] != 2) continue;
++      fprintf(generating, "(define-fun %sr%d () Bool ", dag_prefix, v);
++      print_term(generating, atom);
++      fputs(")\n", generating);
++    }
++  }
+   char* name = format("r%zu", t->serial++);
+   fprintf(generating, "(step %s (cl", name);
+   for (size_t j = 0; j < n; ++j) {
+     int x = lits[j];
+     fputs(x < 0 ? " (not " : " ", generating);
+-    print_term(generating, t->atoms[abs(x)]);
++    if (t->occurrences && t->occurrences[abs(x)] == 2)
++      fprintf(generating, "%sr%d", dag_prefix, abs(x));
++    else
++      print_term(generating, t->atoms[abs(x)]);
+     if (x < 0) fputc(')', generating);
+   }
+   fprintf(generating, ") :rule resolution :premises (%s %s))\n", a.name, b.name);
+@@ -207,6 +225,8 @@ static bool close_sat(char* solver) {
+              .blocked = array(slots_count, sizeof(size_t)),
+              .target = array(slots_count, sizeof(size_t)),
+              .seen = array(slots_count, sizeof(size_t))};
++  if (smt_signature_count(graph) == source_signatures)
++    t.occurrences = array((size_t)variables + 1, sizeof(unsigned char));
+   for (size_t i = 1; i <= db.n; ++i) t.live[i] = i;
+   for (size_t i = 0; i < varcap; ++i)
+     if (vars[i]) t.atoms[vars[i]] = i;
+@@ -233,6 +253,7 @@ static bool close_sat(char* solver) {
+   free(line);
+   free(t.live);
+   free(t.atoms);
++  free(t.occurrences);
+   free(t.blocked);
+   free(t.target);
+   free(t.seen);
+diff --git a/smt/uf-normalize.h b/smt/uf-normalize.h
+index 3874cee..5d95d37 100644
+--- a/smt/uf-normalize.h
++++ b/smt/uf-normalize.h
+@@ -54,15 +54,23 @@ static bool uf_lower(UfNormalizer* state, smt_node x, const size_t* args, size_t
+   return true;
+ }
+ 
+-static bool uf_normalize(UfNormalizer* state, size_t id, size_t depth, size_t* result,
++// PreparedUF.md v58. Epochs separate assertion-local proof references
++// and the independent xor spelling pass. No pointer survives a rebuild.
++typedef struct {
++  size_t epoch, result, reason;
++} Normalized;
++static Normalized* normalized;
++static size_t normal_cap, normal_epoch;
++static bool uf_normalize(UfNormalizer*, size_t, size_t, size_t*, size_t*);
++static bool normalize_fresh(UfNormalizer* state, size_t id, size_t depth, size_t* result,
+                          size_t* reason) {
+-  if (depth > 1024 || !state->left) return false;
+-  --state->left;
++
+   smt_node x = *smt_get_node(smt_uf_graph(state->ctx), id);
+   *reason = 0;
+   *result = id;
+   if (!x.arity) return true;
+   if (x.arity > state->left) return false;
++  state->left -= x.arity;
+   size_t* args = calloc(x.arity, 2 * sizeof(size_t));
+   if (!args) return false;
+   size_t* reasons = args + x.arity;
+@@ -81,3 +89,23 @@ static bool uf_normalize(UfNormalizer* state, size_t id, size_t depth, size_t* r
+   free(args);
+   return ok;
+ }
++
++static bool uf_normalize(UfNormalizer* state, size_t id, size_t depth, size_t* result,
++                         size_t* reason) {
++  if (depth == 1) {
++    // Validate the longest path even when a later visit hits the cache.
++    measure(id, 1);
++    normalized = grow(normalized, &normal_cap, smt_node_count(graph), sizeof(Normalized));
++    check(++normal_epoch != 0, "normalization epoch overflow");
++    --state->left;
++  }
++  Normalized prior = normalized[id];
++  if (prior.epoch == normal_epoch) {
++    *result = prior.result;
++    *reason = prior.reason;
++    return true;
++  }
++  if (!normalize_fresh(state, id, depth, result, reason)) return false;
++  normalized[id] = (Normalized){normal_epoch, *result, *reason};
++  return true;
++}
+diff --git a/smt/uf-sharing.inc b/smt/uf-sharing.inc
+new file mode 100644
+index 0000000..60ecae1
+--- /dev/null
++++ b/smt/uf-sharing.inc
+@@ -0,0 +1,102 @@
++// PreparedUF.md v58. Metadata is local to the current typed session.
++// Height and capped weight persist. Incoming edge counts and names do not.
++enum { SHARE_THRESHOLD = 1024, TERM_DEPTH = 1024 };
++typedef struct {
++  unsigned height, weight;
++  unsigned uses;
++  bool bound;
++} Shape;
++static Shape* shapes;
++static size_t shape_cap;
++static char* dag_prefix;
++static size_t source_signatures;
++
++static void sharing_names(void) {
++  source_signatures = smt_signature_count(graph);
++  bool* used = array(source_signatures + 1, sizeof(bool));
++  for (size_t i = 0; i < source_signatures; ++i) {
++    smt_span name = smt_get_signature(graph, i)->name;
++    const char* key = source_data + name.offset;
++    if (name.length < 3 || key[0] != '$') continue;
++    size_t j = 1, value = 0;
++    while (j < name.length && key[j] >= '0' && key[j] <= '9') {
++      if (value > (SIZE_MAX - 9) / 10) break;
++      value = 10 * value + (size_t)(key[j++] - '0');
++    }
++    if (j < name.length && key[j] == '.' && value <= source_signatures) used[value] = true;
++  }
++  size_t free_id = 0;
++  while (used[free_id]) ++free_id;
++  free(used);
++  dag_prefix = format("$%zu.", free_id);
++}
++
++static Shape measure(Id t, unsigned depth) {
++  check(depth <= TERM_DEPTH, "term depth limit");
++  shapes = grow(shapes, &shape_cap, t + 1, sizeof(Shape));
++  if (shapes[t].height) {
++    check(shapes[t].height <= TERM_DEPTH + 1 - depth, "term depth limit");
++    return shapes[t];
++  }
++  smt_node x = node(t);
++  Shape s = {.weight = 1, .height = 1};
++  for (size_t i = 0; i < x.arity; ++i) {
++    Shape c = measure(x.children[i], depth + 1);
++    if (s.weight < SHARE_THRESHOLD) s.weight += c.weight;
++    if (s.height <= c.height) s.height = c.height + 1;
++  }
++  shapes[t] = s;
++  return s;
++}
++
++static void incoming(Id t, Terms* touched, bool query) {
++  smt_node x = node(t);
++  if (!x.arity || (query && x.op == SMT_ITE && x.sort)) return;
++  if (shapes[t].uses++) return;
++  APPEND(*touched, t);
++  for (size_t i = 0; i < x.arity; ++i) {
++    Id arg = x.children[i];
++    if (query && ((x.op == SMT_USER && !node(arg).sort) || value_comparison(t))) continue;
++    incoming(arg, touched, query);
++  }
++}
++
++static void emit(FILE*, Id, size_t, size_t*);
++static void alias(FILE* out, Id t) { fprintf(out, "%sd%zu", dag_prefix, t); }
++
++static void shared_term(FILE* out, Id t, unsigned height, size_t* left) {
++  Terms touched = {0};
++  incoming(t, &touched, out == residual);
++  Terms* levels = array(height + 1, sizeof(Terms));
++  for (size_t i = 0; i < touched.n; ++i) {
++    Id id = touched.v[i];
++    Shape s = shapes[id];
++    if (s.uses > 1) APPEND(levels[s.height], id);
++  }
++  unsigned opened = 0;
++  for (unsigned h = 1; h <= height; ++h) {
++    Terms level = levels[h];
++    if (!level.n) continue;
++    fputs("(let (", out);
++    ++opened;
++    for (size_t i = 0; i < level.n; ++i) {
++      fputc('(', out);
++      alias(out, level.v[i]);
++      fputc(' ', out);
++      emit(out, level.v[i], 1, left);
++      fputc(')', out);
++    }
++    fputs(") ", out);
++    for (size_t i = 0; i < level.n; ++i) shapes[level.v[i]].bound = true;
++    free(level.v);
++  }
++  emit(out, t, 1, left);
++  for (unsigned i = 0; i < opened; ++i) fputc(')', out);
++  for (size_t i = 0; i < touched.n; ++i) {
++    Id id = touched.v[i];
++    shapes[id].uses = 0;
++    shapes[id].bound = false;
++  }
++  free(touched.v);
++  free(levels);
++}
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+index 1d76497..73f1b83 100644
+--- a/smt/uf-source.inc
++++ b/smt/uf-source.inc
+@@ -299,10 +299,14 @@ static const char* inputs(void) {
+   }
+   for (size_t i = 0; i < count; ++i) {
+     char* label = normalize_assertion(i, &roots[i]);
++    project(label, roots[i]);
++  }
++  // The private prover would project these same leaves immediately.
++  // The challenge and Alethe assumptions keep the original assertion.
++  for (size_t i = 0; i < leaves.n; ++i) {
+     fputs("(assert ", statement);
+-    print_term(statement, roots[i]);
++    print_term(statement, leaves.v[i].term);
+     fputs(")\n", statement);
+-    project(label, roots[i]);
+   }
+   fputs("(check-sat)\n", statement);
+   free(roots);

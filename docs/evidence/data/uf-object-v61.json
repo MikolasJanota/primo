@@ -1,0 +1,196 @@
+{
+  "job": "605012",
+  "cases": [
+    {
+      "case": "predicate-weak",
+      "source": "predicate.smt2",
+      "source_sha256": "bb3cf9781f2b6f91b6b802bfc3c728a7ac95bd37b8037e76ce9d668452ed4baf",
+      "alethe_sha256": "4a9ad81e5683cf4b894d375c449d3daf6c8d500a0953fafe1c2619f244691afb",
+      "bytes": 14849,
+      "steps": 72,
+      "applications": 3,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 98658,
+      "certificate_sha256": "deb8da843039d54879adf4522d3a158bb669f7884be8fede3f9ca0d9efc8de25",
+      "challenge_sha256": "7984c0b39c7c6206e2210922a3e8efcca2c1e2fe8641c4a0578d646cccc2ae03",
+      "replay": [
+        "challenge proven",
+        "schemas=2 applications=3 acquire_calls=0 apply_calls=125 kernel_calls=23917 exported=10914"
+      ]
+    },
+    {
+      "case": "predicate-exchange",
+      "source": "predicate.smt2",
+      "source_sha256": "bb3cf9781f2b6f91b6b802bfc3c728a7ac95bd37b8037e76ce9d668452ed4baf",
+      "alethe_sha256": "4a9ad81e5683cf4b894d375c449d3daf6c8d500a0953fafe1c2619f244691afb",
+      "bytes": 14849,
+      "steps": 72,
+      "applications": 3,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 98658,
+      "certificate_sha256": "deb8da843039d54879adf4522d3a158bb669f7884be8fede3f9ca0d9efc8de25",
+      "challenge_sha256": "7984c0b39c7c6206e2210922a3e8efcca2c1e2fe8641c4a0578d646cccc2ae03",
+      "replay": [
+        "challenge proven",
+        "schemas=2 applications=3 acquire_calls=0 apply_calls=125 kernel_calls=23917 exported=10914"
+      ]
+    },
+    {
+      "case": "shared-weak",
+      "source": "shared.smt2",
+      "source_sha256": "545088baa5e046dd1b744a196f4e708a0fbaaf7a1cbc24eb5959ccb6510f3718",
+      "alethe_sha256": "8e642b400073987ba4f5485e26b48b33541372e20d133e528179920a4b1b2e65",
+      "bytes": 74552,
+      "steps": 222,
+      "applications": 7,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 186609,
+      "certificate_sha256": "8187a4021d184fb77dbbeeebe817b1391e426ab5fc45b5f4babaab40d2052f5c",
+      "challenge_sha256": "996d957cd702393ec7409d758607521f2aab1df3c5cbbd8f74f588b06bf4a6fc",
+      "replay": [
+        "challenge proven",
+        "schemas=4 applications=7 acquire_calls=0 apply_calls=605 kernel_calls=45492 exported=19823"
+      ]
+    },
+    {
+      "case": "shared-exchange",
+      "source": "shared.smt2",
+      "source_sha256": "545088baa5e046dd1b744a196f4e708a0fbaaf7a1cbc24eb5959ccb6510f3718",
+      "alethe_sha256": "71bb02e7369418643141adca87eca2e6fd5ceb4a72389b3304f262990b4019ff",
+      "bytes": 156759,
+      "steps": 426,
+      "applications": 13,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 278831,
+      "certificate_sha256": "75c1729756b14df6b96c2b4fe15138539e4da2c6469d7852c355daa5c4cf1726",
+      "challenge_sha256": "996d957cd702393ec7409d758607521f2aab1df3c5cbbd8f74f588b06bf4a6fc",
+      "replay": [
+        "challenge proven",
+        "schemas=7 applications=13 acquire_calls=0 apply_calls=1181 kernel_calls=71806 exported=29660"
+      ]
+    },
+    {
+      "case": "2-3-weak",
+      "source": "2-3.smt2",
+      "source_sha256": "a878517b555d572675b2c53766b7478716860cc80ed705d3c5f505dac248de33",
+      "alethe_sha256": "cb257c5958fb00d00243fbbd53925cfcd34da278d9a54a0abad521c4331f6fdb",
+      "bytes": 23357,
+      "steps": 104,
+      "applications": 3,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 103812,
+      "certificate_sha256": "1f119945bef291a85dd0fb06a0115e8c81b47b10e82b2d1abe598f75278e07f5",
+      "challenge_sha256": "de01a3749e1ecabae41330151053630a976c746728ec660a4ae573bc8724b376",
+      "replay": [
+        "challenge proven",
+        "schemas=2 applications=3 acquire_calls=0 apply_calls=183 kernel_calls=25891 exported=11407"
+      ]
+    },
+    {
+      "case": "2-3-exchange",
+      "source": "2-3.smt2",
+      "source_sha256": "a878517b555d572675b2c53766b7478716860cc80ed705d3c5f505dac248de33",
+      "alethe_sha256": "1ed1b43ad9f5fa125e3c7285086918d619eb2690bffa6ef37a6e68bacd6f6d01",
+      "bytes": 57978,
+      "steps": 220,
+      "applications": 7,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 148358,
+      "certificate_sha256": "562cd659230716e4f9aa619387b25b1621588cc09c0d4248b62afb9c051c37a2",
+      "challenge_sha256": "de01a3749e1ecabae41330151053630a976c746728ec660a4ae573bc8724b376",
+      "replay": [
+        "challenge proven",
+        "schemas=4 applications=7 acquire_calls=0 apply_calls=452 kernel_calls=41350 exported=16262"
+      ]
+    },
+    {
+      "case": "3-4-weak",
+      "source": "3-4.smt2",
+      "source_sha256": "4ecc04b5587e25d4642e03bd871c56d28f751e59af09c4bd476f178704b93de7",
+      "alethe_sha256": "e78dbfb5420b15068ddf5a3e3c1b82b81b292139e389de48f9325753e5544c9b",
+      "bytes": 93596,
+      "steps": 281,
+      "applications": 7,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 208939,
+      "certificate_sha256": "2b06dcbc9ea0e2d371a50548b9fee83e054338a6bf7215966ad1156df0de8ce8",
+      "challenge_sha256": "293d48f14ed22cf60f00aec2bfeb85f39e9e3d307e8793583d009999d2ff4116",
+      "replay": [
+        "challenge proven",
+        "schemas=4 applications=7 acquire_calls=0 apply_calls=751 kernel_calls=52307 exported=22224"
+      ]
+    },
+    {
+      "case": "3-4-exchange",
+      "source": "3-4.smt2",
+      "source_sha256": "4ecc04b5587e25d4642e03bd871c56d28f751e59af09c4bd476f178704b93de7",
+      "alethe_sha256": "4f599370e4d222bb55c538ed6483154746289ac8d02b4069fb39c7104a355d52",
+      "bytes": 270079,
+      "steps": 687,
+      "applications": 17,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 405246,
+      "certificate_sha256": "8cff5dd529dff412e8d80b2f49245d399e2abb74443629f3841e43510159f563",
+      "challenge_sha256": "293d48f14ed22cf60f00aec2bfeb85f39e9e3d307e8793583d009999d2ff4116",
+      "replay": [
+        "challenge proven",
+        "schemas=9 applications=17 acquire_calls=0 apply_calls=1973 kernel_calls=116727 exported=43123"
+      ]
+    },
+    {
+      "case": "4-5-weak",
+      "source": "4-5.smt2",
+      "source_sha256": "6e107a2219363d5e9ea8784750e38aa597ac1f56595ac49dc8af2d1a737b8ed4",
+      "alethe_sha256": "c748280d8d13317fd1ca61e9eff843b74b0386001436456b2b128b9feeb42ebd",
+      "bytes": 279522,
+      "steps": 636,
+      "applications": 13,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 426813,
+      "certificate_sha256": "10c5dfe82be908016c74b074a17e507f5332146da4eea2ace245b804d6f50f6d",
+      "challenge_sha256": "895195c2160081f0bb5a0084cf160cff53819acaf6300a36d928a7344f455e4a",
+      "replay": [
+        "challenge proven",
+        "schemas=7 applications=13 acquire_calls=0 apply_calls=2103 kernel_calls=114637 exported=45369"
+      ]
+    },
+    {
+      "case": "4-5-exchange",
+      "source": "4-5.smt2",
+      "source_sha256": "6e107a2219363d5e9ea8784750e38aa597ac1f56595ac49dc8af2d1a737b8ed4",
+      "alethe_sha256": "37fdf527ee7768d7179206f789aa58d1f506fb1c2590f82c5ed506419ade68fd",
+      "bytes": 835666,
+      "steps": 1614,
+      "applications": 31,
+      "carcara": "valid",
+      "kernel": "challenge proven",
+      "certificate_bytes": 935949,
+      "certificate_sha256": "940bd33f4a62b92f01722294db6b736ce2fb79308077e3f8c79c4fdc80635758",
+      "challenge_sha256": "895195c2160081f0bb5a0084cf160cff53819acaf6300a36d928a7344f455e4a",
+      "replay": [
+        "challenge proven",
+        "schemas=16 applications=31 acquire_calls=0 apply_calls=5524 kernel_calls=268123 exported=99734"
+      ]
+    }
+  ],
+  "rejected": {
+    "permutation": "Boolean lemma byte 8974: substitution mismatch",
+    "guard": "Boolean lemma byte 7399: conjunction resolution",
+    "witness": "Boolean lemma byte 584: congruence endpoints",
+    "escape": "Boolean lemma byte 8261: escaped premise",
+    "pivot": "Boolean lemma byte 1896: missing pivot",
+    "sort": "Boolean lemma byte 164: fresh Bool variable required",
+    "discharge": "Boolean lemma byte 8113: assumption order",
+    "challenge": "Boolean lemma byte 131: source assertion alignment",
+    "kernel": "invalid solution"
+  }
+}

@@ -1,0 +1,46 @@
+From 5cb8b0781a1d5a69b4e14939316a9ca98e203a4c Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 16:48:55 +0100
+Subject: [PATCH 26/28] UF proof sharing 1/3: specify DAG traversal, binding
+ scope and replay invariants
+
+---
+ smt/PreparedUF.md | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 0604871..3e5e84c 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -296,3 +296,31 @@ with True on the strength of its truth as a condition.
+   negations and the balanced disjunction. This visits each clause leaf
+   once plus the cost of the component proofs. Check both signs, constants,
+   mixed arguments, nested predicates, equivalent formulas and altered links.
++
++## Shared source terms (v58)
++
++This is a local design for NativeUF.md's source translator. Use the typed
++graph's immutable IDs. Keep let scope within one printed term. Never change
++the problem or the typed challenge.
++
++* Compute the expanded weight (saturating at the sharing threshold) and
++  height by ID. For large expressions count incoming edges in the reachable
++  DAG. Bind shared nonleaves by increasing height, using one simultaneous
++  let per occupied height. Mark a level available only after all right hand
++  sides. Names must avoid even quoted source names. Clear per-root state
++  before the next term. Charge emitted references and definitions against
++  the syntax budget. No binder may escape the term. Residual queries only
++  share visible subexpressions after object choices and Bool slots are hidden.
++* Normalize by memoizing the normalized ID and justification index within
++  one assertion and one mode. A cached step is earlier than every reuse.
++  Charge children once per distinct parent, bound depth on paths including
++  cache hits and preserve separate budgets for introduced pairwise clauses.
++* For private source replay, send projected leaves in the exact existing
++  depth-first order. The kernel still projects the original challenge.
++  Avoid writing the entire conjunction only to immediately split it.
++  The legacy private reader still bounds individual leaves and gate rows.
++* Space is linear in the indexed graph plus the largest traversal. Time for
++  one sharing decision is linear in distinct reachable nodes and edges,
++  plus output size. Check nested diamonds, name collision, gate order,
++  damaged binding and both real prefix failures. Projection and proof
++  search can independently be large. This is not cross-command sharing.

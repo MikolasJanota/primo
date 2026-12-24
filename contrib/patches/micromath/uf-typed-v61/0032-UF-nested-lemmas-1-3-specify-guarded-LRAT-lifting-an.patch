@@ -1,0 +1,46 @@
+From 8c8be0bf87c7144ea1224edb987cd180951a8aaa Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 23 Dec 2026 22:24:52 +0100
+Subject: [PATCH 32/34] UF nested lemmas 1/3: specify guarded LRAT lifting and
+ Boolean specialization
+
+---
+ smt/NestedLemmas.md | 29 +++++++++++++++++++++++++++++
+ 1 file changed, 29 insertions(+)
+ create mode 100644 smt/NestedLemmas.md
+
+diff --git a/smt/NestedLemmas.md b/smt/NestedLemmas.md
+new file mode 100644
+index 0000000..5731b85
+--- /dev/null
++++ b/smt/NestedLemmas.md
+@@ -0,0 +1,29 @@
++# Lifting the restricted SAT refutation
++
++For the independent rows above, name the retained equality $p$, the
++excluded equality $q$, the consequence $r$ and the domain $D=p\lor q$.
++Order Boolean slots by input row and map each detector exclusion to
++its row by object IDs. Write $T$ for the conjunction of consequences.
++Start with a flat conjunction $G$ of triples $D,p\Rightarrow r,\neg q$.
++The smaller branch omits redundant implications and disequalities.
++Ask CaDiCaL once about the corresponding clauses and the denial of $T$.
++Keep its LRAT dependencies. Lift input clauses to tautologies with
++the extra literal $\neg G$ or $T$, propagate those literals through
++resolution, and close the first Boolean schema $G\Rightarrow T$.
++
++To discharge a row, replace its last conjunct by $q\Rightarrow r$.
++Under the new guard, instantiate the old theorem at $(p,\bot,r)$
++and $(q,\bot,r)$ for that row only. The first old guard follows if $p$
++holds and the second follows if $q$ holds. Resolve against the domain.
++Setting the unused argument to false is a substitution into a universally
++proved Boolean theorem. It never changes an object equality in the input.
++Each later schema cites only the preceding universal unit. Finally
++substitute the ground equalities and project the original assertions.
++No general permutation rule, extra premise or modified challenge is needed.
++
++Use bounded local clause tables with exact premise links and fresh binders.
++Reject unsupported shapes, missing exclusions, incorrect substitutions,
++escaping local labels and broken pivots. Expect a single branch trace
++and two specializations per group. Repeated formula text can dominate
++file size. Check the original file independently and compare the result
++with native uM replay.

@@ -2,7 +2,8 @@
 
 **The composition guard and its paired evaluation are complete.**
 The separate [adjacent-exchange examples](#uf-exchange-examples) exercise
-an experimental proof writer. Native replay remains open.
+an experimental proof writer. The {ref}`v61 replay <uf-object-replay>`
+checks these examples through the independent kernel.
 
 The guard is implemented and qualified in `59d81fee`; the
 [full SMT-COMP comparison](../evidence/euf-performance-fixes.md#completed-120-second-comparison)
@@ -418,7 +419,7 @@ precedence restrictions each require two more applications. The script
 also expects Carcara to print `invalid` twice, once for a corrupted swap
 and once for the original proof checked against the SAT control. A successful
 run checks the original inputs with Z3 and the four UNSAT proofs with
-Carcara. Native uM replay remains open.
+Carcara. Continue with {ref}`uf-object-replay` for the kernel check.
 
 ### Original-input checks and replay boundary
 
@@ -443,14 +444,14 @@ Jobs `602478` and `602481` ran `check_exchange.sh` and
 `check_pigeonhole.sh` under `scripts/qualification/uf_swap/`.
 Job `602482` built the original challenges and tried the same proof
 files through the v60 Boolean lemma driver. No candidate reached
-`check-solution`. In `smt/prove-uf-lemmas.c`, the declaration loop
+`check-solution`. In the v60 `smt/prove-uf-lemmas.c`, the declaration loop
 expects constants, `value` accepts n-ary conjunction but only binary
 disjunction, and `anchor` requires Boolean parameters. Changing those
 checks alone would leave typed applications, local assumption discharge
 and theorem specialization unjustified. These results do not qualify
 the route for public export.
 
-To reproduce the replay check, run `replay_exchange.sh` from the same
+To reproduce the v60 failure, run `replay_exchange.sh` from the same
 suite with the two output directories and a fresh destination. Set
 `UM` to the absolute path of the typed uM build and `AX` to the equality
 axioms file. The script checks every translation before returning failure
@@ -463,5 +464,80 @@ Each of 30 tasks covers 100 seeds.
 The test route agreed with Z3 on all 3,000 cases. Carcara accepted all
 1,500 UNSAT candidates. The generator varies two to four values, one to
 three fixed terms and the use of a function from one object sort to another.
-These cases have no kernel verdict. They do not measure scaling or cover
-arbitrary Boolean structure.
+That run had no kernel stage. The v61 rerun checks the same proofs below.
+Neither run measures scaling or covers arbitrary Boolean structure.
+
+(uf-object-replay)=
+### Checking the object theorems with uM v61
+
+Run this example from the Primo revision containing the v61 queue and
+`check_objects.py`. The earlier producer revision lacks that script.
+Use the {download}`v61 recovery and build instructions <../../contrib/patches/micromath/uf-typed-v61/README.md>`
+to prepare a private uM checkout. On a SLURM compute node, from the Primo
+root, export `UM` as its absolute path, `AX` as the generated equality
+axioms file and `CARCARA` as the checker executable. This example reads
+the archive directly and leaves the certificates and report in a new directory.
+
+```bash
+set -eu
+out="replay-${SLURM_JOB_ID:?}"
+python3 scripts/qualification/uf_swap/check_objects.py "$out"
+"$UM/check-solution" "$out/shared.umd" "$out/shared-exchange.ump"
+```
+
+Expect `Accepted 10 rejected 9` and then `challenge proven`. For the
+three-value example both modes use `shared.umd`, built from `shared.smt2`.
+The seven-application proof produced a 186,609-byte solution. The
+thirteen-application proof produced a 278,831-byte solution. The two
+files prove the same challenge. The rejection tests change a permutation,
+guard, congruence witness, scope reference, pivot, sort or discharge.
+Two further checks pair the proof and the solution with a changed challenge.
+
+#### What the translator checks
+
+The {download}`v61 implementation patch <../../contrib/patches/micromath/uf-typed-v61/0036-Replay-scoped-typed-exchange-theorems-by-kernel-spec.patch>`
+extends the private C helper used by `translate-typed-uf --bool-lemmas`.
+The kernel, axioms and challenge builder are unchanged.
+
+1. The typed reader matches the ordered source assumptions. The helper
+   checks the challenge's assertion conjunction and records a projection
+   for each unit. For a binder, `ObjectSchema` packs object parameters and
+   free constants as balanced projections of the kernel input `X`. Function
+   data stay in `Y`. For example, exchanging the two parameters of the
+   predicate proof leaves `x` and the interpretation of `p` fixed.
+2. In a local scope each proved clause has a kernel implication from the
+   active assumptions. The helper lifts an outer premise under the stronger
+   guard. Closing the scope checks the ordered discharge list and the empty
+   clause, then hides the local labels. For a wide `and_neg` step followed
+   by unit resolutions, `join_units` combines the projected units into a
+   balanced conjunction. When the last conjunct is missing it assumes it
+   temporarily and derives its negation.
+3. The helper verifies the binder and universal extraction steps against
+   the proved body. It retains the closed theorem across two applications.
+   The first keeps the parameter order. The second swaps adjacent values
+   of the same sort. Each application checks the written substitution and
+   the instantiated kernel conclusion. The final application supplies the
+   original constants. Scope cleanup releases the previous parameter arrays
+   and resets theorem scratch space at each new closure.
+4. After the final contradiction the helper derives the original challenge.
+   The driver checks the private solution before publication. The
+   {download}`regression script <../../scripts/qualification/uf_swap/check_objects.py>`
+   calls the independent checker again on the published bytes.
+
+The helper sizes its syntax and row arrays before replay. They live for
+one invocation. Limits include 64 MiB per input, eight million syntax nodes,
+32,768 commands and 256 literals per clause. Local Boolean reconstruction
+has a separate search budget. The object path supports unary congruence
+over object arguments, including nested functions and predicates. A typed
+declaration alone gives no general replay support for Boolean arguments or
+higher arities. The public exporter still has its own input restrictions.
+
+Jobs `605012` and `605041` passed the focused tests and both older Boolean
+suites in release and ASan/UBSan builds. Leak detection was disabled.
+See the {download}`release report <../evidence/data/uf-object-v61.json>`.
+Array `605016` reran all 3,000 seeds with `REPLAY_OBJECTS=1`. All verdicts
+agreed with Z3. All 1,500 UNSAT proof hashes matched the earlier run,
+including 754 proofs with a function between object sorts. Carcara and the
+kernel accepted each proof through their respective paths. The 1,500 SAT
+controls produced no proof. The {download}`per-seed records <../evidence/data/uf-object-v61-domains.jsonl.gz>`
+and run-log entry `uf-object-replay-v61` give the reproduction details.

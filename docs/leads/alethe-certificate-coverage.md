@@ -2866,8 +2866,8 @@ See run-log entry `2026-12-23-uf-nested-export`.
 
 For a shared three-value domain, follow the
 {ref}`adjacent-exchange examples <uf-exchange-examples>`. They use a
-separate test driver. Carcara accepted the original-input proofs, but
-the v60 translator rejected them before kernel checking.
+separate test driver. The {ref}`v61 replay <uf-object-replay>` closes the
+earlier v60 gap for these flat clausal proofs.
 
 ### Preprocessing in the public native Alethe exporter
 

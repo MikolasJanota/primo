@@ -3,6 +3,72 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "uf-object-replay-v61",
+      "date": "2026-12-24",
+      "kind": "SLURM kernel replay of clausal UF exchange proofs",
+      "commit": "410bf5f4ea904d171ded0dca17c526436b8f86d7",
+      "um_commit": "36761ad7882511671f9079b3ec62d9cf37bbceb5",
+      "queue": "contrib/patches/micromath/uf-typed-v61",
+      "inputs": "docs/evidence/data/uf-adjacent-proofs.tar.gz",
+      "checker": "Carcara 819f309, strict parsing and independent uM check-solution against typed source challenges with equality axioms",
+      "sha256": {
+        "docs/evidence/data/uf-object-v61.json": "444dde1df9667859b3d3cdcb711c441b6d28468b8584f29a01dd78e69c85a7b4",
+        "docs/evidence/data/uf-object-v61-domains.jsonl.gz": "982e7dcd05562d53e791574c35bd6c4037bb7cf228c39b4e9b2bba2eb67f10b0",
+        "scripts/qualification/uf_swap/check_domains.py": "7c13b7d5aee8582d75f59861e1390f5002755d882f038a4cd99668487627ec23",
+        "scripts/qualification/uf_swap/check_objects.py": "141710cf933b82638a4be6ef6b2007a69272b3775261d845d14f99cd0b562629"
+      },
+      "release": 605012,
+      "sanitized": 605041,
+      "offline_recovery": {"job": 605054, "checks": "SHA256SUMS, fresh clone from recovery.git, git fsck, clean build, ten accepted, nine rejected, independent shared challenge proven"},
+      "sanitizers": "GCC ASan and UBSan, leak detection off, halt on error",
+      "limits": "SLURM gpu partition CPU only. 4 CPUs, 8 GiB, 9 min per build and focused suite, 90 s per check_objects.py command. Array 1 CPU, 2 GiB, 6 min per task, 45 s per subprocess.",
+      "commands": [
+        "make -j4 SMTLIBC_DIR=$PRIMO_ROOT/contrib/smtlibc smt/prove-uf-lemmas smt/translate-typed-uf smt/build-typed-challenge build-axioms check-solution",
+        "$UM/build-axioms --fragment equality $AX",
+        "python3 scripts/qualification/uf_swap/check_objects.py checked",
+        "cd \"$UM\" && python3 tests/test-uf-lemmas.py \"$SUITE\" \"$UM/old\" && bash \"$SUITE/check_nested.sh\" \"$UM/nested\"",
+        "REPLAY_OBJECTS=1 python3 scripts/qualification/uf_swap/check_domains.py \"$((373000+100*SLURM_ARRAY_TASK_ID))\" 100 \"domains-$SLURM_JOB_ID\""
+      ],
+      "focused": {
+        "originals": 5,
+        "carcara": 10,
+        "kernel": 10,
+        "expected_rejections": 9,
+        "legacy_valid": 4,
+        "legacy_rejected": 18,
+        "nested_pairs": [
+          2,
+          3,
+          4,
+          8,
+          16
+        ]
+      },
+      "generated": {
+        "array": 605016,
+        "tasks": "0-29%4",
+        "seeds": "373000-375999",
+        "reference": "$Z3 case.smt2",
+        "generator": "check_domains.py instance(seed)",
+        "pass": 3000,
+        "sat": 1500,
+        "unsat": 1500,
+        "carcara": 1500,
+        "kernel": 1500,
+        "cross_sort_function_proofs": 754,
+        "wrong_answer": 0,
+        "crash": 0,
+        "timeout": 0,
+        "parser_or_type_error": 0,
+        "unsupported": 0,
+        "reference_disagreement": 0,
+        "failure_directory": "primo-object-61/domains-$SLURM_JOB_ID (no failures)",
+        "reproduction": "All 1500 Alethe hashes match the earlier array 602477."
+      },
+      "development": "605005 missing C headers fixed with staged system includes. 605006 first acceptance. 605008 malformed mixed binder rejected with wrong diagnostic, dispatch fixed before 605012. 605013 generated pilot. 605014 missing sanitizer libraries fixed by linking installed GCCcore 11.3.0 runtimes.",
+      "scope": "Flat clausal test writer, no public CLI change, performance comparison or default promotion."
+    },
+    {
       "id": "2026-12-23-uf-adjacent-discharge",
       "date": "2026-12-23",
       "kind": "Finite adjacent exchange checks and typed stock Carcara compatibility",

@@ -1,0 +1,171 @@
+From 6976119f012f23a5633f88ec4ba8e438d3c2d17c Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 23 Dec 2026 16:09:24 +0100
+Subject: [PATCH 31/31] UF Boolean lemmas 3/3: exercise scoped replay and
+ reject changed challenges
+
+---
+ smt/BooleanLemmas.md    |  26 ++++++++++
+ smt/NativeUF.md         |   2 +
+ tests/test-uf-lemmas.py | 108 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 136 insertions(+)
+ create mode 100644 tests/test-uf-lemmas.py
+
+diff --git a/smt/BooleanLemmas.md b/smt/BooleanLemmas.md
+index 4688625..4f74e75 100644
+--- a/smt/BooleanLemmas.md
++++ b/smt/BooleanLemmas.md
+@@ -36,3 +36,29 @@ reconstruction can be exponential and is budgeted. Test both swap examples,
+ fresh labels, altered substitution, wrong sort, escaping assumptions,
+ foreign dependencies, malformed anchors and changed challenges. Preserve
+ the existing non-schema replay and negative controls.
++
++## Running the restricted translator
++
++Build both smt/translate-typed-uf and smt/prove-uf-lemmas with SMTLIBC_DIR
++as in NativeUF.md. From the uM root, with an equality challenge made by
++smt/build-typed-challenge AX SOURCE CHALLENGE --typed-source, run
++
++    smt/translate-typed-uf --bool-lemmas SOURCE PROOF CHALLENGE NEW.ump
++    ./check-solution CHALLENGE NEW.ump
++
++Use a path to the driver. The sibling helper is private and does not
++check its own output. No raw mode, completion, general quantifier support,
++or change to ordinary replay. Run Carcara separately for Alethe validation.
++
++Ground terms use declared constants, object equality, truth values,
++negation and binary conjunction, disjunction and implication. Schema
++bodies have the Boolean operators and fresh simple formals only. The
++local proof can also use equality to true. See propositional() for the
++rule whitelist. Resolution requires one complementary pair per link.
++Limits include 16 MiB per text file, 65536 proof nodes, depth below 64,
++2048 rows, 32 literals or premises, 64 schemas, 1 to 8 parameters each,
++64 ground atoms and one million combined alignment and value visits.
++The one-shot process owns the buffers, typed session, rows, proof cache
++and scratch storage. It keeps all row references valid until replay ends.
++The test harness takes a Primo uf_swap fixture directory and a fresh
++output directory, with AX and CARCARA set as in the queue README.
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index b540bdf..e159c36 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -209,3 +209,5 @@ Run `python3 tests/test-shared-uf.py` from this checkout with AX, PRIMO,
+ CADICAL and CARCARA set as for test-boolean-arguments.py. It checks a
+ shared diamond with a quoted name collision, repeated resolution atoms,
+ a broken binding and an incorrect result sort.
++
++For opt-in restricted Boolean lemma replay see [BooleanLemmas.md](BooleanLemmas.md).
+diff --git a/tests/test-uf-lemmas.py b/tests/test-uf-lemmas.py
+new file mode 100644
+index 0000000..6a7e308
+--- /dev/null
++++ b/tests/test-uf-lemmas.py
+@@ -0,0 +1,108 @@
++"""Run from the uM root with Primo's uf_swap directory and a new output path."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++fixtures, out = map(Path, sys.argv[1:])
++out.mkdir()
++driver = "smt/translate-typed-uf"
++results = {}
++rejections = {}
++
++
++def run(*args, reject=None):
++    proc = subprocess.run(args, capture_output=True, text=True, timeout=30)
++    log = proc.stdout + proc.stderr
++    if (proc.returncode != (1 if reject else 0) or (reject and reject not in log)
++            or "Sanitizer" in log or "runtime error:" in log):
++        raise RuntimeError((args, proc.returncode, log))
++    return log
++
++
++def sha(path):
++    return hashlib.sha256(path.read_bytes()).hexdigest()
++
++
++def challenge(name):
++    ch = out / (name + ".umd")
++    run("smt/build-typed-challenge", os.environ["AX"], out / (name + ".smt2"),
++        ch, "--typed-source")
++    return ch
++
++
++def accept(name, source, proof, schemas=1, applications=2):
++    src = out / (name + ".smt2")
++    src.write_text(source)
++    ch = challenge(name)
++    pf = out / (name + ".alethe")
++    pf.write_text(proof)
++    cert = out / (name + ".ump")
++    before = [sha(p) for p in (src, pf, ch)]
++    valid = run(os.environ["CARCARA"], "check", "--strict-parsing", pf, src)
++    log = run(driver, "--bool-lemmas", src, pf, ch, cert)
++    checked = run("./check-solution", ch, cert)
++    stats = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", log)}
++    if (not re.search(r"\bvalid\b", valid) or "challenge proven" not in checked
++            or stats["schemas"] != schemas or stats["applications"] != applications
++            or before != [sha(p) for p in (src, pf, ch)]):
++        raise RuntimeError((name, valid, log, checked))
++    results[name] = dict(stats, bytes=cert.stat().st_size, sha256=sha(cert),
++                         source_proof_challenge=before)
++
++
++source = (fixtures / "original.smt2").read_text()
++proof = (fixtures / "swap.alethe").read_text()
++accept("swap", source, proof)
++accept("exclusion", (fixtures / "exclusion.smt2").read_text(),
++       (fixtures / "exclusion.alethe").read_text())
++atom = "(= x one)"
++compound = "(or (= x one) (= x one))"
++accept("compound", source.replace(atom, compound), proof.replace(atom, compound))
++extra = proof[proof.index("(anchor"):proof.index("(step dis")]
++extra += proof[proof.index("(step i0"):proof.index("(step m0")]
++extra = re.sub(r"\b(p|q|s\d+|gen|tr|eq|ut|lemma|t|i0|j0|l0)\b", r"z\1", extra)
++accept("two", source, proof.replace("(step end", extra + "(step end"), 2, 3)
++
++
++def reject(name, bad, reason, ch=out / "swap.umd", src=out / "swap.smt2"):
++    pf = out / "bad.alethe"
++    pf.write_text(bad)
++    cert = out / "bad.ump"
++    before = set(out.iterdir())
++    run(driver, "--bool-lemmas", src, pf, ch, cert,
++        reject=": " + reason)
++    if cert.exists() or before != set(out.iterdir()):
++        raise RuntimeError(name)
++    rejections[name] = reason
++
++
++for name, old, new, reason in [
++    ("order", ":args ((= x one) (= y one))", ":args ((= y one) (= x one))",
++     "forall_inst substitution mismatch"),
++    ("sort", ":args ((= x one)", ":args (x", "typed Boolean formula required"),
++    ("arity", ":args ((= x one) (= y one))", ":args ((= x one))", "unknown universal"),
++    ("escape", "(i0)", "(s11)", "unknown or out-of-scope premise"),
++    ("capture", "(s1 s3", "(a s3", "unknown or out-of-scope premise"),
++    ("assumption", "(step s1 ", "(assume extra true) (step s1 ", "no additional assumptions"),
++    ("pivot", "(s1 s3 s4", "(s1 s4", "missing pivot"),
++    ("label", "(step s2 ", "(step s1 ", "duplicate label"),
++    ("duplicate", "(q Bool)", "(p Bool)", "duplicate formal"),
++    ("binder", "(p Bool)", "(p U)", "fresh Bool variable required"),
++    ("discharge", "(j0 lemma)", "(j0 t)", "instance discharge"),
++    ("input", "(assume a (or", "(assume a (and", "expected original assumption"),
++]:
++    reject(name, proof.replace(old, new, 1), reason)
++reject("shadow", re.sub(r"\bp\b", "x", proof), "formal shadows source")
++reject("reserved", re.sub(r"\bp\b", "let", proof), "fresh Bool variable required")
++reject("tail", proof + "(step dummy (cl) :rule true)", "unexpected command")
++reject("unfinished", proof[:proof.index("(step end")], "missing final contradiction")
++(out / "control.smt2").write_bytes((fixtures / "control.smt2").read_bytes())
++reject("changed", proof, "source assertion alignment", challenge("control"))
++reject("equality", (out / "exclusion.alethe").read_text().replace("(e1 rev)", "(rev e1)"),
++       "ordered transitivity", out / "exclusion.umd", out / "exclusion.smt2")
++(out / "summary.json").write_text(json.dumps(dict(valid=results, rejected=rejections), indent=2))
++print(f"Boolean lemma tests passed ({len(results)} checked, {len(rejections)} rejected)")

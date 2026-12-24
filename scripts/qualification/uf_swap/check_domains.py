@@ -56,6 +56,31 @@ def run(*cmd):
     return result.stdout
 
 
+def replay(src, proof):
+    um = Path(os.environ["UM"]).resolve()
+    challenge = src.with_suffix(".umd")
+    cert = proof.with_suffix(".ump")
+    run(
+        um / "smt/build-typed-challenge",
+        os.environ["AX"],
+        src,
+        challenge,
+        "--typed-source",
+    )
+    run(um / "smt/translate-typed-uf", "--bool-lemmas", src, proof, challenge, cert)
+    verdict = run(um / "check-solution", challenge, cert)
+    if "challenge proven" not in verdict:
+        raise RuntimeError(verdict)
+    result = {
+        "kernel": "challenge proven",
+        "certificate_bytes": cert.stat().st_size,
+        "certificate_sha256": hashlib.sha256(cert.read_bytes()).hexdigest(),
+    }
+    challenge.unlink()
+    cert.unlink()
+    return result
+
+
 def main():
     job = os.environ["SLURM_JOB_ID"]
     start, count = map(int, sys.argv[1:3])
@@ -103,6 +128,8 @@ def main():
                     size=proof.stat().st_size,
                     applications=2 * restrictions + 1,
                 )
+                if os.environ.get("REPLAY_OBJECTS") == "1":
+                    record.update(replay(src, proof))
                 proof.unlink()
             print(json.dumps(record), file=log, flush=True)
             src.unlink()

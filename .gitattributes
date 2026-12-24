@@ -17,3 +17,4 @@ contrib/patches/micromath/arithmetic-sharing-v38/*.patch -whitespace
 contrib/patches/micromath/linear-sharing-v39/*.patch -whitespace
 contrib/patches/micromath/uf-let-v46/*.patch -whitespace
 contrib/patches/micromath/uf-sort-v47/*.patch -whitespace
+contrib/patches/micromath/uf-typed-v61/*.patch -whitespace

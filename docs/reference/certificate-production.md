@@ -97,8 +97,9 @@ also changes a pivot, a substitution and the challenge to test rejection.
 
 For a **shared domain**, use the {ref}`separate test examples <uf-exchange-examples>`.
 That writer binds object parameters and discharges adjacent exchanges.
-Carcara accepted the archived proofs. The v60 translator stopped before
-kernel checking on all ten. The public nested exporter still requires
+Use {ref}`uM v61 <uf-object-replay>` for this step. Its translator handles
+the ten archived proofs that v60 rejected. Both Carcara and the independent
+kernel accepted them against the original inputs. The public nested exporter still requires
 2 to 16 independent pairs.
 
 ### Replay the three intermediate exports
