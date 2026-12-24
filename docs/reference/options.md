@@ -69,6 +69,9 @@ different zero meanings are described in [effective policies](policies.md).
 
 ## Checked proof export
 
+See [Producing and checking certificates](certificate-production.md) for complete
+QF_LRA and QF_UF examples through independent kernel checking.
+
 ```sh
 primo --export-alethe proof.alethe problem.smt2
 ```

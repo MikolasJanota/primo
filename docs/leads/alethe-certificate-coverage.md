@@ -1,5 +1,8 @@
 # Alethe coverage checklist for Primo certificates
 
+Start with [Producing and checking certificates](../reference/certificate-production.md)
+for current commands, runnable examples and the statement each artifact proves.
+
 For a single QF_LRA query, [checked proof export](../reference/options.md#checked-proof-export) writes a complete Alethe refutation after Carcara validates it. The separate fragment export writes the prepared CNF and selected theory conflicts. The uM prover justifies the theory clauses and obtains the Boolean refutation separately from CaDiCaL. That route uses **CaDiCaL → LRAT → uM** for the Boolean refutation. The separate Alethe experiment below connects SMT theory clauses to original assertions and emits a complete refutation when the resulting clause set closes.
 
 The [frozen QF_LRA qualification](#qualification-of-all-500-frozen-original-inputs)
@@ -822,6 +825,7 @@ disequalities and 36 resolution steps.
 {download}`Frozen-file outcomes <../evidence/data/qflra-um-alethe-replay-v32.csv>` ·
 {download}`Fixture generator <../../scripts/qualification/source_prefix/check_um_emitted_shapes.py>`
 
+(frozen-real-kernel)=
 ### Complete default QF_LRA kernel replay
 
 The standalone uM kernel proved **395 of 395** frozen default QF_LRA
@@ -2859,6 +2863,11 @@ guarded symmetry constraints. The
 count SAT invocations and test corruptions against strict Carcara and
 the {download}`v60 translator <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
 See run-log entry `2026-12-23-uf-nested-export`.
+
+For a shared three-value domain, follow the
+{ref}`adjacent-exchange examples <uf-exchange-examples>`. They use a
+separate test driver. Carcara accepted the original-input proofs, but
+the v60 translator rejected them before kernel checking.
 
 ### Preprocessing in the public native Alethe exporter
 

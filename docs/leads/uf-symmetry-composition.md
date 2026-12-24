@@ -1,6 +1,9 @@
 # Composing UF symmetry restrictions
 
-**Status: completed correctness repair and completed paired evaluation.**
+**The composition guard and its paired evaluation are complete.**
+The separate [adjacent-exchange examples](#uf-exchange-examples) exercise
+an experimental proof writer. Native replay remains open.
+
 The guard is implemented and qualified in `59d81fee`; the
 [full SMT-COMP comparison](../evidence/euf-performance-fixes.md#completed-120-second-comparison)
 checks 8,424 timing rows and all 4,020 selected SAT models. This page preserves
@@ -136,7 +139,7 @@ certify the full branch for merging.
 
 ## Proof design for adjacent exchanges
 
-This section specifies a proposed certificate construction. The existing
+The test driver implements a flat clausal subset of this design. The existing
 experimental exporter still specializes independent pairs. The argument below
 uses the evolving formula of §4, Algorithm 1 and Theorem 7, and the generators
 of §3, Lemma 6 {cite:p}`deharbe2011symmetry`. Theorem 5 renames a model.
@@ -160,7 +163,7 @@ in increasing $i$ and **decreasing** $j$, for $1\le j<d$.
   $t_i=v_j\Rightarrow\bigvee_{k<i}t_k=v_{j-1}$ in precedence mode.
   Omit this entry in the weaker mode.
 
-These are the sets produced in `src/smt/preprocessing.cpp` by
+These are the sets produced in {certsource}`preprocessing.cpp <src/smt/preprocessing.cpp#L3142>` by
 `add_value_precedence_constraints` and `add_paper_symmetry_constraints`.
 In the latter, each fixed term contributes no used values and the loop marks
 one additional value per row until exhaustion. Keep the solver order intact.
@@ -334,7 +337,7 @@ construction. See the Alethe rule catalogue, especially rules 5, 31,
 112 and 113 in Barbosa, Fleury, Fontaine and Schurr,
 [*The Alethe Proof Format*](https://alethe-proofs.github.io/specification.pdf).
 
-The internal `Exchange` writer in `src/smt/alethe_symmetry.cpp` implements
+The internal `Exchange` writer in {certsource}`alethe_symmetry.cpp <src/smt/alethe_symmetry.cpp#L446>` implements
 this checklist for flat clausal inputs. It borrows the immutable proof
 record for one call and indexes its restrictions in prefix order. A
 theorem label and quantified formula survive each scope. The writer
@@ -352,6 +355,70 @@ Disjunction reordering requires distinct target disjuncts and matching
 literal text. The `--exchange` mode enables precedence and `--weak` uses
 exclusions only. Both print `sat` for satisfiable inputs. Only UNSAT
 candidates go to Carcara.
+
+(uf-exchange-examples)=
+### Running the predicate and shared-domain examples
+
+Start with {download}`predicate.smt2 <../../tests/fixtures/symmetry/predicate.smt2>`.
+The assertions give `x` two possible values, `a` and `b`. Both satisfy `p`,
+but the last assertion denies `p(x)`. The restricted proof adds
+`(not (= x b))`, so `x` must equal `a` and predicate congruence gives
+the contradiction. To remove that extra assumption, the writer applies
+the restricted theorem first in the original order, then with the values
+exchanged. The second instance excludes the remaining case `x = b`.
+A third application instantiates the unrestricted theorem at `a` and `b`.
+
+From the repository root, inspect those three applications in the archived
+proof without running a solver. The subshell removes its temporary files.
+
+```bash
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  tar -xzf docs/evidence/data/uf-adjacent-proofs.tar.gz -C "$work"
+  cmp tests/fixtures/symmetry/predicate.smt2 "$work/predicate.smt2"
+  cmp "$work/predicate-weak.alethe" "$work/predicate-exchange.alethe"
+  grep ':rule forall_inst ' "$work/predicate-exchange.alethe" | sed 's/.*:args/:args/'
+)
+```
+
+```text
+:args ( primo!exchange.0 primo!exchange.1))
+:args ( primo!exchange.1 primo!exchange.0))
+:args ( a b))
+```
+
+In {download}`shared.smt2 <../../tests/fixtures/symmetry/shared.smt2>`,
+`x`, `y` and `z` each range over the same three values. This time the
+denial is `(not (p z))`. Removing it gives a SAT control. For example,
+assign all three terms to `a` and make `p` true everywhere.
+
+To generate fresh proofs, use a SLURM compute job in a prepared checkout
+at `fcc45cf7` with `build-slurm-rel/primo_alethe_lrat_tests` built with
+incremental RUP support. The
+{download}`test driver <../../tests/unit/alethe_lrat_tests.cpp>` prints
+each candidate. The {download}`qualification script <../../scripts/qualification/uf_swap/check_exchange.sh>`
+runs both modes and checks the controls. Export `Z3` and `CARCARA` as absolute executable
+paths. Run from the repository root with a fresh output directory.
+
+```bash
+(
+  set -eu
+  out="exchange-${SLURM_JOB_ID:?}"
+  bash scripts/qualification/uf_swap/check_exchange.sh "$out"
+  grep -c ':rule forall_inst ' "$out/shared-weak.alethe"
+  grep -c ':rule forall_inst ' "$out/shared-exchange.alethe"
+  cat "$out/sat-exchange.alethe.verdict"
+)
+```
+
+The last three lines should be `7`, `13` and `sat`. The extra three
+precedence restrictions each require two more applications. The script
+also expects Carcara to print `invalid` twice, once for a corrupted swap
+and once for the original proof checked against the SAT control. A successful
+run checks the original inputs with Z3 and the four UNSAT proofs with
+Carcara. Native uM replay remains open.
 
 ### Original-input checks and replay boundary
 

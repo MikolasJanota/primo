@@ -12,6 +12,7 @@ parts:
   - caption: Reference
     chapters:
       - file: reference/options
+      - file: reference/certificate-production
       - file: reference/policies
       - file: reference/tactics
       - file: reference/statistics
