@@ -158,7 +158,9 @@ def main():
                     data.count("(anchor "),
                     data.count(":rule forall_inst "),
                     data.count("(assume "),
-                ) != (groups + 1, 2 * groups + 1, 1):
+                    data.count(":rule subproof "),
+                    data.count(":rule and_pos "),
+                ) != (2 * (groups + 1), 2 * groups + 1, groups + 2, groups + 1, 0):
                     raise RuntimeError(("unexpected sharing", i))
             results["checked"] += 1
         if source.read_text() != text:

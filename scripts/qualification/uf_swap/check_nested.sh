@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run from a private uM v60 build on SLURM. Keep the unchanged inputs
+# Run from a private uM v62 build on SLURM. Keep the unchanged inputs
 # and all three artifacts for independent replay.
 set -eu
 : "${SLURM_JOB_ID:?}" "${CADICAL:?}" "${CARCARA:?}" "${PRIMO:?}" "${Z3:?}" "${AX:?}"
@@ -20,7 +20,10 @@ for n in 2 3 4 8 16;do
   : >"$CALLS"
   CADICAL="$out/count" "$PRIMO" --uf-symmetry-breaking --export-alethe "$proof" "$src"
   test "$(wc -l <"$CALLS")" = 1
-  test "$(grep -c '^(anchor ' "$proof")" = "$((n+1))"
+  test "$(grep -c '^(anchor ' "$proof")" = "$((2*(n+1)))"
+  test "$(grep -c ':rule subproof ' "$proof")" = "$((n+1))"
+  test "$(grep -c ':rule and :premises (guard' "$proof")" = "$((3*n*(n+1)))"
+  if grep -q ':rule and_pos ' "$proof"; then exit 1; fi
   test "$(grep -c ':rule forall_inst ' "$proof")" = "$((2*n+1))"
   "$CARCARA" check --strict-parsing "$proof" "$src"
   smt/build-typed-challenge "$AX" "$src" "$ch" --typed-source

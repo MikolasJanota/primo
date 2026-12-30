@@ -147,8 +147,8 @@ struct Statement {
   }
 };
 
-// Lift the sliced solver trace, propagating exactly the side literals on
-// which each resolution step depends. A breaker is never a source assumption.
+// See certificate-symmetry.md. Each binder owns one guard assumption.
+// Resolve under that guard and discharge it before closing the binder.
 class NestedProof : public Proof {
   std::vector<Selection> rows_;
   Words ground_;
@@ -161,25 +161,26 @@ class NestedProof : public Proof {
     step(id, clause, rule, join(parents), args);
     return id;
   }
+  string guard_label_;
   string project(const Statement& s, std::size_t i) {
-    return emit(neg(s.guard) + " " + s.parts[i], "and_pos", {}, std::to_string(i));
+    return emit(s.parts[i], "and", {guard_label_}, std::to_string(i));
   }
   string combine(const Statement& s) {
     Words clause{s.guard};
     for (const auto& part : s.parts) clause.push_back(neg(part));
     return emit(join(clause), "and_neg");
   }
-  string branch(const Words& args, const Statement& s, const AletheSolve& solve) {
+  void branch(const Words& args, const Statement& s, const AletheSolve& solve) {
     struct Lift {
       string id;
-      bool guard, goal;
+      bool goal;
     };
     std::map<std::size_t, Lift> labels;
     std::vector<std::vector<int>> cnf;
     std::vector<int> denied;
     auto add = [&](std::vector<int> c, string label, bool goal = false) {
       cnf.push_back(std::move(c));
-      labels.emplace(cnf.size(), Lift{std::move(label), !goal, goal});
+      labels.emplace(cnf.size(), Lift{std::move(label), goal});
     };
     Words last{s.goal};
     for (std::size_t i = 0; i < rows_.size(); ++i) {
@@ -187,11 +188,10 @@ class NestedProof : public Proof {
       const int x = static_cast<int>(b) + 1, r = x + 2;
       const string domain = args[b] + " " + args[b + 1];
       string d = emit(neg(s.parts[b]) + " " + domain, "or_pos");
-      add({x, x + 1}, emit(neg(s.guard) + " " + domain, "resolution", {d, project(s, b)}));
+      add({x, x + 1}, emit(domain, "resolution", {d, project(s, b)}));
       string impl = neg(args[p]) + " " + args[b + 2];
       string a = emit(neg(s.parts[b + 1]) + " " + impl, "implies_pos");
-      add({-static_cast<int>(p + 1), r},
-          emit(neg(s.guard) + " " + impl, "resolution", {a, project(s, b + 1)}));
+      add({-static_cast<int>(p + 1), r}, emit(impl, "resolution", {a, project(s, b + 1)}));
       add({-static_cast<int>(q + 1)}, project(s, b + 2));
       denied.push_back(-r);
       last.push_back(neg(args[b + 2]));
@@ -206,11 +206,9 @@ class NestedProof : public Proof {
       result = {};
       for (auto it = row.parents.rbegin(); it != row.parents.rend(); ++it) {
         const auto& link = labels.at(*it);
-        result.guard |= link.guard;
         result.goal |= link.goal;
         premises.push_back(link.id);
       }
-      if (result.guard) clause.push_back(neg(s.guard));
       if (result.goal) clause.push_back(s.goal);
       for (int lit : row.clause) {
         const auto& x = args.at(static_cast<std::size_t>(std::abs(lit)) - 1);
@@ -219,8 +217,7 @@ class NestedProof : public Proof {
       result.id = emit(join(clause), "resolution", premises);
       require_pattern(labels.emplace(row.id, result).second);
     }
-    require_pattern(trace.steps.back().clause.empty() && result.guard && result.goal);
-    return result.id;
+    require_pattern(trace.steps.back().clause.empty() && result.goal);
   }
   string instantiate(const Words& args, const Statement& old) {
     string pair = neg(previous_) + " " + old.body;
@@ -229,7 +226,7 @@ class NestedProof : public Proof {
     string law = emit(old.body, "resolution", {opened, lemma_});
     return emit(neg(old.guard) + " " + old.goal, "implies", {law});
   }
-  string discharge(const Words& args, const Statement& s, std::size_t row) {
+  void discharge(const Words& args, const Statement& s, std::size_t row) {
     const auto b = 3 * row;
     Words shared;
     for (std::size_t j = 0; j < args.size(); ++j) shared.push_back(project(s, j));
@@ -253,12 +250,11 @@ class NestedProof : public Proof {
         else
           links.push_back(shared[j]);
       }
-      split.push_back(emit(neg(s.guard) + " " + s.goal + " " + neg(selected), "resolution", links));
+      split.push_back(emit(s.goal + " " + neg(selected), "resolution", links));
     }
     string open = emit(neg(s.parts[b]) + " " + args[b] + " " + args[b + 1], "or_pos");
-    split[0] =
-        emit(neg(s.guard) + " " + args[b] + " " + args[b + 1], "resolution", {open, shared[b]});
-    return emit(neg(s.guard) + " " + s.goal, "resolution", split);
+    split[0] = emit(args[b] + " " + args[b + 1], "resolution", {open, shared[b]});
+    emit(s.goal, "resolution", split);
   }
 
   void close(const string& anchor, const string& params, const Statement& s,
@@ -345,7 +341,16 @@ class NestedProof : public Proof {
       string params = "(" + join(binders) + ")", anchor = "bind" + std::to_string(level);
       out << "(anchor :step " << anchor << " :args " << params << ")\n";
       Statement s(args, rows_, level);
-      const auto implication = level == n ? branch(args, s, solve) : discharge(args, s, level);
+      const string implication = "local" + std::to_string(level);
+      guard_label_ = "guard" + std::to_string(level);
+      out << "(anchor :step " << implication << ")\n(assume " << guard_label_ << " " << s.guard
+          << ")\n";
+      if (level == n)
+        branch(args, s, solve);
+      else
+        discharge(args, s, level);
+      out << "(step " << implication << " (cl " << neg(s.guard) << " " << s.goal
+          << ") :rule subproof :discharge (" << guard_label_ << "))\n";
       close(anchor, params, s, implication);
       if (!level) break;
     }
