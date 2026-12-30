@@ -20,7 +20,7 @@ for that capture.
 | `--export-cnf FILE` | Off | Write one UNSAT CNF/conflict artifact for QF_UF (version 1), experimental QF_LRA (version 2), or bounded experimental QF_LIA (version 3). See [](qf-uf-conflicts.md), [](qf-lra-certificates.md) and [](qf-lia-certificates.md). Incremental solving is unsupported. |
 | `--export-alethe FILE` | Off | For one QF_LRA query or the [two-value QF_UF pattern](#two-value-uf-proof), publish a complete Alethe proof at a new path after Carcara checks it against the original assertions. See [checked proof export](#checked-proof-export). |
 | `--export-alethe-fragment FILE` | Off | Write the prepared SMT-LIB statement and its retained theory proofs to `FILE` and `FILE.alethe` for one UNSAT query. Supports bounded integer proofs, affine real inequalities and ground object equalities. See [](../leads/alethe-certificate-coverage.md). |
-| `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe-fragment`. Projection records select v5, derived facts select v4, fresh Real conditional definitions select v3, and retained affine Real conflicts alone select v2. Otherwise the producer emits v1. Source export disables UF symmetry breaking. See [](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix). |
+| `--export-source-prefix FILE` | Off | Write signed SAT input clauses and their formulas for one UNSAT QF_LRA query. uM replays them against the original assertions. Mutually exclusive with `--export-cnf` and `--export-alethe-fragment`. Projection records select v5, derived facts select v4, fresh Real conditional definitions select v3, and retained affine Real conflicts alone select v2. Otherwise the producer emits v1. Source export disables UF symmetry breaking. See [](../evidence/alethe-prefix.md#replaying-a-source-prefix). |
 | `--export-cnf-reduction=none\|core\|mus` | `none` | With `--export-cnf`, `--export-alethe-fragment` or `--export-source-prefix`, retain all theory lemmas, an UNSAT core, or a subset-minimal set relative to fixed input CNF. See [](qf-uf-conflicts.md#reducing-theory-lemmas). |
 | `--experimental-export-erase-sorts` | Off | Temporary QF_UF external-checker experiment; requires `--export-cnf`. Print one fresh object sort, preserving `Bool`; QF_LRA rejects it. See [](qf-uf-conflicts.md#temporary-object-sort-erasure). |
 | `--check-model` | Off | Check original assertions against a requested model. Set `:produce-models true` separately; see [](../guide/models.md). |
@@ -124,7 +124,7 @@ Both routes use the same Auto query and its recorded source facts. Carcara
 reads the original snapshot when it checks each candidate.
 
 If compact prepared replay reaches its 100,000-node syntax limit, Primo
-can [select source assertions](../leads/alethe-certificate-coverage.md#selecting-source-assertions-after-the-compact-term-limit)
+can [select source assertions](../evidence/alethe-auto.md#selecting-source-assertions-after-the-compact-term-limit)
 using the final LRAT dependencies and retry within the same limit. This
 requires a prepared refutation. Direct preprocessing contradictions have
 no such slice. If the selected assertions cannot justify a required
@@ -144,7 +144,7 @@ replay. A `let` shadowing a free name in a definition can cause Carcara
 The initial query has a 90-second limit. Each CaDiCaL call has 20 seconds and
 each Carcara call has 30 seconds. An export can require several calls. Use
 `--export-alethe-fragment` for a prepared statement and separate theory lemmas.
-[Native ownership, pruning and qualification](../leads/alethe-certificate-coverage.md#native-construction-port)
+[Native ownership, pruning and qualification](../evidence/alethe-native.md#native-construction-port)
 
 (two-value-uf-proof)=
 ### Two-value UF proof

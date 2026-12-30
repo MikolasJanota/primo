@@ -3,6 +3,53 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "uf-boolean-scopes-v61",
+      "date": "2026-12-30",
+      "kind": "SLURM documentation replay and Boolean scope compatibility probe",
+      "commit": "410bf5f4ea904d171ded0dca17c526436b8f86d7",
+      "checker": "Carcara 819f309, uM v60 7ba1082d30acb04e843113e9efe8dc0f446fda33 and v61 36761ad7882511671f9079b3ec62d9cf37bbceb5",
+      "examples": 678975,
+      "documented_probe": 678945,
+      "comparison": 678880,
+      "limits": "gpu partition CPU only, 8 GiB. 678799 and 678829 used 4 CPUs 8 min. Other jobs used 1 CPU 6 min.",
+      "commands": [
+        "docs/reference/certificate-production.md, three Bash blocks under Run the examples with v60",
+        "docs/reference/certificate-symmetry.md, Testing a smaller proof with v61 and archived files"
+      ],
+      "development": "678799 missing C headers, fixed via staged C_INCLUDE_PATH. 678829 five original solutions passed, then a separate scoped two-pair probe exited 1 at Boolean anchor. 678880 checks both sizes with rejection expected. 678945 and 678975 ran the documented commands separately and completed with exit 0.",
+      "result": "Carcara strict accepted all four. v61 independently proved both originals (5 and 33 applications), translator exit 1 for both scoped variants at byte 439 and 3228. No scoped UMP published. No exporter change.",
+      "archive": "docs/evidence/data/uf-boolean-scopes.tar.gz",
+      "sha256": {
+        "docs/evidence/data/uf-boolean-scopes.tar.gz": "49987769ec40510eb659b7a5fc598e4d919f72f2733cf12f40c4fbcd9787cfed"
+      },
+      "members": {
+        "pairs.alethe": {
+          "bytes": 31548,
+          "sha256": "2f5878a473f3759d14b452184a68c0d430fd1119f47e9d7b25227c261b306cda"
+        },
+        "project.alethe": {
+          "bytes": 2035108,
+          "sha256": "302f4dc85ac6e13d09e2387329921392e98aa7f984fc4607bcbd91b4f24c23d6"
+        },
+        "scoped.alethe": {
+          "bytes": 29878,
+          "sha256": "f406eb00c7e185b3ee5b5e2ccc23eaad5e9e187598ef9cdbba5cbb82d06e661b"
+        },
+        "sixteen.alethe": {
+          "bytes": 2168527,
+          "sha256": "6328618546557c0d881943724438fbb96a6c14955de74cfcab5d69cbbb46d870"
+        },
+        "pairs.smt2": {
+          "bytes": 528,
+          "sha256": "d79a97bef81c24fbf3568ed33c23162eb1201e466f0210702c9259922a6c66ed"
+        },
+        "sixteen.smt2": {
+          "bytes": 3790,
+          "sha256": "f8451221e1d4d6f21a33e6ecec36028283ab17a3e299e7ea4288e48438359458"
+        }
+      }
+    },
+    {
       "id": "uf-object-replay-v61",
       "date": "2026-12-24",
       "kind": "SLURM kernel replay of clausal UF exchange proofs",

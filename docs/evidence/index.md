@@ -6,6 +6,20 @@ or left blocked. An experiment's profile and revision remain part of its result;
 a completed study does not make every tested option a default.
 The [open research index](../leads/index.md) contains the questions that remain.
 
+## Proofs and certificates
+
+Read [what has been certified](../reference/certificate-results.md) for the
+input counts and limits. The [Alethe chapters](../leads/alethe-certificate-coverage.md)
+follow proof construction and replay. The checker studies below use saved
+artifacts and their own pinned revisions.
+
+| Question | Evidence in reading order |
+|---|---|
+| Which failures were reproducible? | [Failure cohort](checker-replay-20261110.md), [medium cases](checker-medium-20261111.md), [optimizer comparison](checker-medium-comparison-20261111.md) |
+| Where did proof generation spend time? | [Function profiles](checker-gprof-20261111.md), [attribution to conflicts and cuts](checker-attribution-20261112.md), [checker update](checker-update-20261124.md) |
+| What limited replay memory? | [Allocation profiles](um-memory-profile-20261127.md), [compaction](um-memory-compaction-20261127.md), [efficiency review](um-efficiency-review-20261127.md), [shared theorem handles](um-sharing-handles-20261127.md) |
+| Which results carried over to upstream uM? | [Upstream changes](um-upstream-20261130.md), [coverage comparison](um-coverage-20261130.md), [full regression sweep](checker-upstream-full-20261130.md) |
+
 ## Integer arithmetic
 
 Uniform cubes and ordinary-coordinate hybrid branching are implemented. QF_LIA

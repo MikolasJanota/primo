@@ -862,7 +862,7 @@ The translator projects only after deriving the new assertion by
 the three disequalities among the first three operands imply false. The independent
 challenge builder still receives the original file.
 
-See the [original-file audit](../leads/alethe-certificate-coverage.md#checking-n-ary-applications-on-the-original-files)
+See the [original-file audit](../evidence/alethe-syntax.md#checking-n-ary-applications-on-the-original-files)
 for tested cases and checker limitations.
 
 ### Matching the standard spelling of an assumption

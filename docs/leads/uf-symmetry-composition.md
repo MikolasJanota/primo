@@ -1,5 +1,8 @@
 # Composing UF symmetry restrictions
 
+Start with [the symmetry chapter](../reference/certificate-symmetry.md)
+for a worked example of why the proof must cover the excluded choices.
+
 **The composition guard and its paired evaluation are complete.**
 The separate [adjacent-exchange examples](#uf-exchange-examples) exercise
 an experimental proof writer. The {ref}`v61 replay <uf-object-replay>`

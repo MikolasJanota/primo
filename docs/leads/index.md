@@ -6,6 +6,12 @@ not a promised feature. Recheck a historical profile before using it to rank
 work. Each investigation must name the input set, correctness conditions,
 observable mechanism, and result that would reject the proposal.
 
+For [proof production](../reference/certificate-production.md), the main open
+questions concern the [scope of original-input coverage](../reference/certificate-results.md)
+and the [cost of repeated guards](../reference/certificate-symmetry.md#what-sharing-has-achieved).
+The [Alethe development chapters](alethe-certificate-coverage.md) preserve the
+completed experiments separately from these questions.
+
 The dedicated lead pages in the navigation cover library lifetime, compact
 storage, statistics, theory lemmas, arithmetic, combination, and quantifiers.
 The [weighted LRA certificate note](lra-conflict-certificates.md) records the

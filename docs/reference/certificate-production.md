@@ -1,18 +1,27 @@
 # Producing and checking certificates
 
-To prove an original SMT-LIB query unsatisfiable, keep the input and the
-published Alethe proof together. Primo invokes Carcara before publishing.
+A normal `unsat` answer tells you what Primo concluded. To check the
+reasoning independently, ask for a proof and keep it beside the input.
+For checked Alethe export Primo invokes Carcara before publishing.
 For an independent kernel check, build a uM challenge from the **same input**,
 translate the proof into a solution, and run `check-solution`. The examples
 below take both routes to completion.
+
+Start with [three Real inequalities](#real-inequalities). Follow
+[the proof step by step](certificate-reasoning.md), then see how
+[symmetry changes the argument](certificate-symmetry.md). The
+[results chapter](certificate-results.md) explains how far the methods
+have been tested. The format references and the
+[development chapters](../leads/alethe-certificate-coverage.md)
+give the detailed rules, implementation history and reproduction commands.
 
 ## Choose the statement to prove
 
 | Requested output | What the producer writes | What still needs checking |
 |---|---|---|
 | [Checked export](options.md#checked-proof-export) | `--export-alethe FILE` publishes a complete proof against the original QF_LRA assertions. Explicit symmetry breaking selects [two specific QF_UF forms](options.md#two-value-uf-proof). | Carcara has checked the proof. Independent uM replay is separate. |
-| [Theory fragments](../leads/alethe-certificate-coverage.md#from-primo-to-the-um-kernel) | `--export-alethe-fragment FILE` writes a prepared statement and theory proofs in `FILE.alethe` for supported UF, LRA or LIA inputs. | Close the Boolean refutation. An original-input claim also needs a derivation of the prepared clauses from the source. |
-| [Source prefix](../leads/alethe-certificate-coverage.md#replaying-a-source-prefix) | `--export-source-prefix FILE` records signed clauses, bindings and applicable witnesses for QF_LRA. | Replay the obligations against the original challenge and reconstruct the refutation. |
+| [Theory fragments](../evidence/alethe-format.md#from-primo-to-the-um-kernel) | `--export-alethe-fragment FILE` writes a prepared statement and theory proofs in `FILE.alethe` for supported UF, LRA or LIA inputs. | Close the Boolean refutation. An original-input claim also needs a derivation of the prepared clauses from the source. |
+| [Source prefix](../evidence/alethe-prefix.md#replaying-a-source-prefix) | `--export-source-prefix FILE` records signed clauses, bindings and applicable witnesses for QF_LRA. | Replay the obligations against the original challenge and reconstruct the refutation. |
 | [UF v1](qf-uf-conflicts.md), [LRA v2](qf-lra-certificates.md), [LIA v3](qf-lia-certificates.md) | `--export-cnf FILE` records prepared clauses and theory conflicts. | Check the theory witnesses and propositional contradiction. This establishes the exported problem. The source conversion remains a separate obligation. |
 
 Use one query per example. For intermediate exports,
@@ -30,6 +39,11 @@ Follow its recovery and build instructions and include the additional
 `smt/prove-lra` make target for the Real example. Each block prints a fresh
 output directory and keeps its files. For Carcara alone, stop after
 `"$CARCARA" check` and omit the uM setup.
+
+SLURM job `678975` ran all three blocks with Primo `410bf5f4`,
+Carcara `819f309` and uM v60. All five solutions passed the independent
+kernel check. The [symmetry chapter](certificate-symmetry.md#testing-a-smaller-proof)
+explains why a proposed change to the second proof needs more checker work.
 
 ### Real inequalities
 

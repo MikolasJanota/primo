@@ -292,7 +292,7 @@ $x+z\le5$ to $2+z\le5$. Removing the second equation or guarding it leaves
 the pass without that definition or the substituted bound. Every witness in
 either control names only the sum equation. The unit tests inspect the row dependencies themselves.
 The source-prefix path can link these equalities to original assertions and
-to a prepared unit input. See [the v4 proof format](../leads/alethe-certificate-coverage.md#query-local-preprocessing-facts).
+to a prepared unit input. See [the v4 proof format](../evidence/alethe-preprocessing.md#query-local-preprocessing-facts).
 For a negated Real comparison the graph keys the result by its signed
 formula. A negative CNF unit therefore refers to the substituted negative
 assertion. The unchanged uM v22 prover checked both signed substitutions on
@@ -301,7 +301,7 @@ describes the single-conjunction inputs and the distinct projection they need.
 When an equation first appears in a later round, the exporter needs an earlier
 fact that establishes it. A collected equality inside a conjunction may lack
 an independently recorded projection. Such a row cannot yet supply a v4 premise.
-The algebra and proof obligations follow the [Gaussian rule inventory](../leads/alethe-certificate-coverage.md#gaussian-row-and-substitution-inventory).
+The algebra and proof obligations follow the [Gaussian rule inventory](../evidence/alethe-preprocessing.md#gaussian-row-and-substitution-inventory).
 Section 3.5 of [the CPC reading note](../papers/cooperating-proof-calculus.md)
 describes the related arithmetic scaling and polynomial normalization rules.
 
@@ -384,7 +384,7 @@ and output differ, the input already has a graph reference, and false has no
 earlier fact. The first such fact supplies the dependency when triage closes
 the goal. The pass-wide count does not assign individual subterm rewrites
 to each assertion. The
-[Boolean conditional rule inventory](../leads/alethe-certificate-coverage.md#structural-boolean-conditional-rules)
+[Boolean conditional rule inventory](../evidence/alethe-preprocessing.md#structural-boolean-conditional-rules)
 gives the ten checked identities and their SAT controls.
 
 ### Constant-comparison work inside CITE simplification
@@ -418,7 +418,7 @@ For original-source QF_LRA export, Real conditional lowering also records the
 fresh symbol's defining expression; nested definitions may reuse an earlier
 symbol. The certificate checker expands and type-checks these definitions
 under the original declarations. See the [proof obligations and supported
-preprocessing](../leads/alethe-certificate-coverage.md#boolean-definitions-real-conditionals-and-affine-comparisons).
+preprocessing](../evidence/alethe-prefix.md#boolean-definitions-real-conditionals-and-affine-comparisons).
 
 (normalize-atoms-at-the-right-boundary)=
 ### Arithmetic atom normalization and equality elimination
@@ -719,7 +719,7 @@ actual simultaneous rewrite. An already known conclusion reuses its existing
 fact. The exporter serializes only reachable dependencies. A single-variable
 rewrite uses the pass result directly. A conjunct guarded by implication
 requires additional evidence for the guard.
-The [rule inventory](../leads/alethe-certificate-coverage.md#projecting-a-substitution-premise-from-an-original-conjunction)
+The [rule inventory](../evidence/alethe-prefix.md#projecting-a-substitution-premise-from-an-original-conjunction)
 describes the checked prefix operation.
 
 When the collector records more than eight defining equalities for one

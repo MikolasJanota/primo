@@ -365,4 +365,4 @@ default before reconstruction. An explicit environment override takes
 precedence. A failed incremental query does not switch to a fresh SAT
 process. The replay releases the session on leaving the loop, including
 exceptional exits. See the
-[proof translation and checks](../leads/alethe-certificate-coverage.md#incremental-refutations-of-local-prepared-clauses).
+[proof translation and checks](../evidence/alethe-incremental.md#incremental-refutations-of-local-prepared-clauses).

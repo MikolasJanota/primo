@@ -1,0 +1,95 @@
+# From clauses to a refutation
+
+A theory lemma rules out one combination of literals. The Boolean proof must still show that the input forces some forbidden combination. Follow the clause IDs through a small resolution proof, then see which obligations a consumer must reconstruct.
+
+## From Primo to the uM kernel
+
+The experimental integer route consumes an SMT-LIB statement and Alethe derivations of the retained theory clauses. Initially the statement is the exported CNF. The challenge builder records the prepared assertions. The reader validates all integer derivations, and the prover constructs the clause theorems used by direct LRAT replay. The uM prover runs CaDiCaL on its exact abstraction and consumes its supported textual LRAT directly. The resulting uM proof must pass `check-solution` with `challenge proven`. Each theory fragment must conclude its advertised clause with any local assumptions discharged or represented as guards. The fragments alone leave the propositional UNSAT claim open.
+
+A complete Alethe refutation remains an optional interchange target for consumers such as Carcara. Only that target needs to elaborate the final LRAT into Alethe resolution. The examples below explore this optional translation. On the uM route the replay owns the DIMACS mapping and trace together. Its initial clause IDs must refer to the exact input or derived uM theorems with matching atoms and signs. The [source-prefix route](alethe-prefix.md#replaying-a-source-prefix) supplies input theorems from an original QF_LRA challenge for a first fragment. The [arithmetic chapter](alethe-arithmetic.md) describes the implemented integer subset. [uM arithmetic replay](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/LRA.md)
+
+cvc5 exposes both approaches. In its CaDiCaL proof tracer, clause IDs and antecedents from callbacks are used to reconstruct internal chain-resolution proof nodes when a SAT proof is requested. Its default propositional proof mode is `proof`. The alternative `--prop-proof-mode=sat-external-prove` leaves a step for an external prover, with an option to minimize the emitted DIMACS. This is a precedent for separating the SAT obligation. In Primo’s uM route the LRAT replay actually discharges it. [cvc5 proof tracer](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/prop/cadical/proof_tracer.cpp) · [cvc5 proof options](https://github.com/cvc5/cvc5/blob/bb9d18dd6e77a336ec16aec01356b5559db75466/src/options/proof_options.toml)
+
+## What must cross the format boundary?
+
+“Checked” below means that Carcara accepted the particular hand-written example linked on this page. The other mappings are design obligations. The following chapters cover [arithmetic](alethe-arithmetic.md) and [equality](alethe-euf.md) replay.
+
+| Current artifact or replay operation | Alethe representation and remaining work | Evidence |
+| --- | --- | --- |
+| Version, logic, typed signature, quoted names | Select the reader by version. Write the logic, uninterpreted sorts and function declarations or arithmetic and Boolean constants in the SMT-LIB problem. Preserve distinct sorts and symbol identity. For experimental sort erasure, use the exported signature and record the choice as provenance. | Bool and Int constants exercised. Full signature round-trip open. |
+| Input CNF, including Tseitin clauses, Boolean argument proxies and lowered equality or ite definitions | Assert each exported clause, with a matching top-level proof assumption. For multiple literals use an SMT-LIB disjunction and Alethe’s `or` rule to obtain a clause. A singleton is an asserted literal. An empty clause becomes an assertion of `false`, from which the empty clause must be derived. An empty CNF contributes zero assumptions. | Nonempty clauses and units checked. Test false, Boolean constants, duplicates, tautologies and auxiliary-name collisions. |
+| Retained theory conflicts and propagation reasons | Derive the clause of the **complements** of the signed premises. Complementing a negative premise yields its positive atom. Only input assertions may be introduced as top-level assumptions. A theory clause must have its own justification. | Polarity exercised in the integer example. |
+| v1 ground UF conflicts | Reconstruct the equality explanation and emit reflexivity, symmetry, transitivity, congruence and Boolean reasoning as needed. The v1 list contains the inconsistent facts, without equality paths. Cover predicates, Boolean arguments and Boolean equality as well as object-valued functions. | Rules available. The [object-equality export](alethe-euf.md) covers nested object functions, equality paths and nullary Boolean auxiliaries. The v56 typed route also checks predicate congruence over object arguments. The v57 source route checks Boolean arguments using equivalence clauses and congruence. |
+| v2 real inequalities and exact Farkas weights | Use `la_generic` on the complement clause with exact coefficient arguments aligned to its literal order. Preserve strictness when the weighted bound is zero. Omit unused zero-weight entries from the arithmetic step and weaken back to the full retained clause if necessary. | The [Real writer and reader](alethe-arithmetic.md#real-weighted-clauses) cover signed strict bounds, fractional weights and weakening. |
+| v3 named integer premises, cuts and final contradiction | Give each derived inequality a step ID. For a cut with divisor *d*, prove the implication from the referenced rows by weighting the negation of the rounded conclusion by *d*. Integer strengthening closes the gap. Resolve the implication with the available rows, respecting their scope; discharge local assumptions to obtain the conflict clause if using a subproof. Preserve sharing of prior steps. | Three-cut parity example checked. The [experimental exporter and reader](alethe-arithmetic.md) implement this conversion. Broader qualification is tracked separately. |
+| none, CORE, MUS and coefficient minimization | Emit proofs for the selected lemmas and their actual weights. Activation variables and optimization queries are private. The UNSAT proof need not establish subset minimality. | Same selection can feed both outputs. |
+| Propositional UNSAT, including Boolean-only cases | Generate a trace for the exact Boolean abstraction of the exported clauses and proved theory lemmas. Replay LRAT directly in uM. For optional complete Alethe output, translate supported additions into resolution steps. Require a final empty clause. | Actual three-addition trace translated by hand and checked below. The [native exporter](alethe-native.md#native-construction-port) now constructs the suffix for supported queries. |
+| Upstream hybrid LIA splits (integration work) | Bind each new SAT atom to the ground integer comparison when it is created. Resolve on that comparison or discharge the branch assumption. A learned failed-choice clause requires a derivation. | Parity proof uses a comparison absent from the input. The late-split fixture generates two new comparisons and a failed choice. Its two retained clauses close the prepared challenge in uM. |
+
+The existing formats also leave source preprocessing, clausification and the optional sort-erasure transformation uncertified. Proving the original SMT-LIB assertions UNSAT would require a separate connection to those assertions. Keep that claim separate from verifying the exported CNF. The three format contracts give the supported input fragments and the single-query restrictions. [UF v1](../reference/qf-uf-conflicts.md) · [LRA v2](../reference/qf-lra-certificates.md) · [LIA v3](../reference/qf-lia-certificates.md)
+
+For a v3 cut, write the weighted premise sum as $d S \le B$, where $S$ has integer coefficients after exact division. Negating the conclusion gives $S \ge \lfloor B/d\rfloor+1$. Multiplication by $d>0$ contradicts the premise sum because $d(\lfloor B/d\rfloor+1)>B$, including for negative $B$. The final v3 `contradiction` may reference any available row of the form $0\le b$ with $b<0$, including an original premise. Close that row by arithmetic and derive the empty clause in its scope. The hand-written parity example combines the last sum and contradiction into one arithmetic lemma.
+
+## Optional complete Alethe output from LRAT
+
+Use a fresh propositional solve after lemma selection, as in the uM replay route. Two maps belong to this replay and must agree with the exact DIMACS passed to CaDiCaL. Each DIMACS variable maps to a signed SMT atom or declared Boolean auxiliary. Each initial DIMACS clause ID maps to an Alethe clause already justified by an input assertion or a theory derivation. If the abstraction emits dedicated units for SMT `true` and `false`, justify their IDs by Alethe’s truth and falsity rules. Preserve duplicate clause IDs even if they reuse one proof. A trace from the main SMT search can have different clauses, atoms and numbering.
+
+For a reverse unit propagation (RUP) addition of clause *C*, assume the complements of its literals and replay the ordered hints to a conflict. Walk the needed propagation reasons backwards from that conflict, resolving away propagated literals. The resulting subclause can be weakened to *C*. Handle duplicate literals and ordering explicitly where the checker needs contraction or reordering. Keep a reason for every unit used, including previously derived global units. If the complements already clash because *C* contains opposite literals, derive the tautological clause by excluded middle and weakening. If opposite globally derived units already exist, resolve them directly to finish. A deletion retires a trace ID for future replay; it adds no Alethe inference. Validate the trace references and emit step IDs in dependency order. A translator can stream the output while retaining the active clause and reason tables; peak memory and proof expansion need measurement.
+
+This targets the text LRAT subset uM already accepts. Its reader rejects negative RAT hints and fresh SAT extension variables. Its CaDiCaL invocation includes `--lrat --no-binary --no-factor`. General RAT steps certify redundancy and can add clauses that do not follow from the previous clauses by resolution. A translator must reject an unsupported trace or regenerate it under a supported configuration. A fresh SMT comparison already mapped before the replay is an ordinary input atom of that replay.
+
+### Checked Boolean example
+
+DIMACS variables 1 and 2 denote *p* and *q*. The four initial clauses contain all four sign combinations. CaDiCaL produced these additions:
+
+```text
+5 1 0 1 3 0
+6 2 0 5 2 0
+7 0 5 6 4 0
+```
+
+Resolving clauses 1 and 3 on *q* yields unit *p* (ID 5). Resolving 5 and 2 on *p* yields *q* (ID 6). For ID 7, resolve 5 with 4 to get ¬*q*, then resolve with 6 to obtain the empty clause. This last addition illustrates why copying the LRAT hint list as the premises of an Alethe resolution step is insufficient: the translator must recover pivots and a valid resolution order.
+
+The trace was generated with CaDiCaL checkout `7b99c07f`. Carcara 1.1.0 (`5d817d8`) reported `valid` on the hand translation and on the earlier parity proof, with default checking and no bypass flags. The files are small enough to inspect directly. {download}`DIMACS <../examples/alethe/square.cnf>` · {download}`LRAT <../examples/alethe/square.lrat>` · {download}`Boolean problem <../examples/alethe/square.smt2>` · {download}`Boolean proof <../examples/alethe/square.smt2.alethe>` · {download}`Integer problem <../examples/alethe/parity.smt2>` · {download}`Integer proof <../examples/alethe/parity.smt2.alethe>`.
+
+```sh
+cd docs/examples/alethe
+cadical -q -n --lrat --no-binary --no-factor square.cnf regenerated.lrat
+carcara check square.smt2.alethe square.smt2
+carcara check parity.smt2.alethe parity.smt2
+```
+
+## Designing for source preprocessing
+
+Keep a stable proof reference for each CNF clause entering the Boolean refutation. The prepared route references assumptions of the exported statement. The [source-prefix route](alethe-prefix.md#replaying-a-source-prefix) reconstructs selected input clauses from the original assertions. This lets the SAT suffix use the same interface in both cases. Plan for source assertion IDs, typed before/after terms, dependencies on equalities or other assertions, and the definitions and scopes of fresh names. Record these when the transformation runs if they cannot be recovered afterwards. The provenance can be kept as IDs and reconstructed on demand.
+
+The table records the initial design. The [source-prefix chapter](alethe-prefix.md) describes the QF_LRA cases implemented through v17.
+
+| Transformation | Obligation from the original assertions | Candidate Alethe/uM route to qualify |
+|---|---|---|
+| Boolean rewriting and clausification | Derive the clauses used by SAT, including the root clause. | Connective-specific rules such as `and`, `or`, `equiv_pos1`, and resolution. Lift a proved subterm equality through its enclosing term with `cong` and compose rewrites with `trans`. |
+| Substitution using an asserted or learned equality | Retain a proof of the equality and use it in the affected assertions. | Congruence and equality reasoning. A contextual rewrite needs its premise in scope. |
+| Tseitin names, Boolean proxies, and term-valued ite lowering | Give each fresh name a scoped definition or expand it to its defining term. Justify every defining clause used. | For a fresh name standing for `ite(c,s,t)`, recover the two guarded equalities from the conditional’s semantics. Boolean ITE clause rules alone do not prove these equalities at an arbitrary result sort. Test freshness and typing in both consumers. |
+| Theory simplification, early contradiction and equisatisfiable transformations | Provide a checked rewrite, consequence, or extension argument appropriate to the pass. A preprocessor that returns false must derive false from the source. | Qualify arithmetic normalization and integer lowering per operation. Experimental sort erasure needs its own signature-change argument or a source-proof mode that preserves sorts. |
+
+cvc5 provides an architectural precedent. Its preprocessing passes track reasons for replacements and additional formulas, and a lazy proof generator assembles the needed derivations. The Alethe specification supplies congruence, transitivity, connective-specific clausification and rules for reasoning under contexts. Coverage still needs checking per rule and consumer. In cvc5’s published 1.4.2 Alethe example, the step rewriting `ite(d,c,false)` to `and(d,c)` is printed as a `hole`, while the subsequent congruence, transitivity and resolution steps are explicit. For Primo, that rewrite needs an explicit derivation acceptable to uM. [Barbosa et al., §5.1](https://gereon-kremer.de/static/2022-ijcar-cvc5-proofs.pdf#page=11) · [cvc5 Alethe example](https://cvc5.github.io/docs/cvc5-1.4.2/proofs/output_alethe.html) · [Alethe specification](https://alethe-proofs.github.io/specification.pdf)
+
+## Acceptance checklist for an exporter
+
+These marks record the initial design review. For the subsequent
+implementation of automatic RUP translation, see
+[complete Alethe output from LRAT](#optional-complete-alethe-output-from-lrat).
+
+- [ ] Rebuild clauses and signs from the frozen exported statement and retained lemmas; test empty input clauses, reordered and duplicate literals and nontrivial theory-atom bindings.
+- [ ] For optional complete Alethe output, translate a real RUP trace automatically, exercise deletions, unit dependencies and weakening, and reject stale IDs, malformed hints and unsupported additions.
+- [x] Verify a mixed proof where LRAT references a derived UF, LRA or LIA clause by its DIMACS ID, for each implemented fragment. Require uM’s kernel verdict. For the optional complete Alethe file also require Carcara’s fully checked verdict without allowed-rule overrides or holes.
+- [x] Exercise a solver-generated post-clausification split, a failed choice and both polarities in a globally UNSAT instance.
+- [x] Translate a retained integer theory clause from Alethe into uM and close the Boolean refutation through direct LRAT replay. Require a matching challenge and the kernel verdict `challenge proven`. Include a Boolean-only case with zero theory lemmas.
+- [x] Check the [Real equality fixture](alethe-prefix.md#replaying-a-source-prefix) against the original source with the SAT input IDs and literal signs preserved. The uM prover projects each requested order bound from the source equality and checks the negative unit against the source.
+- [x] Compare output size, peak memory and checking time against v3 on the same core and statement for the five QF_LIA baseline inputs.
+
+## Sources and implementation status
+
+The LRAT paper defines ordered hints and the distinction between RUP and RAT. [Cruz-Filipe et al., *Efficient Certified RAT Verification*](https://arxiv.org/abs/1612.02353)
+
+The proposed Alethe rules come from the specification (rules 6–13, 24–28 and 32–34). The format paper explains its clausal proof structure and variable proof granularity. The Boolean translation above is a worked feasibility example. The existing conflict formats remain the baseline for comparison. [Alethe specification](https://alethe-proofs.github.io/specification.pdf) · [Schurr et al., Alethe](https://arxiv.org/abs/2107.02354) · [Carcara checking outcomes](https://ufmg-smite.github.io/carcara/checking.html) · [uM replay contract](https://git.olsak.net/mirek/Micromath/src/commit/e43fd815e257b2405b234774fa4fa02ae89c8d3d/smt/README.md)

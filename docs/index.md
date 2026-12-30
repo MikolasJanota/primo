@@ -18,6 +18,7 @@ Its SMT implementation is original; propositional search is delegated to
 CaDiCaL through IPASIR-UP. Primo-owned code and documentation use the MIT license.
 
 **[Try Primo](guide/getting-started.md) ·
+[Check a proof](reference/certificate-production.md) ·
 [Ground-theory comparisons](evidence/ground-comparison.md) ·
 [Benchmark details](papers/primo-qflra-results.md) ·
 [Read the paper](https://easychair.org/publications/paper/rPZ9) ·
@@ -94,8 +95,10 @@ take the {source}`dedicated UF branch <src/smt/solver_session.cpp#L624-L655>`.
 
 The default session engine supports repeated queries and `push`/`pop` by
 rebuilding solving state. Opt-in assumptions engines retain more state for
-`QF_UF` and `QF_LRA`. Arrays, bit-vectors, nonlinear arithmetic, and proof
-production are outside the implemented scope.
+`QF_UF` and `QF_LRA`. Arrays, bit-vectors and nonlinear arithmetic remain outside
+the implemented scope. Separate single-query commands produce
+[proofs and certificates](reference/certificate-production.md) for
+supported inputs. The session command `get-proof` remains unsupported.
 
 The [architecture overview](implementation/architecture.md) explains the
 component boundaries; [terms, symbols, and ownership](implementation/core.md)

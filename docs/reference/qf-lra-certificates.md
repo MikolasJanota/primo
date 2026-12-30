@@ -31,7 +31,9 @@ formatted text or a vector of all numeric lemmas in RAM. Empty selection needs
 no reconstruction. SAT or inconclusive results write no artifact and leave
 an existing output untouched. Reconstruction failure is not a SAT result.
 
-The public checked Alethe exporter consumes a single core-reduced source prefix. Its prepared route justifies the numbered input clauses selected by the closing LRAT trace and serializes only the selected native proof groups. The separate qualification driver justifies every clause of a v2 prepared export before replaying its Boolean refutation. It writes a checked `complete.alethe` alongside the two native exports. [Invocation, example and supported scope](../leads/alethe-certificate-coverage.md#replay-of-prepared-clauses-from-original-assertions)
+The [checked Alethe exporter](options.md#checked-proof-export) captures the
+original assertions and prepared clauses during one query. It can use
+all captured arithmetic conflicts if core reduction runs out of time. Its prepared route justifies the numbered input clauses selected by the closing LRAT trace and serializes only the selected native proof groups. The separate qualification driver justifies every clause of a v2 prepared export before replaying its Boolean refutation. It writes a checked `complete.alethe` alongside the two native exports. [Invocation, example and supported scope](../evidence/alethe-frozen.md#replay-of-prepared-clauses-from-original-assertions)
 
 ## Optional coefficient simplification
 
@@ -1315,4 +1317,4 @@ Transport tests in the {arithmeticstreamsource}`transport tests <tests/python/te
 replay, quoted/non-ASCII symbols, version adaptation, inventory identity,
 exclusion of verified instances, and rejection of nonzero exits after output.
 
-The experimental Alethe sidecar can also supply the retained clauses for direct uM replay. [Emitted proof rules and replay commands](../leads/alethe-certificate-coverage.md#real-weighted-clauses)
+The experimental Alethe sidecar can also supply the retained clauses for direct uM replay. [Emitted proof rules and replay commands](../evidence/alethe-arithmetic.md#real-weighted-clauses)

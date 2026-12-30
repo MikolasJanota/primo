@@ -7,7 +7,7 @@ restrictions as [UF export](qf-uf-conflicts.md). Existing UF/version-1 and
 named signed premises and a checked integer cut derivation in each
 `conflict-lia` record. The exported CNF is the starting problem; source-to-CNF
 conversion remains unproved. For the paired SMT-LIB and Alethe files, see the
-[experimental integer export and uM replay](../leads/alethe-certificate-coverage.md#experimental-integer-theory-export-and-replay).
+[experimental integer export and uM replay](../evidence/alethe-arithmetic.md#experimental-integer-theory-export-and-replay).
 
 ```bash
 ./build/primo --quiet --preprocessing-mode=off --export-cnf result.sexp \
@@ -25,6 +25,11 @@ uses `pN`/`sN` names and derives the same contradiction in two cuts; its
 command, source and independent check. The normal
 preparation path lowers equalities and extended integer terms; disabling
 optional preprocessing makes the example's arithmetic conflicts observable.
+
+For a first reading, follow the [integer rule](#integer-rule-and-supported-fragment)
+and [reconstruction limits](#reconstruction-ownership-and-limits).
+The [uM workflow](#micromath-integer-proofs-and-envelope-compatibility)
+explains why the checker revision matters when reading the file.
 
 ## Optional coefficient simplification
 

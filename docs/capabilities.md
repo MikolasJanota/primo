@@ -60,8 +60,8 @@ Quantified UF can prove contradictions but has no general SAT-completeness
 claim. Its supported SAT cases and inconclusive boundary are described in
 [quantifiers](implementation/quantifiers.md).
 
-Arrays, bit-vectors, nonlinear arithmetic, quantified arithmetic, general mixed
-Int/Real input, and proof production are not implemented. `QF_IDL` and `QF_RDL`
+Arrays, bit-vectors, nonlinear arithmetic, quantified arithmetic and general mixed
+Int/Real input are not implemented. `QF_IDL` and `QF_RDL`
 are not admitted as separate logic names. Integer `div`, `mod`, and `abs` are
 accepted extensions; division and remainder require a nonzero literal divisor.
 These extensions are not a claim of strict linear-logic grammar conformance.
@@ -69,6 +69,12 @@ These extensions are not a claim of strict linear-logic grammar conformance.
 `get-value`, `get-unsat-core`, `get-proof`, `check-sat-assuming`, and global
 declarations are unsupported. The [frontend](implementation/frontend.md)
 documents character extensions and other lexical limitations.
+
+For a single query, [checked Alethe export](reference/certificate-production.md)
+supports QF_LRA and two experimental QF_UF symmetry patterns. Other
+commands export clauses and witnesses for supported UF, Real and integer
+inputs. The [coverage results](reference/certificate-results.md) distinguish
+proofs of original assertions from proofs of exported clauses.
 
 Models require enabling production before selecting the logic, then a current
 SAT result. Context changes invalidate the session's current model. Internal

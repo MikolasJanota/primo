@@ -12,14 +12,34 @@ parts:
   - caption: Reference
     chapters:
       - file: reference/options
-      - file: reference/certificate-production
       - file: reference/policies
       - file: reference/tactics
       - file: reference/statistics
       - file: reference/backend
+  - caption: Proofs and certificates
+    chapters:
+      - file: reference/certificate-production
+      - file: reference/certificate-reasoning
+      - file: reference/certificate-symmetry
+      - file: reference/certificate-results
       - file: reference/qf-uf-conflicts
       - file: reference/qf-lra-certificates
       - file: reference/qf-lia-certificates
+      - file: leads/alethe-certificate-coverage
+        sections:
+          - file: evidence/alethe-format
+          - file: evidence/alethe-arithmetic
+          - file: evidence/alethe-euf
+          - file: evidence/alethe-symmetry
+          - file: evidence/alethe-preprocessing
+          - file: evidence/alethe-prefix
+          - file: evidence/alethe-frozen
+          - file: evidence/alethe-replay
+          - file: evidence/alethe-native
+          - file: evidence/alethe-auto
+          - file: evidence/alethe-elaboration
+          - file: evidence/alethe-incremental
+          - file: evidence/alethe-syntax
   - caption: Contributing
     chapters:
       - file: development/correctness
@@ -93,7 +113,6 @@ parts:
       - file: leads/theory-lemmas
       - file: leads/theory-lemma-reduction
       - file: leads/lra-conflict-certificates
-      - file: leads/alethe-certificate-coverage
       - file: leads/farkas-coefficient-minimization
       - file: leads/lia-conflict-certificates
       - file: leads/lia-split-elimination

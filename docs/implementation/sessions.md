@@ -36,7 +36,9 @@ to a later assertion. [Tactics](tactics.md) explains query composition;
 `:produce-models` and `:global-declarations` are start-mode options.
 `:global-declarations true` is unsupported; declarations therefore follow scope.
 `:print-success` can change immediately. `check-sat-assuming`, `get-value`,
-proofs, unsat cores, and output redirection are not implemented. The internal
+`get-proof`, unsat cores and output redirection are unsupported session
+operations. [Proof export](../reference/certificate-production.md) uses a
+separate single-query interface. The internal
 assumptions engine does not expose the `check-sat-assuming` command.
 
 ## Default engine: replay the active journal
