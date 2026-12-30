@@ -1,0 +1,47 @@
+From bbc38a15f2a036d05585b5d9d07774b7d7546827 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 24 Dec 2026 12:08:34 +0100
+Subject: [PATCH 35/36] Specify object parameter packing and guarded replay
+ obligations
+
+---
+ smt/ObjectLemmas.md | 27 +++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+ create mode 100644 smt/ObjectLemmas.md
+
+diff --git a/smt/ObjectLemmas.md b/smt/ObjectLemmas.md
+new file mode 100644
+index 0000000..4494f07
+--- /dev/null
++++ b/smt/ObjectLemmas.md
+@@ -0,0 +1,27 @@
++# Object theorem replay
++
++Local design based on Primo's adjacent-exchange checklist in
++docs/leads/uf-symmetry-composition.md, TypedUF.md and NestedLemmas.md.
++Restrict the language to generated flat inputs. Reuse the typed ground
++reader for source assumptions and the exact challenge alignment.
++
++* Pack formal object values followed by free constants as balanced
++  projections of X. Leave the function environment in Y. Check signatures
++  and sorts before erasure. Keep named function constructors folded.
++* Each local clause has a kernel implication from its frame's assumptions.
++  Project the frame conjunction, lift outer facts under the stronger
++  guard, replay equality and local Boolean laws and discharge exactly the
++  ordered assumptions on a contradiction. Never import a closed local row.
++* At bind require the pointwise proof of the negated conjunction. Match
++  the universal extraction chain syntactically. Keep the closed theorem
++  until its last application. Check the identity and adjacent exchange
++  against the exact substituted body. Supply the actual declaration
++  symbols for free constants on the final application.
++* For wide and_neg followed by ordered unit resolutions, build a balanced
++  conjunction under the guard, temporarily adding the last conjunct if
++  needed. This costs linear conjunction work rather than a propositional
++  search over all atoms. Other Boolean searches remain locally budgeted.
++* Reject unknown operators, malformed scopes, changed guards, malformed
++  pivots, invalid applications and unmatched challenges. Test original
++  predicate, shared-domain and pigeonhole proofs in both modes, mutation
++  controls and previous Boolean examples under the unchanged kernel.
+-- 
+2.53.0
+

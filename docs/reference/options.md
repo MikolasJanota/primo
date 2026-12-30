@@ -179,8 +179,11 @@ bash scripts/qualification/uf_swap/generate_nested.sh 4 unsat > four.smt2
 primo --uf-symmetry-breaking --export-alethe four.alethe four.smt2
 ```
 
-In both cases Primo writes a
-proof only after Carcara checks the original input. This mode accepts
+The independent-pair form uses one local assumption per Boolean theorem.
+For kernel replay use [the v62 reader](certificate-symmetry.md#testing-a-smaller-proof).
+Versions through v61 reject the inner scope.
+
+In both cases Primo writes a proof only after Carcara checks the original input. This mode accepts
 `--quiet` and has no SAT reporting path.
 An unsupported query, including a satisfiable control, returns an error
 without publishing a proof. See the

@@ -1,0 +1,209 @@
+From e006ef96e84005d3eb1c96587621dfc432992642 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 16:07:24 +0100
+Subject: [PATCH 23/25] UF Bool arguments 2/4: prove the link between rounded
+ equality and the SAT gate
+
+---
+ smt/abstraction.c |  2 ++
+ smt/primo.c       | 47 +++++++++++++++++++++++++++++++++++++++--------
+ smt/primo.h       |  8 +++++++-
+ smt/prove-lrat.c  | 45 +++++++++++++++++++++++++++++++++++++++++++--
+ 4 files changed, 91 insertions(+), 11 deletions(-)
+
+diff --git a/smt/abstraction.c b/smt/abstraction.c
+index 43cc055..fac4655 100644
+--- a/smt/abstraction.c
++++ b/smt/abstraction.c
+@@ -45,6 +45,8 @@ PrimoAbstraction primo_abstract(const Primo *p) {
+       c->literals=primo_alloc(c->count,sizeof(*c->literals));
+       for(size_t j=0;j<c->count;++j) {
+         PrimoLiteral l=cs[i].literals[j]; l.kind^=k;
++        if(cs[i].iff && cs[i].iff[j])
++          l=(PrimoLiteral){PRIMO_GATE+(l.kind&1),cs[i].iff[j]-1,0};
+         if(l.kind>=PRIMO_EQ) {
+           int64_t v=(int64_t)atom(&b,l); c->literals[j]=(l.kind&1) ? -v : v;
+         } else if(l.kind==PRIMO_TRUE) { c->literals[j]=INT64_MIN; dummy=true; }
+diff --git a/smt/primo.c b/smt/primo.c
+index e3efd7c..4e1df36 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -243,7 +243,12 @@ static size_t intern(size_t function, size_t *args) {
+ }
+ static size_t choice_capacity;
+ static size_t choice_term(const Expr *);
++static size_t rounded_term(const Expr *);
+ static size_t data_term(const Expr *e, bool boolean) {
++  if (source_mode && !boolean && form(e,"round") && !lookup(&source_names,"round")) {
++    if (e->count!=2) error(e->line,"expected one Boolean argument");
++    return rounded_term(e->items[1]);
++  }
+   if (source_mode && !boolean && form(e,"ite")) return choice_term(e);
+   const Expr *head=e->text ? e : e->count ? e->items[0] : NULL;
+   if (!head || !head->text) error(e->line,"expected a declared term");
+@@ -358,12 +363,9 @@ static PrimoLiteral source_literal(const Expr *e) {
+ }
+ /* Congruence closure sees a distinct opaque term for each written
+  * conditional. Its actual value is built by prove-lrat, not assumed. */
+-static size_t choice_term(const Expr *e) {
+-  if (e->count!=4) error(e->line,"expected three ite operands");
+-  PrimoLiteral guard=source_literal(e->items[1]);
+-  size_t yes=data_term(e->items[2],false);
+-  size_t no=data_term(e->items[3],false),depth=0;
+-  for (const Expr *c=e->items[1];form(c,"not");c=c->items[1]) ++depth;
++static size_t intern_choice(const Expr *e,PrimoLiteral guard,size_t yes,size_t no) {
++  size_t depth=0;
++  for (const Expr *c=e;form(c,"not");c=c->items[1]) ++depth;
+   size_t base=declaration_count-problem.choice_count;
+   for (size_t i=0;i<problem.choice_count;++i) {
+     PrimoChoice h=problem.choices[i];
+@@ -377,6 +379,17 @@ static size_t choice_term(const Expr *e) {
+   declarations[id]=(Declaration){.line=e->line};
+   return intern(id,NULL);
+ }
++static size_t choice_term(const Expr *e) {
++  if (e->count!=4) error(e->line,"expected three ite operands");
++  PrimoLiteral guard=source_literal(e->items[1]);
++  size_t yes=data_term(e->items[2],false);
++  size_t no=data_term(e->items[3],false);
++  return intern_choice(e->items[1],guard,yes,no);
++}
++// PreparedUF.md v57. A sentinel distinguishes rounding from object ite.
++static size_t rounded_term(const Expr *e) {
++  return intern_choice(e,source_literal(e),SIZE_MAX,SIZE_MAX);
++}
+ static size_t prepared_capacity;
+ static void begin_prepared(void) { prepared_capacity=gate_capacity=0; }
+ static void append_clause(Expr **items,size_t n,size_t line,bool source) {
+@@ -416,7 +429,22 @@ static void read_conclusions(bool source) {
+     PrimoClause c={.count=e->count-1,.line=e->line};
+     c.literals=primo_alloc(c.count,sizeof(*c.literals));
+     for (size_t i=0;i<c.count;++i) {
+-      PrimoLiteral l=literal(e->items[i+1]);
++      Expr *arg=e->items[i+1];
++      const Expr *atom=arg;
++      while (form(atom,"not")) {
++        if (atom->count!=2) error(atom->line,"expected unary not");
++        atom=atom->items[1];
++      }
++      if (source && equivalence(atom)) {
++        PrimoLiteral v=source_literal(arg);
++        if (!c.iff) c.iff=primo_alloc(c.count,sizeof(*c.iff));
++        c.iff[i]=v.a+1;
++        size_t a=rounded_term(atom->items[1]);
++        size_t b=rounded_term(atom->items[2]);
++        c.literals[i]=(PrimoLiteral){v.kind&1 ? PRIMO_EQ : PRIMO_NEQ,a,b};
++        continue;
++      }
++      PrimoLiteral l=literal(arg);
+       if (l.kind!=PRIMO_EQ && l.kind!=PRIMO_NEQ &&
+           !(source && (l.kind&~1u)==PRIMO_BOOL && declarations[problem.terms[l.a].function].arity))
+         error(e->line,"expected signed equality or predicate");
+@@ -520,7 +548,10 @@ void primo_free(Primo *p) {
+   for (size_t i=0;i<p->decl_count;++i) free(p->decls[i].name);
+   for (size_t i=0;i<p->term_count;++i) free(p->terms[i].args);
+   for (size_t i=0;i<p->clause_count;++i) free(p->clauses[i].literals);
+-  for (size_t i=0;i<p->conflict_count;++i) free(p->conflicts[i].literals);
++  for (size_t i=0;i<p->conflict_count;++i) {
++    free(p->conflicts[i].iff);
++    free(p->conflicts[i].literals);
++  }
+   for (size_t i=0;i<p->gate_count;++i) {
+     free(p->gates[i].args);
+     free(p->gates[i].depths);
+diff --git a/smt/primo.h b/smt/primo.h
+index 9a7b87f..5fc570b 100644
+--- a/smt/primo.h
++++ b/smt/primo.h
+@@ -17,7 +17,13 @@ enum { UF_AND, UF_OR, UF_IMPL, UF_XOR, UF_ITE, UF_IFF, UF_TOP, UF_BOTTOM };
+  * depth in the interning key so written gates retain distinct SAT IDs. */
+ typedef struct { unsigned op; size_t count; PrimoLiteral *args; size_t *depths; } PrimoGate;
+ typedef struct { PrimoLiteral guard; size_t yes,no,gate_count,depth; } PrimoChoice;
+-typedef struct { PrimoLiteral *literals; size_t count, line; unsigned arm; } PrimoClause;
++typedef struct {
++  PrimoLiteral *literals;
++  size_t count, line;
++  unsigned arm;
++  // Optional per-literal SAT equivalence gate ID + 1 for a rounded CC equality.
++  size_t *iff;
++} PrimoClause;
+ typedef struct {
+   const char *path;
+   PrimoDecl *decls; size_t decl_count;
+diff --git a/smt/prove-lrat.c b/smt/prove-lrat.c
+index 0295ba5..bb48d8f 100644
+--- a/smt/prove-lrat.c
++++ b/smt/prove-lrat.c
+@@ -5,6 +5,7 @@
+ #include "cli-file.h"
+ #include "proof-file.h"
+ #include "prover/core/setup.h"
++#include "prover/core/library.h"
+ #include "prover/core/load-axioms.h"
+ #include "axiom-declarations.h"
+ #include "prover/core/cache.h"
+@@ -228,6 +229,38 @@ static void prove_gate(const Primo *p,size_t i,const PrimoAbstraction *a,
+   }
+   sat_lrat_add(i+1,a->clauses[i].literals,row.count,body,proof,true);
+ }
++// PreparedUF.md v57. CC proves equality of rounded objects. SAT uses
++// equivalence of the original formulas. Identify them only by a theorem.
++static Theorem argument_iff(Symbol left,Symbol right) {
++  ThmBody l=*get_thm(theory_node(left).definition);
++  ThmBody r=*get_thm(theory_node(right).definition);
++  theory_require(l.f==conditional.RoundBool && r.f==conditional.RoundBool &&
++                 l.x==l.y && r.x==r.y,"rounded argument endpoints");
++  Symbol a=l.x,b=r.x;
++  Theorem t=proof_congruence(equality_axioms.Eq,ite_round_definition(a),ite_round_definition(b));
++  t=proof_trans(t,eq_round_iff(a,b));
++  Symbol iff=term(prover_iff(),a,b);
++  t=proof_trans(t,proof_symm(logic_proposition(iff)));
++  Symbol forward=term(boolean.Impl,a,b),back=term(boolean.Impl,b,a);
++  Symbol body=term(boolean.And,forward,back);
++  Symbol atoms[2]; size_t n=0;
++  if(a!=boolean.True && a!=boolean.False) atoms[n++]=a;
++  if(b!=a && b!=boolean.True && b!=boolean.False) atoms[n++]=b;
++  return proof_trans(t,boolean_equation(iff,body,n,atoms));
++}
++static Theorem argument_clause(PrimoClause row,const Symbol *values,size_t start,size_t count) {
++  if(count>1) {
++    size_t left=count/2+count%2;
++    Theorem a=argument_clause(row,values,start,left);
++    Theorem b=argument_clause(row,values,start+left,count-left);
++    return proof_congruence(boolean.Or,a,b);
++  }
++  PrimoLiteral l=row.literals[start];
++  l.kind^=1;
++  if(!row.iff[start]) return proof_refl(literal_value(l,values,NULL));
++  Theorem t=argument_iff(values[l.a],values[l.b]);
++  return l.kind&1 ? proof_diagonal_congruence(boolean.Not,t) : t;
++}
+ static void usage(FILE *out) {
+   fputs("Usage: smt/prove-lrat [--prepared|--source] CHALLENGE.umd INPUT.primo INPUT.lrat SOLUTION.ump[.zst] [--raw] [--zstd-level N]\n"
+         "Prove the original CNF unsatisfiable using global congruence clauses and RUP hints.\n"
+@@ -278,7 +311,9 @@ int main(int argc,char **argv) {
+     if(t.function>=first_choice) {
+       PrimoChoice h=p.choices[t.function-first_choice];
+       for(;next_gate<h.gate_count;++next_gate) gates[next_gate]=gate_value(p.gates[next_gate],values,gates);
+-      values[i]=ite(literal_value(h.guard,values,gates),values[h.yes],values[h.no]);
++      Symbol guard=literal_value(h.guard,values,gates);
++      values[i]=h.yes==SIZE_MAX ? term(conditional.RoundBool,guard,guard)
++                                 : ite(guard,values[h.yes],values[h.no]);
+     } else if(!count) values[i]=decls[t.function];
+     else {
+       Symbol *args=primo_alloc(count,sizeof(*args));
+@@ -333,7 +368,13 @@ int main(int argc,char **argv) {
+     Symbol clause=smt_conflict_clause(i);
+     CCResult explanation=cc_check(cc,p.conflicts+i,true);
+     theory_require(explanation.contradiction,"congruence explanation");
+-    Theorem truth=theory_keep(smt_prove_conflict(i,&explanation));
++    Theorem truth=smt_prove_conflict(i,&explanation);
++    if(p.conflicts[i].iff) {
++      truth=proof_trans(truth,proof_equation(theory_node(clause).definition));
++      truth=proof_trans(truth,argument_clause(p.conflicts[i],values,0,p.conflicts[i].count));
++      clause=get_thm(truth)->f;
++    }
++    truth=theory_keep(truth);
+     cc_steps+=problem_cost(checking);
+     PrimoSatClause row=a.clauses[p.clause_count+i];
+     sat_lrat_add(p.clause_count+i+1,row.literals,row.count,clause,truth,true);

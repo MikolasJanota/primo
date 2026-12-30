@@ -333,6 +333,10 @@ nested Alethe translation or extraction from the SAT proof.
 (lifting-restricted-sat)=
 ### Lifting the restricted SAT refutation
 
+This section describes the original explicit clauses at `d21871bd`.
+The [current writer](../reference/certificate-symmetry.md#testing-a-smaller-proof)
+now projects each conjunct from one local assumption.
+
 For the independent rows above, name the retained equality $p$, the
 excluded equality $q$, the consequence $r$ and the domain $D=p\lor q$.
 Order Boolean slots by input row and map each detector exclusion to
@@ -370,9 +374,8 @@ With $k$ rows there are $k+1$ schemas, $2k$ local applications and
 one ground application. The projection steps grow quadratically.
 Repeating the guards in full can cost cubic text space. There is no
 support here for a single domain with more than two values or arbitrary
-guarded symmetry constraints. The
-{download}`SLURM checks <../../scripts/qualification/uf_swap/check_nested.sh>`
-count SAT invocations and test corruptions against strict Carcara and
+guarded symmetry constraints. The original SLURM tests counted SAT
+invocations and tested corruptions against strict Carcara and
 the {download}`v60 translator <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
 See run-log entry `2026-12-23-uf-nested-export`.
 

@@ -12,9 +12,9 @@ can therefore yield a challenge consisting of a false assertion. The sibling
 selection order. Zero selected theory lemmas produce an empty sidecar.
 Use `--export-cnf-reduction` to choose `none`, `core` or `mus`.
 
-The [conflict collector](https://github.com/MikolasJanota/primo/blob/docs/qf-uf-conflict-format/src/smt/cnf_export.cpp) in `CnfConflictCollector::reconstruct_lia` passes the verified integer witness
+The [conflict collector](https://github.com/MikolasJanota/primo/blob/3930cab03d920f298a92ea6ee43f19191ce6e028/src/smt/cnf_export.cpp) in `CnfConflictCollector::reconstruct_lia` passes the verified integer witness
 and its original signed premises to the selected writer.
-The [Alethe writer](https://github.com/MikolasJanota/primo/blob/docs/qf-uf-conflict-format/src/smt/alethe_lemma.cpp) replays the cuts in dependency order and retains the
+The [Alethe writer](https://github.com/MikolasJanota/primo/blob/3930cab03d920f298a92ea6ee43f19191ce6e028/src/smt/alethe_lemma.cpp) replays the cuts in dependency order and retains the
 printed rows for the current lemma. For a cut with divisor *d*, its
 `la_generic` implication lists the complements of the contributing rows
 followed by the rounded inequality. Its weights are the positive source

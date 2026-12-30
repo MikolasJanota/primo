@@ -215,6 +215,9 @@ sphinx:
       adaptivephasesource:
         - "https://github.com/primo-solver/primo/blob/ea618ba9bc8f2909ff87aa70f53c04a5bc81dd1b/%s"
         - "%s"
+      guardsource:
+        - "https://github.com/MikolasJanota/primo/blob/a0408bfc929079f1e5e7be33671d4dd0dfa2eb0a/%s"
+        - "%s"
       certsource:
         - "https://github.com/MikolasJanota/primo/blob/fcc45cf7fe38630bb3c8d99222d7bca53f4d4309/%s"
         - "%s"

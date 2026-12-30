@@ -1,0 +1,417 @@
+From 87e306304fa6109f8c2e0bb549d54f29dd3a8397 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 00:40:14 +0100
+Subject: [PATCH 10/11] Build optional typed QF_UF challenges with the shared
+ source encoder
+
+---
+ .gitignore             |   1 +
+ Makefile               |   8 +-
+ smt/TypedUF.md         |  44 +++++++++++
+ smt/build-challenge.c  |  17 +++-
+ smt/typed-uf.inc       | 175 +++++++++++++++++++++++++++++++++++++++++
+ tests/test-typed-uf.py |  78 ++++++++++++++++++
+ 6 files changed, 321 insertions(+), 2 deletions(-)
+ create mode 100644 smt/TypedUF.md
+ create mode 100644 smt/typed-uf.inc
+ create mode 100644 tests/test-typed-uf.py
+
+diff --git a/.gitignore b/.gitignore
+index 9c81d74..2e85146 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -77,3 +77,4 @@ __pycache__/
+ 
+ /definitions/build-list-challenge
+ /prover/prove-lists
++/smt/build-typed-challenge
+diff --git a/Makefile b/Makefile
+index 4d9eaa7..8436f9a 100644
+--- a/Makefile
++++ b/Makefile
+@@ -76,6 +76,12 @@ smt/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o build/
+ 	@mkdir -p $(@D)
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $^ -o $@
+ 
++# Optional independent C11 reader. Do not add a dependency to the default build.
++SMTLIBC_DIR ?= ../../smtlibc
++SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
++smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++	$(CC) $(CPPFLAGS) $(CFLAGS) -DSMTLIBC -I$(SMTLIBC_DIR) smt/build-challenge.c $(SMTLIBC_SRC) $(filter %.o,$^) $(LDFLAGS) -o $@
++
+ tptp/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o $(DEFINITION_CORE) \
+     build/tptp/problem.o build/tptp/encoding.o build/tptp/build-challenge.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $^ -o $@
+@@ -147,7 +153,7 @@ include tests/Makefile
+ # User-generated .umd/.ump files and the local solver checkout are preserved.
+ clean:
+ 	rm -rf build
+-	rm -f $(PROGRAMS)
++	rm -f $(PROGRAMS) smt/build-typed-challenge
+ 
+ # The same printer core is exercised directly by the C regression tests.
+ build/print-dump-library.o: print-dump.c print-dump.h theorem-dump.h build/.compile-flags
+diff --git a/smt/TypedUF.md b/smt/TypedUF.md
+new file mode 100644
+index 0000000..2860ee0
+--- /dev/null
++++ b/smt/TypedUF.md
+@@ -0,0 +1,44 @@
++# Typed QF_UF challenge input
++
++The optional target smt/build-typed-challenge uses the external C11
++reader from Primo contrib/smtlibc. The default program and all prover
++readers are unchanged. Build from the uM root with
++
++    make SMTLIBC_DIR=/path/to/contrib/smtlibc smt/build-typed-challenge
++    smt/build-typed-challenge equality.umd input.smt2 out.umd --typed-source
++
++This path consumes one original QF_UF query including metadata and
++optional exit. No proof, projection or supplied expansion is an input.
++Require explicit logic and check-sat. Follow the existing source
++conjunction, Boolean gate and object ite encodings in PreparedUF.md.
++Preserve every assertion in order, including duplicates. The typed
++reader checks the entire statement before any translation. Use its
++signature and node IDs, never reparse names as operators.
++
++## Translation checklist
++
++Follow SMT-LIB 2.7 sections 3.6, 4.1.6 and 4.2 and the Core signature.
++The typed problem owns immutable nodes until the last assertion returns.
++Give each uninterpreted declaration its own input slot, in order.
++After type checking, forget object sort IDs. Any many-sorted model
++embeds its nonempty object domains in a common carrier by tagged
++injections. Transport functions on the well-sorted tuples and choose
++arbitrary values elsewhere. Each source term then evaluates to the
++injection of its old value and equality is preserved within each sort.
++Conversely the common carrier can interpret each object sort. This
++argument requires no cardinality constraints, quantifiers or interpreted
++object operations. Bool remains separate. Keep the existing restriction
++to nullary Booleans and object functions with only object arguments.
++
++Convert each assertion into views for the existing source encoder.
++Bind formal node IDs to evaluated arguments in caller order. Enter a
++fresh environment for each definition body. Labels are nullary calls.
++Lower chainable equality to adjacent equalities, pairwise distinct to
++all negated pairs, implication from the right and xor from the left.
++Keep vendor attributes as metadata. Introduce no theorem assumptions.
++
++Use per-assertion storage, with the same one-million expanded size and
++1024 depth bounds as let replay, and cap traversal of definition calls.
++Check sizes before allocating quadratic pairs. Test byte equality with
++the original reader for shared inputs and with explicit expansions for
++new forms, reject invalid inputs and check a proof with check-solution.
+diff --git a/smt/build-challenge.c b/smt/build-challenge.c
+index 6110882..018681f 100644
+--- a/smt/build-challenge.c
++++ b/smt/build-challenge.c
+@@ -458,6 +458,9 @@ static void add_source(Expr *e) {
+   char name[64]; snprintf(name,sizeof(name),"cl%zu",count+1);
+   clauses[count++]=source_tree(e,name);
+ }
++#ifdef SMTLIBC
++#include "typed-uf.inc"
++#endif
+ static Symbol read_problem(FILE *file, const char *path,bool prepared,bool source) {
+   reader=(Reader){.file=file,.path=path,.line=1}; take(); next();
+   if (prepared || source) {
+@@ -548,6 +551,9 @@ static void clear_input(void) {
+   free(declarations); free(sort_name); free(source_names.entries);
+ }
+ static void usage(FILE *out) {
++#ifdef SMTLIBC
++  fputs("Usage: smt/build-typed-challenge AXIOMS.umd INPUT CHALLENGE.umd --typed-source\n",out);
++#endif
+   fputs("Usage: smt/build-challenge AXIOMS.umd INPUT CHALLENGE.umd [--prepared|--source]\n"
+         "       smt/build-challenge --expand-lets INPUT (print source assertions only)\n"
+         "Use --prepared for Primo prepared QF_UF SMT-LIB.\n"
+@@ -569,6 +575,10 @@ int main(int argc, char **argv) {
+   }
+   bool prepared=argc==5 && !strcmp(argv[4],"--prepared");
+   bool source=argc==5 && !strcmp(argv[4],"--source");
++#ifdef SMTLIBC
++  bool typed=argc==5 && !strcmp(argv[4],"--typed-source");
++  if (typed) source=true;
++#endif
+   if (!prepared && !source && argc != 4) { usage(stderr); return EXIT_FAILURE; }
+   require(strcmp(argv[1],"-") || strcmp(argv[2],"-"),"the two inputs cannot both use stdin");
+   FILE *in=!strcmp(argv[1],"-") ? stdin : cli_fopen(argv[1],"rb");
+@@ -591,7 +601,12 @@ int main(int argc, char **argv) {
+   next_theorem=get_thm_used_space(); if (!next_theorem) next_theorem=1;
+   in=!strcmp(argv[2],"-") ? stdin : cli_fopen(argv[2],"rb");
+   if (!in) return EXIT_FAILURE;
+-  Symbol cnf=read_problem(in,argv[2],prepared,source);
++  Symbol cnf;
++#ifdef SMTLIBC
++  if (typed) cnf=read_typed_problem(in,argv[2]);
++  else
++#endif
++    cnf=read_problem(in,argv[2],prepared,source);
+   if (in != stdin) require(fclose(in) == 0,"close problem input");
+   require(!metadata.roles.challenge,"input already has a challenge");
+   Symbol challenge=fresh(Not,cnf,cnf);
+diff --git a/smt/typed-uf.inc b/smt/typed-uf.inc
+new file mode 100644
+index 0000000..9303177
+--- /dev/null
++++ b/smt/typed-uf.inc
+@@ -0,0 +1,175 @@
++/* TypedUF.md. Only the typed input adapter is optional. Signature layout,
++ * source formula encoding and snapshot construction are shared. */
++#include "typed.h"
++
++enum { TYPED_LIMIT = 1000000, TYPED_DEPTH = 1024 };
++
++typedef struct {
++  const smt_problem* problem;
++  Expr* names;
++  Application* arena;
++  size_t visits, applications;
++} TypedInput;
++
++typedef struct {
++  size_t first, arity;
++  const Evaluated* args;
++} Parameters;
++
++static Expr typed_ops[] = {
++    [SMT_TRUE] = {.text = "true"},  [SMT_FALSE] = {.text = "false"}, [SMT_NOT] = {.text = "not"},
++    [SMT_AND] = {.text = "and"},    [SMT_OR] = {.text = "or"},       [SMT_XOR] = {.text = "xor"},
++    [SMT_IMPLIES] = {.text = "=>"}, [SMT_EQ] = {.text = "="},        [SMT_ITE] = {.text = "ite"}};
++
++static Evaluated typed_application(TypedInput* input, Expr* head, const Evaluated* args, size_t n,
++                                   bool boolean) {
++  if (!n) return (Evaluated){head, boolean, 1, 1};
++  require(n < TYPED_LIMIT && ++input->applications <= TYPED_LIMIT, "typed application limit");
++  Evaluated out = {.boolean = boolean, .size = 1, .depth = 1};
++  for (size_t i = 0; i < n; ++i) {
++    require(args[i].size <= TYPED_LIMIT - out.size && args[i].depth < TYPED_DEPTH,
++            "typed expansion limit");
++    out.size += args[i].size;
++    if (out.depth <= args[i].depth) out.depth = args[i].depth + 1;
++  }
++  Application* app = allocate(1, sizeof(*app) + (n + 1) * sizeof(Expr*));
++  app->next = input->arena;
++  input->arena = app;
++  app->term = (Expr){.items = app->args, .count = n + 1};
++  app->args[0] = head;
++  for (size_t i = 0; i < n; ++i) app->args[i + 1] = args[i].term;
++  out.term = &app->term;
++  return out;
++}
++
++static Evaluated typed_comparison(TypedInput* input, smt_operator op, const Evaluated* args,
++                                  size_t n) {
++  bool pairwise = op == SMT_DISTINCT;
++  require(n >= 2 && (!pairwise || n <= TYPED_LIMIT / (n - 1)), "typed comparison limit");
++  size_t count = pairwise ? n * (n - 1) / 2 : n - 1;
++  require(count <= TYPED_LIMIT / (pairwise ? 4 : 3), "typed comparison size limit");
++  Evaluated* parts = allocate(count, sizeof(*parts));
++  size_t k = 0;
++  for (size_t i = 0; i + 1 < n; ++i) {
++    size_t end = pairwise ? n : i + 2;
++    for (size_t j = i + 1; j < end; ++j) {
++      Evaluated pair[] = {args[i], args[j]};
++      Evaluated eq = typed_application(input, &typed_ops[SMT_EQ], pair, 2, true);
++      parts[k++] = pairwise ? typed_application(input, &typed_ops[SMT_NOT], &eq, 1, true) : eq;
++    }
++  }
++  Evaluated result =
++      count == 1 ? parts[0] : typed_application(input, &typed_ops[SMT_AND], parts, count, true);
++  free(parts);
++  return result;
++}
++
++static Evaluated typed_term(TypedInput* input, size_t id, Parameters env, size_t depth) {
++  require(depth <= TYPED_DEPTH && ++input->visits <= TYPED_LIMIT, "typed traversal limit");
++  const smt_node* node = smt_get_node(input->problem, id);
++  require(node != NULL, "invalid typed node");
++  if (node->op == SMT_PARAMETER) {
++    require(id >= env.first && id - env.first < env.arity, "unbound typed parameter");
++    return env.args[id - env.first];
++  }
++  size_t n = node->arity;
++  require(n <= TYPED_LIMIT - input->visits, "typed argument limit");
++  Evaluated* args = n ? allocate(n, sizeof(*args)) : NULL;
++  for (size_t i = 0; i < n; ++i) args[i] = typed_term(input, node->children[i], env, depth + 1);
++  Evaluated result;
++  if (node->op == SMT_CALL) {
++    const smt_signature* sig = smt_get_signature(input->problem, node->function);
++    require(sig && sig->kind != SMT_DECLARATION && sig->arity == n, "invalid typed call");
++    Parameters body = {sig->first_parameter, n, args};
++    result = typed_term(input, sig->body, body, depth + 1);
++  } else if (node->op == SMT_USER) {
++    const smt_signature* sig = smt_get_signature(input->problem, node->function);
++    require(sig && sig->kind == SMT_DECLARATION, "expected typed declaration");
++    result = typed_application(input, &input->names[node->function], args, n, !node->sort);
++  } else if (node->op == SMT_DISTINCT || node->op == SMT_EQ) {
++    result = typed_comparison(input, node->op, args, n);
++  } else if ((node->op == SMT_IMPLIES || node->op == SMT_XOR) && n > 2) {
++    bool right = node->op == SMT_IMPLIES;
++    result = args[right ? n - 1 : 0];
++    for (size_t i = 1; i < n; ++i) {
++      Evaluated pair[] = {right ? args[n - 1 - i] : result, right ? result : args[i]};
++      result = typed_application(input, &typed_ops[node->op], pair, 2, true);
++    }
++  } else {
++    require(node->op >= SMT_TRUE && node->op <= SMT_ITE && typed_ops[node->op].text,
++            "unsupported typed operator");
++    result = typed_application(input, &typed_ops[node->op], args, n, !node->sort);
++  }
++  free(args);
++  return result;
++}
++
++static void typed_signature(TypedInput* input, const char* data) {
++  size_t n = smt_signature_count(input->problem);
++  input->names = allocate(n, sizeof(*input->names));
++  declarations = allocate(n, sizeof(*declarations));
++  for (size_t i = 0; i < n; ++i) {
++    const smt_signature* sig = smt_get_signature(input->problem, i);
++    if (sig->kind != SMT_DECLARATION) continue;
++    require(sig->result || !sig->arity, "typed challenge does not encode predicates");
++    for (size_t j = 0; j < sig->arity; ++j)
++      require(sig->domain[j] != 0, "typed challenge does not encode Boolean arguments");
++    require(sig->name.length && sig->name.length < SIZE_MAX, "empty or oversized declaration");
++    char* name = allocate(sig->name.length + 1, 1);
++    memcpy(name, data + sig->name.offset, sig->name.length);
++    declarations[declaration_count++] =
++        (Declaration){.name = name, .arity = sig->arity, .boolean = !sig->result};
++    insert(&source_names, name, declaration_count);
++    input->names[i] = (Expr){.text = name, .quoted = true};
++  }
++  build_signature();
++}
++
++static Symbol read_typed_problem(FILE* file, const char* path) {
++  char* data = NULL;
++  size_t capacity = 0, size = 0;
++  do {
++    require(size <= SIZE_MAX - 65536, "input too large");
++    data = reserve(data, &capacity, size + 65536, 1);
++    size += fread(data + size, 1, 65536, file);
++    require(!ferror(file), "reading typed input");
++  } while (!feof(file));
++  smt_diagnostic diag;
++  smt_problem* problem = smt_parse_uf(data, size, &diag);
++  if (!problem) {
++    fprintf(stderr, "%s: byte %zu: %s\n", path, diag.offset, diag.message);
++    exit(EXIT_FAILURE);
++  }
++  /* The library also accepts standalone fragments. Require a full query
++   * here, using only command heads from its lexer after whole-script validation. */
++  smt_reader scan = smt_read(data, size);
++  bool logic = false, query = false;
++  for (;;) {
++    smt_event e = smt_next(&scan);
++    if (e.kind == SMT_EOF) break;
++    require(e.kind != SMT_ERROR, "invalid typed command stream");
++    if (e.kind != SMT_HEAD) continue;
++    if (e.length == 9 && !memcmp(data + e.offset, "set-logic", 9)) logic = true;
++    if (e.length == 9 && !memcmp(data + e.offset, "check-sat", 9)) query = true;
++  }
++  require(logic && query, "expected set-logic QF_UF and check-sat");
++  TypedInput input = {.problem = problem};
++  typed_signature(&input, data);
++  for (size_t i = 0; i < smt_assertion_count(problem); ++i) {
++    input.visits = input.applications = 0;
++    Evaluated root = typed_term(&input, smt_get_assertion(problem, i)->root, (Parameters){0}, 1);
++    require(root.boolean, "expected typed Boolean root");
++    add_source(root.term);
++    while (input.arena) {
++      Application* next = input.arena->next;
++      free(input.arena);
++      input.arena = next;
++    }
++  }
++  free(input.names);
++  smt_problem_free(problem);
++  free(data);
++  Symbol result = named_tree(And, clauses, count, True, "cnf");
++  free(clauses);
++  return result;
++}
+diff --git a/tests/test-typed-uf.py b/tests/test-typed-uf.py
+new file mode 100644
+index 0000000..ac2a07c
+--- /dev/null
++++ b/tests/test-typed-uf.py
+@@ -0,0 +1,78 @@
++"""Compare the optional typed reader with independently written source expansions."""
++
++import random
++import subprocess
++import tempfile
++from pathlib import Path
++
++
++def run(*args, data=b"", ok=True):
++    result = subprocess.run(args, input=data, capture_output=True, timeout=30)
++    if (result.returncode == 0) != ok:
++        raise AssertionError((args, data[:500], result.returncode, result.stderr[:500]))
++    return result
++
++
++logic = "(set-logic QF_UF)"
++header = ("(declare-sort U 0)(declare-const a U)(declare-const b U)"
++          "(declare-fun f (U) U)(declare-const p Bool)(declare-const q Bool)")
++
++
++with tempfile.TemporaryDirectory() as tmp:
++    ax = Path(tmp) / "ax"
++    run("./build-axioms", "--fragment", "equality", ax)
++
++    def snapshot(body, typed=True, ok=True, complete=True):
++        tool, flag = (("smt/build-typed-challenge", "--typed-source") if typed else
++                      ("smt/build-challenge", "--source"))
++        src = logic + body + "(check-sat)" if complete else body
++        out = run(tool, ax, "-", "-", flag, data=src.encode(), ok=ok)
++        if ok:
++            assert out.stdout
++        else:
++            assert not out.stdout, out.stdout[:40]
++        return out.stdout
++
++    def compare(original, explicit):
++        assert snapshot(original) == snapshot(explicit, False), (original, explicit)
++
++    compare("", "")
++    compare("(declare-sort A 0)(declare-sort B 0)(declare-const x A)"
++            "(declare-const y B)(declare-fun h (A B) B)(assert (= (h x y) y))",
++            "(declare-sort U 0)(declare-const x U)(declare-const y U)"
++            "(declare-fun h (U U) U)(assert (= (h x y) y))")
++    compare(header + "(define-fun pick ((p Bool)(x U)) U (ite p (f x) b))"
++            "(define-const z U (pick q a))(assert (= (! z :named r) r))",
++            header + "(assert (= (ite q (f a) b) (ite q (f a) b)))")
++    compare(header + "(assert (distinct a b (f b)))",
++            header + "(assert (and (not (= a b)) (not (= a (f b))) (not (= b (f b)))))")
++    compare(header + "(assert (= p q p))(assert (xor p q p))(assert (=> q p q))",
++            header + "(assert (and (= p q) (= q p)))(assert (xor (xor p q) p))"
++            "(assert (=> q (=> p q)))")
++    compare(header + "(assert p)(assert p)(assert (not p))",
++            header + "(assert p)(assert p)(assert (not p))")
++    assert snapshot(header + "(assert p)") != snapshot(header + "(assert q)")
++    for bad in (
++        header + "(assert (= a p))",
++        header + "(declare-sort V 0)(declare-const v V)(assert (= a v))",
++        header + "(declare-fun bad (U) Bool)",
++        header + "(declare-fun bad (Bool) U)",
++        header + "(assert (let ((x p)) (! x :named bad)))",
++        header + "(define-fun g ((x U)) U (g x))",
++        header + "(assert (distinct a true))",
++    ):
++        snapshot(bad, ok=False)
++    for bad in ("(check-sat)", logic + "(assert true)", logic + "(check-sat)(assert false)"):
++        snapshot(bad, ok=False, complete=False)
++
++    rng = random.Random(20261222)
++    for _ in range(1000):
++        p, q = rng.choices(["p", "q", "(not q)", "(= a b)", "(xor q p)"], k=2)
++        a, b = rng.choices(["a", "b", "(f a)", "(ite p b a)"], k=2)
++        compare(header + f"(define-fun g ((p Bool)(x U)) U (ite p (f x) b))"
++                f"(assert (let ((v {p})(x {a})) (distinct (g v x) {b})))"
++                f"(assert (! {q} :named result))(assert result)",
++                header + f"(assert (not (= (ite {p} (f {a}) b) {b})))"
++                f"(assert {q})(assert {q})")
++
++print("typed and explicit challenges matched, including 1000 generated pairs")

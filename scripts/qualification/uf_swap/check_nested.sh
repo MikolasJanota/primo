@@ -13,7 +13,7 @@ echo solve >>"$CALLS"
 exec "$REAL_CADICAL" "$@"
 SH
 chmod +x "$out/count"
-for n in 2 3 4 8 16;do
+for n in {2..16}; do
   src="$out/$n.smt2" proof="$out/$n.alethe" ch="$out/$n.umd" cert="$out/$n.ump"
   bash "$suite/generate_nested.sh" "$n" unsat >"$src"
   test "$("$Z3" "$src")" = unsat

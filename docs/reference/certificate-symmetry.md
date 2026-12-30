@@ -96,44 +96,102 @@ the original challenge.
 ## What sharing has achieved
 
 The [independent-pair construction](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
-already avoids a separate SAT solve for each case. Its written proofs
-still repeat a large conjunction called the *guard*. Each pair contributes
-three conditions. A *projection* extracts one of these conjuncts.
-The {certsource}`Boolean writer <src/smt/alethe_symmetry.cpp#L165>`
-prints the entire guard in each clause that says the guard implies
-one condition. In the
-{download}`16-pair proof <../evidence/data/uf-nested-export-16.alethe.gz>`,
-816 projection steps using `and_pos` occupy 1,071,030 of the 2,168,527
-uncompressed bytes. Each of the 17 theorems has 48 such projections.
+uses one restricted SAT refutation. Sharing that refutation still leaves
+a question about the text of the proof. How often must we write the
+conditions under which it holds?
 
-The {certsource}`object writer <src/smt/alethe_symmetry.cpp#L753>` assumes the guard in a local scope, projects
-from the assumption by label and discharges it before generalizing.
-What happens if we use that technique for the first Boolean theorem?
+Call the conjunction of these conditions the *guard* $G$. Each pair
+contributes three conjuncts. A *projection* obtains one conjunct.
+The [original writer](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
+printed all of $G$ each time it derived $\neg G \lor A_i$.
+In the {download}`original 16-pair proof <../evidence/data/uf-nested-export-16.alethe.gz>`,
+the 816 projections alone occupy 1,071,030 of the 2,168,527 bytes.
 
 ## Testing a smaller proof
 
-In the first theorem, open a scope inside the Boolean parameter binder.
-Assume the guard once. Project its conjuncts with `and`, resolve to the
-goal and discharge the assumption with `subproof`. This recovers the
-original clause $\neg G \lor H$ for guard $G$ and goal $H$. Every later
-theorem and application stays unchanged.
+The {guardsource}`Boolean writer <src/smt/alethe_symmetry.cpp#L344>`
+now opens a local scope inside **every** theorem binder. It assumes the
+guard once. Like the {guardsource}`object writer <src/smt/alethe_symmetry.cpp#L758>`,
+it can then cite that assumption by label. Here is the first projection
+from the [two-pair example](certificate-production.md#two-independent-uf-pairs).
 
-SLURM job `678880` checked each pair of files against the same original
-input. Sizes count uncompressed Alethe bytes.
+```text
+(step s2 (cl (or primo!2x0 primo!2x1)) :rule and :premises (guard2) :args (0))
+```
+
+Index zero selects the first domain disjunction. While the assumption
+is active, resolution can use this disjunction directly. In the first
+theorem the writer follows the LRAT dependencies to obtain the goal $H$.
+In each later theorem two applications of the preceding theorem yield $H$
+by cases. In both situations `subproof` discharges the guard to give
+$\neg G \lor H$. The enclosing binder can now close. Only the closed
+theorem is needed for the next pair.
+
+The {download}`v62 reader change <../../contrib/patches/micromath/uf-typed-v62/0037-Check-local-Boolean-guard-scopes.patch>`
+records the opening row and the closing label in `replay`. It checks
+the single assumption, each indexed projection, the discharge label and
+the exact final unit. It hides the block's labels before reading another
+premise. The reader supports one such inner scope at a time. At `bind`
+it independently proves the Boolean implication as before. No guard
+becomes an extra assertion in the kernel challenge.
+
+SLURM job `679251` compared Primo `410bf5f4` and `a0408bfc` on the same
+inputs. Carcara accepted both versions at every size. Each pair produced
+byte-identical uM solutions with the {download}`v62 translator <../../contrib/patches/micromath/uf-typed-v62/README.md>`.
+The columns count uncompressed bytes.
+
+| Pairs | Original Alethe | Scoped Alethe | uM solution |
+|---:|---:|---:|---:|
+| 2 | 31,548 | 27,771 | 64,551 |
+| 3 | 61,779 | 51,093 | 82,629 |
+| 4 | 104,938 | 82,042 | 93,445 |
+| 8 | 432,348 | 279,927 | 160,588 |
+| 16 | 2,168,527 | 1,053,813 | 333,130 |
+
+At 16 pairs all 17 theorems share their 48 projections locally. The
+proof grew from 1,510 to 1,527 steps because each theorem gained one
+discharge. Its text shrank by **51.4%**. Both proofs use 33 theorem
+applications. Full guards still occur in theorem statements and at
+scope boundaries.
+
+The {download}`release and sanitizer records <../evidence/data/uf-guard-sharing-v62.json.gz>`
+cover every supported size from 2 through 16 independent pairs. Jobs
+`679333` and `679334` counted one CaDiCaL invocation per proof. Both
+builds produced identical proof and solution hashes at each size.
+The generated controls in array `679245` also agreed with Z3 on 3,000
+inputs with two to five pairs. Both checkers accepted the 1,500 UNSAT
+proofs. Primo published no proof for any of the 1,500 SAT controls.
+
+The {download}`paired archive <../evidence/data/uf-guard-sharing-v62.tar.gz>`
+contains the inputs, proofs, challenges, solutions, checksums, step counts
+and one timing and memory sample per phase. Export includes Primo's
+publication check. The separate Carcara measurement repeats verification.
+Use the {download}`measurement script <../../scripts/qualification/uf_swap/measure_scopes.sh>`
+with the [example environment](certificate-production.md#run-the-examples),
+`AX` pointing to the equality axioms, `BASELINE` pointing to the previous
+Primo binary and a fresh directory as its argument.
+
+## Why the reader version matters
+
+The first experiment changed only the first theorem. Every later
+theorem and application stayed unchanged. SLURM job `678880` compared
+these intermediate proofs with the originals.
 
 | Pairs | Original | Scoped | Carcara | uM v61 |
 |---|---:|---:|---|---|
 | 2 | 31,548 | 29,878 | Both valid | Original proven. Translation stopped at byte 439 for the scoped proof. |
 | 16 | 2,168,527 | 2,035,108 | Both valid | Original proven. Translation stopped at byte 3,228 for the scoped proof. |
 
-The {download}`Boolean reader <../../contrib/patches/micromath/uf-typed-v61/0036-Replay-scoped-typed-exchange-theorems-by-kernel-spec.patch>`
+The {download}`v61 Boolean reader <../../contrib/patches/micromath/uf-typed-v61/0036-Replay-scoped-typed-exchange-theorems-by-kernel-spec.patch>`
 in `smt/prove-uf-lemmas.c` requires an anchor with
 parameters and no enclosing scope. The new anchor opens a local proof
 while the binder is active. Both attempts report `Boolean anchor` before
-a kernel solution exists. This explains why the public writer still emits
-explicit projections. The reduction here covers only the first theorem.
+a kernel solution exists. Jobs `679226` and `679227` replayed all four files with v62 and rejected
+six malformed variants, including a reference to a closed guard. The
+{download}`scope tests <../../scripts/qualification/uf_swap/check_scopes.sh>`
+reproduce those checks.
 
-To repeat the comparison, unpack the
+To repeat the historical v61 failure, unpack the
 {download}`two inputs and four proofs <../evidence/data/uf-boolean-scopes.tar.gz>`
 in a fresh directory. In a SLURM job, set `UM` to the built
 {ref}`v61 checkout <uf-object-replay>` and `CARCARA` to the checker executable.

@@ -3,6 +3,66 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "uf-boolean-scopes-v62",
+      "date": "2026-12-30",
+      "kind": "SLURM independent-pair Alethe scope qualification and paired replay",
+      "commit": "a0408bfc929079f1e5e7be33671d4dd0dfa2eb0a",
+      "baseline": "410bf5f4ea904d171ded0dca17c526436b8f86d7",
+      "um_commit": "b0519b1a2d42e388d614eee964ad48377833c996",
+      "queue": "contrib/patches/micromath/uf-typed-v62",
+      "sha256": {
+        "docs/evidence/data/uf-guard-sharing-v62.json.gz": "8d7cb914e39935d9970647ee4767be9bf338d092f90c3902ef186bce1b19049d",
+        "docs/evidence/data/uf-guard-sharing-v62.tar.gz": "7b5793bdd651f6d9e6163e3a5c90953dbe40c099f0100cb4bb2f167b7cd1ce84",
+        "contrib/patches/micromath/uf-typed-v62/SHA256SUMS": "2efb6a8558915599998bf9420be2fd243daeda222065d7e80951d91716483f68",
+        "scripts/qualification/uf_swap/qualify_export.py": "c576e3e2452e19314d6b90c95a78a2c9269c3dcafe7ec26e798998ccfbe26f90",
+        "scripts/qualification/uf_swap/check_nested.sh": "6edcbade75555ab1fd5a22b5038d44e542095834f794dba99992ec632ed33fc5",
+        "scripts/qualification/uf_swap/measure_scopes.sh": "8abdfba167ef42a04c91db338e77051802d4881ca9823d7e54fb6bf88102a1dd",
+        "scripts/qualification/uf_swap/check_scopes.sh": "8089ee19a040c71e209a83d3e978e47948c28aeffcb988320e56b3bc813b43e8"
+      },
+      "environment": "Primo Release and Debug address sanitizer builds 679222 and 679223, compute, 5 requested CPUs, 8 GiB and 30 min. C reader built from offline recovery, release 679215 and ASan/UBSan 679218. Carcara 819f309 strict parsing on the original input. Equality axioms, typed-source challenges and unchanged check-solution. All replay and test jobs used gpu partition CPUs only.",
+      "commands": [
+        "scripts/slurm_prepare_benchmark_workspace.py --build-via-slurm --jobs 5 --extra-target all --reuse-dependencies --reuse-dependencies-from PREVIOUS --cxx-header-manifest HEADERS --no-sync (staged tracked source and test subset, Debug also CMAKE_BUILD_TYPE=Debug PRIMO_SANITIZERS=address with cluster GCCcore/11.3.0 linker path and -no-pie)",
+        "Recover and build as in the queue README. Set SUITE to the absolute path of scripts/qualification/uf_swap.",
+        "python3 \"$SUITE/check_objects.py\" \"$UM/checked\"",
+        "bash \"$SUITE/check_scopes.sh\" \"$OUTPUT\"",
+        "From UM: python3 tests/test-uf-lemmas.py \"$SUITE\" \"$LEGACY\" && bash \"$SUITE/check_nested.sh\" \"$NESTED\"",
+        "From UM: bash \"$SUITE/measure_scopes.sh\" \"$PAIRED\" with BASELINE and PRIMO set to the respective binaries",
+        "From UM: python3 \"$SUITE/qualify_export.py\" \"$((420000+SLURM_ARRAY_TASK_ID))\" 100 \"$OUTPUT\" --nested",
+        "Run all three Bash examples in docs/reference/certificate-production.md with the release builds."
+      ],
+      "limits": "Reader builds and object checks 4 CPUs 8 GiB 9 min, object command timeout 90 s. Archived scopes 1 CPU 3 GiB 3 min. Live exports, examples and paired run 1 CPU 4 GiB 6 min, 90 s per measured command. Leak checks disabled in paired sanitized tests. Tests use 4 CPUs 8 GiB.",
+      "archive_replay": "679215 and 679218 each accepted ten object proofs and rejected nine mutations. 679226 and 679227 each checked the original and partially scoped proofs from 678880 on both sizes and rejected six damaged cases. The original and scoped solutions matched byte for byte.",
+      "live_replay": "679238 release and 679235 sanitized. Four legacy proofs verified, 18 expected rejections. Five independent-pair sizes verified against Z3, Carcara and the independent kernel. Jobs 679333 and 679334 repeated the suite across every width from 2 to 16 with the same binaries (release and sanitized respectively). All 15 Alethe hashes and all 15 solution hashes matched across builds. One external SAT call at each size. Rejected a damaged resolution premise, substitution, changed challenge, SAT control, oversized input and failed SAT backend. Job 679239 verified all five example solutions.",
+      "paired": {
+        "job": 679251,
+        "inputs": "generate_nested.sh N unsat for N in 2,3,4,8,16",
+        "results": "5/5 verified per writer, 0 wrong, 0 timeouts, 0 errors. Same original per pair and identical UMP bytes. Projection clauses replaced in all 17 theorems at 16 pairs. 2168527 to 1053813 uncompressed bytes. No proof definitions or lets requiring separate expansion.",
+        "timing": "One sample per command, seconds and Linux RUSAGE_CHILDREN ru_maxrss in KiB. Export includes checking. Translation includes validation. Separate Carcara and kernel times are rechecks. No speed claim.",
+        "files": "sizes.csv, resources.csv, SHA256SUMS, input, challenge, Alethe and UMP files in the paired tar archive"
+      },
+      "fuzz": {
+        "array": 679245,
+        "tasks": "0-29%4",
+        "generator": "qualify_export.py nested, 2 to 5 pairs, seeds 420000-420029, 100 per task",
+        "reference": "$Z3 case.smt2",
+        "limits": "1 CPU, 2 GiB, 8 min per task, 45 s per subprocess",
+        "count": 3000,
+        "passed": 3000,
+        "checked_unsat": 1500,
+        "declined_sat": 1500,
+        "wrong_answer": 0,
+        "crash": 0,
+        "parser_type_errors": 0,
+        "timeout": 0,
+        "unexpected_unsupported": 0,
+        "reference_disagreement": 0,
+        "invalid_certificate": 0,
+        "artifacts": "primo-guard-v62/fuzz-$SLURM_JOB_ID, summaries in uf-guard-sharing-v62.json.gz. No failures."
+      },
+      "checks": "679242 make asan-test, 55/55, strict initialization and leak detection. 679322 make check, 55/55 CTest and 599 Python tests with 4 skips. Both used the prepared dependencies with make -o contrib-required.",
+      "development": "679216 missing system sanitizer runtimes fixed with staged GCCcore library path. 679240 lacked /usr/bin/time on compute node, replaced by Python subprocess timing and resource accounting. 679241 and 679317 needed additional Python fixtures and lint tools in the staged workspace. No solver change between attempts."
+    },
+    {
       "id": "uf-boolean-scopes-v61",
       "date": "2026-12-30",
       "kind": "SLURM documentation replay and Boolean scope compatibility probe",

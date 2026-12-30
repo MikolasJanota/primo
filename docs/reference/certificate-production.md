@@ -34,16 +34,15 @@ the source conversion.
 Run each Bash block from the Primo repository root in a SLURM compute job.
 Export absolute executable paths in `PRIMO`, `CADICAL` (with LRAT support)
 and `CARCARA`. Set `UM` to the absolute root of a built
-{download}`uM v60 checkout <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
-Follow its recovery and build instructions and include the additional
-`smt/prove-lra` make target for the Real example. Each block prints a fresh
+{download}`uM v62 checkout <../../contrib/patches/micromath/uf-typed-v62/README.md>`.
+Follow its recovery and build instructions. Each block prints a fresh
 output directory and keeps its files. For Carcara alone, stop after
 `"$CARCARA" check` and omit the uM setup.
 
-SLURM job `678975` ran all three blocks with Primo `410bf5f4`,
-Carcara `819f309` and uM v60. All five solutions passed the independent
+SLURM job `679239` ran all three blocks with Primo `a0408bfc`,
+Carcara `819f309` and uM v62. All five solutions passed the independent
 kernel check. The [symmetry chapter](certificate-symmetry.md#testing-a-smaller-proof)
-explains why a proposed change to the second proof needs more checker work.
+explains how the reader checks the local guard in the second proof.
 
 ### Real inequalities
 
@@ -104,14 +103,14 @@ The count measures theorem applications. The
 {ref}`nested construction <lifting-restricted-sat>` uses one restricted
 CaDiCaL refutation, then two applications per row to remove its exclusion
 and one final application to the original equalities. The typed challenge
-uses equality axioms. The v60 translator reconstructs the Boolean lemmas
+uses equality axioms. The v62 translator reconstructs the Boolean lemmas
 and their substitutions before the kernel checks the resulting solution.
 The {download}`qualification script <../../scripts/qualification/uf_swap/check_nested.sh>`
-also changes a pivot, a substitution and the challenge to test rejection.
+also changes a resolution premise, a substitution and the challenge to test rejection.
 
 For a **shared domain**, use the {ref}`separate test examples <uf-exchange-examples>`.
 That writer binds object parameters and discharges adjacent exchanges.
-Use {ref}`uM v61 <uf-object-replay>` for this step. Its translator handles
+The {ref}`object replay introduced in v61 <uf-object-replay>` also works in v62. It handles
 the ten archived proofs that v60 rejected. Both Carcara and the independent
 kernel accepted them against the original inputs. The public nested exporter still requires
 2 to 16 independent pairs.
@@ -159,7 +158,7 @@ small example, record which input the challenge builder read.
 1. The {certsource}`CLI <src/cli/checked_alethe.cpp#L213>` refuses an existing
    destination and snapshots the input. A worker constructs a private
    candidate. Explicit UF symmetry selects
-   {certsource}`construct_symmetry_alethe <src/smt/alethe_symmetry.cpp#L820>`,
+   {guardsource}`construct_symmetry_alethe <src/smt/alethe_symmetry.cpp#L825>`,
    which checks the input pattern and the symmetry detector's result.
    The following two steps describe the Real route.
 2. During the Auto query, the {certsource}`exporter <src/smt/cnf_export.cpp#L748>`

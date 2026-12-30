@@ -1,0 +1,55 @@
+From 94b6c3585cb9a02d5e4780c22b8a187090610af2 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 23 Dec 2026 01:54:00 +0100
+Subject: [PATCH 29/31] UF Boolean lemmas 1/3: specify checked schema and
+ guarded replay obligations
+
+---
+ smt/BooleanLemmas.md | 38 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 38 insertions(+)
+ create mode 100644 smt/BooleanLemmas.md
+
+diff --git a/smt/BooleanLemmas.md b/smt/BooleanLemmas.md
+new file mode 100644
+index 0000000..4688625
+--- /dev/null
++++ b/smt/BooleanLemmas.md
+@@ -0,0 +1,38 @@
++# Boolean lemma reconstruction (v59)
++
++Local design for the Alethe rules in Primo's certificate coverage note,
++“Sharing a Boolean lemma in Alethe” and “Checking a single two-value
++exclusion”. This is a separate bounded reader for untrusted proofs.
++Use the same equality fragment, typed challenge and independent checker.
++
++1. Read the original QF_UF statement and match the ordered proof assumptions
++   by typed ID. Use existing metadata and definitions to prove an alignment
++   with the exact challenge. Split the conjunction into implications from
++   this guard to each assertion. Ground rows always retain this guard.
++2. Use the C reader for command events and typed ground terms. Retain a
++   bounded syntax tree for proof-only binders, clause comparison and
++   labels. Only earlier rows in the same scope can be cited. Reject local
++   assumptions, nested scopes, duplicate labels and unbound formals.
++3. Validate the local propositional fragment structurally. At bind, demand
++   a pointwise equality to true with matching fresh Bool parameters.
++   Abstract them as distinct projection atoms. Independently prove the
++   body by boolean_lemma_acquire without input assumptions. No kernel
++   theorem about quantification is asserted. Track the precise bind,
++   qnt_simplify, trans, equiv2 and resolution chain to the universal unit.
++4. For forall_inst, check the substitution against the typed ordered
++   arguments, the disjunction and its clausification. Only resolution
++   against the corresponding universal unit licenses use of the retained
++   BooleanLemma. Share its derivation across all applications. Release
++   the handle after replay. Check every resulting statement.
++5. Replay ground Boolean implications and equality symmetry/transitivity
++   using the existing proof library. No SAT search or re-solving of the
++   whole problem. Require the empty clause. End with an explicit kernel
++   substitution for the original challenge before slicing. The driver
++   checks the private output before linking it into place.
++
++For this small fragment a linear label table and pairwise literal comparison
++are adequate. Lookup is quadratic over the trace in the worst case. Boolean
++reconstruction can be exponential and is budgeted. Test both swap examples,
++fresh labels, altered substitution, wrong sort, escaping assumptions,
++foreign dependencies, malformed anchors and changed challenges. Preserve
++the existing non-schema replay and negative controls.

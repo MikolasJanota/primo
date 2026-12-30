@@ -1,0 +1,212 @@
+From 9ef72626e171ebbc07db7a3c905dfb13eeb1b3cc Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 14:11:53 +0100
+Subject: [PATCH] Share indexed Boolean gate proofs between UF and LRA replay
+
+---
+ Makefile                  |  1 +
+ smt/PreparedUF.md         | 20 ++++++++++++++++
+ smt/alethe-boolean.inc    | 18 ++------------
+ smt/indexed-gate.inc      | 19 +++++++++++++++
+ smt/prove-lrat.c          | 49 ++++++++++++++++++++++++++++++++-------
+ tests/test-prepared-uf.py | 20 ++++++++++++++++
+ 6 files changed, 103 insertions(+), 24 deletions(-)
+ create mode 100644 smt/indexed-gate.inc
+
+diff --git a/Makefile b/Makefile
+index 44c13a4..1daac70 100644
+--- a/Makefile
++++ b/Makefile
+@@ -190,6 +190,7 @@ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o bu
+ build/smt/primo.o build/smt/build-challenge.o: smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc
+ build/smt/lra-encoding.o: smt/lra-source-terms.inc smt/source-bindings.inc
+ 
++build/smt/prove-lrat.o build/smt/prove-lra.o: smt/indexed-gate.inc
+ build/smt/prove-lra.o: smt/alethe-body.inc smt/alethe-boolean.inc smt/alethe-resolution.inc smt/alethe-scope.inc smt/alethe-equality.inc smt/alethe-structural.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+ LRA_PROVER_OBJECTS = $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 4f46ef8..8978ad0 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -216,3 +216,23 @@ readers also protect their active arithmetic functions. The separate
+ typed UF reader already enforces these restrictions. Run
+ `python3 tests/test-source-names.py` after building the four challenge
+ builders and `build-axioms`.
++
++## Indexed Boolean clauses (v55)
++
++Use the existing LRA indexed gate argument for source UF replay. For a
++two-literal row, match a negative conjunction and a signed operand, or
++a positive disjunction and the complement of a signed operand. Scan the
++borrowed PrimoGate vector for that operand by atom and polarity. Repeated
++matches are interchangeable. Retain the existing Boolean prover for
++unmatched rows and full clauses.
++
++Descend the interned binary definition along the selected index. UF gives
++the extra leaf to the left subtree, LRA to the right. Compose checked
++conjunction projections from root to leaf or disjunction introductions
++from leaf to root. Expand implication, commute the disjunction for OR,
++and justify cancellation of a double negation at a negative OR operand.
++Require the resulting equation to have exactly the SAT clause body.
++Matching alone proves nothing. Copy each definition before constructing
++theorems. The operand scan takes linear time per row and the path takes
++logarithmically many lemma applications and stack frames. This does not
++bound full-clause search or total certificate size.
+diff --git a/smt/alethe-boolean.inc b/smt/alethe-boolean.inc
+index d5b7416..89dd1ac 100644
+--- a/smt/alethe-boolean.inc
++++ b/smt/alethe-boolean.inc
+@@ -83,21 +83,7 @@ static const GateSchema* boolean_schema(const LraExpr* rule) {
+     if (lra_atom(rule, gate_schemas[i].rule)) return gate_schemas + i;
+   return NULL;
+ }
+-/* Project down the compiler's balanced conjunction, or inject up its balanced
+- * disjunction. Only the selected root-to-leaf path requires theorems. */
+-static Theorem indexed_gate(Symbol gate, size_t width, size_t index, bool conjunction) {
+-  if (width == 1)
+-    return proof_as_application(proof_symm(bool_implies_refl(gate)), boolean.Impl, gate, gate);
+-  ThmBody node = fact_head(gate, conjunction ? boolean.And : boolean.Or);
+-  size_t left = width / 2;
+-  bool right = index >= left;
+-  Theorem edge = conjunction ? bool_and_projection(node.x, node.y, right)
+-                             : bool_or_intro(node.x, node.y, right);
+-  Theorem child = indexed_gate(right ? node.y : node.x, right ? width - left : left,
+-                               right ? index - left : index, conjunction);
+-  return conjunction ? bool_implication_transitive(edge, child)
+-                     : bool_implication_transitive(child, edge);
+-}
++#include "indexed-gate.inc"
+ static Theorem full_negative_conj(Symbol gate, size_t n) {
+   if (n == 1) return proof_refl(unary(boolean.Not, gate));
+   ThmBody h = fact_head(gate, boolean.And);
+@@ -161,7 +147,7 @@ static Theorem variadic_gate_clause(LraCertificate* cert, Symbol guard, LraExpr*
+   }
+   Theorem truth;
+   if (indexed) {
+-    Theorem imp = indexed_gate(g, width, index, conjunction);
++    Theorem imp = indexed_gate(g, width, index, conjunction, false);
+     ThmBody endpoints = *get_thm(imp);
+     truth = proof_trans(proof_equation(imp), proof_expand(boolean.Impl, endpoints.x, endpoints.y));
+     if (!conjunction) truth = proof_trans(truth, bool_or_commutative(raw[1], g));
+diff --git a/smt/indexed-gate.inc b/smt/indexed-gate.inc
+new file mode 100644
+index 0000000..8eb147c
+--- /dev/null
++++ b/smt/indexed-gate.inc
+@@ -0,0 +1,19 @@
++/* PreparedUF.md, indexed Boolean clauses. */
++/* Project down the compiler's balanced conjunction, or inject up its balanced
++ * disjunction. Only the selected root-to-leaf path requires theorems. */
++static Theorem indexed_gate(Symbol gate, size_t width, size_t index, bool conjunction, bool extra_left) {
++  if (width == 1)
++    return proof_as_application(proof_symm(bool_implies_refl(gate)), boolean.Impl, gate, gate);
++  Theorem def = theory_node(gate).definition;
++  theory_require(def && get_thm(def)->f == (conjunction ? boolean.And : boolean.Or),
++                 "indexed gate operator");
++  ThmBody node = *get_thm(def);
++  size_t left = width / 2 + (extra_left ? width % 2 : 0);
++  bool right = index >= left;
++  Theorem edge = conjunction ? bool_and_projection(node.x, node.y, right)
++                             : bool_or_intro(node.x, node.y, right);
++  Theorem child = indexed_gate(right ? node.y : node.x, right ? width - left : left,
++                               right ? index - left : index, conjunction, extra_left);
++  return conjunction ? bool_implication_transitive(edge, child)
++                     : bool_implication_transitive(child, edge);
++}
+diff --git a/smt/prove-lrat.c b/smt/prove-lrat.c
+index fe06274..0295ba5 100644
+--- a/smt/prove-lrat.c
++++ b/smt/prove-lrat.c
+@@ -172,6 +172,36 @@ static Theorem prove_choice(const Primo *p,PrimoClause row,const Symbol *values,
+   Theorem rewrite=boolean_equation(impl,body,2,atoms);
+   return proof_trans(proof_equation(fact),rewrite);
+ }
++#include "indexed-gate.inc"
++/* PreparedUF.md. Find a path by signed literal, then prove its exact body. */
++static Theorem indexed_row(PrimoGate g, PrimoClause row, const Symbol *values,
++                           const Symbol *gates, Symbol body) {
++  bool conjunction=g.op==UF_AND;
++  if (row.count!=2 || (!conjunction && g.op!=UF_OR) ||
++      row.literals[0].kind!=(conjunction ? PRIMO_NOT_GATE : PRIMO_GATE)) return 0;
++  PrimoLiteral target=row.literals[1];
++  for (size_t i=0;i<g.count;++i) {
++    PrimoLiteral child=g.args[i];
++    if ((child.kind ^ !conjunction)!=target.kind || child.a!=target.a ||
++        ((child.kind&~1u)==PRIMO_EQ && child.b!=target.b)) continue;
++    Symbol gate=gates[row.literals[0].a];
++    Theorem imp=indexed_gate(gate,g.count,i,conjunction,true);
++    ThmBody ends=*get_thm(imp);
++    Theorem truth=proof_trans(proof_equation(imp),proof_expand(boolean.Impl,ends.x,ends.y));
++    if (!conjunction) {
++      Symbol neg=term(boolean.Not,ends.x,ends.x);
++      truth=proof_trans(truth,bool_or_commutative(neg,gate));
++      if (child.kind&1) {
++        Symbol atom=atom_value(child,values,gates);
++        Theorem cancel=boolean_equation(neg,atom,1,&atom);
++        truth=proof_trans(truth,proof_congruence(boolean.Or,proof_refl(gate),cancel));
++      }
++    }
++    theory_require(get_thm(truth)->f==body,"indexed gate conclusion");
++    return truth;
++  }
++  return 0;
++}
+ static void prove_gate(const Primo *p,size_t i,const PrimoAbstraction *a,
+                        const Symbol *values,const Symbol *gates) {
+   PrimoClause row=p->clauses[i];
+@@ -184,15 +214,18 @@ static void prove_gate(const Primo *p,size_t i,const PrimoAbstraction *a,
+   PrimoLiteral first=row.literals[0];
+   primo_require((first.kind&~1u)==PRIMO_GATE,"expected gate as first literal");
+   PrimoGate g=p->gates[first.a];
+-  size_t n=0;
+-  Symbol *atoms=primo_alloc(g.count,sizeof(*atoms));
+-  for (size_t j=0;j<g.count;++j) {
+-    Symbol s=atom_value(g.args[j],values,gates);
+-    if (s!=boolean.True && s!=boolean.False) atoms[n++]=s;
+-  }
+   Symbol body=gate_tree(boolean.Or,row.literals,row.count,values,gates);
+-  Theorem proof=boolean_tautology(body,n,atoms);
+-  free(atoms);
++  Theorem proof=indexed_row(g,row,values,gates,body);
++  if (!proof) {
++    size_t n=0;
++    Symbol *atoms=primo_alloc(g.count,sizeof(*atoms));
++    for (size_t j=0;j<g.count;++j) {
++      Symbol s=atom_value(g.args[j],values,gates);
++      if (s!=boolean.True && s!=boolean.False) atoms[n++]=s;
++    }
++    proof=boolean_tautology(body,n,atoms);
++    free(atoms);
++  }
+   sat_lrat_add(i+1,a->clauses[i].literals,row.count,body,proof,true);
+ }
+ static void usage(FILE *out) {
+diff --git a/tests/test-prepared-uf.py b/tests/test-prepared-uf.py
+index 3fe58e4..38d09ae 100644
+--- a/tests/test-prepared-uf.py
++++ b/tests/test-prepared-uf.py
+@@ -136,3 +136,23 @@ with tempfile.TemporaryDirectory() as tmp:
+             run(*build[:-1], mode, success=False)
+             if mode == '--prepared':
+                 run(*replay, success=False)
++
++    # Force an indexed clause below the source conjunction projection.
++    # Odd widths exercise both subtree sizes. Use a signed child for OR.
++    for op, index in [('and', 0), ('and', 96), ('or', 48), ('or', 95)]:
++        args = [f'p{i}' for i in range(97)]
++        decls = ''.join(f'(declare-const {p} Bool)' for p in args)
++        p = args[index]
++        if op == 'or':
++            args[index] = f'(not {p})'
++        gate = f"({op} {' '.join(args)})"
++        root_lit = gate if op == 'and' else f'(not {gate})'
++        opposite = f'(not {gate})' if op == 'and' else gate
++        stmt.write_text(f'(set-logic QF_UF){decls}(declare-const q Bool)'
++                        f'(assert (or {root_lit} q))(assert (not q))(assert (not {p}))(check-sat)')
++        run(*build[:-1], '--source')
++        plan.write_text('5 0 2 3 1 4 0\n')
++        result = root / f'{op}-{index}.ump'
++        run(smt / 'prove-lrat', '--source', challenge, stmt, plan, result, '--raw',
++            data=f'(gate {opposite} {p})'.encode())
++        assert b'challenge proven' in run(checker, challenge, result).stdout

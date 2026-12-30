@@ -1,0 +1,775 @@
+From 36761ad7882511671f9079b3ec62d9cf37bbceb5 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 24 Dec 2026 12:17:59 +0100
+Subject: [PATCH 36/36] Replay scoped typed exchange theorems by kernel
+ specialization and local clause proofs
+
+---
+ Makefile              |   2 +-
+ smt/object-lemmas.inc | 555 ++++++++++++++++++++++++++++++++++++++++++
+ smt/prove-uf-lemmas.c |  72 ++++--
+ 3 files changed, 612 insertions(+), 17 deletions(-)
+ create mode 100644 smt/object-lemmas.inc
+
+diff --git a/Makefile b/Makefile
+index 2be40f4..c80d1ea 100644
+--- a/Makefile
++++ b/Makefile
+@@ -82,7 +82,7 @@ SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
+ smt/translate-typed-uf: smt/uf-alethe.c smt/uf-normalize.h smt/uf-sharing.inc smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) smt/uf-alethe.c $(SMTLIBC_SRC) $(LDFLAGS) -o $@
+ 
+-smt/prove-uf-lemmas: $(COMMON) build/sat/clauses.o build/proof-stream.o build/prover/core/export.o build/prover/core/record.o smt/prove-uf-lemmas.c $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++smt/prove-uf-lemmas: smt/object-lemmas.inc $(COMMON) build/sat/clauses.o build/proof-stream.o build/prover/core/export.o build/prover/core/record.o smt/prove-uf-lemmas.c $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) $(filter %.c %.o,$^) $(LDFLAGS) $(RECORD_FLAGS) -o $@
+ 
+ smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+diff --git a/smt/object-lemmas.inc b/smt/object-lemmas.inc
+new file mode 100644
+index 0000000..1025ee3
+--- /dev/null
++++ b/smt/object-lemmas.inc
+@@ -0,0 +1,555 @@
++// ObjectLemmas.md. A schema quantifies the object parameters. Extra
++// projections carry the free constants, so applying it never renames them.
++typedef struct {
++  Expr *params, *body, *label;
++  Theorem theorem;
++  size_t n, *sorts;
++  Symbol* slots;
++  size_t uses;
++} ObjectSchema;
++static ObjectSchema prior_schema, current_schema;
++static size_t object_schemas, object_apps;
++static size_t *free_slot, free_count;
++static size_t level, visible[ROWS];
++static Symbol outer[DEPTH];
++static size_t first[DEPTH], assumptions[DEPTH];
++static Expr* closing[DEPTH];
++static bool in_schema;
++static size_t scope_first;
++static ScratchMark schema_mark;
++static bool named(Expr* e, smt_span name) {
++  return e->tok.kind == SMT_WORD && e->tok.length == name.length &&
++         !memcmp(reader.data + e->tok.offset, source + name.offset, name.length);
++}
++static Symbol object_value(Expr* e, size_t* sort) {
++  require(++visits <= 5000000, "object traversal budget");
++  if (!e->n && in_schema) {
++    for (size_t i = 0; i < current_schema.n; i++)
++      if (same(e, at(at(current_schema.params, i), 0))) {
++        *sort = current_schema.sorts[i];
++        return current_schema.slots[i];
++      }
++  }
++  *sort = 0;
++  if (word(e, "true")) return boolean.True;
++  if (word(e, "false")) return boolean.False;
++  Expr* head = e->n ? at(e, 0) : e;
++  size_t n = e->n ? e->n - 1 : 0;
++  Symbol args[WIDTH];
++  size_t sorts[WIDTH];
++  for (size_t i = 0; i < n; i++) args[i] = object_value(at(e, i + 1), &sorts[i]);
++  if (form(e, "=", 2)) {
++    require(sorts[0] == sorts[1], "mixed equality");
++    return eq_value(args[0], args[1]);
++  }
++  if (form(e, "not", 1)) {
++    require(!sorts[0], "negated object");
++    return unary(boolean.Not, args[0]);
++  }
++  if (n >= 2 && (word(head, "and") || word(head, "or"))) {
++    for (size_t i = 0; i < n; i++) require(!sorts[i], "object in connective");
++    return tree(word(head, "and") ? boolean.And : boolean.Or, args, n);
++  }
++  for (size_t i = 0; i < declaration_count; i++) {
++    const smt_signature* sig = smt_get_signature(graph, i);
++    if (!named(head, sig->name)) continue;
++    require(n == sig->arity && (n || !e->n), "application arity");
++    *sort = sig->result;
++    if (!n) return in_schema ? current_schema.slots[current_schema.n + free_slot[i]] : decls[i];
++    for (size_t j = 0; j < n; j++) {
++      require(sorts[j] == sig->domain[j], "application sort");
++      if (!sorts[j]) args[j] = unary(conditional.RoundBool, args[j]);
++    }
++    return term(decls[i], tree(boolean.Pair, args, n), Y);
++  }
++  require(false, "unknown object expression");
++  return 0;
++}
++static Symbol formula(Expr* e) {
++  size_t sort;
++  Symbol s = object_value(e, &sort);
++  require(!sort, "Boolean required");
++  return s;
++}
++static Symbol object_clause(Row* r) {
++  Symbol s = boolean.False;
++  for (size_t i = r->n; i; i--) {
++    Symbol l = formula(r->lit[i - 1]);
++    s = i == r->n ? l : term(boolean.Or, l, s);
++  }
++  return s;
++}
++static void literals(Expr* e) {
++  if (form(e, "not", 1)) {
++    literals(at(e, 1));
++    return;
++  }
++  if (e->n >= 3 && word(at(e, 0), "or")) {
++    for (size_t i = 1; i < e->n; i++) literals(at(e, i));
++    return;
++  }
++  if (!word(e, "true") && !word(e, "false")) atom(formula(e));
++}
++static Theorem from_outer(Theorem t) {
++  for (size_t i = 1; i <= level; i++) {
++    ThmBody h = *get_thm(t);
++    if (h.x == guard) break;
++    if (h.x == outer[i]) {
++      Symbol next = i == level ? guard : outer[i + 1];
++      ThmBody b = children(next, boolean.And);
++      t = bool_implication_transitive(bool_and_projection(b.x, b.y, false), t);
++    }
++  }
++  require(get_thm(t)->x == guard, "escaped guard");
++  return t;
++}
++static Theorem premise(Row* r) {
++  require(r && r->kind == CLAUSE && r->proof && visible[r - rows] <= level, "unavailable premise");
++  return from_outer(r->proof);
++}
++static Theorem consequence(Theorem t, Symbol target) {
++  require(natoms <= 12, "local Boolean width");
++  return small(t, target, natoms, atoms);
++}
++static void begin_frame(Expr* cmd) {
++  require(level + 1 < DEPTH && cmd->n == 3 && word(at(cmd, 1), ":step"), "local anchor");
++  level++;
++  outer[level] = guard;
++  first[level] = count;
++  closing[level] = at(cmd, 2);
++  assumptions[level] = 0;
++}
++static void seal_frame(void) {
++  size_t n = assumptions[level];
++  require(n, "empty frame");
++  Symbol a[WIDTH];
++  for (size_t i = 0; i < n; i++) a[i] = rows[first[level] + i].clause;
++  Symbol local = tree(boolean.And, a, n);
++  guard = both(outer[level], local);
++  Theorem path = bool_and_projection(outer[level], local, true);
++  for (size_t i = 0; i < n; i++) rows[first[level] + i].proof = select_part(path, n, i);
++}
++static void close_frame(Expr* cmd, Row* r) {
++  require(level && cmd->n == 7 && word(at(cmd, 5), ":discharge") && same(closing[level], r->label),
++          "bad discharge");
++  size_t n = assumptions[level];
++  Expr* list = at(cmd, 6);
++  require(n && n <= 10 && list->n == n && r->n == n + 1 && word(r->lit[n], "false") &&
++              count > first[level] && !rows[count - 1].n,
++          "subproof shape");
++  Theorem contradiction = premise(&rows[count - 1]);
++  natoms = 0;
++  for (size_t i = 0; i < n; i++) {
++    Row* a = &rows[first[level] + i];
++    require(same(at(list, i), a->label) && negative(r->lit[i], unit(a)), "assumption order");
++    atom(a->clause);
++  }
++  for (size_t i = first[level]; i < count; i++) visible[i] = SIZE_MAX;
++  guard = outer[level--];
++  atom(guard);
++  r->clause = object_clause(r);
++  Symbol goal = impl(guard, r->clause);
++  Theorem eq = proof_equation(contradiction);
++  Symbol lhs = get_thm(eq)->f;
++  Theorem law = boolean_tautology(impl(lhs, goal), natoms, atoms);
++  r->proof = as_impl(apply_fact(law, eq), guard, r->clause);
++}
++// The first premise expands and_neg. All but possibly the last conjunct
++// have unit proofs. Derive a contradiction under the extended guard.
++static Theorem join_units(Row* r) {
++  Row* w = r->prem[0];
++  Expr* group = w->lit[0];
++  size_t n = group->n - 1;
++  require(r->m >= 2 && r->n <= 1 && r->m + r->n == n + 2 && negative(unit(r->prem[1]), group),
++          "conjunction resolution");
++  Theorem parts[WIDTH];
++  Symbol missing = r->n ? formula(at(group, n)) : boolean.True;
++  Symbol extra = both(guard, missing);
++  Theorem lift = bool_and_projection(guard, missing, false);
++  for (size_t i = 0; i < n; i++) {
++    if (i + 2 < r->m) {
++      Row* p = r->prem[i + 2];
++      require(same(unit(p), at(group, i + 1)), "changed conjunct");
++      parts[i] = bool_implication_transitive(lift, premise(p));
++    } else {
++      require(negative(unit(r), at(group, n)), "residual literal");
++      parts[i] = bool_and_projection(guard, missing, true);
++    }
++  }
++  Theorem neg = bool_implication_transitive(lift, premise(r->prem[1]));
++  Theorem pair = bool_implications_conjoin(conjoin(parts, n), neg);
++  Symbol g = formula(group);
++  Theorem absurd = small(pair, boolean.False, 1, &g);
++  Symbol goal = impl(guard, r->clause);
++  Symbol vars[] = {guard, missing};
++  require(get_thm(absurd)->x == extra, "unexpected extended guard");
++  Theorem law = boolean_tautology(impl(impl(extra, boolean.False), goal), 2, vars);
++  return as_impl(apply_fact(law, proof_equation(absurd)), guard, r->clause);
++}
++// TypedUF.md and proving-conflicts.c. Congruence for a unary function
++// is substitution into its Let body, then predicate rounding if needed.
++static Theorem object_cong(Row* r) {
++  require(r->m == 1 && form(unit(r), "=", 2), "unary congruence");
++  Expr *e = unit(r), *a = at(e, 1), *b = at(e, 2);
++  require(a->n == 2 && b->n == 2 && same(at(a, 0), at(b, 0)) &&
++              binary(unit(r->prem[0]), "=", at(a, 1), at(b, 1)),
++          "congruence endpoints");
++  size_t fn = 0;
++  while (fn < declaration_count && !named(at(a, 0), smt_get_signature(graph, fn)->name)) fn++;
++  require(fn < declaration_count && smt_get_signature(graph, fn)->arity == 1,
++          "declared application required");
++  ThmBody h = children(r->clause, equality_axioms.Eq);
++  ThmBody l = *get_thm(theory_node(h.x).definition), rr = *get_thm(theory_node(h.y).definition);
++  require(l.f == decls[fn] && l.f == rr.f && l.y == Y && rr.y == Y, "application data");
++  Symbol f = l.f;
++  ThmBody def = *get_thm(theory_node(f).definition);
++  bool pred = def.f == conditional.RoundBool;
++  Symbol raw = pred ? def.x : f;
++  Theorem left = proof_expand(raw, l.x, Y), right = proof_expand(raw, rr.x, Y);
++  Symbol v = get_thm(left)->f;
++  ThmBody call = v == context.Let ? (ThmBody){v, context.Let, X, Y} : children(v, context.Let);
++  Theorem t = eq_let_substitution(l.x, rr.x, call.y);
++  t = logic_rewrite(t, proof_congruence(equality_axioms.Eq, proof_symm(left), proof_symm(right)));
++  if (pred) {
++    t = logic_eq_congruence(conditional.RoundBool, t, t);
++    Theorem x = proof_expand_once(f, l.x, Y), y = proof_expand_once(f, rr.x, Y);
++    t = logic_rewrite(t, proof_congruence(equality_axioms.Eq, proof_symm(x), proof_symm(y)));
++  }
++  require(get_thm(t)->x == r->prem[0]->clause && get_thm(t)->y == r->clause,
++          "congruence conclusion");
++  return bool_implication_transitive(premise(r->prem[0]), t);
++}
++static Theorem object_step(Row* r, Expr* rule) {
++  Row* p = r->prem[0];
++  require(!r->args || word(rule, "and") || word(rule, "not_or") || word(rule, "or_neg"),
++          "unexpected rule arguments");
++  if (word(rule, "and")) {
++    require(r->m == 1 && conjunction(unit(p)) && same(unit(r), at(unit(p), position(r))),
++            "projection");
++    return select_part(premise(p), unit(p)->n - 1, position(r) - 1);
++  }
++  if (word(rule, "resolution") && p && p->kind == WIDE) return join_units(r);
++  if (word(rule, "cong")) return object_cong(r);
++  if (word(rule, "symm") || word(rule, "trans") || word(rule, "not_symm")) {
++    bool neg = word(rule, "not_symm"), trans = word(rule, "trans");
++    require(r->m == (trans ? 2u : 1u) && !r->args && r->n == 1, "equality step");
++    Theorem path = premise(p);
++    Symbol q = p->clause;
++    if (neg) q = children(q, boolean.Not).x;
++    ThmBody a = children(q, equality_axioms.Eq);
++    Theorem law;
++    if (trans) {
++      ThmBody b = children(r->prem[1]->clause, equality_axioms.Eq);
++      require(b.x == a.y, "transitivity chain");
++      path = bool_implications_conjoin(path, premise(r->prem[1]));
++      law = eq_transitivity(a.x, a.y, b.y);
++    } else if (neg) {
++      Theorem eq = proof_diagonal_congruence(boolean.Not, eq_symmetric_values(a.x, a.y));
++      require(get_thm(eq)->out == p->clause && get_thm(eq)->f == r->clause, "negative symmetry");
++      return logic_rewrite(path, eq);
++    } else
++      law = eq_symmetry(a.x, a.y);
++    require(get_thm(law)->y == r->clause, "equality conclusion");
++    return bool_implication_transitive(path, law);
++  }
++  if (word(rule, "equiv_pos2")) {
++    require(!r->m && r->n == 3 && form(r->lit[0], "not", 1) && form(r->lit[1], "not", 1) &&
++                binary(at(r->lit[0], 1), "=", at(r->lit[1], 1), r->lit[2]),
++            "equality implication");
++    ThmBody eq = children(formula(at(r->lit[0], 1)), equality_axioms.Eq);
++    Theorem t = proof_equation(eq_implies(eq.x, eq.y));
++    Symbol vars[] = {eq.x, eq.y, eq_value(eq.x, eq.y)};
++    return weaken(apply_fact(boolean_tautology(impl(get_thm(t)->f, r->clause), 3, vars), t),
++                  r->clause);
++  }
++  if (word(rule, "resolution"))
++    resolution(r);
++  else if (word(rule, "or")) {
++    require(r->m == 1 && unit(p)->n == r->n + 1 && word(at(unit(p), 0), "or"), "disjunction");
++    for (size_t i = 0; i < r->n; i++) require(same(r->lit[i], at(unit(p), i + 1)), "or argument");
++  } else if (word(rule, "not_or")) {
++    require(r->m == 1 && form(unit(p), "not", 1), "negated disjunction");
++    Expr* e = at(unit(p), 1);
++    require(word(at(e, 0), "or") && negative(unit(r), at(e, position(r))), "negative projection");
++  } else if (word(rule, "or_neg")) {
++    require(!r->m && r->n == 2 && word(at(r->lit[0], 0), "or") &&
++                negative(r->lit[1], at(r->lit[0], position(r))),
++            "or inclusion");
++  } else if (word(rule, "false")) {
++    require(!r->m && form(unit(r), "not", 1) && word(at(unit(r), 1), "false"), "false step");
++  } else
++    require(word(rule, "not_not") && !r->m && r->n == 2 && form(r->lit[0], "not", 1) &&
++                form(at(r->lit[0], 1), "not", 1) && negative(at(at(r->lit[0], 1), 1), r->lit[1]),
++            "double negation");
++  natoms = 0;
++  for (size_t i = 0; i < r->n; i++) literals(r->lit[i]);
++  for (size_t i = 0; i < r->m; i++)
++    for (size_t j = 0; j < r->prem[i]->n; j++) literals(r->prem[i]->lit[j]);
++  require(natoms <= 12, "resolution width budget");
++  if (!r->m) return weaken(boolean_tautology(r->clause, natoms, atoms), r->clause);
++  Theorem path = premise(p);
++  for (size_t i = 1; i < r->m; i++) path = bool_implications_conjoin(path, premise(r->prem[i]));
++  return consequence(path, r->clause);
++}
++static Expr* command(void) {
++  smt_event e = smt_next(&reader);
++  location = e.offset;
++  require(e.kind == SMT_OPEN && count < row_limit, "expected command or row budget");
++  return read_expr(e, 0);
++}
++static Row* fresh_row(Expr* cmd) {
++  require(count < row_limit && !lookup(at(cmd, 1)), "duplicate label or row budget");
++  Row* r = rows + count;
++  r->label = at(cmd, 1);
++  visible[count] = level;
++  return r;
++}
++// The quantifier shell is syntactic. Its unit denotes the saved theorem,
++// never a kernel axiom for universal instantiation.
++static Row* shell(const char* rule, Row* p, Row* q) {
++  Expr* c = command();
++  Row* r = fresh_row(c);
++  require(word(at(c, 0), "step") && word(at(c, 4), rule), "schema sequence");
++  fields(c, r);
++  require(!r->args &&
++              r->m == (q   ? 2u
++                       : p ? 1u
++                           : 0u) &&
++              r->prem[0] == p && r->prem[1] == q,
++          "schema references");
++  visible[count++] = SIZE_MAX;
++  return r;
++}
++static void open_schema(Expr* cmd) {
++  require(
++      !level && !in_schema && cmd->n == 5 && word(at(cmd, 1), ":step") && word(at(cmd, 3), ":args"),
++      "object binder");
++  ObjectSchema* s = &current_schema;
++  s->params = at(cmd, 4);
++  s->label = at(cmd, 2);
++  s->n = s->params->n;
++  require(s->n >= 2 && s->n + free_count <= ROWS, "object parameters");
++  s->slots = calloc(s->n + free_count, sizeof(Symbol));
++  s->sorts = calloc(s->n, sizeof(size_t));
++  require(s->slots && s->sorts, "parameter allocation");
++  parameters(s->slots, s->n + free_count, X);
++  for (size_t i = 0; i < s->n; i++) {
++    Expr *pair = at(s->params, i), *name = at(pair, 0);
++    require(
++        pair->n == 2 && name->tok.kind == SMT_WORD && !word(name, "true") && !word(name, "false"),
++        "formal syntax");
++    for (size_t j = 0; j < i; j++)
++      require(!same(name, at(at(s->params, j), 0)), "duplicate formal");
++    for (size_t j = 0; j < declaration_count; j++)
++      require(!named(name, smt_get_signature(graph, j)->name), "shadowing formal");
++    for (size_t j = 1; j < smt_sort_count(graph); j++)
++      if (named(at(pair, 1), *smt_sort_name(graph, j))) s->sorts[i] = j;
++    require(s->sorts[i], "unknown object sort");
++  }
++  scope_first = count;
++  in_schema = true;
++  guard = boolean.True;
++  object_schemas++;
++}
++static void retire(ObjectSchema* s) {
++  free(s->slots);
++  free(s->sorts);
++  *s = (ObjectSchema){0};
++}
++static void close_schema(Row* body) {
++  ObjectSchema* s = &current_schema;
++  require(!level && body->proof && guard == boolean.True && in_schema, "schema closure");
++  Expr* f = unit(body);
++  require(form(f, "not", 1) && conjunction(at(f, 1)), "negated guard");
++  Row* simp = shell("equiv_simplify", NULL, NULL);
++  Expr *e = unit(simp), *eq = at(e, 1), *truth = at(eq, 2);
++  require(binary(e, "=", eq, f) && binary(eq, "=", f, truth) && word(truth, "true"),
++          "pointwise simplification");
++  Row* link = shell("equiv2", simp, NULL);
++  require(link->n == 2 && same(link->lit[0], eq) && negative(link->lit[1], f),
++          "pointwise implication");
++  Row* fact = shell("resolution", link, body);
++  require(same(unit(fact), eq), "pointwise result");
++  Row* bind = shell("bind", NULL, NULL);
++  Expr *b = unit(bind), *u = at(b, 1), *t = at(b, 2);
++  require(same(s->label, bind->label) && form(b, "=", 2) && binary(u, "forall", s->params, f) &&
++              binary(t, "forall", s->params, truth),
++          "bind mismatch");
++  Row* simple = shell("qnt_simplify", NULL, NULL);
++  require(binary(unit(simple), "=", t, truth), "quantified simplification");
++  Row* trans = shell("trans", bind, simple);
++  require(binary(unit(trans), "=", u, truth), "quantified equality");
++  Row* pair = shell("equiv2", trans, NULL);
++  require(pair->n == 2 && same(pair->lit[0], u) && negative(pair->lit[1], truth),
++          "quantified implication");
++  Row* yes = shell("true", NULL, NULL);
++  require(same(unit(yes), truth), "expected true");
++  Row* done = shell("resolution", pair, yes);
++  require(same(unit(done), u), "universal closure");
++  s->body = f;
++  s->label = done->label;
++  Symbol target = body->clause;
++  Theorem law = boolean_tautology(impl(impl(boolean.True, target), target), 1, &target);
++  s->theorem = apply_fact(law, proof_equation(body->proof));
++  // Only the previous closed unit may cross this boundary. The unit is
++  // consumed syntactically by shell(), never by premise().
++  for (size_t i = scope_first; i < count; i++) visible[i] = SIZE_MAX;
++  s->theorem = theory_scratch_return(schema_mark, s->theorem);
++  if (prior_schema.n) require(prior_schema.uses == 2, "missing exchange");
++  retire(&prior_schema);
++  prior_schema = *s;
++  *s = (ObjectSchema){0};
++  in_schema = false;
++}
++static bool substituted(Expr* pattern, Expr* actual, Expr* args) {
++  if (!pattern->n) {
++    for (size_t i = 0; i < prior_schema.n; i++)
++      if (same(pattern, at(at(prior_schema.params, i), 0))) return same(actual, at(args, i));
++    return same(pattern, actual);
++  }
++  if (pattern->n != actual->n) return false;
++  for (size_t i = 0; i < pattern->n; i++)
++    if (!substituted(at(pattern, i), at(actual, i), args)) return false;
++  return true;
++}
++static void apply_schema(Row* r) {
++  ObjectSchema* s = &prior_schema;
++  require(s->n && r->args && r->args->n == s->n && !r->m && form(unit(r), "or", 2),
++          "instance shape");
++  Expr *dis = unit(r), *neg = at(dis, 1), *f = at(dis, 2);
++  Row* closed = lookup(s->label);
++  require(negative(neg, unit(closed)) && substituted(s->body, f, r->args), "substitution mismatch");
++  Symbol* args = calloc(s->n + free_count, sizeof(*args));
++  require(args, "argument allocation");
++  size_t changed = 0;
++  for (size_t i = 0; i < s->n; i++) {
++    size_t sort;
++    args[i] = object_value(at(r->args, i), &sort);
++    require(sort == s->sorts[i], "instance sort");
++    if (in_schema) {
++      require(s->n == current_schema.n && s->uses < 2, "binder mismatch");
++      if (args[i] != current_schema.slots[i]) {
++        require(s->uses == 1 && changed == 0 && i + 1 < s->n &&
++                    args[i] == current_schema.slots[i + 1] &&
++                    same(at(r->args, i + 1), at(at(current_schema.params, i), 0)),
++                "adjacent swap");
++        changed = i + 1;
++      }
++      if (changed && i == changed - 1) {
++        require(s->sorts[i + 1] == current_schema.sorts[i], "swapped sort");
++        args[i + 1] = current_schema.slots[i];
++        i++;
++      }
++    }
++  }
++  if (in_schema) require((changed != 0) == (s->uses == 1), "identity then exchange");
++  for (size_t j = 0; j < declaration_count; j++)
++    if (!smt_get_signature(graph, j)->arity)
++      args[s->n + free_slot[j]] =
++          in_schema ? current_schema.slots[current_schema.n + free_slot[j]] : decls[j];
++  Symbol packed = tree(boolean.Pair, args, s->n + free_count);
++  free(args);
++  Row* pair = shell("or", r, NULL);
++  require(pair->n == 2 && same(pair->lit[0], neg) && same(pair->lit[1], f), "instance clause");
++  Row* result = shell("resolution", pair, closed);
++  require(same(unit(result), f), "instance conclusion");
++  uint64_t start = record_proof_input_steps();
++  Theorem fact = proof_template_instantiate(s->theorem, packed, Y);
++  application += record_proof_input_steps() - start;
++  Symbol target = formula(f);
++  ThmBody h = *get_thm(fact);
++  require(h.out == boolean.True && h.f == target && h.x == X && h.y == Y, "instance theorem");
++  result->proof = weaken(fact, target);
++  result->clause = target;
++  visible[result - rows] = level;
++  s->uses++;
++  object_apps++;
++}
++static Theorem object_replay(Expr* cmd, Theorem aligned) {
++  Symbol original = guard;
++  schema_mark = theory_scratch_mark();
++  free_slot = calloc(declaration_count, sizeof(size_t));
++  require(free_slot, "declaration slots");
++  for (size_t i = 0; i < declaration_count; i++)
++    if (smt_get_signature(graph, i)->arity)
++      proof_recipes_add_constructor(decls[i]);
++    else
++      free_slot[i] = free_count++;
++  for (;; cmd = command()) {
++    if (word(at(cmd, 0), "anchor")) {
++      if (level && count == first[level] + assumptions[level]) seal_frame();
++      if (cmd->n == 5)
++        open_schema(cmd);
++      else {
++        require(in_schema && (!level || assumptions[level]), "unbound frame");
++        begin_frame(cmd);
++      }
++      continue;
++    }
++    Row* r = fresh_row(cmd);
++    if (form(cmd, "assume", 2)) {
++      require(level && count == first[level] + assumptions[level] && assumptions[level] < WIDTH,
++              "late assumption");
++      r->lit[0] = at(cmd, 2);
++      r->n = 1;
++      r->clause = formula(unit(r));
++      assumptions[level]++;
++      count++;
++      continue;
++    }
++    require(word(at(cmd, 0), "step"), "expected step");
++    if (level && count == first[level] + assumptions[level]) seal_frame();
++    Expr* rule = at(cmd, 4);
++    if (word(rule, "subproof")) {
++      Expr* cl = at(cmd, 2);
++      require(word(at(cl, 0), "cl"), "clause");
++      r->n = cl->n - 1;
++      for (size_t i = 0; i < r->n; i++) r->lit[i] = at(cl, i + 1);
++      close_frame(cmd, r);
++      visible[count++] = level;
++      continue;
++    }
++    fields(cmd, r);
++    if (word(rule, "forall_inst")) {
++      require(in_schema ? level == 1 : level == 0, "instance scope");
++      if (!in_schema) guard = original;
++      visible[count++] = SIZE_MAX;
++      apply_schema(r);
++      continue;
++    }
++    for (size_t i = 0; i < r->m; i++) {
++      Row* p = r->prem[i];
++      require(visible[p - rows] <= level && (!in_schema || (size_t)(p - rows) >= input.count),
++              "escaped premise");
++    }
++    if (word(rule, "and_neg")) {
++      propositional(r, rule);
++      r->kind = WIDE;
++    } else {
++      r->clause = object_clause(r);
++      r->proof = object_step(r, rule);
++      ThmBody h = *get_thm(r->proof);
++      require(h.out == boolean.True && h.f == boolean.Impl && h.x == guard && h.y == r->clause,
++              "local conclusion");
++    }
++    count++;
++    if (!level && in_schema) {
++      if (word(rule, "resolution")) {
++        close_schema(r);
++        guard = original;
++      } else
++        require(word(rule, "false"), "schema epilogue");
++    } else if (!in_schema && !r->n) {
++      require(!level && prior_schema.uses == 1 && smt_next(&reader).kind == SMT_EOF,
++              "incomplete proof");
++      retire(&prior_schema);
++      free(free_slot);
++      Theorem to_not =
++          boolean_equation(impl(guard, boolean.False), unary(boolean.Not, guard), 1, &guard);
++      Theorem answer = proof_trans(proof_equation(r->proof), to_not);
++      return theory_scratch_return(
++          schema_mark,
++          proof_trans(answer, proof_symm(proof_diagonal_congruence(boolean.Not, aligned))));
++    }
++  }
++}
+diff --git a/smt/prove-uf-lemmas.c b/smt/prove-uf-lemmas.c
+index 1caf1da..dc8759f 100644
+--- a/smt/prove-uf-lemmas.c
++++ b/smt/prove-uf-lemmas.c
+@@ -18,13 +18,14 @@
+ #include "prover/logic/bool.h"
+ #include "prover/logic/boolean-prover.h"
+ #include "prover/logic/eq.h"
++#include "prover/logic/guarded.h"
+ #include "sat/clauses.h"
+ #include "smtlib.h"
+ #include "symbols.h"
+ #include "theorem-dump.h"
+ #include "typed.h"
+ 
+-enum { WIDTH = 64, ROWS = 4096, NODES = 1500000, DEPTH = 64, PARAMS = 48, ATOMS = 64 };
++enum { WIDTH = 256, ROWS = 32768, NODES = 8000000, DEPTH = 64, PARAMS = 192, ATOMS = 256 };
+ static smt_reader reader;
+ static smt_uf_session* session;
+ static const smt_problem* graph;
+@@ -46,10 +47,11 @@ struct Expr {
+   size_t n;
+   Expr** v;
+ };
+-static Expr nodes[NODES];
++static Expr* nodes;
++static size_t node_limit, row_limit;
+ static size_t used;
+ static Expr* read_expr(smt_event e, unsigned depth) {
+-  require(depth <= DEPTH && used < NODES && e.kind != SMT_ERROR && e.kind != SMT_EOF,
++  require(depth <= DEPTH && used < node_limit && e.kind != SMT_ERROR && e.kind != SMT_EOF,
+           "syntax or input limit");
+   Expr* x = &nodes[used++];
+   x->tok = e;
+@@ -130,9 +132,26 @@ struct Row {
+   Symbol clause;
+   Symbol arguments[PARAMS];
+ };
+-static Row rows[ROWS];
++static Row* rows;
++// Size both arenas once before constructing stable cross-references. The
++// event cursor is a value, so counting leaves the parsing cursor untouched.
++static void allocate_trace(smt_reader cursor) {
++  for (;;) {
++    smt_event e = smt_next(&cursor);
++    if (e.kind == SMT_EOF) break;
++    require(e.kind != SMT_ERROR, "malformed proof");
++    if (e.kind == SMT_END_COMMAND)
++      require(++row_limit <= ROWS, "command budget");
++    else if (e.kind != SMT_CLOSE)
++      require(++node_limit <= NODES, "node budget");
++  }
++  require(row_limit && node_limit, "empty proof");
++  rows = calloc(row_limit, sizeof(*rows));
++  nodes = calloc(node_limit, sizeof(*nodes));
++  require(rows && nodes, "trace allocation");
++}
+ static size_t count;
+-static Schema schemas[64], *scope;
++static Schema schemas[65], *scope;
+ static size_t schema_count;
+ static Row* lookup(Expr* label) {
+   require(label && label->tok.kind == SMT_WORD, "simple proof label required");
+@@ -292,16 +311,24 @@ static Symbol value(size_t id, unsigned depth) {
+   require(depth < DEPTH && ++visits <= 1000000, "ground traversal limit");
+   const smt_node* n = smt_get_node(graph, id);
+   if (n->op == SMT_USER) {
+-    require(!n->arity && n->function < declaration_count, "expected nullary symbol");
++    require(n->function < declaration_count && n->arity <= WIDTH, "source application");
++    if (n->arity) {
++      Symbol args[WIDTH];
++      for (size_t i = 0; i < n->arity; i++) {
++        Symbol a = value(n->children[i], depth + 1);
++        args[i] = smt_get_node(graph, n->children[i])->sort ? a : unary(conditional.RoundBool, a);
++      }
++      return term(decls[n->function], tree(boolean.Pair, args, n->arity), Y);
++    }
+     return n->sort ? decls[n->function] : atom(decls[n->function]);
+   }
+   if (n->op == SMT_TRUE) return boolean.True;
+   if (n->op == SMT_FALSE) return boolean.False;
+-  if (n->op == SMT_AND) {
+-    require(n->arity >= 2 && n->arity <= WIDTH, "and arity");
++  if (n->op == SMT_AND || n->op == SMT_OR) {
++    require(n->arity >= 2 && n->arity <= WIDTH, "connective arity");
+     Symbol v[WIDTH];
+     for (size_t i = 0; i < n->arity; i++) v[i] = value(n->children[i], depth + 1);
+-    return tree(boolean.And, v, n->arity);
++    return tree(op(n->op), v, n->arity);
+   }
+   require(n->arity == (n->op == SMT_NOT ? 1u : 2u), "expected unary or binary term");
+   Symbol x = value(n->children[0], depth + 1);
+@@ -343,6 +370,8 @@ static Theorem align(Symbol id, unsigned depth) {
+   Theorem def = input.definitions[id];
+   ThmBody h = *get_thm(def);
+   if (h.f == equality_axioms.Eq) return proof_refl(id);
++  for (size_t i = 0; i < declaration_count; i++)
++    if (h.f == decls[i] && smt_get_signature(graph, i)->arity) return proof_refl(id);
+   require(h.f == X || h.f == boolean.And || h.f == boolean.Or || h.f == boolean.Not ||
+               h.f == boolean.Impl,
+           "challenge operator");
+@@ -539,7 +568,7 @@ static size_t substitute(Schema* s, Expr* x, const size_t* args) {
+   return id;
+ }
+ static void anchor(Expr* cmd) {
+-  require(!scope && schema_count < 64 && cmd->n == 5 && word(at(cmd, 1), ":step") &&
++  require(!scope && schema_count < 65 && cmd->n == 5 && word(at(cmd, 1), ":step") &&
+               word(at(cmd, 3), ":args"),
+           "Boolean anchor");
+   scope = &schemas[schema_count++];
+@@ -797,6 +826,7 @@ static void local_formula(Expr* x) {
+   if (h == SMT_PARAMETER) formal_index(scope, x);
+   for (size_t i = 1; i < x->n; i++) local_formula(at(x, i));
+ }
++#include "object-lemmas.inc"
+ static Theorem replay(void) {
+   size_t inputs = 0;
+   Theorem aligned = align(input.cnf, 0);
+@@ -806,9 +836,16 @@ static Theorem replay(void) {
+     smt_event e = smt_next(&reader);
+     if (e.kind == SMT_EOF) break;
+     location = e.offset;
+-    require(!empty && e.kind == SMT_OPEN && count < ROWS, "unexpected command or row limit");
++    require(!empty && e.kind == SMT_OPEN && count < row_limit, "unexpected command or row limit");
+     Expr* cmd = read_expr(e, 0);
+     if (inputs == input.count && word(at(cmd, 0), "anchor")) {
++      if (count == input.count && cmd->n == 5) {
++        Expr* params = at(cmd, 4);
++        bool objects = params->n != 0;
++        for (size_t j = 0; j < params->n; j++)
++          if (word(at(at(params, j), 1), "Bool")) objects = false;
++        if (objects) return object_replay(cmd, aligned);
++      }
+       anchor(cmd);
+       continue;
+     }
+@@ -862,7 +899,7 @@ static char* load_text(const char* path, size_t* n) {
+   FILE* f = fopen(path, "rb");
+   require(f && !fseek(f, 0, SEEK_END), "open input");
+   long size = ftell(f);
+-  require(size > 0 && size <= 16 * 1024 * 1024 && !fseek(f, 0, SEEK_SET), "input size");
++  require(size > 0 && size <= 64 * 1024 * 1024 && !fseek(f, 0, SEEK_SET), "input size");
+   *n = (size_t)size;
+   char* buf = malloc(*n);
+   require(buf && fread(buf, 1, *n, f) == *n && !fclose(f), "read input");
+@@ -874,6 +911,7 @@ int main(int argc, char** argv) {
+   char *text = load_text(argv[1], &n), *proof = load_text(argv[2], &m);
+   source = text;
+   reader = smt_read_alethe(proof, m);
++  allocate_trace(reader);
+   smt_diagnostic error;
+   session = smt_uf_open(text, n, proof, m, &error);
+   require(session != NULL, "invalid QF_UF source");
+@@ -893,10 +931,10 @@ int main(int argc, char** argv) {
+     const smt_signature* sig = smt_get_signature(graph, i);
+     char key[64];
+     snprintf(key, sizeof(key), "smt.declaration.%zu", i + 1);
+-    require(sig->kind == SMT_DECLARATION && !sig->arity &&
++    require(sig->kind == SMT_DECLARATION &&
+                 theorem_metadata_property(&input.metadata, key, &decls[i]) && decls[i] > Y &&
+                 decls[i] <= input.last_symbol && input.definitions[decls[i]] != UINT64_MAX,
+-            "expected declared constant");
++            "expected declaration");
+   }
+   FILE* out = fopen(argv[4], "wbx");
+   require(out && record_proof_begin(out), "private proof");
+@@ -913,14 +951,16 @@ int main(int argc, char** argv) {
+   ThmBody h = *get_thm(dest);
+   require(h.out == boolean.True && h.f == challenge && h.x == X && h.y == Y, "original conclusion");
+   require(record_proof_end() && !fclose(out), "finish proof");
+-  size_t apps = 0;
++  size_t apps = object_apps;
+   for (size_t i = 0; i < schema_count; i++) apps += schemas[i].applications;
+   fprintf(stderr,
+           "schemas=%zu applications=%zu acquire_calls=%" PRIu64 " apply_calls=%" PRIu64
+           " kernel_calls=%" PRIu64 " exported=%" PRIu64 "\n",
+-          schema_count, apps, preparation, application, record_proof_input_steps(),
++          schema_count + object_schemas, apps, preparation, application, record_proof_input_steps(),
+           record_proof_steps());
+   for (size_t i = 0; i < used; i++) free(nodes[i].v);
++  free(nodes);
++  free(rows);
+   sat_clauses_free(&input);
+   smt_uf_close(session);
+   free(decls);
+-- 
+2.53.0
+
