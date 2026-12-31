@@ -39,11 +39,14 @@ builder received files stripped of metadata and a final `exit`. Carcara
 also checked against the unmodified files. Later work added support for
 more source forms. This historical audit is the context for those changes.
 
-The [symmetry experiments](../evidence/alethe-symmetry.md) ask a narrower
-question. Can a single restricted refutation justify the original problem?
-For independent pairs the experimental CLI has checked examples at 2, 3,
-4, 8 and 16 pairs. A separate test writer handles shared domains.
+The [symmetry exporter](certificate-symmetry.md#which-writer-should-i-run)
+has three checked input forms. Carcara and uM accepted the single-pair
+example, every size from 2 through 16 independent pairs, and the
+projected conjunctions SEQ032 and SEQ015. The last two are individual
+SMT-LIB results. SEQ050 failed the original assertion check and Primo
+published no proof.
 
+A separate test program handles flat clauses with shared domains.
 The {ref}`v61 object replay <uf-object-replay>`
 checked all ten archived proofs and rejected nine corrupted or mismatched
 cases. On 3,000 generated inputs the test driver agreed with Z3. Both

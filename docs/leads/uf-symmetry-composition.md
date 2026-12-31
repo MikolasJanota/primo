@@ -35,9 +35,9 @@ moving-term restrictions or a new completeness claim.
 
 ## Failure and proof obligation
 
-Let $F$ denote the input conjunction, and let $S$ be the conjunction of
-restrictions already generated. An eligible constant permutation must preserve
-both $F$ and $S$. Checking only $F$ can justify each group separately while their
+Let $\varphi$ denote the input conjunction, and let $S$ be the conjunction of
+restrictions already generated. An eligible constant permutation $P$ must preserve
+both $\varphi$ and $S$. Checking only $\varphi$ can justify each group separately while their
 combined restrictions remove every model. Overlapping sets make this visible,
 but mere disjointness of the value sets would not suffice when fixed terms
 mention constants from another set.
@@ -51,15 +51,15 @@ set can impose incompatible two-cycle or repeated-image requirements.
 
 The repair checks the original assertions as before, then checks the already
 generated restriction vector against the same cycle/swap permutations. If both
-conjunctions are invariant, so is $F\land S$. For the weaker prefix exclusions, Theorem 5 preserves satisfiability.
+conjunctions are invariant, so is $\varphi\land S$. For the weaker prefix exclusions, Theorem 5 preserves satisfiability.
 
 The default value-precedence clauses need a separate canonical-renaming argument.
-In any model of $F\land S$, scan the fixed terms in their `TermId` order and
+In any model of $\varphi\land S$, scan the fixed terms in their `TermId` order and
 label the distinct group values by their first occurrence in that sequence.
 Ignore term values outside the group and assign unused labels arbitrarily at
 the end. The named group values are distinct, so this is a permutation. Changing
 only those constant interpretations leaves every fixed term's value unchanged;
-invariance preserves $F\land S$. The first occurrence of label $c_i$ has at
+invariance preserves $\varphi\land S$. The first occurrence of label $c_i$ has at
 least $i$ earlier distinct occurrences, so it cannot occur before position $i$.
 For $i>0$, label $c_{i-1}$ occurs earlier. Consequently the renamed model satisfies
 both the prefix exclusions and every guarded precedence clause. This proves
@@ -143,17 +143,18 @@ certify the full branch for merging.
 
 ## Proof design for adjacent exchanges
 
-The test driver implements a flat clausal subset of this design. The existing
-experimental exporter still specializes independent pairs. The argument below
+The test driver implements a flat clausal subset of this design. The
+[CLI exporter](../reference/certificate-symmetry.md#which-writer-should-i-run)
+accepts three patterns, including a projected conjunction with one exclusion. The argument below
 uses the evolving formula of §4, Algorithm 1 and Theorem 7, and the generators
 of §3, Lemma 6 {cite:p}`deharbe2011symmetry`. Theorem 5 renames a model.
 The two applications of a closed refutation below are a separate Primo design.
 
 ### Inputs and proof order
 
-At entry to an accepted group, let $B$ conjoin the assertions and all earlier
-groups' restrictions. Require proofs that $B$ entails pairwise distinctness of
-the ordered values and that $B$ implies its image under each required adjacent
+At entry to an accepted group, let $\psi$ conjoin the assertions and all earlier
+groups' restrictions. Require proofs that $\psi$ entails pairwise distinctness of
+the ordered values and that $\psi$ implies its image under each required adjacent
 exchange. The detector's cycle and swap tests motivate the latter obligation.
 For example, conjugating the first swap by powers of the cycle produces every
 adjacent swap. A successful detector comparison alone supplies no proof step.
@@ -162,8 +163,8 @@ Index fixed terms and the $d$ values from zero. A fixed term contains none of th
 group's values, so the exchanges leave it unchanged. Use the following rows
 in increasing $i$ and **decreasing** $j$, for $1\le j<d$.
 
-* If $j>i$, take $C_{ij}$ to be $t_i\ne v_j$.
-* Otherwise take $C_{ij}$ to be
+* If $j>i$, take $B_{ij}$ to be $t_i\ne v_j$.
+* Otherwise take $B_{ij}$ to be
   $t_i=v_j\Rightarrow\bigvee_{k<i}t_k=v_{j-1}$ in precedence mode.
   Omit this entry in the weaker mode.
 
@@ -180,16 +181,26 @@ entries for $m$ terms, with up to $O(m^2d)$ guard occurrences if expanded.
 
 ### One discharge
 
-Write $P$ for all earlier entries of this group and $C=C_{ij}$. Universally
-close the refutation of $B\land P\land C$ over the interchangeable object
-constants of all groups together, using one fresh parameter per distinct
-symbol with its original sort. Discharge all open assumptions before
-generalizing. Keep functions
-and predicates fixed. Under $B\land P$, the identity instance closes the
-$C$ branch. In the other branch let $\tau$ exchange $v_{j-1}$ and $v_j$.
+Use the [same notation as the certificate construction](../reference/certificate-symmetry.md#from-a-restricted-refutation-to-a-proof-of-the-input).
+Number the restrictions of the current group in proof order. At step
+$\ell$, let $B_\ell$ be the entry $B_{ij}$ and let $A$ conjoin the
+preceding entries of this group. Thus $\varphi_{\ell-1}=\psi\land A$
+and $\varphi_\ell=\varphi_{\ell-1}\land B_\ell$, with $\varphi_0=\psi$
+at group entry. Let $P_\ell$ exchange $v_{j-1}$ and $v_j$.
+
+Discharge the assumptions of the refutation of $\varphi_\ell$ and
+universally quantify the interchangeable object constants of all groups
+together. Use one fresh parameter per distinct symbol of its original
+sort. Keep functions and predicates fixed. If $B_\ell$ holds, the
+identity instance closes the branch. For the exchanged instance we need
+
+$$
+\varphi_{\ell-1}\land\neg B_\ell\models
+P_\ell[\varphi_{\ell-1}]\land P_\ell[B_\ell].
+$$
 
 1. Failure gives $t_i=v_j$. Distinctness gives $t_i\ne v_{j-1}$, proving
-   $\tau C$ even when the guard is empty.
+   $P_\ell[B_\ell]$ even when the guard is empty.
 2. For an exclusion, every $k<i$ has $k<j-1$, so both labels were excluded
    in that row. For a guarded entry, failure excludes $v_{j-1}$ at every
    earlier position. An earlier $v_j$ would violate its exclusion or require
@@ -197,10 +208,10 @@ $C$ branch. In the other branch let $\tau$ exchange $v_{j-1}$ and $v_j$.
 3. Every equality test in earlier rows therefore retains its truth value,
    including tests in guards. In the current row, preceding entries test
    higher values. Their guards mention only earlier positions. This proves
-   $\tau P$. For example, when discharging $(2,2)$, the already discharged entry
+   $P_\ell[A]$. For example, when discharging $(2,2)$, the already discharged entry
    for $(2,1)$ is outside the prefix. Reversing the order at row zero would
    already fail on $t_0=v_2$ since swapping down would violate $t_0\ne v_1$.
-4. Use the group-entry invariance proof for $\tau B$. This preserves earlier
+4. Use the group-entry invariance proof for $P_\ell[\psi]$. This preserves earlier
    groups **as a conjunction**, even if a swap moves their terms or permutes
    their clauses. Overlapping symbols must share the same substitution.
    Invariance of the original assertions alone would leave a missing premise.

@@ -57,17 +57,26 @@ branch comparisons. The subsequent Python publication driver requested
 
 ## [Discharging symmetry restrictions](../evidence/alethe-symmetry.md)
 
+For the three forms accepted by the CLI, start with
+[the implemented proof constructions](../reference/certificate-symmetry.md#which-writer-should-i-run).
+
 - <span id="deferred-symmetry-breaking-experiment"></span>[How one refutation can cover both choices](../evidence/alethe-symmetry.md#how-one-refutation-can-cover-both-choices)
+- <span id="matching-primo-s-value-restrictions"></span>{ref}`Matching Primo's value restrictions <cert-matching-primo-s-value-restrictions>`
+- <span id="checking-a-single-two-value-exclusion"></span>[Checking a single two-value exclusion](../evidence/alethe-symmetry.md#checking-a-single-two-value-exclusion)
+- <span id="producing-a-two-value-exclusion-proof"></span>[Producing a two-value exclusion proof](../evidence/alethe-symmetry.md#producing-a-two-value-exclusion-proof)
+- <span id="lifting-the-restricted-sat-refutation"></span>[Lifting the restricted SAT refutation](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
+- [Exchanging object constants in a conjunction](../evidence/alethe-symmetry.md#exchanging-object-constants-in-a-conjunction)
+
+The [separate experiments](../evidence/alethe-symmetry.md#experiments-outside-the-command-line-exporter)
+study proof sharing and checker behavior.
+
 - <span id="reusing-lemmas-from-one-representative"></span>[Reusing lemmas from one representative](../evidence/alethe-symmetry.md#reusing-lemmas-from-one-representative)
 - <span id="one-restricted-proof-for-a-transposition"></span>[One restricted proof for a transposition](../evidence/alethe-symmetry.md#one-restricted-proof-for-a-transposition)
 - <span id="sharing-a-boolean-lemma-in-alethe"></span>[Sharing a Boolean lemma in Alethe](../evidence/alethe-symmetry.md#sharing-a-boolean-lemma-in-alethe)
 - <span id="replaying-both-alethe-examples-in-um"></span>[Replaying both Alethe examples in uM](../evidence/alethe-symmetry.md#replaying-both-alethe-examples-in-um)
-- <span id="connections-to-certified-sat-symmetry-breaking"></span>[Connections to certified SAT symmetry breaking](../evidence/alethe-symmetry.md#connections-to-certified-sat-symmetry-breaking)
-- <span id="matching-primo-s-value-restrictions"></span>{ref}`Matching Primo's value restrictions <cert-matching-primo-s-value-restrictions>`
-- <span id="checking-a-single-two-value-exclusion"></span>[Checking a single two-value exclusion](../evidence/alethe-symmetry.md#checking-a-single-two-value-exclusion)
-- <span id="producing-a-two-value-exclusion-proof"></span>[Producing a two-value exclusion proof](../evidence/alethe-symmetry.md#producing-a-two-value-exclusion-proof)
 - <span id="nested-substitutions-of-object-values"></span>[Nested substitutions of object values](../evidence/alethe-symmetry.md#nested-substitutions-of-object-values)
-- <span id="lifting-the-restricted-sat-refutation"></span>[Lifting the restricted SAT refutation](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
+- [Several terms sharing one domain](../evidence/alethe-symmetry.md#several-terms-sharing-one-domain)
+- <span id="connections-to-certified-sat-symmetry-breaking"></span>[Connections to certified SAT symmetry breaking](../evidence/alethe-symmetry.md#connections-to-certified-sat-symmetry-breaking)
 
 ## [Which preprocessing steps need a proof?](../evidence/alethe-preprocessing.md)
 
