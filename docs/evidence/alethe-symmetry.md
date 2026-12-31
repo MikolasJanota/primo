@@ -279,43 +279,59 @@ exclusions. Earlier exclusions for $t_i$ mention neither value.
 Consequently we can remove restrictions in reverse order. At each
 step the exchange preserves every restriction that remains.
 
-In {download}`preprocessing.cpp <../../src/smt/preprocessing.cpp>`,
-`UfSymmetryBreaker::break_symmetries` checks invariance for the input
-and for constraints from earlier groups. The certificate must justify
-the equalities used to transfer a refutation. The two-atom example
-$S(p,q)$ lacks explicit pairwise disequalities and does not trigger
-this preprocessing pass.
-
-The optional value-precedence mode also emits guarded clauses. The same
-argument does not apply directly. For example, after $t_0\ne v_1$,
-exchanging $v_0,v_1$ to handle a later guard need not preserve that
-earlier restriction. The first experiment left this case open. The later
-[three-value proof](../reference/certificate-symmetry.md#why-the-order-matters-for-three-values)
-shows how adjacent exchanges and the order of discharge handle guarded precedence.
+The Boolean example $S(p,q)$ illustrated how to reuse a proof, but it
+did not assert $x\ne y$ for the two constants being exchanged. Can we reuse
+the same Boolean lemma when the restriction is an actual exclusion
+of the form $t_i\ne v_j$? The smallest case has $i=0$ and $j=1$.
 
 ### Checking a single two-value exclusion
 
-The {download}`two-value input <../../scripts/qualification/uf_swap/exclusion.smt2>`
-has $p=(a=t)$, $q=(b=t)$ and three assertions
+Write $a=v_0$, $b=v_1$ and $t=t_0$. Exchanging $a$ and $b$ leaves
+$t$ fixed. The proposed exclusion $t\ne b$ becomes $t\ne a$ under
+this exchange. We will show how one lemma refutes both cases.
+
+Let $p$ abbreviate $a=t$ and $q$ abbreviate $b=t$. The
+{download}`two-value input <../../scripts/qualification/uf_swap/exclusion.smt2>`
+asserts
 
 $$
 p\lor q,\qquad(p\Rightarrow q)\land(q\Rightarrow p),\qquad a\ne b.
 $$
 
-Primo with Basic preprocessing and UF symmetry breaking reports one
-constraint both with and without value precedence. The
-{download}`control <../../scripts/qualification/uf_swap/coincident.smt2>`
-omits the disequality. It has the model $a=b=t$ and gets no breaker.
-The counter checks how many constraints Primo generated. The certificates
-below are independent of the solver trace.
+The first assertion requires at least one choice. The second makes
+each choice imply the other. The third prevents both from holding
+at once. Exchanging $a$ and $b$ reverses the disjunction, interchanges
+the implications and reverses the disequality. All three assertions
+therefore retain their meaning.
 
-Choosing $t\ne b$ leaves a branch refuted by the domain and the forward
-implication alone. The shared theorem $R(p,q)$ above states exactly
-that these premises force $q$. Swapping the arguments gives $p$ using
-the reverse implication. Both instances are needed. Equality symmetry
-turns $b=t$ into $t=b$, and transitivity gives $a=b$. This contradicts
-the last original assertion. Equivalently, that assertion supplies
-coverage $\neg p\lor\neg q$. No breaker is assumed in the challenge.
+**Refuting the exclusion.** Recall the Boolean lemma
+$R(u,v)=((u\lor v)\land(u\Rightarrow v))\Rightarrow v$.
+The first assertion and the forward implication give $q$ by $R(p,q)$.
+Hence $b=t$, contradicting the proposed exclusion $t\ne b$.
+
+**Refuting the exchanged exclusion.** Read the first assertion as
+$q\lor p$ and use the reverse implication. The instance $R(q,p)$
+now gives $p$, contradicting $t\ne a$.
+
+**Closing the proof.** Both conclusions follow from the original
+assertions alone. Combining $a=t$ with $t=b$ gives $a=b$, contradicting
+the third assertion. This is exactly where the proof uses coverage.
+The premise $a\ne b$ rules out simultaneous failure of the two
+exclusions, or equivalently entails $\neg q\lor\neg p$.
+
+The {download}`control <../../scripts/qualification/uf_swap/coincident.smt2>`
+omits $a\ne b$. Both applications of $R$ still go through, but now
+$a=b=t$ is a model. In this model both exclusions fail.
+
+**What Primo detects.**
+{symproofsource}`UfSymmetryBreaker::break_symmetries <src/smt/preprocessing.cpp#L5341-L5368>`
+checks invariance of the input
+and constraints from earlier groups. With Basic preprocessing and UF
+symmetry breaking, Primo reported one constraint for the two-value
+input with value precedence enabled or disabled, and none for the
+control in the default precedence mode. The counter measures detection.
+The two certificates below establish the contradiction independently
+of the solver trace.
 
 The {download}`Alethe proof <../../scripts/qualification/uf_swap/exclusion.alethe>`
 uses the same quantified lemma as the Boolean example. Independently,
@@ -374,9 +390,18 @@ limits include 2048 declarations, including unused ones.
 
 This specialized proof does not replay a SAT trace. It handles one
 unconditional exclusion with equalities written value first, and the
-disequality in either order. The earlier Boolean swap fixture lacks
-an explicit disequality, so it does not trigger this exporter. The separate
+disequality in either order. The Boolean example $S(p,q)$ does not assert
+$x\ne y$, so it does not trigger this exporter. The separate
 {ref}`multi-group exporter <lifting-restricted-sat>` handles a different row shape.
+
+There are two ways to extend this example. With more values in one
+group, Primo's optional value-precedence mode can add guarded clauses.
+An exchange used for a later guard may disturb an earlier exclusion.
+For example, exchanging $v_0$ and $v_1$ turns $t_0\ne v_1$ into
+$t_0\ne v_0$. The
+[three-value proof](../reference/certificate-symmetry.md#why-the-order-matters-for-three-values)
+explains how to order those exchanges. Here we instead keep two values
+per group and ask how much proof we can share across independent groups.
 
 ### Nested substitutions of object values
 
