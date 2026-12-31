@@ -102,8 +102,15 @@ where the missing reverse implication enters the proof.
 
 ## From a restricted refutation to a proof of the input
 
-The exchanged restriction is $P[B]=(t\ne a)$. If both $B$ and $P[B]$
-failed, we would have $a=t=b$. The last assertion therefore gives
+Recall that $B$ is the restriction $t\ne b$. The brackets in $P[B]$
+mean that we apply the exchange $P$ to the formula inside them.
+Replacing $b$ by $a$ and leaving $t$ fixed gives
+
+$$
+P[B] = P[t\ne b] = (t\ne a).
+$$
+
+If both restrictions failed, we would have $a=t=b$. The last assertion therefore gives
 **coverage**, $\varphi\models B\lor P[B]$. Here $\models$ means that
 every model of the premises satisfies the conclusion.
 

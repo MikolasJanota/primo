@@ -20,14 +20,27 @@ The CLI accepts at most 16 independent pairs.
 (why-a-restricted-proof-needs-a-second-argument)=
 ## How one refutation can cover both choices
 
-The [symmetry chapter](../reference/certificate-symmetry.md#why-the-solver-may-restrict-a-choice)
-uses $\varphi$ for the input, $P$ for an exchange of symbols and $B$
-for a restriction. Three distinct checks arise in the implementation.
+Suppose the input $\varphi$ requires $t$ to equal one of two distinct
+values $a$ and $b$. Let $P$ exchange the names $a$ and $b$ while
+leaving $t$ fixed. Following the
+[symmetry chapter](../reference/certificate-symmetry.md#why-the-solver-may-restrict-a-choice),
+we write $P[B]$ for the formula obtained by applying this exchange
+to the restriction $B$.
 
-1. The detector checks that renaming the values preserves the formulas
-   it has to solve. This determines whether Primo will try a restriction.
-2. The exporter constructs a proof that covers both $B$ and $P[B]$.
-   The proof must account for each premise used after the exchange.
+| Restriction | What it rules out | Remaining choice |
+|---|---|---|
+| $B=(t\ne b)$ | $t=b$ | $t=a$ |
+| $P[B]=(t\ne a)$ | $t=a$ | $t=b$ |
+
+Every model of $\varphi$ must satisfy one of these restrictions.
+In the [three-assertion example](../reference/certificate-symmetry.md#one-pair-and-three-assertions),
+the input also requires each equality to imply the other. This lets
+the proof rule out both remaining choices.
+
+1. The detector checks that exchanging $a$ and $b$ preserves the input.
+2. The exporter uses the same lemma twice. The first application
+   derives $b=t$, contradicting $B$. With the arguments exchanged,
+   the second derives $a=t$, contradicting $P[B]$.
 3. Carcara checks the resulting Alethe proof against $\varphi$. For
    independent replay, the uM translator builds a kernel proof of a
    challenge derived from that same input.
