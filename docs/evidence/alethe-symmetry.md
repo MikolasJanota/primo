@@ -1,16 +1,32 @@
 # Discharging symmetry restrictions
 
-Suppose the input requires $x=v_0$ or $x=v_1$, and the two values
-are distinct. Primo adds $x=v_0$ and derives a contradiction.
-That rules out $x=v_0$. What rules out $x=v_1$?
+The {download}`finite-domain experiment <../../scripts/qualify_uf_orbit.py>`
+starts with a function $f:U\to U$ and three constants $x,v_0,v_1$ of
+sort $U$. In its smallest function example, `source(2, False)` generates
+three assertions. We want to prove that their conjunction $F$ is unsatisfiable.
+
+$$
+F = (x=v_0 \lor x=v_1)
+    \land f(x)\ne f(v_0)
+    \land f(x)\ne f(v_1).
+$$
+
+The first assertion limits the choices for $x$. The other two exclude
+both corresponding values for $f(x)$. The constants $v_0$ and $v_1$
+may denote the same object.
+
+Suppose we first try $x=v_0$. Equal arguments must have equal function
+values, so $f(x)=f(v_0)$ contradicts the second assertion. Can we reuse
+that argument to rule out $x=v_1$?
 
 (why-a-restricted-proof-needs-a-second-argument)=
 ## How one refutation can cover both choices
 
-Suppose exchanging $v_0$ and $v_1$ preserves the original assertions.
-Then any model with $x=v_1$ would give us a model with $x=v_0$ simply
-by exchanging the interpretations of the two constants. The refutation
-already rules out such a model. Both choices are now impossible.
+Exchanging $v_0$ and $v_1$ preserves $F$. It reverses the order of
+the two choices and exchanges the two disequalities.
+Any model with $x=v_1$ would give us a model with $x=v_0$ simply
+by exchanging the interpretations of the two constants. The contradiction above
+rules out such a model. Both choices are now impossible.
 
 The crucial step is checking that the exchange preserves the input.
 Consider the three assertions $x=v_0\lor x=v_1$, $v_0\ne v_1$ and
@@ -26,11 +42,12 @@ see [the symmetry chapter](../reference/certificate-symmetry.md#which-writer-sho
 
 ### Reusing lemmas from one representative
 
-The {download}`finite-domain experiment <../../scripts/qualify_uf_orbit.py>`
-uses symmetry to find useful theory lemmas. In the function example,
-Primo first solves a separate query with $x=v_0$ and $f(x)\ne f(v_0)$.
-Equal arguments must have equal function values, so the two assumptions
-lead to a contradiction.
+Returning to the function example $F$, Primo solves a separate
+query. It combines the first choice for $x$ with the second assertion of $F$.
+
+$$
+x=v_0 \quad\land\quad f(x)\ne f(v_0).
+$$
 
 Here is how to read the resulting Alethe proof. An **anchor** opens a
 local proof. In `(anchor :step L)`, `L` names the step that will close
@@ -39,9 +56,13 @@ contradiction. The closing `subproof` step discharges those assumptions.
 Outside the block the checker can use the resulting lemma, which says
 $x=v_0\Rightarrow f(x)=f(v_0)$. It cannot cite the local assumptions.
 
-For each possible value of `x`, the script copies the whole proof
-fragment, swaps that value with `v0` and gives the copy fresh labels.
-The restriction `x = v0` never becomes a premise of the original query.
+The script keeps this lemma and copies its proof with $v_0$ renamed
+to $v_1$ and fresh labels for the proof steps. The copy proves
+$x=v_1\Rightarrow f(x)=f(v_1)$. Together with the two disequalities
+in $F$, the lemmas rule out both alternatives in the first assertion.
+For larger examples the script makes one instance per choice.
+The restriction $x=v_0$ never becomes a premise of the original query.
+
 CaDiCaL must refute the full abstraction of the original assertions with
 these lemmas. Carcara checks against the original bytes and uM checks the
 original typed challenge. A mistaken permutation cannot waive either check.
