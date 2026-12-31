@@ -160,7 +160,7 @@ The {download}`complete SMT-LIB input <../../scripts/qualification/uf_swap/exclu
 contains only the three original assertions. The quantified theorem
 belongs to the Alethe proof. The input remains quantifier-free.
 
-```smtlib
+```lisp
 (set-logic QF_UF)
 (declare-sort U 0)
 (declare-const a U)
