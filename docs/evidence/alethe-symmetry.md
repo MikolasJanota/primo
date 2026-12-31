@@ -55,7 +55,9 @@ neither a general coverage proof nor a production symmetry rule.
 
 ### One restricted proof for a transposition
 
-Mirek's two-case argument needs only one proof of the restricted branch.
+Instead of copying the proof for each choice, we can prove a conditional
+statement once and apply it twice. The second application exchanges two
+variables.
 Let $p$ mean $x=\mathit{one}$ and $q$ mean $y=\mathit{one}$. The constant
 `one` is an arbitrary object. The
 {download}`original QF_UF input <../../scripts/qualification/uf_swap/original.smt2>`
@@ -288,7 +290,9 @@ an explicit disequality, so it does not trigger this exporter. The separate
 
 ### Nested substitutions of object values
 
-This experiment tests Mirek's discharge argument on independent pairs.
+With several independent pairs, each pair contributes a restriction.
+The proof removes them one at a time, starting with the last. At each
+step the exchange must preserve every restriction still in force.
 For each group write $p_i=(a_i=t_i)$, $q_i=(b_i=t_i)$ and $r_i=(t_i=u_i)$.
 A row asserts the domain $p_i\lor q_i$, both implications to $r_i$
 and $a_i\ne b_i$. Let $H$ assert all rows and deny the conjunction of

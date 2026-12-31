@@ -30,10 +30,10 @@ retains the attribution limits described below.
 | Empty-theory adapters | 0 | 63 |
 | Native streams | 90 | 234 |
 
-The baseline is `35d18f0`, before the cumulative storage changes. This full
-result does not isolate Mirek's latest additions from our immediately previous
-`05cda86` candidate. The [focused paired comparison](um-coverage-20261130.md)
-found the same 31/39 successes on those two versions.
+The full sweep compares upstream `e43fd81` with `35d18f0`, which predates
+the storage changes. To measure what changed since the patched checker
+`05cda86`, the [paired comparison](um-coverage-20261130.md) replayed 39
+saved certificates. Both `05cda86` and `e43fd81` verified the same 31.
 
 The {download}`case index <../../benchmarks/checker-regressions/checker-upstream-full-20261130/results.csv>`
 records every selected/original index, input identity, route, status, elapsed

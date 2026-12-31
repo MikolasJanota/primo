@@ -545,8 +545,8 @@ full Micromath proof construction failed. Those initial attempts are not counted
 as kernel proofs. Jobs `345309` and `345343` regenerated compatible traces with
 `--no-factor`, reusing the certificates and challenges, and established twelve
 kernel proofs for the four QG/SEQ inputs. Source solving was not repeated.
-On the same SEQ005 MUS trace, Mirek's update reduced SAT kernel work from
-1,448,860 to 800,848 steps; both versions' proofs replayed successfully.
+On the same SEQ005 MUS trace, the updated uM checker reduced SAT kernel
+work from 1,448,860 to 800,848 steps. Both proofs replayed successfully.
 
 The Goel weakening-mask error persisted in `df5c5d3` and `505588a`, including
 plain traces (job `345317`). It is fixed at `ac052d9`: the exact saved Goel

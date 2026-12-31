@@ -1,11 +1,9 @@
 # uM coverage retry, 30 November
 
-This experiment compares Mirek's upstream `e43fd81` with our previously measured
-patched checker `05cda86`. It replays saved arithmetic inputs at the same
-5 GiB per-process address limit. All trials are complete, and Primo was not
-rerun. Both versions verify the same **31 of 39 saved certificates**; the other
-eight still fail allocation. There are **no gained or lost cases** between
-these two versions on this selection.
+Upstream uM `e43fd81` and the patched checker `05cda86` verified the
+same **31 of 39 saved arithmetic certificates**. Both exhausted memory
+on the remaining eight. The experiment replayed the saved inputs under
+a 5 GiB address limit per process without rerunning Primo.
 
 ## Completed retry
 
@@ -44,10 +42,9 @@ changes alone.
 
 The cumulative storage work preserves successful verification of 31 saved
 certificates corresponding to failures in the older `35d18f0` full sweep.
-The fresh comparison finds no additional recovery from Mirek's latest changes
-over our already patched checker. The saved and historical fallback
-certificates differ; this is not a same-certificate comparison with `35d18f0`
-or a new complete sweep of `e43fd81`.
+Upstream `e43fd81` recovered no additional cases over `05cda86` in this
+sample. The older sweep used different fallback certificates, so only
+the two newer revisions were compared on identical certificates.
 
 ## Completed earlier sweep
 

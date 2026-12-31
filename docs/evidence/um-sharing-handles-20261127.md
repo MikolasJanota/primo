@@ -165,17 +165,15 @@ The consolidated queue preserves all six downstream commits after upstream
 {download}`manifest <../../contrib/patches/micromath/prover-memory-v1/manifest.json>`
 records exact revisions, dependency order, evidence and payload checksums.
 The {download}`handoff instructions <../../contrib/patches/micromath/prover-memory-v1/README.md>`
-describe numbered email patches and an exact-commit bundle for Mirek; neither
-requires a pull request on his server.
+describe two ways to recover the series, using numbered patches or a
+Git bundle containing the exact commits.
 
 The {download}`standalone Git recovery archive <../../contrib/patches/micromath/prover-memory-v1/recovery.git.tar.gz>`
 contains the pinned base source and all six commits. Its shallow boundary omits
 older upstream ancestry. An offline extraction, integrity check and independent
-clone recover the exact candidate tip. Required source therefore survives loss
-of the scratch checkout or access to the upstream server. The queue payload was
-committed and pushed to the owner's Primo fork in `1c13f893`; preparation and
-backup do not mean the series was sent to or integrated by Mirek. This is a
-packaging change, with no new solver or checker measurement.
+clone recover the exact candidate tip. Primo commit `1c13f893` preserves the queue.
+For the subsequent upstream integration, see the
+[30 November report](um-upstream-20261130.md).
 
 The {download}`29 November package <../../contrib/patches/micromath/hand-offs/20261129-prover-memory.tar.gz>`
 and its {download}`delivery guide <../../contrib/patches/micromath/hand-offs/20261129-prover-memory/README.md>`

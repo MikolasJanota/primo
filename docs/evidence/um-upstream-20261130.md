@@ -1,6 +1,6 @@
 # uM upstream integration, 30 November
 
-Mirek's upstream `e43fd815e257b2405b234774fa4fa02ae89c8d3d` includes the
+Upstream uM revision `e43fd815e257b2405b234774fa4fa02ae89c8d3d` includes the
 cumulative handoff and additional work. Commit
 [d5bbcde](https://git.olsak.net/mirek/Micromath/src/commit/d5bbcde0a5c24a7bc46b0f814f7e6f82487b1b12)
 explicitly ports the storage and UART fixes from the cumulative handoff and
