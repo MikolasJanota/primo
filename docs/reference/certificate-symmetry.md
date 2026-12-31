@@ -1,32 +1,29 @@
 # Proving that symmetry breaking is safe
 
-Suppose a term $t$ can take either of two values $a$ and $b$. A solver
+Suppose a constant $x$ can take either of two values $a$ and $b$. A solver
 tries $a$ and finds a contradiction. What must the proof checker see
 before it can rule out $b$ as well?
 
-Primo answers this question by turning the argument for one choice
-into a theorem that can be applied twice. The experimental QF_UF
-exporter does this for one pair, for 2 to 16 independent pairs, and
-for a restricted class of conjunctions containing function applications.
-We start with a complete proof for one pair. The other constructions
-differ in **what they prove once** and **what changes between applications**.
+The answer depends on which premises survive the exchange of $a$ and
+$b$. We start with the smallest example supported by Primo’s experimental
+QF_UF exporter. We then extend the argument to 2–16 independent pairs
+and to a restricted class of conjunctions containing function applications.
 
 ## One pair and three assertions
 
-Let $a,b,t$ be constants of an uninterpreted sort $U$. The input is
-the conjunction of three assertions,
+Let $a,b,x$ be constants of an uninterpreted sort $U$. The input is
 
 $$
 \begin{aligned}
-\varphi ={}& (a=t\lor b=t) \\
-           &{}\land ((a=t\Rightarrow b=t)\land(b=t\Rightarrow a=t)) \\
+\varphi ={}& (a=x\lor b=x) \\
+           &{}\land ((a=x\Rightarrow b=x)\land(b=x\Rightarrow a=x)) \\
            &{}\land a\ne b.
 \end{aligned}
 $$
 
 The first assertion requires at least one equality. The second makes
 either equality imply the other. The last forbids both, since
-$a=t$ and $b=t$ would give $a=b$. Thus $\varphi$ is unsatisfiable.
+$a=x$ and $b=x$ would give $a=b$. Thus $\varphi$ is unsatisfiable.
 
 That direct proof takes only a few lines. We will obtain the same result
 by restricting the search. The small example lets us see exactly which
@@ -40,8 +37,8 @@ and Theorem 5) {cite:p}`deharbe2011symmetry`. A permutation $P$ renames
 uninterpreted symbols while preserving their sorts. Write $P[\varphi]$
 for the result of applying the renaming throughout $\varphi$.
 
-Let $P$ exchange $a$ and $b$ and fix $t$. Abbreviate $a=t$ by $p$
-and $b=t$ by $q$. We can now compare the assertions side by side.
+Let $P$ exchange $a$ and $b$ and fix $x$. Abbreviate $a=x$ by $p$
+and $b=x$ by $q$. We can now compare the assertions side by side.
 
 | In $\varphi$ | In $P[\varphi]$ | Why they agree |
 |---|---|---|
@@ -63,12 +60,13 @@ $$
 The equality here means identical syntax. The identity permutation
 satisfies it trivially. The identity and the exchange exhaust all
 permutations of $a,b$, so $\varphi$ is **invariant** under permutations
-of these constants in the sense of Definition 4. The term $t$ is
-invariant as well, since neither permutation changes it.
+of these constants in the sense of Definition 4. Theorem 5 allows
+any term fixed by these permutations in the role of $x$. In our
+example $x$ is a constant, and $P[x]=x$.
 
-Choose the restriction $B=(t\ne b)$. Under the first and last assertions
-this amounts to choosing $t=a$. Any model choosing $t=a$ already
-satisfies $B$. In a model choosing $t=b$, exchanging the interpretations
+Choose the restriction $B=(x\ne b)$. Under the first and last assertions
+this amounts to choosing $x=a$. Any model choosing $x=a$ already
+satisfies $B$. In a model choosing $x=b$, exchanging the interpretations
 of $a$ and $b$ preserves the input and makes $B$ true. Conversely, any
 model of $\varphi\land B$ satisfies $\varphi$. We have proved the
 two-value case of the paper's satisfiability argument,
@@ -92,7 +90,7 @@ $$
 $$
 
 Under $B$, we still derive $p$ from the disjunction and then $q$ from
-the implication, a contradiction. Yet $a=0$, $b=t=1$ over $U=\{0,1\}$
+the implication, a contradiction. Yet $a=0$, $b=x=1$ over $U=\{0,1\}$
 satisfies $\varphi'$. The middle row of the table now fails. The exchange
 would require $q\Rightarrow p$, precisely the implication we deleted.
 
@@ -102,15 +100,15 @@ where the missing reverse implication enters the proof.
 
 ## From a restricted refutation to a proof of the input
 
-Recall that $B$ is the restriction $t\ne b$. The brackets in $P[B]$
+Recall that $B$ is the restriction $x\ne b$. The brackets in $P[B]$
 mean that we apply the exchange $P$ to the formula inside them.
-Replacing $b$ by $a$ and leaving $t$ fixed gives
+Replacing $b$ by $a$ and leaving $x$ fixed gives
 
 $$
-P[B] = P[t\ne b] = (t\ne a).
+P[B] = P[x\ne b] = (x\ne a).
 $$
 
-If both restrictions failed, we would have $a=t=b$. The last assertion therefore gives
+If both restrictions failed, we would have $a=x=b$. The last assertion therefore gives
 **coverage**, $\varphi\models B\lor P[B]$. Here $\models$ means that
 every model of the premises satisfies the conclusion.
 
@@ -120,7 +118,7 @@ the exchanged conclusion could still depend on the old assumptions.
 
 We can isolate the need for coverage by removing $a\ne b$ instead
 of deleting an implication. Both implications now survive the exchange.
-The model $a=b=t$ satisfies the remaining assertions and falsifies
+The model $a=b=x$ satisfies the remaining assertions and falsifies
 both restrictions. Even a correct proof of both restricted cases would
 miss this model.
 
@@ -140,32 +138,36 @@ $$
 
 ### One proof for both cases
 
-Which part of the restricted proof needs to be repeated? Under $B$,
-the contradiction came from forcing $q$ while $B$ denied it. To force
-$q$ we used only $p\lor q$ and $p\Rightarrow q$. Primo proves that
-inference once for arbitrary Booleans $u,v$,
+The key inference in the restricted proof was to derive $q$ from
+$p\lor q$ and $p\Rightarrow q$. The certificate isolates this inference
+as a **Boolean lemma**. For any propositions $u$ and $v$, the following
+formula is valid.
 
 $$
 L(u,v)=\bigl((u\lor v)\land(u\Rightarrow v)\bigr)\Rightarrow v.
 $$
 
-If $u$ holds, the implication gives $v$. Otherwise the disjunction
-gives $v$. Neither case uses a fact about $a,b,t$. This is why the
-proof can quantify $u,v$ and instantiate the theorem in either order.
+**Proof.** Assume $u\lor v$ and $u\Rightarrow v$. If $u$ is true,
+the implication gives $v$. If $u$ is false, the disjunction gives $v$.
+This proves $\forall u,v.\,L(u,v)$ independently of the input.
+
+Primo now substitutes the equalities $p=(a=x)$ and $q=(b=x)$ for
+the Boolean parameters. The second application exchanges their order.
+This is where the reverse implication $q\Rightarrow p$ enters the proof.
 
 | Instance | Premises from the input | Result | Case ruled out |
 |---|---|---|---|
-| $L(p,q)$ | $p\lor q$, $p\Rightarrow q$ | $b=t$ | $B$ |
-| $L(q,p)$ | $q\lor p$, $q\Rightarrow p$ | $a=t$ | $P[B]$ |
+| $L(p,q)$ | $p\lor q$, $p\Rightarrow q$ | $b=x$ | $B$ |
+| $L(q,p)$ | $q\lor p$, $q\Rightarrow p$ | $a=x$ | $P[B]$ |
 
-The checker reverses $b=t$ and combines it with $a=t$ by transitivity.
+The checker reverses $b=x$ and combines it with $a=x$ by transitivity.
 The resulting $a=b$ contradicts $a\ne b$. This last inference implements
 coverage directly. There is no extra assumption for the symmetry breaker
 and no need for a special symmetry rule.
 
 The {download}`complete SMT-LIB input <../../scripts/qualification/uf_swap/exclusion.smt2>`
-contains only the three original assertions. The quantified theorem
-belongs to the Alethe proof. The input remains quantifier-free.
+uses the name `t` for the constant $x$. The quantifiers occur only
+in the proof. The input contains the three original assertions.
 
 ```lisp
 (set-logic QF_UF)

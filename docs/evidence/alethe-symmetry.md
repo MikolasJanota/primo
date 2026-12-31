@@ -7,7 +7,7 @@ Independent replay in uM is a separate operation.
 
 | Implemented in the CLI | What the certificate shares | Evidence |
 |---|---|---|
-| One pair and three assertions | A Boolean lemma applied twice | [Two-value exclusion](#checking-a-single-two-value-exclusion) |
+| One pair and three assertions | The inference from $p\lor q$ and $p\Rightarrow q$ to $q$ | [Two-value exclusion](#checking-a-single-two-value-exclusion) |
 | 2–16 independent pairs in one assertion | One restricted SAT refutation followed by two applications per pair and a final application | [Proof sizes and checker results](#measuring-the-cost-of-guard-projections) |
 | A conjunction starting with binary `distinct`, one pair and one exclusion | A restricted UF proof applied in both orders of the object constants | [SEQ032 and SEQ015](#replaying-the-source-conjunction) |
 
@@ -20,34 +20,44 @@ The CLI accepts at most 16 independent pairs.
 (why-a-restricted-proof-needs-a-second-argument)=
 ## How one refutation can cover both choices
 
-Suppose the input $\varphi$ requires $t$ to equal one of two distinct
-values $a$ and $b$. Let $P$ exchange the names $a$ and $b$ while
-leaving $t$ fixed. Following the
-[symmetry chapter](../reference/certificate-symmetry.md#why-the-solver-may-restrict-a-choice),
-we write $P[B]$ for the formula obtained by applying this exchange
-to the restriction $B$.
+Let $a,b,x$ be constants of the same uninterpreted sort. Write
+$p$ for $a=x$ and $q$ for $b=x$. The
+[three-assertion example](../reference/certificate-symmetry.md#one-pair-and-three-assertions)
+asks whether the following formula has a model.
 
-| Restriction | What it rules out | Remaining choice |
-|---|---|---|
-| $B=(t\ne b)$ | $t=b$ | $t=a$ |
-| $P[B]=(t\ne a)$ | $t=a$ | $t=b$ |
+$$
+\varphi=(p\lor q)\land((p\Rightarrow q)\land(q\Rightarrow p))\land a\ne b.
+$$
 
-Every model of $\varphi$ must satisfy one of these restrictions.
-In the [three-assertion example](../reference/certificate-symmetry.md#one-pair-and-three-assertions),
-the input also requires each equality to imply the other. This lets
-the proof rule out both remaining choices.
+Suppose we exclude $x=b$ by adding $B=(x\ne b)$. Then $q$ is false,
+so the disjunction forces $p$. The forward implication forces $q$,
+a contradiction. How can the checker reuse this argument for $x=b$?
 
-1. The detector checks that exchanging $a$ and $b$ preserves the input.
-2. The exporter uses the same lemma twice. The first application
-   derives $b=t$, contradicting $B$. With the arguments exchanged,
-   the second derives $a=t$, contradicting $P[B]$.
-3. Carcara checks the resulting Alethe proof against $\varphi$. For
-   independent replay, the uM translator builds a kernel proof of a
-   challenge derived from that same input.
+The key observation is that the disjunction $p\lor q$ and
+$p\Rightarrow q$ already imply $q$, regardless of the restriction.
+Primo proves this inference once as a **Boolean lemma**,
 
-The distinction is observable on the smallest example. We can count the
-restrictions the detector emits, inspect the two applications in the proof,
-and remove one assertion to see which inference ceases to hold.
+$$
+L(u,v)=\bigl((u\lor v)\land(u\Rightarrow v)\bigr)\Rightarrow v.
+$$
+
+To see why $L$ holds for arbitrary Booleans, assume both premises.
+If $u$ is true, the implication gives $v$. If $u$ is false, the
+disjunction gives $v$. We can therefore substitute $p,q$ in either
+order without carrying any assumptions from the restricted case.
+
+Let $P$ exchange $a$ and $b$ while fixing $x$. Applying this exchange
+to $B$ gives $P[B]=(x\ne a)$. It also interchanges $p$ and $q$.
+The proof uses the two directions of the second assertion separately.
+
+| Instance | Premises supplied by $\varphi$ | Conclusion | Restriction contradicted |
+|---|---|---|---|
+| $L(p,q)$ | $p\lor q$ and $p\Rightarrow q$ | $q$, meaning $b=x$ | $B$ |
+| $L(q,p)$ | $q\lor p$ and $q\Rightarrow p$ | $p$, meaning $a=x$ | $P[B]$ |
+
+The second row uses commutativity to reverse the first disjunction.
+Together the conclusions give $a=x=b$, contradicting $a\ne b$.
+The checker has thus refuted $\varphi$ using only its three assertions.
 
 (cert-matching-primo-s-value-restrictions)=
 ### Matching Primo's value restrictions
@@ -89,44 +99,18 @@ step the exchange preserves the conjunction of remaining restrictions.
 
 ### Checking a single two-value exclusion
 
-Take $i=0$ and $j=1$. Write $a=v_0$, $b=v_1$ and $t=t_0$. Exchanging $a$ and $b$ leaves
-$t$ fixed. Write $P$ for this exchange and $B=(t\ne b)$ for the
-proposed exclusion. Thus $P[B]=(t\ne a)$. We will show how one lemma refutes both cases.
-
-Let $p$ abbreviate $a=t$ and $q$ abbreviate $b=t$. The
+The opening example is the case $v_0=a$, $v_1=b$ and $t_0=x$.
+The general argument allows a term $t_0$ fixed by the exchange. The
+three-assertion exporter requires a constant here. The
 {download}`two-value input <../../scripts/qualification/uf_swap/exclusion.smt2>`
-asserts
+declares it as `(declare-const t U)`, so `t` in the file denotes $x$
+in the derivation.
 
-$$
-p\lor q,\qquad(p\Rightarrow q)\land(q\Rightarrow p),\qquad a\ne b.
-$$
-
-The first assertion requires at least one choice. The second makes
-each choice imply the other. The third prevents both from holding
-at once. Exchanging $a$ and $b$ reverses the disjunction, interchanges
-the implications and reverses the disequality. Thus their conjunction $\varphi$ satisfies
-$P[\varphi]\Leftrightarrow\varphi$.
-
-**Refuting the exclusion.** We use the Boolean lemma
-$L(u,v)=((u\lor v)\land(u\Rightarrow v))\Rightarrow v$.
-If $u$ holds, the implication gives $v$. Otherwise the disjunction
-gives $v$. This proof is independent of the input.
-The first assertion and the forward implication give $q$ by $L(p,q)$.
-Hence $b=t$, contradicting the proposed exclusion $t\ne b$.
-
-**Refuting the exchanged exclusion.** Read the first assertion as
-$q\lor p$ and use the reverse implication. The instance $L(q,p)$
-now gives $p$, contradicting $t\ne a$.
-
-**Closing the proof.** Both conclusions follow from the original
-assertions alone. Combining $a=t$ with $t=b$ gives $a=b$, contradicting
-the third assertion. This is exactly where the proof uses coverage.
-The premise $a\ne b$ rules out simultaneous failure of the two
-exclusions, or equivalently entails $\neg q\lor\neg p$.
-
-The {download}`control <../../scripts/qualification/uf_swap/coincident.smt2>`
-omits $a\ne b$. Both applications of $L$ still go through, but now
-$a=b=t$ is a model. In this model both exclusions fail.
+We can test which step depends on distinctness by removing $a\ne b$.
+Both instances of $L$ still yield their conclusions. In the
+{download}`resulting input <../../scripts/qualification/uf_swap/coincident.smt2>`,
+however, $a=b=x$ is a model. Both restrictions fail in that model.
+The missing disequality supplied coverage and closed the contradiction.
 
 **What Primo detects.**
 {symproofsource}`UfSymmetryBreaker::break_symmetries <src/smt/preprocessing.cpp#L5341-L5368>`
@@ -140,7 +124,7 @@ control in the default precedence mode. The counter measures detection.
 ### Producing a two-value exclusion proof
 
 The [opt-in exporter](../reference/options.md#two-value-uf-proof) recognizes
-the three assertions above in any order. It checks that
+the three assertions of $\varphi$ in any order. It checks that
 {symproofsource}`UfSymmetryBreaker <src/smt/preprocessing.cpp#L5341-L5391>`
 found one group with two values, one fixed term and one exclusion.
 It then constructs the two instances of $L$ and the equality argument
