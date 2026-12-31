@@ -1,145 +1,164 @@
 # Proving that symmetry breaking is safe
 
-Primo can produce a checked proof of unsatisfiability for **three forms
-of QF_UF input** with symmetry breaking. All three use the same
-experimental command.
+Suppose a term $t$ can take either of two values $a$ and $b$. A solver
+tries $a$ and finds a contradiction. What must the proof checker see
+before it can rule out $b$ as well?
 
-```bash
-primo --uf-symmetry-breaking --export-alethe proof.alethe input.smt2
-```
-
-Primo may exclude a choice during search. To publish a proof it must
-account for that choice using only the original assertions. Each form
-below does this by proving a statement once and applying it with two
-different arguments.
-
-## Which writer should I run?
-
-The command selects a proof construction from the shape of the input.
-Each file must declare QF_UF and contain one final `check-sat`.
-
-| Input recognized by Primo | What Primo proves once | Examples checked independently in uM |
-|---|---|---|
-| [Three assertions over one pair](#one-pair-and-three-assertions) | A Boolean implication used in both directions | `exclusion.smt2` with v59 |
-| [One assertion over 2–16 independent pairs](#what-sharing-has-achieved) | A restricted SAT refutation used to derive a sequence of Boolean theorems | Every size from 2 through 16 with v62 |
-| [One conjunction beginning with binary `distinct`](#starting-with-an-smt-lib-problem) | A restricted UF refutation specialized by exchanging two object constants | SEQ032 and SEQ015 with v64 |
-
-These are specific patterns. For example, a leading `distinct` alone
-is insufficient. The third construction needs one pair of interchangeable
-values, one exclusion and clauses that the proof can recover from the
-original conjunction. Detecting a symmetry during ordinary solving
-does not guarantee that Primo can export a proof.
-
-The {projectedsource}`exporter <src/smt/alethe_symmetry.cpp#L858-L917>`
-selects the construction. The first uses no external SAT solver. The
-other two use CaDiCaL to produce a resolution proof. In all three cases
-Primo runs Carcara against the original input before publishing the
-Alethe file. An unsupported input, a satisfiable control or a failed
-check produces an error without a new proof. This command has no SAT
-reporting path. Translation to uM and verification by its kernel are
-separate steps.
-
-## Why the solver may restrict a choice
-
-We follow Déharbe, Fontaine, Merz and Woltzenlogel Paleo,
-*Exploiting Symmetry in SMT Problems* (CADE 2011, §3, Definitions 1–3)
-{cite:p}`deharbe2011symmetry`. Write $\varphi$ for the original formula
-and $P$ for a permutation of uninterpreted symbols that preserves their
-sorts. In $P[\varphi]$ every occurrence of a symbol is replaced by its
-image, including occurrences inside function arguments.
-
-The paper tests symmetry by comparing $R[P[\varphi]]$ and $R[\varphi]$
-for syntactic identity, where $R$ is a theory-preserving rewriting
-operator. For example, $R$ can put disjuncts in a canonical order.
-The property used in the argument is
-
-$$
-P[\varphi]\quad\Longleftrightarrow\quad\varphi.
-$$
-
-**Breaking the symmetry.** Suppose $\varphi$ entails $x=a\lor x=b$
-and $P$ exchanges $a,b$ while fixing $x$. We can restrict the search
-to $x=a$. A model choosing $a$ already satisfies this restriction.
-In a model choosing $b$, exchange the interpretations of $a$ and $b$.
-Invariance preserves $\varphi$, and $x$ now equals $a$. This is the
-two-value case of Theorem 5. If $\varphi$ also entails $a\ne b$,
-requiring $x=a$ amounts to excluding $x=b$.
-
-Primo implements a subset of Algorithm 1 in §4. It looks for explicit
-finite choices among distinct object constants and checks invariance
-under a cycle and a swap, the generators used in Lemma 6. It checks
-earlier restrictions when it processes another group. The
-[implementation note](../leads/uf-symmetry-composition.md#paper-basis-and-implemented-subset)
-explains the limits of this test.
-
-## From a restricted refutation to a proof of the input
-
-To describe Primo's certificate construction, we extend the paper's
-notation with $B$ for the added restriction. We write $\models$ for
-semantic entailment and $\vdash\bot$ for a derivation of contradiction.
-
-First check **invariance** $P[\varphi]\Leftrightarrow\varphi$ and
-**coverage** $\varphi\models B\lor P[B]$. For example, if $B=(x\ne b)$
-and $P$ exchanges $a,b$, then $P[B]=(x\ne a)$. Both restrictions
-cannot fail when $\varphi$ entails $a\ne b$.
-
-Next refute the restricted problem. Discharge its assumptions and
-abstract the symbols that will move. The resulting theorem can be
-applied in either order. The derivation has the following form.
-
-$$
-\begin{aligned}
-\varphi\land B &\vdash \bot,\\
-P[\varphi]\land P[B] &\vdash \bot
-    &&\text{by exchanging the parameters},\\
-\varphi\land P[B] &\vdash \bot
-    &&\text{by invariance},\\
-\varphi &\vdash \bot
-    &&\text{by coverage}.
-\end{aligned}
-$$
-
-The two applications can share a smaller lemma if it suffices to
-close both branches. The first CLI construction does exactly this.
-Carcara checks the derivation against $\varphi$ alone.
-
-### Removing several restrictions
-
-For several restrictions define $\varphi_0=\varphi$ and
-$\varphi_i=\varphi_{i-1}\land B_i$. Start with a refutation of
-$\varphi_k$ and remove restrictions in reverse order. At each step
-the exchange $P_i$ must supply the premises of the second application
-whenever $B_i$ fails. It suffices to prove
-
-$$
-\varphi_{i-1}\land\neg B_i
-\quad\models\quad
-P_i[\varphi_{i-1}]\land P_i[B_i].
-$$
-
-Indeed, if $B_i$ holds, the original refutation applies directly.
-If it fails, the implication supplies every premise of the exchanged
-refutation. This form also handles guarded restrictions for which
-earlier conditions are preserved only in the failing case.
-
-### A restriction that gives the wrong answer
-
-Let $P$ exchange $a,b$ and take $B=(x\ne b)$ as above.
-Consider a domain assertion $x=a \lor x=b$ together with $a\ne b$ and
-$x\ne a$. The choice $x=b$ satisfies all three assertions. Adding
-$x\ne b$ makes the problem inconsistent. A perfect refutation of the
-restricted problem would still leave the original problem satisfiable.
-
-Swapping $a$ and $b$ reveals the error. The domain assertion survives
-the swap up to reordering, and the disequality survives by symmetry.
-The last assertion changes to $x\ne b$. Hence $P[\varphi]$ fails
-in the displayed model of $\varphi$. The invariance step would be invalid.
+Primo answers this question by turning the argument for one choice
+into a theorem that can be applied twice. The experimental QF_UF
+exporter does this for one pair, for 2 to 16 independent pairs, and
+for a restricted class of conjunctions containing function applications.
+We start with a complete proof for one pair. The other constructions
+differ in **what they prove once** and **what changes between applications**.
 
 ## One pair and three assertions
 
-The first construction shows how to verify the exchange directly.
-Here is a complete {download}`example <../../scripts/qualification/uf_swap/exclusion.smt2>`
-over three constants of a single uninterpreted sort.
+Let $a,b,t$ be constants of an uninterpreted sort $U$. The input is
+the conjunction of three assertions,
+
+$$
+\begin{aligned}
+\varphi ={}& (a=t\lor b=t) \\
+           &{}\land ((a=t\Rightarrow b=t)\land(b=t\Rightarrow a=t)) \\
+           &{}\land a\ne b.
+\end{aligned}
+$$
+
+The first assertion requires at least one equality. The second makes
+either equality imply the other. The last forbids both, since
+$a=t$ and $b=t$ would give $a=b$. Thus $\varphi$ is unsatisfiable.
+
+That direct proof takes only a few lines. We will obtain the same result
+by restricting the search. The small example lets us see exactly which
+steps justify the restriction and which steps the checker can reuse.
+
+### Why the solver may restrict a choice
+
+We follow Déharbe, Fontaine, Merz and Woltzenlogel Paleo,
+*Exploiting Symmetry in SMT Problems* (CADE 2011, §3, Definitions 1–4
+and Theorem 5) {cite:p}`deharbe2011symmetry`. A permutation $P$ renames
+uninterpreted symbols while preserving their sorts. Write $P[\varphi]$
+for the result of applying the renaming throughout $\varphi$.
+
+Let $P$ exchange $a$ and $b$ and fix $t$. Abbreviate $a=t$ by $p$
+and $b=t$ by $q$. We can now compare the assertions side by side.
+
+| In $\varphi$ | In $P[\varphi]$ | Why they agree |
+|---|---|---|
+| $p\lor q$ | $q\lor p$ | Disjunction is commutative. |
+| $(p\Rightarrow q)\land(q\Rightarrow p)$ | $(q\Rightarrow p)\land(p\Rightarrow q)$ | The two implications exchange places. |
+| $a\ne b$ | $b\ne a$ | Equality is symmetric. |
+
+The table establishes **semantic symmetry**,
+$P[\varphi]\Leftrightarrow\varphi$. The paper gives a syntactic
+criterion that a solver can test. Let $R$ normalize formulas by sorting
+the operands of equality, conjunction and disjunction in a fixed order.
+Here that puts each pair of entries in the table into exactly the same
+form. In the paper's notation,
+
+$$
+R[P[\varphi]] = R[\varphi].
+$$
+
+The equality here means identical syntax. The identity permutation
+satisfies it trivially. The identity and the exchange exhaust all
+permutations of $a,b$, so $\varphi$ is **invariant** under permutations
+of these constants in the sense of Definition 4. The term $t$ is
+invariant as well, since neither permutation changes it.
+
+Choose the restriction $B=(t\ne b)$. Under the first and last assertions
+this amounts to choosing $t=a$. Any model choosing $t=a$ already
+satisfies $B$. In a model choosing $t=b$, exchanging the interpretations
+of $a$ and $b$ preserves the input and makes $B$ true. Conversely, any
+model of $\varphi\land B$ satisfies $\varphi$. We have proved the
+two-value case of the paper's satisfiability argument,
+
+$$
+\varphi\text{ is satisfiable}
+\quad\Longleftrightarrow\quad
+\varphi\land B\text{ is satisfiable}.
+$$
+
+This argument preserves the existence of a model. It need not preserve
+each individual model. In this example the input has no model at all,
+but the restriction must also be safe on satisfiable inputs.
+
+### A restriction that gives the wrong answer
+
+Delete just the reverse implication $q\Rightarrow p$. The input becomes
+
+$$
+\varphi'=(p\lor q)\land(p\Rightarrow q)\land a\ne b.
+$$
+
+Under $B$, we still derive $p$ from the disjunction and then $q$ from
+the implication, a contradiction. Yet $a=0$, $b=t=1$ over $U=\{0,1\}$
+satisfies $\varphi'$. The middle row of the table now fails. The exchange
+would require $q\Rightarrow p$, precisely the implication we deleted.
+
+The restricted argument used exactly the same premises in both
+problems. To certify the original three assertions we must explain
+where the missing reverse implication enters the proof.
+
+## From a restricted refutation to a proof of the input
+
+The exchanged restriction is $P[B]=(t\ne a)$. If both $B$ and $P[B]$
+failed, we would have $a=t=b$. The last assertion therefore gives
+**coverage**, $\varphi\models B\lor P[B]$. Here $\models$ means that
+every model of the premises satisfies the conclusion.
+
+Before exchanging the arguments of a proof, we must discharge its
+local assumptions and quantify the symbols to be exchanged. Otherwise
+the exchanged conclusion could still depend on the old assumptions.
+
+We can isolate the need for coverage by removing $a\ne b$ instead
+of deleting an implication. Both implications now survive the exchange.
+The model $a=b=t$ satisfies the remaining assertions and falsifies
+both restrictions. Even a correct proof of both restricted cases would
+miss this model.
+
+Invariance and coverage play different roles. Invariance lets us apply
+the proof with the arguments exchanged. Coverage tells us that the two
+applications exhaust the possibilities. Writing $\vdash\bot$ for a
+derivation of contradiction, the complete argument is
+
+$$
+\begin{aligned}
+\varphi\land B &\vdash \bot &&\text{restricted refutation},\\
+P[\varphi]\land P[B] &\vdash \bot &&\text{exchange the parameters},\\
+\varphi\land P[B] &\vdash \bot &&\text{use invariance},\\
+\varphi &\vdash \bot &&\text{split by coverage}.
+\end{aligned}
+$$
+
+### One proof for both cases
+
+Which part of the restricted proof needs to be repeated? Under $B$,
+the contradiction came from forcing $q$ while $B$ denied it. To force
+$q$ we used only $p\lor q$ and $p\Rightarrow q$. Primo proves that
+inference once for arbitrary Booleans $u,v$,
+
+$$
+L(u,v)=\bigl((u\lor v)\land(u\Rightarrow v)\bigr)\Rightarrow v.
+$$
+
+If $u$ holds, the implication gives $v$. Otherwise the disjunction
+gives $v$. Neither case uses a fact about $a,b,t$. This is why the
+proof can quantify $u,v$ and instantiate the theorem in either order.
+
+| Instance | Premises from the input | Result | Case ruled out |
+|---|---|---|---|
+| $L(p,q)$ | $p\lor q$, $p\Rightarrow q$ | $b=t$ | $B$ |
+| $L(q,p)$ | $q\lor p$, $q\Rightarrow p$ | $a=t$ | $P[B]$ |
+
+The checker reverses $b=t$ and combines it with $a=t$ by transitivity.
+The resulting $a=b$ contradicts $a\ne b$. This last inference implements
+coverage directly. There is no extra assumption for the symmetry breaker
+and no need for a special symmetry rule.
+
+The {download}`complete SMT-LIB input <../../scripts/qualification/uf_swap/exclusion.smt2>`
+contains only the three original assertions. The quantified theorem
+belongs to the Alethe proof. The input remains quantifier-free.
 
 ```smtlib
 (set-logic QF_UF)
@@ -153,167 +172,166 @@ over three constants of a single uninterpreted sort.
 (check-sat)
 ```
 
-Write $p=(a=t)$ and $q=(b=t)$. The first assertion requires at least
-one of $p,q$. The second says each implies the other. The third rules
-out both holding together, since $a=t$ and $b=t$ imply $a=b$.
+To produce this proof from the repository root, use the experimental
+exporter with Carcara on the executable search path.
 
-Here $\varphi$ is the conjunction of the three assertions and $P$
-exchanges $a,b$. It interchanges $p,q$ and the two implications.
-The restriction $B=(t\ne b)$ is equivalent to $\neg q$, and
-$P[B]$ to $\neg p$.
+```bash
+primo --uf-symmetry-breaking --export-alethe exclusion.alethe scripts/qualification/uf_swap/exclusion.smt2
+```
 
-Suppose Primo excludes $t=b$. This leaves only $p$, which forces $q$
-by the forward implication and contradicts the exclusion. To justify
-the original problem, the proof must also cover the exchanged choice.
-The exporter captures the argument in one lemma about arbitrary Booleans,
-
-$$
-L(u,v)=\bigl((u\lor v)\land(u\Rightarrow v)\bigr)\Rightarrow v.
-$$
-
-If $u$ is true, the implication gives $v$. If $u$ is false, the
-disjunction gives $v$. The lemma therefore depends on no input assertion.
-
-| Application | Premises obtained from the input | Conclusion |
-|---|---|---|
-| $L(p,q)$ | $p\lor q$ and $p\Rightarrow q$ | $b=t$ |
-| $L(q,p)$ | $q\lor p$ and $q\Rightarrow p$ | $a=t$ |
-
-Equality symmetry and transitivity now give $a=b$, contradicting
-$a\ne b$. The certificate contains two applications of one theorem.
-Neither exclusion appears among the original premises. Removing the
-disequality leaves a model $a=b=t$, as the
-[control experiment](../evidence/alethe-symmetry.md#checking-a-single-two-value-exclusion)
-confirms.
-
-The exporter accepts the three assertions in any order. Both choices
-must be written with the value first, as in `(= a t)`. The detector must
-find one two-value group, one fixed term and one exclusion. The
-[command and checker invocation](options.md#two-value-uf-proof) use
-the file printed above.
+Primo emits two applications of the same theorem and checks the proof
+with Carcara against the original file before publication. The
+[proof construction](../evidence/alethe-symmetry.md#producing-a-two-value-exclusion-proof)
+also explains how the exporter recognizes the assertions in different orders.
 
 ## What sharing has achieved
 
-The second construction handles $k$ independent pairs, with
-$2\le k\le16$. Each row uses four fresh object constants. Write
-$p_i=(a_i=t_i)$, $q_i=(b_i=t_i)$ and $r_i=(t_i=u_i)$.
-Now **both choices have a common consequence** $r_i$. The input is a
-single assertion
+With one pair, the shared proof was a short implication. With several
+pairs, Primo shares an entire propositional refutation. To see the
+difference, consider two independent choices. For each $i=1,2$, take
+four fresh constants and abbreviate
 
 $$
-\varphi=\left(\bigwedge_{i=1}^k
-  \bigl((p_i\lor q_i)\land(p_i\Rightarrow r_i)\land
-  (q_i\Rightarrow r_i)\land a_i\ne b_i\bigr)\right)
-  \land\neg\left(\bigwedge_{i=1}^k r_i\right).
+p_i=(a_i=t_i),\qquad q_i=(b_i=t_i),\qquad r_i=(t_i=u_i).
 $$
 
-The display groups conjuncts by meaning. The exporter matches the
-[exact nested syntax](options.md#two-value-uf-proof) and requires one
-exclusion per row. Name the excluded choice $q_i$ in each row and
-write $T=\bigwedge_i r_i$. For each row $B_i=\neg q_i$ and $P_i$
-exchanges $a_i,b_i$. Thus $P_i[B_i]=\neg p_i$. The exchange fixes
-every other row and every earlier exclusion. In this construction the
-Boolean theorem below suffices to perform the case split.
+The two choices now lead to a common consequence $r_i$. Each row
+requires
 
-1. **Solve one branch.** Under $\neg q_i$, the domain forces $p_i$,
-   which implies $r_i$. CaDiCaL refutes these restricted clauses
-   together with $\neg T$ once. Primo uses the recorded resolution
-   steps to prove that the restricted premises imply $T$.
-2. **Remove one exclusion at a time.** For row $i$, the preceding
-   theorem needs a true first choice and a false second choice.
-   If $p_i$ holds, apply it with $(p_i,\bot,r_i)$. If $q_i$ holds,
-   use $(q_i,\bot,r_i)$ and the other implication. Only the Boolean
-   parameters of the theorem change. Both applications give $T$,
-   and $p_i\lor q_i$ covers the cases.
-3. **Return to the input.** After all $k$ exclusions have been removed,
-   substitute the actual equalities into the last theorem. Its conclusion
-   contradicts the denial of $T$ in the original assertion.
+$$
+D_i=(p_i\lor q_i)\land(p_i\Rightarrow r_i)
+    \land(q_i\Rightarrow r_i)\land a_i\ne b_i.
+$$
 
-The [two-pair example](certificate-production.md#two-independent-uf-pairs)
-therefore uses five applications, two for each pair and one final
-application. In general there are $k+1$ theorems and $2k+1$ applications.
-Each subsequent theorem refers to its predecessor. The proof still spends space
-repeating the premises of those theorems.
+The input is $\varphi=D_1\land D_2\land\neg(r_1\land r_2)$.
+Both rows force their consequences, so the input denies exactly what
+the rows imply. A case tree could examine four combinations. Primo
+asks CaDiCaL to refute just one.
 
-Call the conjunction of these premises the *guard* $G$. Each pair
-contributes three conjuncts. A *projection* obtains one conjunct.
-The [original writer](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
-printed all of $G$ each time it derived $\neg G \lor A_i$.
-In the {download}`original 16-pair proof <../evidence/data/uf-nested-export-16.alethe.gz>`,
-the 816 projections alone occupy 1,071,030 of the 2,168,527 bytes.
+### Removing several restrictions
+
+Name the excluded choice $q_i$ in each row. Let $B_i=\neg q_i$ and
+let $P_i$ exchange $a_i,b_i$. Each exchange fixes the other row.
+Starting with $\varphi_0=\varphi$, put
+$\varphi_i=\varphi_{i-1}\land B_i$. We number restrictions in row order. The proof removes them in
+reverse order.
+
+$$
+\varphi_0
+\quad\xleftarrow{\text{remove }B_1}\quad
+\varphi_1
+\quad\xleftarrow{\text{remove }B_2}\quad
+\varphi_2.
+$$
+
+Here an arrow means that a refutation of the formula on its right
+yields a refutation of the one on its left.
+
+**The restricted branch.** Under $B_i$, the domain forces $p_i$, so
+$p_i\Rightarrow r_i$ gives $r_i$. Write $T=r_1\land r_2$ and
+distinguish the premises needed for each row before and after removing
+its restriction,
+
+$$
+\begin{aligned}
+G_i &= (p_i\lor q_i)\land(p_i\Rightarrow r_i)\land\neg q_i,\\
+A_i &= (p_i\lor q_i)\land(p_i\Rightarrow r_i)\land(q_i\Rightarrow r_i).
+\end{aligned}
+$$
+
+CaDiCaL refutes $G_1\land G_2\land\neg T$. Primo follows the resolution
+steps recorded in the LRAT proof to derive $(G_1\land G_2)\Rightarrow T$.
+The derivation uses only Boolean reasoning, so Primo can quantify all
+six Boolean parameters. The disequalities helped identify interchangeable
+values. The implication itself needs neither disequality.
+
+**Removing the second restriction.** Assume $G_1\land A_2$. We want
+to use the theorem just proved, but we no longer have $\neg q_2$.
+Instead, apply it twice, keeping the first row unchanged.
+
+| Case from $A_2$ | Arguments for the second row | Why the old row $G_2$ holds after substitution |
+|---|---|---|
+| $p_2$ | $(p_2,\bot,r_2)$ | $p_2\lor\bot$, $p_2\Rightarrow r_2$ and $\neg\bot$ all hold. |
+| $q_2$ | $(q_2,\bot,r_2)$ | $q_2\lor\bot$, $q_2\Rightarrow r_2$ and $\neg\bot$ all hold. |
+
+Both applications yield $T$ because neither changes $r_2$. The false
+argument fills a parameter of the theorem. It says nothing about the
+actual truth of $b_2=t_2$. This is how the Boolean construction can
+use the exchanged implication without renaming objects in the input.
+
+**Finishing the proof.** Apply the same reasoning to the first row.
+The complete sequence for the
+[two-pair example](certificate-production.md#two-independent-uf-pairs) is
+
+| Theorem | How the checker obtains it |
+|---|---|
+| $(G_1\land G_2)\Rightarrow T$ | One restricted SAT refutation |
+| $(G_1\land A_2)\Rightarrow T$ | Two applications of the first theorem |
+| $(A_1\land A_2)\Rightarrow T$ | Two applications of the second theorem |
+
+One final application substitutes the original equalities. The input
+provides $A_1,A_2$ and $\neg T$, giving the contradiction. With $k$
+pairs the construction uses $k+1$ theorems and $2k+1$ applications.
+The proof refers to earlier theorems by name, so each body occurs once.
 
 ### Testing a smaller proof
 
-The {guardsource}`Boolean writer <src/smt/alethe_symmetry.cpp#L344>`
-now opens a local scope inside **every** theorem binder. It assumes the
-guard once. Like the {guardsource}`object writer <src/smt/alethe_symmetry.cpp#L758>`,
-it can then cite that assumption by label. Here is the first projection
-from the [two-pair example](certificate-production.md#two-independent-uf-pairs).
+Sharing the derivation still leaves repeated text. Each theorem has a
+conjunction of premises called its *guard*. To use one conjunct,
+the proof selects it by index. This operation is a *projection*.
 
-```text
-(step s2 (cl (or primo!2x0 primo!2x1)) :rule and :premises (guard2) :args (0))
-```
+At 16 pairs the proof has 17 theorems, each with 48 conjuncts.
+The [first implementation](../evidence/alethe-symmetry.md#lifting-the-restricted-sat-refutation)
+printed the whole guard at each of the $17\times48=816$ projections.
+The current writer assumes the guard once inside each theorem and
+refers to it by label. The assumption is discharged before the theorem
+can be used elsewhere.
 
-Index zero selects the first domain disjunction. While the assumption
-is active, resolution can use this disjunction directly. In the first
-theorem the writer follows the LRAT dependencies to obtain the goal $T$.
-In each later theorem two applications of the preceding theorem yield $T$
-by cases. In both situations `subproof` discharges the guard to give
-$\neg G \lor T$. The enclosing binder can now close. Only the closed
-theorem is needed for the next pair.
-
-The {download}`v62 reader change <../../contrib/patches/micromath/uf-typed-v62/0037-Check-local-Boolean-guard-scopes.patch>`
-records the opening row and the closing label in `replay`. It checks
-the single assumption, each indexed projection, the discharge label and
-the exact final unit. It hides the block's labels before reading another
-premise. The reader supports one such inner scope at a time. At `bind`
-it independently proves the Boolean implication as before. No guard
-becomes an extra assertion in the kernel challenge.
-
-The comparison used the same inputs with the original writer
-(`410bf5f4`) and the scoped writer (`a0408bfc`). Carcara accepted both versions at every size. Each pair produced
-byte-identical uM solutions with the {download}`v62 translator <../../contrib/patches/micromath/uf-typed-v62/README.md>`.
-The columns count uncompressed bytes.
-
-| Pairs | Original Alethe | Scoped Alethe | uM solution |
-|---:|---:|---:|---:|
-| 2 | 31,548 | 27,771 | 64,551 |
-| 3 | 61,779 | 51,093 | 82,629 |
-| 4 | 104,938 | 82,042 | 93,445 |
-| 8 | 432,348 | 279,927 | 160,588 |
-| 16 | 2,168,527 | 1,053,813 | 333,130 |
-
-At 16 pairs all 17 theorems share their 48 projections locally. The
-proof grew from 1,510 to 1,527 steps because each theorem gained one
-discharge. Its text shrank by **51.4%**. Both proofs use 33 theorem
-applications. Full guards still occur in theorem statements and at
-scope boundaries.
-
-The {download}`release and sanitizer records <../evidence/data/uf-guard-sharing-v62.json.gz>`
-cover every supported size from 2 through 16 independent pairs. At each size, both
-builds invoked CaDiCaL once per proof and produced identical proof
-and solution hashes.
-Primo also agreed with Z3 on 3,000 generated
-inputs with two to five pairs. Both checkers accepted the 1,500 UNSAT
-proofs. Primo published no proof for any of the 1,500 SAT controls.
-
-The {download}`paired archive <../evidence/data/uf-guard-sharing-v62.tar.gz>`
-contains the inputs, proofs, challenges, solutions, checksums, step counts
-and one timing and memory sample per phase. Export includes Primo's
-publication check. The separate Carcara measurement repeats verification.
-Use the {download}`measurement script <../../scripts/qualification/uf_swap/measure_scopes.sh>`
-with the [example environment](certificate-production.md#run-the-examples),
-`AX` pointing to the equality axioms, `BASELINE` pointing to the previous
-Primo binary and a fresh directory as its argument.
+The 16-pair Alethe file shrank from 2,168,527 to 1,053,813 bytes
+(**51.4%**). Both versions used one SAT refutation and 33 applications.
+The independent checker produced byte-identical kernel solutions.
+The [comparison across sizes](../evidence/alethe-symmetry.md#measuring-the-cost-of-guard-projections)
+shows what changed in the proof text and how both versions were checked.
 
 ## Starting with an SMT-LIB problem
 
-The third construction handles a different source of complexity.
-A single pair of values can occur throughout a formula containing
-functions. Here Primo collects equality conflicts during restricted
-UF solving and uses CaDiCaL to refute the resulting clauses. It then
-exchanges the two object constants throughout the proof statement.
-This requires accounting for every original clause affected by the swap.
+The Boolean construction relies on the two implications in each row.
+What if the contradiction instead depends on a function taking equal
+values on equal arguments? The third construction shares a theorem
+about **objects**. Exchanging two parameters changes every occurrence
+of those objects, including occurrences inside function applications.
+
+### What changes when we exchange objects?
+
+A small predicate example isolates the new step. Let $h$ be a predicate
+on $U$ and consider
+
+$$
+\varphi(a,b)=(x=a\lor x=b)\land a\ne b
+             \land h(a)\land h(b)\land\neg h(x).
+$$
+
+Take $B=(x\ne b)$ and let $P$ exchange $a,b$. Under $B$ the domain
+forces $x=a$. Congruence transports $h(a)$ to $h(x)$, a contradiction.
+This time the reusable statement contains the predicate itself,
+
+$$
+\forall u,v:U.\quad\neg\bigl(\varphi(u,v)\land x\ne v\bigr).
+$$
+
+The proof discharges the assumptions before quantifying $u,v$. The
+interpretations of $x$ and $h$ stay fixed. Applying the theorem at
+$(a,b)$ rules out $x\ne b$. Applying it at $(b,a)$ rules out $x\ne a$
+because exchanging the two predicate facts and reordering the other
+assertions gives $P[\varphi]\Leftrightarrow\varphi$. As before,
+$a\ne b$ supplies coverage.
+
+This {download}`predicate example <../../tests/fixtures/symmetry/predicate.smt2>`
+uses separate assertions and runs in the test program. The command-line
+exporter handles a particular source form in which all clauses are
+inside one assertion. That difference adds a proof obligation.
+
+### Recovering the clauses of SEQ032
 
 Consider `SEQ/SEQ032_size2.smt2` from the SMT-LIB QF_UF collection.
 Its 1,638 bytes contain a single assertion. Seven nested `let` expressions
@@ -322,70 +340,143 @@ function `f4`. The body is a conjunction of 23 formulas. The first
 requires `c_0` and `c_1` to differ. The last two restrict `c3` and `c2`
 to those values.
 
-The first difficulty is deciding what the proof can assume. Only the
-whole assertion is available. For instance, to use the domain of `c3`,
-Primo has to prove the clause at position 21, counting from zero.
-The frontend expands the bindings and represents binary `distinct` as
-a negated equality. The {projectedsource}`writer <src/smt/alethe_symmetry.cpp#L492>` reconstructs the original comparison
-for the assumption and proves the change explicitly.
+The proof can assume only the whole conjunction. To use the domain of
+`c3`, for example, it must derive conjunct 21, counting from zero.
+There is a further complication. The source writes `(distinct c_0 c_1)`,
+while Primo represents this as a negated equality. The proof first
+justifies that change.
 
 ```text
 (step cmp (cl (= (distinct c_0 c_1) (not (= c_0 c_1)))) :rule distinct_elim)
 ```
 
 Congruence lifts this equality to the conjunction. The rules `equiv1`
-and `resolution` give the normalized conjunction. Now `and` can project
-each of its clauses. The frontend owns the terms. Before the detector
-allocates new terms, {projectedsource}`collect_restricted_uf <src/smt/alethe_symmetry.cpp#L384>` takes a copy of the child
-IDs. The resulting `RestrictedUfProof` retains the root ID and the
-clause order until the writer finishes.
+and `resolution` give the normalized conjunction. The `and` rule then
+selects the clauses used in the restricted proof.
 
-Here $\varphi$ is the original conjunction. Let $P$ exchange `c_0`
-and `c_1`. The restriction $B$ is `c3 ≠ c_1`, so $P[B]$ is `c3 ≠ c_0`.
-If $B$ fails, distinctness gives $P[B]$. The
-exchange preserves the clauses up to reversing the disequality and
-reordering disjuncts. For example, the domain clause for `c3` now lists
-`c_1` first. The next theorem uses
-the restricted refutation twice, once in the original order and once with the
-values exchanged. One final application returns to the input constants.
-That accounts for two schemas and three applications.
+Here $P$ exchanges `c_0` and `c_1`. The restriction $B$ is `c3 ≠ c_1`,
+and $P[B]$ is `c3 ≠ c_0`. Under $\neg B$, the first conjunct supplies
+$P[B]$. The exchange reverses the disequality and reorders disjuncts
+in the domain clauses. The proof checks those changes explicitly.
 
-The typed challenge already represents binary object `distinct` by
-negated equality. The {download}`reader introduced in v63 <../../contrib/patches/micromath/uf-typed-v64/0038-Replay-projected-binary-distinct-and-binary-object-c.patch>` checks all four normalization steps
-and verifies that the normalized formula denotes the same kernel term.
-It retains the projections until the final application and bars their
-use inside the binders. For `f1`, it proves equality of the argument
-pairs before substituting into the function body. Longer transitivity
-chains are checked one link at a time.
+Primo collects equality conflicts during one restricted UF search.
+CaDiCaL refutes the resulting clauses. The exporter turns the
+refutation into a theorem with two object parameters, as in the
+predicate example. Two applications remove the restriction inside a
+second theorem. A third application substitutes the input constants
+and connects the result to the recovered clauses.
 
-The same construction works with `SEQ015_size2.smt2`. Its first conflict
-discharges 16 assumptions. That explains why v63, which stops at 14,
-can replay SEQ032 but stops at `lemma.29.discharge` on SEQ015.
-The {download}`v64 change <../../contrib/patches/micromath/uf-typed-v64/0039-Allow-the-sixteen-assumptions-of-the-SEQ015-object-c.patch>`
-allows 16. Both versions limit local resolution to 16 atoms.
-
-The release and sanitizer builds produced byte-identical proofs,
-challenges and solutions. Each proof passed Carcara and the standalone kernel
-against the original input. The
-{download}`qualification script <../../scripts/qualification/uf_swap/check_projected.py>`
-also checks seven damaged copies of each proof. The translator rejected
-all of them. The replay commands below reproduced the
-{download}`archived SEQ032 proof, challenge and solution <../evidence/data/uf-projected-source.tar.gz>`.
-
-| Input | Projections | Alethe bytes | Kernel solution bytes |
-|---|---:|---:|---:|
-| SEQ032 | 23 | 210,679 | 1,353,029 |
-| SEQ015 | 27 | 334,517 | 2,169,138 |
-
-Sharing avoids a second restricted search. Both files are still larger
-than the ordinary Alethe proofs, which measured 90,251 and 180,764
-bytes respectively in the {download}`initial comparison <../evidence/data/uf-crafted-small.csv>`.
+Carcara and the independent uM kernel accepted proofs of both SEQ032
+and SEQ015. The [measured Alethe files](../evidence/alethe-symmetry.md#replaying-the-source-conjunction)
+were larger than the corresponding ordinary proofs. Reusing a search can save a second derivation while
+adding steps to justify the exchange and recover the source.
 
 SEQ050 shows a different limit. The frontend simplifies repeated
 literals inside disjunctions. Reconstructing the assumption from those
 simpler clauses changes the original conjunction. Carcara rejects the
 assumption and Primo leaves the destination uncreated. Supporting this
 case requires a derivation of the simplified clauses.
+
+## Shared domains in the test program
+
+The command-line exporter handles one exclusion in the preceding
+construction. A separate test program explores what happens when
+several terms share three values. This example explains why removing
+restrictions in reverse order matters.
+
+### Why the order matters for three values
+
+In the {download}`three-value input <../../tests/fixtures/symmetry/shared.smt2>`,
+$a,b,c$ are pairwise distinct and each of $x,y,z$ equals one of them.
+A predicate holds on $a,b,c$ and fails on $z$. As in the predicate
+example, every choice for $z$ leads to a contradiction by congruence.
+
+The test program can require the values to appear in order. For
+example, $z=c$ is allowed only if $b$ occurred earlier. The table lists
+the restrictions in the order used to construct the proof.
+
+| Term | Exclusions in both modes | Additional conditions with precedence |
+|---|---|---|
+| $x$ | $x\ne c$, then $x\ne b$ | None |
+| $y$ | $y\ne c$ | $y=b \Rightarrow x=a$ |
+| $z$ | None | $z=c \Rightarrow (x=b \lor y=b)$, then $z=b \Rightarrow (x=a \lor y=a)$ |
+
+For independent pairs, each exchange left the other rows untouched.
+Here a swap of $b,c$ can affect every row. Let $B_i$ be the restriction
+we want to remove, $P_i$ the exchange, and $\varphi_{i-1}$ the input
+together with all restrictions still to be removed. We already have a
+refutation of $\varphi_i=\varphi_{i-1}\land B_i$.
+
+If $B_i$ holds, that refutation applies directly. If it fails, the
+exchanged refutation needs all its premises. It therefore suffices to
+prove
+
+$$
+\varphi_{i-1}\land\neg B_i
+\quad\models\quad P_i[\varphi_{i-1}]\land P_i[B_i].
+$$
+
+Consider $B_i=(z=c\Rightarrow(x=b\lor y=b))$. The condition for
+$z=b$ has already been removed. Failure of $B_i$ means $z=c$ and
+neither $x$ nor $y$ equals $b$. Earlier exclusions also forbid $c$ at
+both positions. Thus exchanging $b,c$ preserves every remaining test
+on $x,y$. The original assertions are invariant, and $P_i[B_i]$ holds
+because its antecedent $z=b$ is false.
+
+For a concrete failure of the opposite order, look just at the two
+exclusions on $x$. Try removing $x\ne c$ while retaining $x\ne b$.
+The case to cover has $x=c$. Exchanging $b,c$ makes $x\ne c$ true
+but falsifies the retained $x\ne b$. Thus this exchange cannot recover
+both exclusions from the domain and distinctness alone. Removing
+$x\ne b$ first avoids the conflict.
+
+The [composition argument](../leads/uf-symmetry-composition.md#one-discharge)
+explains how the chosen order controls these obligations.
+
+With three exclusions the proof uses seven applications. Adding the
+three precedence conditions gives thirteen. Both totals follow the same
+$2k+1$ count for $k$ restrictions. The {ref}`archived examples <uf-exchange-examples>`
+and {ref}`v61 replay <uf-object-replay>` document the separate test driver.
+
+## Which writer should I run?
+
+For a QF_UF file with one final `check-sat`, the
+{projectedsource}`experimental exporter <src/smt/alethe_symmetry.cpp#L858-L917>`
+selects a construction from the shape of the assertions. The following
+table summarizes the patterns and the uM versions used to check them.
+
+| Input | Shared proof | Independent replay |
+|---|---|---|
+| [Three assertions over one pair](#one-pair-and-three-assertions) | A Boolean lemma, applied twice | v59 on `exclusion.smt2` |
+| [One assertion over 2–16 independent pairs](#what-sharing-has-achieved) | One SAT refutation and $2k+1$ applications | v62 at every supported size |
+| [One conjunction starting with binary `distinct`](#starting-with-an-smt-lib-problem) | One UF refutation and three applications | v64 on SEQ032 and SEQ015 |
+
+The [exact input patterns](options.md#two-value-uf-proof) matter.
+The first construction requires equalities written with the value
+first and uses no external SAT solver. The second requires the specified nesting and four fresh
+constants per row. The third requires one interchangeable pair, one
+exclusion and clauses recoverable from the original conjunction.
+The second and third constructions require external CaDiCaL.
+
+Use `primo --uf-symmetry-breaking --export-alethe proof.alethe input.smt2`.
+Primo publishes a proof only after Carcara accepts it against the
+original input. An unsupported input, a satisfiable control or a failed
+check produces an error without a new proof. This command has no SAT
+reporting path. Translation to uM and kernel verification are separate.
+
+For flat clauses over shared domains, `primo_alethe_lrat_tests --weak`
+and `--exchange` write unchecked candidates. Their qualification scripts
+invoke Carcara and the translator separately.
+
+### Why the reader version matters
+
+The independent-pair proof opens a local assumption inside a theorem
+with parameters. The v61 Boolean reader rejected that nesting. The
+[v62 reader](../evidence/alethe-symmetry.md#checking-local-assumptions)
+checks that every use of the assumption stays within its scope.
+For the SEQ examples, v63 handles the conversion of `distinct` but
+allows at most 14 assumptions in a local discharge. SEQ015 needs 16,
+which [v64 supports](../evidence/alethe-symmetry.md#replaying-the-source-conjunction).
 
 ### Replaying the two SMT-LIB examples
 
@@ -406,134 +497,6 @@ out=$(mktemp -d)
 "$UM/check-solution" "$out/p.umd" "$out/p.ump"
 ```
 
-## Shared domains in the test program
-
-The public command stops at one two-value exclusion for a projected
-conjunction. A separate test program explores flat clauses, including
-several terms that share three or more values. It uses the same idea
-of exchanging object constants. The next two examples explain what the
-test program has demonstrated.
-
-`primo_alethe_lrat_tests --weak` and `--exchange` emit candidate proofs.
-The qualification scripts run Carcara and the v61 translator separately.
-These modes do not perform the CLI publication check.
-
-### One proof for both cases
-
-Now use the {download}`predicate example <../../tests/fixtures/symmetry/predicate.smt2>`.
-As in the counterexample, assume $x=a\lor x=b$ and $a\ne b$.
-Replace $x\ne a$ with
-$p(a)$, $p(b)$ and $\neg p(x)$. Write $\varphi(a,b)$ for their conjunction
-with the domain and distinctness assertions.
-
-Let $P$ exchange $a,b$. With $B=(x\ne b)$ we have $P[B]=(x\ne a)$
-and $P[\varphi(a,b)]=\varphi(b,a)$. Under $B$ the domain forces $x=a$. Congruence gives $p(x)$ from
-$p(a)$, contradicting $\neg p(x)$. The writer discharges the assumptions
-and abstracts the two object constants. In mathematical notation the
-theorem has the form
-
-$$
-\forall u,v:U.\quad \neg(\varphi(u,v) \land x\ne v).
-$$
-
-The function interpreting $p$ and the value of $x$ stay fixed.
-Here is how the checker can use the theorem under the original assertions.
-
-| Application | What has to be shown | What follows |
-|---|---|---|
-| Original order | $\varphi(u,v)$ is the current assumption. | The case $x\ne v$ is impossible, so $x=v$. |
-| Exchanged order | $\varphi(v,u)$ follows by reversing the disequality, reordering the domain and exchanging the two predicate facts. Also $x\ne u$ follows from $x=v$ and $u\ne v$. | The same theorem gives a contradiction. |
-
-The writer can now close a theorem without the restriction. A final
-application at $a,b$ connects it to the source assertions. This accounts
-for the three `forall_inst` steps in the {ref}`archived proof <uf-exchange-examples>`.
-The quantifiers occur in the proof. The input remains quantifier-free.
-
-### Why the order matters for three values
-
-In the {ref}`shared-domain example <uf-exchange-examples>`,
-$x,y,z$ each range over $a,b,c$. The table lists the restrictions in proof
-order within each row. An implication requires the preceding value to
-have occurred earlier.
-
-| Term | Exclusions in both modes | Additional conditions with precedence |
-|---|---|---|
-| $x$ | $x\ne c$, then $x\ne b$ | None |
-| $y$ | $y\ne c$ | $y=b \Rightarrow x=a$ |
-| $z$ | None | $z=c \Rightarrow (x=b \lor y=b)$, then $z=b \Rightarrow (x=a \lor y=a)$ |
-
-Prove the contradiction with all selected restrictions in place, then
-remove them in reverse order. Consider removing the condition for $z=c$.
-Here $B_i$ is $z=c\Rightarrow(x=b\lor y=b)$ and $P_i$ exchanges
-$b,c$. The condition for $z=b$ has already been discharged. If the condition for $z=c$
-fails, then $z=c$ and neither earlier term equals $b$. The earlier
-exclusions already rule out $c$ for both terms. Exchanging $b$ and $c$
-therefore leaves those terms' tests unchanged and makes $z=c$ false.
-Thus the earlier conditions in $P_i[\varphi_{i-1}]$ still hold and
-the antecedent of $P_i[B_i]$ is false. The exchanged instance applies.
-
-This example also explains why a later symmetry group must preserve the
-earlier groups' restrictions. A swap that preserves only the source can
-invalidate a premise still needed by the refutation. The
-[composition argument](../leads/uf-symmetry-composition.md#one-discharge)
-gives the general proof obligation and the limits of the implemented matcher.
-
-With $r$ restrictions the writer uses $2r+1$ applications. Three exclusions
-give seven applications. Adding the three precedence conditions gives
-thirteen. The {ref}`v61 replay instructions <uf-object-replay>`
-exercise both modes against one unchanged challenge.
-
-## Why the reader version matters
-
-The current independent-pair exporter uses a local assumption inside
-each theorem. The following compatibility experiment explains why
-replaying these proofs requires the scope support introduced in v62.
-
-An intermediate version of the independent-pair exporter changed only
-the first theorem. Every later
-theorem and application stayed unchanged. The table compares these
-intermediate proofs with the originals.
-
-| Pairs | Original | Scoped | Carcara | uM v61 |
-|---|---:|---:|---|---|
-| 2 | 31,548 | 29,878 | Both valid | Original proven. Translation stopped at byte 439 for the scoped proof. |
-| 16 | 2,168,527 | 2,035,108 | Both valid | Original proven. Translation stopped at byte 3,228 for the scoped proof. |
-
-The {download}`v61 Boolean reader <../../contrib/patches/micromath/uf-typed-v61/0036-Replay-scoped-typed-exchange-theorems-by-kernel-spec.patch>`
-in `smt/prove-uf-lemmas.c` requires an anchor with
-parameters and no enclosing scope. The new anchor opens a local proof
-while the binder is active. Both attempts report `Boolean anchor` before
-a kernel solution exists. The v62 reader replayed all four files and rejected
-six malformed variants, including a reference to a closed guard. The
-{download}`scope tests <../../scripts/qualification/uf_swap/check_scopes.sh>`
-reproduce those checks.
-
-To repeat the historical v61 failure, unpack the
-{download}`two inputs and four proofs <../evidence/data/uf-boolean-scopes.tar.gz>`
-in a fresh directory. In a SLURM job, set `UM` to the built
-{ref}`v61 checkout <uf-object-replay>` and `CARCARA` to the checker executable.
-Expect v61 to accept both original proofs and reject both scoped proofs.
-
-```bash
-set -eu
-"$UM/build-axioms" --fragment equality eq.umd
-for src in pairs sixteen; do
-  "$UM/smt/build-typed-challenge" eq.umd "$src.smt2" "$src.umd" --typed-source
-  if test "$src" = pairs; then alt=scoped; else alt=project; fi
-  for proof in "$src" "$alt"; do
-    "$CARCARA" check --strict-parsing "$proof.alethe" "$src.smt2"
-    if "$UM/smt/translate-typed-uf" --bool-lemmas "$src.smt2" "$proof.alethe" \
-        "$src.umd" "$proof.ump" 2>"$proof.log"; then
-      test "$proof" = "$src"
-      "$UM/check-solution" "$src.umd" "$proof.ump"
-    else
-      test "$proof" = "$alt"
-      grep 'Boolean anchor' "$proof.log"
-      test ! -e "$proof.ump"
-    fi
-  done
-done
-```
-
-Continue to [the results by logic](certificate-results.md) for the
-coverage of the two proof families and the broader corpus.
+The final command checks the kernel solution against a challenge built
+from the original file. The [results by logic](certificate-results.md)
+put these two checked instances in the context of the wider corpus.

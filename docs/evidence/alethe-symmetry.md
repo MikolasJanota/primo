@@ -8,8 +8,8 @@ Independent replay in uM is a separate operation.
 | Implemented in the CLI | What the certificate shares | Evidence |
 |---|---|---|
 | One pair and three assertions | A Boolean lemma applied twice | [Two-value exclusion](#checking-a-single-two-value-exclusion) |
-| 2–16 independent pairs in one assertion | One restricted SAT refutation followed by two applications per pair and a final application | [Proof sizes and checker results](../reference/certificate-symmetry.md#testing-a-smaller-proof) |
-| A conjunction starting with binary `distinct`, one pair and one exclusion | A restricted UF proof applied in both orders of the object constants | [SEQ032 and SEQ015](../reference/certificate-symmetry.md#starting-with-an-smt-lib-problem) |
+| 2–16 independent pairs in one assertion | One restricted SAT refutation followed by two applications per pair and a final application | [Proof sizes and checker results](#measuring-the-cost-of-guard-projections) |
+| A conjunction starting with binary `distinct`, one pair and one exclusion | A restricted UF proof applied in both orders of the object constants | [SEQ032 and SEQ015](#replaying-the-source-conjunction) |
 
 The [symmetry chapter](../reference/certificate-symmetry.md) gives the
 input requirements and commands. Here we derive the proof obligations
@@ -20,69 +20,41 @@ The CLI accepts at most 16 independent pairs.
 (why-a-restricted-proof-needs-a-second-argument)=
 ## How one refutation can cover both choices
 
-We use the [notation of the symmetry chapter](../reference/certificate-symmetry.md#why-the-solver-may-restrict-a-choice).
-In each example $\varphi$ is the original input, $P$ exchanges symbols,
-and $B$ restricts the search. We refute $\varphi\land B$ and use the
-exchanged proof to cover the remaining case. The following function
-example illustrates the argument. The first CLI construction follows
-under [Checking a single two-value exclusion](#checking-a-single-two-value-exclusion).
+The [symmetry chapter](../reference/certificate-symmetry.md#why-the-solver-may-restrict-a-choice)
+uses $\varphi$ for the input, $P$ for an exchange of symbols and $B$
+for a restriction. Three distinct checks arise in the implementation.
 
-Let $U$ be a nonempty set, $f:U\to U$ a function, and $x,v_0,v_1$
-constants of sort $U$. We want to show that no interpretation satisfies
+1. The detector checks that renaming the values preserves the formulas
+   it has to solve. This determines whether Primo will try a restriction.
+2. The exporter constructs a proof that covers both $B$ and $P[B]$.
+   The proof must account for each premise used after the exchange.
+3. Carcara checks the resulting Alethe proof against $\varphi$. For
+   independent replay, the uM translator builds a kernel proof of a
+   challenge derived from that same input.
 
-$$
-\varphi = (x=v_0 \lor x=v_1)
-    \land f(x)\ne f(v_0)
-    \land f(x)\ne f(v_1).
-$$
-
-The first conjunct restricts $x$ to the two named values. The set $U$ may contain
-other elements, and $v_0$ and $v_1$ may denote the same element.
-
-**Restricted case.** Take $B=(x=v_0)$. By congruence, applying the same
-function to equal arguments gives $f(x)=f(v_0)$. This contradicts the
-second conjunct of $\varphi$. So far we have refuted $\varphi\land B$.
-
-**Transfer to the other case.** Let $P$ exchange $v_0$ and $v_1$
-while fixing $x$ and $f$. Applying it to the entire formula gives
-
-$$
-P[\varphi] = (x=v_1 \lor x=v_0)
-    \land f(x)\ne f(v_1)
-    \land f(x)\ne f(v_0).
-$$
-
-Reordering the disjuncts and the two disequalities gives
-$P[\varphi]\Leftrightarrow\varphi$. The first conjunct gives
-$\varphi\models B\lor P[B]$, since $P[B]=(x=v_1)$.
-Thus a model of $\varphi$ with $x=v_1$ would, after exchanging the interpretations
-of the two constants, be a model of $\varphi$ with $x=v_0$. The restricted case
-rules this out. The first conjunct of $\varphi$ exhausts the possibilities,
-so $\varphi$ is unsatisfiable.
-
-**Why invariance matters.** Consider instead
-
-$$
-\varphi'=(x=v_0\lor x=v_1)\land v_0\ne v_1\land x\ne v_0.
-$$
-
-Again $\varphi'\land(x=v_0)$ is inconsistent. But assigning $v_0=0$ and
-$x=v_1=1$ over $U=\{0,1\}$ satisfies $\varphi'$. The exchange changes the
-last conjunct to $x\ne v_1$. Transferring the restricted refutation
-would now rule out a case of a different formula.
+The distinction is observable on the smallest example. We can count the
+restrictions the detector emits, inspect the two applications in the proof,
+and remove one assertion to see which inference ceases to hold.
 
 (cert-matching-primo-s-value-restrictions)=
 ### Matching Primo's value restrictions
 
-The exchange above is the model argument of Déharbe, Fontaine, Merz
-and Woltzenlogel Paleo, *Exploiting Symmetry in SMT Problems*, §3,
-Theorem 5 {cite:p}`deharbe2011symmetry`. Primo can express a choice by
+Primo implements a subset of Algorithm 1 in Déharbe, Fontaine, Merz
+and Woltzenlogel Paleo, *Exploiting Symmetry in SMT Problems*, §4
+{cite:p}`deharbe2011symmetry`. It looks for explicit finite choices
+among distinct object constants. The detector tests a cycle and a swap,
+the generators from §3, Lemma 6. It checks the original assertions and
+the restrictions already emitted for earlier groups. The
+[implementation note](../leads/uf-symmetry-composition.md#paper-basis-and-implemented-subset)
+explains why both checks are needed.
+
+In the two-value case of Theorem 5, Primo can express a choice by
 excluding values when the input also establishes distinctness.
 To remove an exclusion from a proof, we must establish **coverage**,
 meaning that every model of the current premises satisfies at least
 one of the two exchanged restrictions.
 
-Suppose the input asserts that $v_0,\ldots,v_{m-1}$ are pairwise distinct and
+For the unguarded exclusions, suppose the input asserts that $v_0,\ldots,v_{m-1}$ are pairwise distinct and
 is invariant under their permutations. Let $t_0,t_1,\ldots$ be terms
 fixed by those permutations. Primo can exclude $t_i=v_j$ for $j>i$,
 processing the terms in order.
@@ -100,7 +72,7 @@ If both disjuncts failed, transitivity would give $v_i=v_j$.
 Every earlier row excluded both values, so the exchange permutes its
 exclusions. Earlier exclusions for $t_i$ mention neither value.
 Consequently we can remove restrictions in reverse order. At each
-step the exchange preserves every restriction that remains.
+step the exchange preserves the conjunction of remaining restrictions.
 
 ### Checking a single two-value exclusion
 
@@ -270,6 +242,126 @@ assumption by label. The original tests counted SAT
 invocations and tested corruptions against strict Carcara and
 the {download}`v60 translator <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
 
+### Measuring the cost of guard projections
+
+Write $G$ for the guard of a theorem and $C$ for a single conjunct.
+A projection extracts $C$ from $G$. The original writer printed all
+of $G$ each time it derived $\neg G\lor C$.
+In the {download}`original 16-pair proof <../evidence/data/uf-nested-export-16.alethe.gz>`,
+the 816 projections alone occupy 1,071,030 of the 2,168,527 bytes.
+
+### Checking local assumptions
+
+The {guardsource}`Boolean writer <src/smt/alethe_symmetry.cpp#L344>`
+now opens a local scope inside **every** theorem binder. It assumes the
+guard once. Like the {guardsource}`object writer <src/smt/alethe_symmetry.cpp#L758>`,
+it can then cite that assumption by label. Here is the first projection
+from the [two-pair example](../reference/certificate-production.md#two-independent-uf-pairs).
+
+```text
+(step s2 (cl (or primo!2x0 primo!2x1)) :rule and :premises (guard2) :args (0))
+```
+
+Index zero selects the first domain disjunction. While the assumption
+is active, resolution can use this disjunction directly. In the first
+theorem the writer follows the LRAT dependencies to obtain the goal $T$.
+In each later theorem two applications of the preceding theorem yield $T$
+by cases. In both situations `subproof` discharges the guard to give
+$\neg G \lor T$. The enclosing binder can now close. Only the closed
+theorem is needed for the next pair.
+
+The {download}`v62 reader change <../../contrib/patches/micromath/uf-typed-v62/0037-Check-local-Boolean-guard-scopes.patch>`
+records the opening row and the closing label in `replay`. It checks
+the single assumption, each indexed projection, the discharge label and
+the exact final unit. It hides the block's labels before reading another
+premise. The reader supports one such inner scope at a time. At `bind`
+it independently proves the Boolean implication as before. No guard
+becomes an extra assertion in the kernel challenge.
+
+The comparison used the same inputs with the original writer
+(`410bf5f4`) and the scoped writer (`a0408bfc`). Carcara accepted both versions at every size. Each pair produced
+byte-identical uM solutions with the {download}`v62 translator <../../contrib/patches/micromath/uf-typed-v62/README.md>`.
+The columns count uncompressed bytes.
+
+| Pairs | Original Alethe | Scoped Alethe | uM solution |
+|---:|---:|---:|---:|
+| 2 | 31,548 | 27,771 | 64,551 |
+| 3 | 61,779 | 51,093 | 82,629 |
+| 4 | 104,938 | 82,042 | 93,445 |
+| 8 | 432,348 | 279,927 | 160,588 |
+| 16 | 2,168,527 | 1,053,813 | 333,130 |
+
+At 16 pairs all 17 theorems share their 48 projections locally. The
+proof grew from 1,510 to 1,527 steps because each theorem gained one
+discharge. Its text shrank by **51.4%**. Both proofs use 33 theorem
+applications. Full guards still occur in theorem statements and at
+scope boundaries.
+
+The {download}`release and sanitizer records <../evidence/data/uf-guard-sharing-v62.json.gz>`
+cover every supported size from 2 through 16 independent pairs. At each size, both
+builds invoked CaDiCaL once per proof and produced identical proof
+and solution hashes.
+Primo also agreed with Z3 on 3,000 generated
+inputs with two to five pairs. Both checkers accepted the 1,500 UNSAT
+proofs. Primo published no proof for any of the 1,500 SAT controls.
+
+The {download}`paired archive <../evidence/data/uf-guard-sharing-v62.tar.gz>`
+contains the inputs, proofs, challenges, solutions, checksums, step counts
+and one timing and memory sample per phase. Export includes Primo's
+publication check. The separate Carcara measurement repeats verification.
+Use the {download}`measurement script <../../scripts/qualification/uf_swap/measure_scopes.sh>`
+with the [example environment](../reference/certificate-production.md#run-the-examples),
+`AX` pointing to the equality axioms, `BASELINE` pointing to the previous
+Primo binary and a fresh directory as its argument.
+
+### Compatibility with earlier Boolean proofs
+
+An intermediate version of the independent-pair exporter changed only
+the first theorem. Every later
+theorem and application stayed unchanged. The table compares these
+intermediate proofs with the originals. Sizes are in uncompressed bytes.
+
+| Pairs | Original | Scoped | Carcara | uM v61 |
+|---|---:|---:|---|---|
+| 2 | 31,548 | 29,878 | Both valid | Original proven. Translation stopped at byte 439 for the scoped proof. |
+| 16 | 2,168,527 | 2,035,108 | Both valid | Original proven. Translation stopped at byte 3,228 for the scoped proof. |
+
+The {download}`v61 Boolean reader <../../contrib/patches/micromath/uf-typed-v61/0036-Replay-scoped-typed-exchange-theorems-by-kernel-spec.patch>`
+in `smt/prove-uf-lemmas.c` requires an anchor with
+parameters and no enclosing scope. The new anchor opens a local proof
+while the binder is active. Both attempts report `Boolean anchor` before
+a kernel solution exists. The v62 reader replayed all four files and rejected
+six malformed variants, including a reference to a closed guard. The
+{download}`scope tests <../../scripts/qualification/uf_swap/check_scopes.sh>`
+reproduce those checks.
+
+To repeat the historical v61 failure, unpack the
+{download}`two inputs and four proofs <../evidence/data/uf-boolean-scopes.tar.gz>`
+in a fresh directory. In a SLURM job, set `UM` to the built
+{ref}`v61 checkout <uf-object-replay>` and `CARCARA` to the checker executable.
+Expect v61 to accept both original proofs and reject both scoped proofs.
+
+```bash
+set -eu
+"$UM/build-axioms" --fragment equality eq.umd
+for src in pairs sixteen; do
+  "$UM/smt/build-typed-challenge" eq.umd "$src.smt2" "$src.umd" --typed-source
+  if test "$src" = pairs; then alt=scoped; else alt=project; fi
+  for proof in "$src" "$alt"; do
+    "$CARCARA" check --strict-parsing "$proof.alethe" "$src.smt2"
+    if "$UM/smt/translate-typed-uf" --bool-lemmas "$src.smt2" "$proof.alethe" \
+        "$src.umd" "$proof.ump" 2>"$proof.log"; then
+      test "$proof" = "$src"
+      "$UM/check-solution" "$src.umd" "$proof.ump"
+    else
+      test "$proof" = "$alt"
+      grep 'Boolean anchor' "$proof.log"
+      test ! -e "$proof.ump"
+    fi
+  done
+done
+```
+
 ## Exchanging object constants in a conjunction
 
 The third CLI construction must transport function applications as
@@ -291,6 +383,47 @@ traces these steps through SEQ032. Both SEQ032 and SEQ015 passed
 Carcara and uM v64. On SEQ050 the writer could not justify a change
 to the original conjunction and published no proof.
 
+### Replaying the source conjunction
+
+In SEQ032, the first conjunct contains the binary comparison
+`(distinct c_0 c_1)`. The {projectedsource}`writer <src/smt/alethe_symmetry.cpp#L492>`
+derives its equivalence to a negated equality before projecting the
+conjuncts. The frontend owns the terms. Before the detector
+allocates new terms, {projectedsource}`collect_restricted_uf <src/smt/alethe_symmetry.cpp#L384>` takes a copy of the child
+IDs. The resulting `RestrictedUfProof` retains the root ID and the
+clause order until the writer finishes.
+
+The typed challenge already represents binary object `distinct` by
+negated equality. The {download}`reader introduced in v63 <../../contrib/patches/micromath/uf-typed-v64/0038-Replay-projected-binary-distinct-and-binary-object-c.patch>` checks all four normalization steps
+and verifies that the normalized formula denotes the same kernel term.
+It retains the projections until the final application and bars their
+use inside the binders. For `f1`, it proves equality of the argument
+pairs before substituting into the function body. Longer transitivity
+chains are checked one link at a time.
+
+The same construction works with `SEQ015_size2.smt2`. Its first conflict
+discharges 16 assumptions. That explains why v63, which stops at 14,
+can replay SEQ032 but stops at `lemma.29.discharge` on SEQ015.
+The {download}`v64 change <../../contrib/patches/micromath/uf-typed-v64/0039-Allow-the-sixteen-assumptions-of-the-SEQ015-object-c.patch>`
+allows 16. Both versions limit local resolution to 16 atoms.
+
+The release and sanitizer builds produced byte-identical proofs,
+challenges and solutions. Each proof passed Carcara and the standalone kernel
+against the original input. The
+{download}`qualification script <../../scripts/qualification/uf_swap/check_projected.py>`
+also checks seven damaged copies of each proof. The translator rejected
+all of them. The [replay commands](../reference/certificate-symmetry.md#replaying-the-two-smt-lib-examples) reproduced the
+{download}`archived SEQ032 proof, challenge and solution <../evidence/data/uf-projected-source.tar.gz>`.
+
+| Input | Projections | Alethe bytes | Kernel solution bytes |
+|---|---:|---:|---:|
+| SEQ032 | 23 | 210,679 | 1,353,029 |
+| SEQ015 | 27 | 334,517 | 2,169,138 |
+
+Sharing avoids a second restricted search. Both files are still larger
+than the ordinary Alethe proofs, which measured 90,251 and 180,764
+bytes respectively in the {download}`initial comparison <../evidence/data/uf-crafted-small.csv>`.
+
 ## Experiments outside the command-line exporter
 
 The following experiments isolate three questions. What does it cost
@@ -300,8 +433,40 @@ The examples use separate drivers or hand-written proofs.
 
 ### Reusing lemmas from one representative
 
-Return to the function example $\varphi$ at the start of this chapter.
-Here the restricted argument used only $x=v_0$ and
+Let $U$ be a nonempty set, $f:U\to U$ a function, and $x,v_0,v_1$
+constants of sort $U$. We want to show that no interpretation satisfies
+
+$$
+\varphi = (x=v_0 \lor x=v_1)
+    \land f(x)\ne f(v_0)
+    \land f(x)\ne f(v_1).
+$$
+
+The first conjunct restricts $x$ to the two named values. The set $U$ may contain
+other elements, and $v_0$ and $v_1$ may denote the same element.
+
+**Restricted case.** Take $B=(x=v_0)$. By congruence, applying the same
+function to equal arguments gives $f(x)=f(v_0)$. This contradicts the
+second conjunct of $\varphi$. So far we have refuted $\varphi\land B$.
+
+**Transfer to the other case.** Let $P$ exchange $v_0$ and $v_1$
+while fixing $x$ and $f$. Applying it to the entire formula gives
+
+$$
+P[\varphi] = (x=v_1 \lor x=v_0)
+    \land f(x)\ne f(v_1)
+    \land f(x)\ne f(v_0).
+$$
+
+Reordering the disjuncts and the two disequalities gives
+$P[\varphi]\Leftrightarrow\varphi$. The first conjunct gives
+$\varphi\models B\lor P[B]$, since $P[B]=(x=v_1)$.
+Thus a model of $\varphi$ with $x=v_1$ would, after exchanging the interpretations
+of the two constants, be a model of $\varphi$ with $x=v_0$. The restricted case
+rules this out. The first conjunct of $\varphi$ exhausts the possibilities,
+so $\varphi$ is unsatisfiable.
+
+The restricted argument used only $x=v_0$ and
 $f(x)\ne f(v_0)$. Discharging these assumptions gives a clause $L_0$.
 Exchanging the names throughout the derivation gives $L_1$.
 
