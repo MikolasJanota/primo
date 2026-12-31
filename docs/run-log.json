@@ -3,6 +3,44 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "uf-crafted-small-v62",
+      "date": "2026-12-31",
+      "kind": "Exploratory SMT-LIB QF_UF finite-model proof coverage",
+      "commit": "a0408bfc929079f1e5e7be33671d4dd0dfa2eb0a",
+      "um_commit": "b0519b1a2d42e388d614eee964ad48377833c996",
+      "environment": "SLURM gpu partition CPU only, release Primo from 679222/679223, v62 release from 679215, Carcara 819f309, external CaDiCaL with LRAT and Z3. No solver or translator change.",
+      "selection": "First three .smt2 files in each of SEQ, PEQ and NEQ under the QF_UF corpus, ordered by byte count then basename. SHA256 and results in CSV. All nine declared UNSAT. Unchanged originals at final checking.",
+      "sha256": {
+        "docs/evidence/data/uf-crafted-small.csv": "8e409d1335a32a15d8331509ac267605354b6282746751b8e83db4a991813145",
+        "docs/evidence/data/uf-crafted-small.tar.gz": "d3bd95e3168df19db0a7dd4074a60e68f5ba71e359e7dcc6553225c2f728cebb"
+      },
+      "reproduction": [
+        "Extract the tarball in a fresh directory. Export CORPUS (original QF_UF root), PRIMO (beside primo_alethe_lrat_tests), Z3, CARCARA, CADICAL, UM (v62 root including smt/prove-lrat), AX (equality axioms). Use absolute paths. Check original file hashes against the CSV. Job scripts omit site setup. Use fresh output directories and replace embedded job IDs when regenerating dependencies.",
+        "683969 crafted.sh, python3.11 crafted.py. 1 CPU, 4 GiB, 6 minutes, 20 s per call. Z3 compared with Primo --quiet --stats with symmetry disabled, weak exclusions and precedence. CLI --uf-symmetry-breaking --export-alethe and test helper --weak/--exchange on each original.",
+        "683991 plain.sh, 3 CPUs, 6 GiB, 12 minutes, 30 s per stage. smt/translate-typed-uf --complete-source with --refine-with PRIMO and no symmetry, Carcara against original, --raw replay and independent check-solution.",
+        "683994 split.sh, 1 CPU, 2 GiB, 3 minutes. SEQ032_size2 diagnostic copies only. Original vs split into 23 assertions crossed with binary distinct vs negated equality. Z3 10 s, test writer 20 s, Carcara 20 s.",
+        "684004 joinseq.sh and joinseq.py, 1 CPU, 3 GiB, 5 minutes, 30 s per helper. Reuse only the source normalization and conjunct projections from the baseline, then append the restricted proof with its initial assumptions replaced by those derived facts. SEQ050 also needs contraction of duplicates and the true rule. Carcara check --strict-parsing --expand-let-bindings --apply-function-defs against original, then v62 --bool-lemmas. Inspect per-case logs because this diagnostic harness continues after failures.",
+        "684012 controls63.sh, 1 CPU, 3 GiB, 4 minutes. Change projection index 0 to 1 in all six proofs. Separately isolate reader failures using the single and split negated-equality copies of SEQ032."
+      ],
+      "results": {
+        "unsat": 9,
+        "reference_agreement": 27,
+        "solver_errors": 0,
+        "solver_timeouts": 0,
+        "detected": 9,
+        "plain_carcara": 9,
+        "plain_kernel": 9,
+        "public_symmetry_unsupported": 9,
+        "test_writer_aborts": 18,
+        "joined_carcara": 6,
+        "joined_kernel_attempts": 0,
+        "joined_translation_failures": 6,
+        "mutations_rejected": 6
+      },
+      "findings": "In each family 3/3 plain proofs verified. The public symmetry CLI declines positive-arity declarations. Both test modes aborted with uncaught UnsupportedInput (unmatched restricted input clause) on all nine originals. The test helper projects flat roots. On SEQ032 splitting alone fails at the changed distinct assumption, and replacing distinct alone still leaves the conjunction. Both changes let Carcara verify against the modified query. The six joined proofs instead pass against the three original SEQ inputs. No original symmetry kernel verdict. The v62 Boolean lemma reader fails at byte zero on distinct. The normalized single-assertion control reaches fresh Bool variable required, the split one reaches double negation. These are diagnostics, not a claim that changing distinct suffices.",
+      "development": "683999 and 684002 joined four proofs but failed on SEQ050 duplicate or tautological disjunctions. 684003 inspected the simplified premises. 684004 supersedes these attempts. Jobs 683991 and 684004 use different proof paths. Joined proofs are exploratory artifacts only. The CSV omits unattempted joins. Decision counts describe search on this sample, not proof size predictions or timing results."
+    },
+    {
       "id": "uf-boolean-scopes-v62",
       "date": "2026-12-30",
       "kind": "SLURM independent-pair Alethe scope qualification and paired replay",
