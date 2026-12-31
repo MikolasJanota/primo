@@ -1,23 +1,47 @@
 # Discharging symmetry restrictions
 
-One refutation under a symmetry restriction leaves a question. What excludes a model that violates the restriction? The following experiments progress from checking individual lemmas to using a closed theorem twice. For the subsequent object-valued construction, continue to the {ref}`worked exchange examples <uf-exchange-examples>`.
+Suppose the input requires $x=v_0$ or $x=v_1$, and the two values
+are distinct. Primo adds $x=v_0$ and derives a contradiction.
+That rules out $x=v_0$. What rules out $x=v_1$?
 
-## Why a restricted proof needs a second argument
+(why-a-restricted-proof-needs-a-second-argument)=
+## How one refutation can cover both choices
 
-A symmetry breaker keeps a representative of each orbit of models.
-A proof of the restricted problem alone therefore leaves an obligation
-to show that every original model has a representative. CPC §5 reports
-that cvc5 disabled QF_UF symmetry breaking in its proof configuration.
-Primo now discharges this obligation for the two public patterns and for
-a separate flat clausal experiment. General orbit coverage remains open.
+Suppose exchanging $v_0$ and $v_1$ preserves the original assertions.
+Then any model with $x=v_1$ would give us a model with $x=v_0$ simply
+by exchanging the interpretations of the two constants. The refutation
+already rules out such a model. Both choices are now impossible.
+
+The crucial step is checking that the exchange preserves the input.
+Consider the three assertions $x=v_0\lor x=v_1$, $v_0\ne v_1$ and
+$x\ne v_0$. The exchange changes the last assertion to $x\ne v_1$.
+Here $x=v_1$ satisfies the original input even though adding $x=v_0$
+makes it inconsistent.
+
+The first experiment below copies individual lemmas for each possible
+value of $x$. The next one shows how to use a single theorem twice.
+The {ref}`worked exchange examples <uf-exchange-examples>` extend this
+idea to object values. For the current CLI and a checked SMT-LIB example,
+see [the symmetry chapter](../reference/certificate-symmetry.md#which-writer-should-i-run).
 
 ### Reusing lemmas from one representative
 
 The {download}`finite-domain experiment <../../scripts/qualify_uf_orbit.py>`
-uses symmetry only to propose theory lemmas. It asks Primo for anchors
-under the extra restriction `x = v0` in a separate query. For each possible
-value of `x`, the harness swaps that value with `v0` throughout the anchors
-and gives each copy fresh labels. The restriction never becomes a premise.
+uses symmetry to find useful theory lemmas. In the function example,
+Primo first solves a separate query with $x=v_0$ and $f(x)\ne f(v_0)$.
+Equal arguments must have equal function values, so the two assumptions
+lead to a contradiction.
+
+Here is how to read the resulting Alethe proof. An **anchor** opens a
+local proof. In `(anchor :step L)`, `L` names the step that will close
+it. Inside the block, Primo assumes the two formulas and derives the
+contradiction. The closing `subproof` step discharges those assumptions.
+Outside the block the checker can use the resulting lemma, which says
+$x=v_0\Rightarrow f(x)=f(v_0)$. It cannot cite the local assumptions.
+
+For each possible value of `x`, the script copies the whole proof
+fragment, swaps that value with `v0` and gives the copy fresh labels.
+The restriction `x = v0` never becomes a premise of the original query.
 CaDiCaL must refute the full abstraction of the original assertions with
 these lemmas. Carcara checks against the original bytes and uM checks the
 original typed challenge. A mistaken permutation cannot waive either check.
@@ -92,7 +116,8 @@ The quantifiers occur only in the proof. The
 [Alethe specification](https://alethe-proofs.github.io/specification.pdf)
 gives the relevant rules in entries 18, 21 and 81.
 
-* The anchor fixes two fresh Boolean variables. Steps `s1` through `s11`
+* Here the anchor `(anchor :step gen :args ((p Bool) (q Bool)))`
+  introduces two local Boolean variables. Steps `s1` through `s11`
   prove $R(p,q)=\top$ without using an input assumption. The closing
   `bind` lifts this equality under universal quantification.
   `qnt_simplify` reduces the quantified constant on the right. Equality

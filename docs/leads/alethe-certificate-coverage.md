@@ -57,7 +57,7 @@ branch comparisons. The subsequent Python publication driver requested
 
 ## [Discharging symmetry restrictions](../evidence/alethe-symmetry.md)
 
-- <span id="deferred-symmetry-breaking-experiment"></span>[Why a restricted proof needs a second argument](../evidence/alethe-symmetry.md#why-a-restricted-proof-needs-a-second-argument)
+- <span id="deferred-symmetry-breaking-experiment"></span>[How one refutation can cover both choices](../evidence/alethe-symmetry.md#how-one-refutation-can-cover-both-choices)
 - <span id="reusing-lemmas-from-one-representative"></span>[Reusing lemmas from one representative](../evidence/alethe-symmetry.md#reusing-lemmas-from-one-representative)
 - <span id="one-restricted-proof-for-a-transposition"></span>[One restricted proof for a transposition](../evidence/alethe-symmetry.md#one-restricted-proof-for-a-transposition)
 - <span id="sharing-a-boolean-lemma-in-alethe"></span>[Sharing a Boolean lemma in Alethe](../evidence/alethe-symmetry.md#sharing-a-boolean-lemma-in-alethe)
