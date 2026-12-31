@@ -1,9 +1,18 @@
 # Discharging symmetry restrictions
 
-The {download}`finite-domain experiment <../../scripts/qualify_uf_orbit.py>`
-starts with a function $f:U\to U$ and three constants $x,v_0,v_1$ of
-sort $U$. In its smallest function example, `source(2, False)` generates
-three assertions. We want to prove that their conjunction $F$ is unsatisfiable.
+A symmetry can reduce the search for a contradiction. If two cases
+differ only by an exchange of names, a solver can explore just one of
+them. A certificate must also explain why the case it explored suffices.
+We examine two ways to do this. First we copy a short derivation and
+check each copy. Then we prove a statement with parameters and reuse
+its proof by substitution. The difference matters when several choices
+interact.
+
+(why-a-restricted-proof-needs-a-second-argument)=
+## How one refutation can cover both choices
+
+Let $U$ be a nonempty set, $f:U\to U$ a function, and $x,v_0,v_1$
+constants of sort $U$. We want to show that no interpretation satisfies
 
 $$
 F = (x=v_0 \lor x=v_1)
@@ -11,105 +20,159 @@ F = (x=v_0 \lor x=v_1)
     \land f(x)\ne f(v_1).
 $$
 
-The first assertion limits the choices for $x$. The other two exclude
-both corresponding values for $f(x)$. The constants $v_0$ and $v_1$
-may denote the same object.
+The first conjunct restricts $x$ to the two named values. The set $U$ may contain
+other elements, and $v_0$ and $v_1$ may denote the same element.
 
-Suppose we first try $x=v_0$. Equal arguments must have equal function
-values, so $f(x)=f(v_0)$ contradicts the second assertion. Can we reuse
-that argument to rule out $x=v_1$?
+**Restricted case.** Suppose $x=v_0$. By congruence, applying the same
+function to equal arguments gives $f(x)=f(v_0)$. This contradicts the
+second conjunct of $F$. So far we have refuted $F\land(x=v_0)$.
 
-(why-a-restricted-proof-needs-a-second-argument)=
-## How one refutation can cover both choices
+**Transfer to the other case.** Let $\sigma$ exchange $v_0$ and $v_1$
+while fixing $x$ and $f$. Applying it to the entire formula gives
 
-Exchanging $v_0$ and $v_1$ preserves $F$. It reverses the order of
-the two choices and exchanges the two disequalities.
-Any model with $x=v_1$ would give us a model with $x=v_0$ simply
-by exchanging the interpretations of the two constants. The contradiction above
-rules out such a model. Both choices are now impossible.
+$$
+\sigma(F) = (x=v_1 \lor x=v_0)
+    \land f(x)\ne f(v_1)
+    \land f(x)\ne f(v_0).
+$$
 
-The crucial step is checking that the exchange preserves the input.
-Consider the three assertions $x=v_0\lor x=v_1$, $v_0\ne v_1$ and
-$x\ne v_0$. The exchange changes the last assertion to $x\ne v_1$.
-Here $x=v_1$ satisfies the original input even though adding $x=v_0$
-makes it inconsistent.
+This is $F$ with the disjuncts and the two disequalities reordered.
+Thus a model of $F$ with $x=v_1$ would, after exchanging the interpretations
+of the two constants, be a model of $F$ with $x=v_0$. The restricted case
+rules this out. The first conjunct of $F$ exhausts the possibilities,
+so $F$ is unsatisfiable.
 
-The first experiment below copies individual lemmas for each possible
-value of $x$. The next one shows how to use a single theorem twice.
-The {ref}`worked exchange examples <uf-exchange-examples>` extend this
-idea to object values. For the current CLI and a checked SMT-LIB example,
-see [the symmetry chapter](../reference/certificate-symmetry.md#which-writer-should-i-run).
+**Why invariance matters.** Consider instead
+
+$$
+F'=(x=v_0\lor x=v_1)\land v_0\ne v_1\land x\ne v_0.
+$$
+
+Again $F'\land(x=v_0)$ is inconsistent. But assigning $v_0=0$ and
+$x=v_1=1$ over $U=\{0,1\}$ satisfies $F'$. The exchange changes the
+last conjunct to $x\ne v_1$. Transferring the restricted refutation
+would now rule out a case of a different formula.
 
 ### Reusing lemmas from one representative
 
-Returning to the function example $F$, Primo solves a separate
-query. It combines the first choice for $x$ with the second assertion of $F$.
+For the original $F$, the restricted argument used only $x=v_0$ and
+$f(x)\ne f(v_0)$. Discharging these assumptions gives a clause $L_0$.
+Exchanging the names throughout the derivation gives $L_1$.
 
 $$
-x=v_0 \quad\land\quad f(x)\ne f(v_0).
+\begin{aligned}
+L_0 &={} x\ne v_0 \lor f(x)=f(v_0),\\
+L_1 &={} x\ne v_1 \lor f(x)=f(v_1).
+\end{aligned}
 $$
 
-Here is how to read the resulting Alethe proof. An **anchor** opens a
-local proof. In `(anchor :step L)`, `L` names the step that will close
-it. Inside the block, Primo assumes the two formulas and derives the
-contradiction. The closing `subproof` step discharges those assumptions.
-Outside the block the checker can use the resulting lemma, which says
-$x=v_0\Rightarrow f(x)=f(v_0)$. It cannot cite the local assumptions.
+Each clause expresses congruence and holds in every interpretation.
+Resolving $L_0$ against the second conjunct of $F$ eliminates the
+function equality and leaves $x\ne v_0$. Likewise $L_1$ and the third
+conjunct give $x\ne v_1$. Resolving the first conjunct with these two
+unit clauses gives the empty clause. This derivation lets a checker
+verify each step directly, without trusting a claim of symmetry.
 
-The script keeps this lemma and copies its proof with $v_0$ renamed
-to $v_1$ and fresh labels for the proof steps. The copy proves
-$x=v_1\Rightarrow f(x)=f(v_1)$. Together with the two disequalities
-in $F$, the lemmas rule out both alternatives in the first assertion.
-For larger examples the script makes one instance per choice.
-The restriction $x=v_0$ never becomes a premise of the original query.
+In the Alethe proof language, an **anchor** opens a local proof.
+In `(anchor :step L)`, `L` names the step that closes it. Inside the
+block for $L_0$, the proof assumes $x=v_0$ and $f(x)\ne f(v_0)$ and
+derives a contradiction. The closing `subproof` step discharges the
+assumptions. Its clause contains the negation of each assumption and
+$\bot$. Resolution removes $\bot$ and simplifies the double negation
+of $f(x)=f(v_0)$ to obtain $L_0$. The local assumptions are no longer
+available outside the block.
+The copy for $L_1$ has fresh step labels.
 
-CaDiCaL must refute the full abstraction of the original assertions with
-these lemmas. Carcara checks against the original bytes and uM checks the
-original typed challenge. A mistaken permutation cannot waive either check.
+**Scope of the experiment.** For $n$ named values the function example
+generalizes to
 
-The two checkers verified five function examples (2, 3, 4, 6 and 8 values)
-and four pigeonhole examples (2 through 5 values). Leaving out the last
-copy prevented completion in all nine. All nine satisfiable controls also
-produced no proof. The experiment enumerates one orbit explicitly. Multiple
-successive choices could require factorially many copies. It supplies
-neither a general coverage proof nor a production symmetry rule.
+$$
+\left(\bigvee_{i=0}^{n-1} x=v_i\right)
+\land \bigwedge_{i=0}^{n-1} f(x)\ne f(v_i).
+$$
+
+The same proof uses $n$ copies of the congruence clause. Removing the
+last disequality gives a satisfiable control. Interpret the $v_i$ as
+distinct elements, set $x=v_{n-1}$ and take $f$ to be the identity.
+
+A second family asks for $n+1$ pairwise distinct objects, each equal
+to one of $v_0,\ldots,v_{n-1}$. This is impossible by the pigeonhole
+principle. Removing the disequality between the first two objects
+allows them to share a value, leaving one value for each remaining
+object. Here the representative proof fixes the first object to $v_0$
+and may supply several local lemmas.
+
+For both families, Z3 checked that the original inputs were unsatisfiable
+and the relaxed controls satisfiable. Primo generated the candidate
+lemmas for the representative case. CaDiCaL completed a refutation of the Boolean
+abstraction of the full input using the copied lemmas. Carcara checked
+the Alethe proof against the original input and uM checked the certificate
+against the corresponding typed challenge.
+
+| Family | Values of $n$ | Checked refutations | Completed with last copy omitted | Proofs for satisfiable controls |
+|---|---|---:|---:|---:|
+| Function | 2, 3, 4, 6, 8 | 5 of 5 | 0 of 5 | 0 of 5 |
+| Pigeonhole | 2, 3, 4, 5 | 4 of 4 | 0 of 4 | 0 of 4 |
+
+Omitting a copy leaves the input unchanged. The failed completions
+show that this procedure needed the missing lemmas on these instances.
+They say nothing about the existence of other refutations. Copying
+one derivation per choice can become expensive when choices accumulate.
+For example, enumerating all orders of $n$ distinct objects gives $n!$
+orders. We next examine how to share the derivation itself.
 
 ### One restricted proof for a transposition
 
-Instead of copying the proof for each choice, we can prove a conditional
-statement once and apply it twice. The second application exchanges two
-variables.
-Let $p$ mean $x=\mathit{one}$ and $q$ mean $y=\mathit{one}$. The constant
-`one` is an arbitrary object. The
-{download}`original QF_UF input <../../scripts/qualification/uf_swap/original.smt2>`
-has two assertions whose conjunction is
+Consider two equality atoms $p=(x=c)$ and $q=(y=c)$, where $x,y,c$
+are constants of the same sort. Write
 
 $$
-F=(p\lor q)\land(\neg p\land\neg q).
+S(p,q)=(p\lor q)\land(\neg p\land\neg q).
 $$
 
-The breaker $B=p\Rightarrow q$ occurs only inside the proof. Under the
-transposition $x\leftrightarrow y$ it becomes $C=q\Rightarrow p$.
+The contradiction is immediate. This deliberately simple example lets
+us isolate the contribution of a restriction to a proof. Choose the
+restriction $B=(p\Rightarrow q)$. Exchanging $x$ and $y$ gives
+$C=(q\Rightarrow p)$. These restrictions **cover** all assignments,
+meaning $B\lor C$ is valid. Indeed, if $B$ fails, then $p$ is true
+and $q$ is false, so $C$ holds.
 
-1. The {download}`C experiment <../../scripts/qualification/uf_swap/swap.c>`
-   acquires one uM `BooleanLemma` proving $B\Rightarrow\neg F$.
-   It treats the occurrence of $\neg p$ as an independent atom $r$.
-   The branch therefore has to work even with $r$ true. Without $B$,
-   $p=r=\top$, $q=\bot$ satisfies the abstract conjunction. The experiment
-   checks that removing the guard defeats the abstract proof.
-2. Apply the same retained theorem to $(p,q,\neg p)$ and $(q,p,\neg q)$.
-   The second instance proves $C\Rightarrow\neg\sigma(F)$. The v58
-   `boolean_lemma_apply` packs arguments and calls
-   `proof_template_instantiate`. Release the handle after both applications.
-   Their results remain valid in the surrounding scratch scope.
-3. Commute the disjunction and the conjunction of negative literals.
-   Congruence proves $\sigma(F)=F$ and rewrites the second instance.
-   Prove $B\lor C$ propositionally. The final case split treats $F,B,C$
-   as opaque and consumes coverage and both implications.
-4. Align the original assertion wrappers by checked equations and finish
-   with an explicit kernel substitution proving the original challenge.
-   The sliced exporter follows the last recorded fact. A proof handle
-   alone does not select the export root.
+How can we tell whether the restricted proof actually uses $B$?
+Replace the occurrence of $\neg p$ in $S$ by an independent Boolean
+variable $r$. The statement to prove becomes
+
+$$
+(p\Rightarrow q)\Rightarrow
+\neg\bigl((p\lor q)\land(r\land\neg q)\bigr).
+$$
+
+**Proof.** Assume the antecedent and the conjunction under the negation.
+Since $q$ is false, $p\lor q$ forces $p$. The antecedent now forces
+$q$, a contradiction. This argument works for either value of $r$.
+Without the antecedent, $p=r=\top$ and $q=\bot$ satisfy the conjunction.
+Thus the restriction is essential to this more general statement.
+
+The proof has three Boolean parameters. Two substitutions suffice.
+
+| Arguments in order | Conclusion |
+|---|---|
+| $(p,q,\neg p)$ | $B\Rightarrow\neg S(p,q)$ |
+| $(q,p,\neg q)$ | $C\Rightarrow\neg S(q,p)$ |
+
+Commutativity of disjunction and conjunction gives $S(q,p)=S(p,q)$.
+Both implications therefore have the same conclusion. Since $B\lor C$,
+we obtain $\neg S(p,q)$ by cases.
+
+**What the checker shares.** The native uM experiment retains the proof
+of the three-parameter statement as a `BooleanLemma`. In v58,
+`boolean_lemma_apply` packs the arguments and calls
+`proof_template_instantiate`. The two results remain available in the
+surrounding scratch scope after the handle is released. The checker
+uses congruence to combine the two commutativity equations. Its final
+case split treats $S(p,q),B,C$ as atomic, so it must use coverage and
+the two implications. Checked equations align the assertion wrappers
+and a kernel substitution proves the original challenge. The exporter
+selects dependencies of the last recorded fact as the certificate.
 
 The ordinary run used 3,832 kernel operations to acquire the lemma and
 25 and 27 to apply it. These counts exclude symmetry, coverage and final
@@ -119,25 +182,29 @@ is shared. The experiment uses only the native Boolean prover. It does
 not yet parameterize an arbitrary Alethe or LRAT refutation, permute
 function declarations or certify Primo's production preprocessing.
 
-To reproduce on a compute node, recover the
-{download}`v58 queue <../../contrib/patches/micromath/uf-typed-v58/README.md>`
-and build its typed UF tools. Copy `scripts/qualification/uf_swap/*`
-from Primo into a fresh copy of that uM build. Set `Z3` to the absolute
-path of the reference executable. In the copy run
-`make -f Makefile -f swap.mk swap` with the same compiler and linker
-settings, then `bash test.sh`. The
-{download}`test <../../scripts/qualification/uf_swap/test.sh>` also
-rejects a missing swap, a satisfiable challenge and replay of the valid
-certificate against that different challenge.
-
 ### Sharing a Boolean lemma in Alethe
 
+A smaller reusable statement suffices for the same input. For arbitrary
+Booleans $u,v$, define
+
+$$
+R(u,v)=\bigl((u\lor v)\land(u\Rightarrow v)\bigr)\Rightarrow v.
+$$
+
+To prove it, split on $u$. If $u$ holds, the implication gives $v$.
+Otherwise the disjunction gives $v$. This proves $\forall u,v.\,R(u,v)$
+without any assumption about $x,y,c$. The quantifiers occur only in
+the proof.
+
+Assume $S(p,q)$. The instance $R(p,q)$ together with $p\lor q$ shows
+that $B$ would force $q$, contradicting $\neg q$. Thus $\neg B$.
+Using $q\lor p$ and $R(q,p)$ gives $\neg C$ in the same way.
+These two conclusions contradict coverage $B\lor C$.
+
 The {download}`44-line Alethe proof <../../scripts/qualification/uf_swap/swap.alethe>`
-uses the same two QF_UF assertions. It shares a smaller fact than the
-native experiment. Write $R(p,q)=((p\lor q)\land(p\Rightarrow q))\Rightarrow q$.
-The quantifiers occur only in the proof. The
-[Alethe specification](https://alethe-proofs.github.io/specification.pdf)
-gives the relevant rules in entries 18, 21 and 81.
+uses the names `p` and `q` for the local parameters $u$ and $v$.
+The [Alethe specification](https://alethe-proofs.github.io/specification.pdf)
+describes the relevant rules in entries 18, 21 and 81.
 
 * Here the anchor `(anchor :step gen :args ((p Bool) (q Bool)))`
   introduces two local Boolean variables. Steps `s1` through `s11`
@@ -150,11 +217,10 @@ gives the relevant rules in entries 18, 21 and 81.
   Both resolve against `lemma`. Reconstructing the two orders of the
   source disjunction and projecting the negative literals yields the
   negations of both guards. Steps `ca`, `cb` and `end` use coverage.
-* Run {download}`check-alethe.sh <../../scripts/qualification/uf_swap/check-alethe.sh>`
-  with Bash from the fixture directory on SLURM with `CARCARA` set.
-  Carcara 1.1.0 at `819f309` accepted the proof with strict parsing
-  and checked the elaborated proof. Swapping only the arguments of `i1`
-  failed at `forall_inst`. Removing a resolution premise failed at `s5`.
+
+Carcara 1.1.0 at `819f309` accepted the proof with strict parsing
+and checked the elaborated proof. Swapping only the arguments of `i1`
+failed at `forall_inst`. Removing a resolution premise failed at `s5`.
 
 This construction establishes a reusable statement under fresh variables.
 It gives no permission to rename a ground conclusion while retaining
@@ -162,25 +228,6 @@ assumptions about the old constants. Any dependency moved by the
 permutation must be discharged, parameterized or independently justified.
 The v58 native reader does not implement this quantified proof fragment.
 The native and Alethe certificates were built independently.
-
-### Replaying both Alethe examples in uM
-
-The {download}`v59 translator <../../contrib/patches/micromath/uf-typed-v59/README.md>`
-now takes the very same `swap.alethe` and `exclusion.alethe` files that
-Carcara checks. The universal statement serves as a proof-local schema.
-uM proves its Boolean body once without ground assumptions and applies
-it in both argument orders. The two applications together cost 33 kernel
-calls in each example. The counts below include the rest of the replay.
-
-| Input proof | Schema preparation calls | Total kernel calls | Exported steps | Bytes |
-|---|---:|---:|---:|---:|
-| `swap.alethe` | 2,972 | 13,345 | 4,173 | 36,670 |
-| `exclusion.alethe` | 2,892 | 16,480 | 6,064 | 53,300 |
-
-The ordinary and sanitizer builds produced identical certificates. Both also checked a compound argument and a second
-anchor, and rejected 18 negative controls including an escaping premise,
-a changed challenge and an incorrect substitution. See run-log entry
-`2026-12-23-uf-boolean-lemmas`. Those measurements used hand-written input proofs.
 
 ### Connections to certified SAT symmetry breaking
 
@@ -210,20 +257,34 @@ Two SAT approaches address adding constraints that can discard models.
 (cert-matching-primo-s-value-restrictions)=
 ### Matching Primo's value restrictions
 
+For a Boolean transposition, coverage followed from a tautology.
+For object values the proof may need a premise from the input. Suppose
+the input asserts that $v_0,\ldots,v_{m-1}$ are pairwise distinct and
+is invariant under their permutations. Let $t_0,t_1,\ldots$ be terms
+fixed by those permutations. Primo can exclude $t_i=v_j$ for $j>i$,
+processing the terms in order.
+
+To see why, consider one such restriction $t_i\ne v_j$. Swapping
+$v_i$ and $v_j$ turns it into $t_i\ne v_i$. The two restrictions cover
+all models of the input because
+
+$$
+v_i\ne v_j \quad\Longrightarrow\quad
+(t_i\ne v_j\lor t_i\ne v_i).
+$$
+
+If both disjuncts failed, transitivity would give $v_i=v_j$.
+Every earlier row excluded both values, so the exchange permutes its
+exclusions. Earlier exclusions for $t_i$ mention neither value.
+Consequently we can remove restrictions in reverse order. At each
+step the exchange preserves every restriction that remains.
+
 In {download}`preprocessing.cpp <../../src/smt/preprocessing.cpp>`,
 `UfSymmetryBreaker::break_symmetries` checks invariance for the input
-and for constraints from earlier groups. This check guides the solver.
-A proof still needs to establish each required equality. The swap fixture
-(`uf_swap/original.smt2`) lacks explicit pairwise disequalities and does not trigger this pass.
-
-For a group of distinct values, consider the ordinary restrictions
-$t_i\ne v_j$ with $j>i$ in emission order, starting at zero. Exchange
-$v_i$ and $v_j$. The fixed term $t_i$ stays fixed. Earlier rows exclude
-both values and the earlier exclusions in this row mention neither.
-Coverage now needs the premise $v_i\ne v_j$ from the input, since
-$t_i\ne v_i\lor t_i\ne v_j$ is not a propositional tautology.
-A certificate could discharge the exclusions in reverse order using
-this premise and proved invariance at each step.
+and for constraints from earlier groups. The certificate must justify
+the equalities used to transfer a refutation. The two-atom example
+$S(p,q)$ lacks explicit pairwise disequalities and does not trigger
+this preprocessing pass.
 
 The optional value-precedence mode also emits guarded clauses. The same
 argument does not apply directly. For example, after $t_0\ne v_1$,
@@ -265,14 +326,23 @@ fixtures share `instantiate_pair`. Its counters start after statement
 construction. The older 3,832-operation measurement above included
 two operations for constructing the statement.
 
-In the fresh build described above, after `bash test.sh`, run
-{download}`exclusion.sh <../../scripts/qualification/uf_swap/exclusion.sh>`
-with Bash and absolute paths in `Z3`, `CARCARA` and `PRIMO`. The fixture
-requires three assertions in this order. Missing the third stops the
-generator at the count check. Separately, the standalone checker must
-reject the original proof on the satisfiable challenge. The test also
-checks the swapped arguments in both proof routes. This is a small
-example of the coverage argument, without a general symmetry exporter.
+### Replaying both Alethe examples in uM
+
+The {download}`v59 translator <../../contrib/patches/micromath/uf-typed-v59/README.md>`
+now takes the very same `swap.alethe` and `exclusion.alethe` files that
+Carcara checks. The universal statement serves as a proof-local schema.
+uM proves its Boolean body once without ground assumptions and applies
+it in both argument orders. The two applications together cost 33 kernel
+calls in each example. The counts below include the rest of the replay.
+
+| Input proof | Schema preparation calls | Total kernel calls | Exported steps | Bytes |
+|---|---:|---:|---:|---:|
+| `swap.alethe` | 2,972 | 13,345 | 4,173 | 36,670 |
+| `exclusion.alethe` | 2,892 | 16,480 | 6,064 | 53,300 |
+
+The ordinary and sanitizer builds produced identical certificates. Both also checked a compound argument and a second
+anchor, and rejected 18 negative controls including an escaping premise,
+a changed challenge and an incorrect substitution. Those measurements used hand-written input proofs.
 
 (producing-a-two-value-exclusion-proof)=
 ### Producing a two-value exclusion proof
@@ -310,30 +380,61 @@ an explicit disequality, so it does not trigger this exporter. The separate
 
 ### Nested substitutions of object values
 
-With several independent pairs, each pair contributes a restriction.
-The proof removes them one at a time, starting with the last. At each
-step the exchange must preserve every restriction still in force.
-For each group write $p_i=(a_i=t_i)$, $q_i=(b_i=t_i)$ and $r_i=(t_i=u_i)$.
-A row asserts the domain $p_i\lor q_i$, both implications to $r_i$
-and $a_i\ne b_i$. Let $H$ assert all rows and deny the conjunction of
-the $r_i$. Let $G_0=H$ and $G_i=G_{i-1}\land\neg q_i$.
+What happens to the size of the proof when there are $k$ independent
+pairs of values? For each $i=1,\ldots,k$, take four fresh constants
+$a_i,b_i,t_i,u_i$ of one sort. Abbreviate the equalities $a_i=t_i$,
+$b_i=t_i$ and $t_i=u_i$ by $p_i,q_i,r_i$, respectively. The input
+consists of $k$ rows and a denial of their joint consequence.
 
-Build a single proof of $\neg G_k$ using only $p_i\Rightarrow r_i$
-of the two implications in each row. Exchanging the two values turns
-this premise into $q_i\Rightarrow r_i$.
-For each decreasing $i$, keep that theorem and specialize it with the
-two object projections exchanged. Prove row invariance by congruence,
-commutativity and equality symmetry. Lift it through the conjunction
-to recover the same $G_{i-1}$ on both sides. The two refutations imply
-$p_i$ and $q_i$ under this guard, contradicting $a_i\ne b_i$ by equality
-transitivity. Keep just the proof of $\neg G_{i-1}$ across the scratch reset.
+$$
+\begin{aligned}
+D_i &= (p_i\lor q_i)\land(p_i\Rightarrow r_i)
+       \land(q_i\Rightarrow r_i)\land a_i\ne b_i,\\
+H &= \left(\bigwedge_{i=1}^k D_i\right)
+      \land \neg\left(\bigwedge_{i=1}^k r_i\right).
+\end{aligned}
+$$
+
+Either choice in row $i$ forces $r_i$, so $H$ is inconsistent. Our
+question is how to certify this using a single proof of the branch
+that always takes the first choice. Define $G_0=H$ and
+$G_i=G_{i-1}\land\neg q_i$.
+
+**Restricted branch.** In $G_k$, each $\neg q_i$ and $p_i\lor q_i$
+give $p_i$. The forward implication gives $r_i$. Conjoining these
+conclusions contradicts the last conjunct of $H$. This proves
+$\neg G_k$ without using any implication $q_i\Rightarrow r_i$.
+
+**Induction step.** Given a proof of $\neg G_i$, we derive
+$\neg G_{i-1}$. Exchange $a_i$ and $b_i$. This interchanges $p_i$
+and $q_i$, fixes $r_i$, and preserves $D_i$ by commutativity and
+symmetry of equality. All other rows and the earlier restrictions
+are unchanged. We therefore have two instances of one proof,
+
+$$
+\neg(G_{i-1}\land\neg q_i)
+\qquad\text{and}\qquad
+\neg(G_{i-1}\land\neg p_i).
+$$
+
+If $G_{i-1}$ held, these instances would force both $q_i$ and $p_i$.
+Then $a_i=t_i=b_i$, contrary to $a_i\ne b_i$. This proves
+$\neg G_{i-1}$. Repeating the step down to $i=1$ proves $\neg H$.
+
+For example, with two rows the first exchange removes $\neg q_2$
+while preserving $\neg q_1$. The second exchange uses the resulting
+proof of $\neg G_1$ twice. Expanding both uses would give four copies
+of the restricted branch. A certificate can instead refer twice to
+the same derivation at each step.
 
 The {download}`native experiment <../../scripts/qualification/uf_swap/nested.h>`
 uses v59's existing `proof_template_instantiate`. The declarations of
 each row are ordered $a_i,b_i,t_i,u_i$. All are object constants.
-The typed challenge builder assigns them projections of the kernel
-argument $X$. Repack the same balanced pair tree with two leaves
-exchanged and leave $Y$ fixed. The original theorem handle supplies
+The kernel theorem has two arguments, $X$ and $Y$. The challenge
+builder packs the object constants into $X$ as a balanced tree of
+pairs. Each constant is selected by following a path to a leaf.
+The substitution rebuilds $X$ with the leaves for $a_i$ and $b_i$
+exchanged and leaves the second argument $Y$ unchanged. The original theorem handle supplies
 the identity case. The substitution rule refers to that theorem and
 specializes its statement without replaying the derivation. The fixture
 checks the resulting theorem shape before using it. The scratch reset
@@ -363,14 +464,10 @@ from the original restricted branch, 97,364 from the 64 specializations,
 60,075 from the remaining discharge work and 1,754 from setup and closure.
 
 The experiment covered both ordinary and ASan/UBSan builds.
-In a SLURM compute job, use a private v59 build with the equality tools.
-Copy the contents of
-`scripts/qualification/uf_swap`, build `make -f Makefile -f swap.mk swap`
-and run {download}`bash nested.sh <../../scripts/qualification/uf_swap/nested.sh>`
-with absolute paths in `PRIMO` and `Z3`. Each size checks the original
+At each size the test checks the original
 challenge, omits the final swap as a negative test and separately
 checks rejection against a satisfiable input in which a second
-$p_1\Rightarrow r_1$ replaces $q_1\Rightarrow r_1$. See run-log entry `2026-12-23-uf-nested-substitutions`.
+$p_1\Rightarrow r_1$ replaces $q_1\Rightarrow r_1$.
 
 Basic preprocessing in Primo reported one exclusion per group for
 every multi-group input and zero for the single-group control.
@@ -386,23 +483,39 @@ This section describes the original explicit clauses at `d21871bd`.
 The [current writer](../reference/certificate-symmetry.md#testing-a-smaller-proof)
 now projects each conjunct from one local assumption.
 
-For the independent rows above, name the retained equality $p$, the
-excluded equality $q$, the consequence $r$ and the domain $D=p\lor q$.
+For a single row, name the retained equality $p$, the
+excluded equality $q$, the consequence $r$ and write $D=p\lor q$ for its domain clause.
 Order Boolean slots by input row and map each detector exclusion to
 its row by object IDs. Write $T$ for the conjunction of consequences.
-Start with a flat conjunction $G$ of triples $D,p\Rightarrow r,\neg q$.
-The smaller branch omits redundant implications and disequalities.
-Ask CaDiCaL once about the corresponding clauses and the denial of $T$.
-Keep its LRAT dependencies. Lift input clauses to tautologies with
-the extra literal $\neg G$ or $T$, propagate those literals through
-resolution, and close the first Boolean schema $G\Rightarrow T$.
+The restricted branch uses three facts per row to prove $G\Rightarrow T$, where
+
+$$
+G=\bigwedge_{i=1}^{k}
+  \bigl((p_i\lor q_i)\land(p_i\Rightarrow r_i)\land\neg q_i\bigr),
+\qquad T=\bigwedge_{i=1}^k r_i.
+$$
+
+Compared with $G_k$, the premise $G$ omits the denial of $T$,
+the implications $q_i\Rightarrow r_i$ and the disequalities $a_i\ne b_i$.
+
+CaDiCaL refutes the clauses of $G\land\neg T$ once. Its LRAT proof
+records which clauses justify each inference. For a clause $A$ of $G$,
+the exporter starts with the tautology $\neg G\lor A$. For the denial
+it starts with $T\lor\neg r_1\lor\cdots\lor\neg r_k$, the clausal
+form of $T\lor\neg T$. Carrying the extra literals through
+resolution turns the empty clause into $\neg G\lor T$. This is the
+first Boolean theorem, with the row atoms as parameters.
 
 To discharge a row, replace its last conjunct by $q\Rightarrow r$.
-For this substitution, list slots in retained, excluded and consequence
-order regardless of their order in the domain. Under the new guard,
+For clarity we write the arguments in the order (retained, excluded,
+consequence). The exporter preserves the input order and locates the
+excluded argument by index. Under the new guard,
 instantiate the old theorem at $(p,\bot,r)$
-and $(q,\bot,r)$ for that row only. The first old guard follows if $p$
-holds and the second follows if $q$ holds. Resolve against the domain.
+and $(q,\bot,r)$ for that row only. The first substitution changes the old triple to
+$(p\lor\bot),(p\Rightarrow r),\neg\bot$. These facts follow from the
+new row under the assumption $p$. The second substitution gives the
+corresponding triple under $q$. Both instances yield $T$, since the
+substitutions fix $r$. The domain clause $p\lor q$ discharges the cases.
 Setting the unused argument to false is a substitution into a universally
 proved Boolean theorem. It never changes an object equality in the input.
 Each later schema cites only the preceding universal unit. Finally
@@ -423,12 +536,70 @@ With $k$ rows there are $k+1$ schemas, $2k$ local applications and
 one ground application. The projection steps grow quadratically.
 Repeating the guards in full can cost cubic text space. There is no
 support here for a single domain with more than two values or arbitrary
-guarded symmetry constraints. The original SLURM tests counted SAT
+guarded symmetry constraints. The original tests counted SAT
 invocations and tested corruptions against strict Carcara and
 the {download}`v60 translator <../../contrib/patches/micromath/uf-typed-v60/README.md>`.
-See run-log entry `2026-12-23-uf-nested-export`.
 
 For a shared three-value domain, follow the
 {ref}`adjacent-exchange examples <uf-exchange-examples>`. They use a
 separate test driver. The {ref}`v61 replay <uf-object-replay>` closes the
 earlier v60 gap for these flat clausal proofs.
+
+
+## Experimental materials
+
+For current commands and a complete SMT-LIB example, see
+[the symmetry chapter](../reference/certificate-symmetry.md#which-writer-should-i-run).
+The {download}`experimental ledger <../run-log.json>` records the versions,
+measurements and controls for each experiment.
+
+| Experiment | Ledger entry |
+|---|---|
+| Function and pigeonhole families | `2026-12-22-uf-proof-sharing` (symmetry results) |
+| Native transposition | `2026-12-23-uf-swap` |
+| Alethe transposition | `2026-12-23-uf-swap-alethe` |
+| Replay of both Boolean lemmas | `2026-12-23-uf-boolean-lemmas` |
+| Independent pairs | `2026-12-23-uf-nested-substitutions` |
+| Restricted SAT proof | `2026-12-23-uf-nested-export` |
+
+The {download}`finite-domain driver <../../scripts/qualify_uf_orbit.py>`
+generates the function and pigeonhole families, their representative
+queries and the satisfiable controls. The
+{download}`two-atom input <../../scripts/qualification/uf_swap/original.smt2>`
+names the constant $c$ `one`. The
+{download}`native proof generator <../../scripts/qualification/uf_swap/swap.c>`
+implements the two substitutions and the final case split.
+
+### Native and Alethe checks for one pair
+
+To reproduce on a compute node, recover the
+{download}`v58 queue <../../contrib/patches/micromath/uf-typed-v58/README.md>`
+and build its typed UF tools. Copy `scripts/qualification/uf_swap/*`
+from Primo into a fresh copy of that uM build. Set `Z3` to the absolute
+path of the reference executable. In the copy run
+`make -f Makefile -f swap.mk swap` with the same compiler and linker
+settings, then `bash test.sh`. The
+{download}`test <../../scripts/qualification/uf_swap/test.sh>` also
+rejects a missing swap, a satisfiable challenge and replay of the valid
+certificate against that different challenge.
+
+For the independent Alethe check, run
+{download}`check-alethe.sh <../../scripts/qualification/uf_swap/check-alethe.sh>`
+with Bash from the fixture directory on SLURM with `CARCARA` set.
+
+In the fresh build described above, after `bash test.sh`, run
+{download}`exclusion.sh <../../scripts/qualification/uf_swap/exclusion.sh>`
+with Bash and absolute paths in `Z3`, `CARCARA` and `PRIMO`. This test expects the domain, the pair of implications and the
+disequality in that order. Missing the third stops the
+generator at the count check. Separately, the standalone checker must
+reject the original proof on the satisfiable challenge. The test also
+checks the swapped arguments in both proof routes. This is a small
+example of the coverage argument, without a general symmetry exporter.
+
+### Native checks for independent pairs
+
+In a SLURM compute job, use a private v59 build with the equality tools.
+Copy the contents of
+`scripts/qualification/uf_swap`, build `make -f Makefile -f swap.mk swap`
+and run {download}`bash nested.sh <../../scripts/qualification/uf_swap/nested.sh>`
+with absolute paths in `PRIMO` and `Z3`.

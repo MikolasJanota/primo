@@ -34,6 +34,11 @@ that purpose:
 | Reference | Exact signatures, parameters, defaults and supported combinations | Long tutorial arguments or migration history |
 | Evidence | Revision, configuration, method, result and limitations | Claims of current capability inferred from old measurements |
 
+Read each worked example with the source links and commands hidden.
+Can the reader reconstruct the input, derive the conclusion and explain
+why each assumption matters? Flag a generator call or proof-step label
+that substitutes for a formula or inference.
+
 Read each comparison without access to cluster logs. Can you identify
 the inputs, the tool or version being tested, the baseline, the outcome
 and the limitation? Flag any scheduler ID used in place of those details

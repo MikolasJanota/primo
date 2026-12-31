@@ -25,6 +25,13 @@ smallest example that explains it, and name the tool or algorithm that
 produced each result. Define specialized terms on first use. Explain
 technical contributions directly and preserve formal citations.
 
+Make each worked proof readable without executing a script or opening
+a source file. State the input, assumptions and goal before the proof.
+Derive the key steps and explain why the conclusion follows. Give a
+counterexample when a missing hypothesis would invalidate the argument.
+Separate the mathematical claim from what the experiment checked.
+Keep reproduction instructions after the argument.
+
 In chapters, including experimental results, identify a comparison by
 what varied and what stayed fixed. Give the outcome, its denominator
 and the limits of the inference. Put scheduler IDs in the run ledger
