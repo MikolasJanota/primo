@@ -34,6 +34,14 @@ that purpose:
 | Reference | Exact signatures, parameters, defaults and supported combinations | Long tutorial arguments or migration history |
 | Evidence | Revision, configuration, method, result and limitations | Claims of current capability inferred from old measurements |
 
+Read each comparison without access to cluster logs. Can you identify
+the inputs, the tool or version being tested, the baseline, the outcome
+and the limitation? Flag any scheduler ID used in place of those details
+or left in a caption, table or narrative. Verify that the linked ledger
+or download preserves traceability. Distinguish a historical allocation
+number from a seed, proof step, version, or a necessary script argument.
+Check that examples do not depend on the author's private run directory.
+
 Concrete code links belong at every level. A short example or implementation
 detail is appropriate when it explains that section's contract; do not ban
 details solely because a section is architectural. Flag unexplained changes

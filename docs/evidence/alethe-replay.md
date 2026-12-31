@@ -4,13 +4,13 @@ The export command produced 395 checked proofs in the frozen cohort. Could an in
 
 ## Default CLI on the frozen originals
 
-SLURM array `498053` ran `primo --export-alethe FILE ORIGINAL` on all 500
+The qualification script ran `primo --export-alethe FILE ORIGINAL` on all 500
 frozen inputs. Carcara independently accepted all 395 published proofs against
 their originals. All 105 SAT inputs printed `sat` and created no proof. Every
 case used fresh native exports and the same proof command, without archived
 lemmas or per-input route settings. The {download}`per-input ledger <../evidence/data/qflra-default-alethe.csv>` records the source and proof hashes.
 
-Array `498054` checked 1,000 newly generated affine bound pairs against Z3.
+A separate test checked 1,000 newly generated affine bound pairs against Z3.
 Carcara accepted all 500 UNSAT proofs. The other 500 inputs returned SAT.
 These measurements establish coverage for the tested inputs. The CLI reports
 failure if it cannot complete and check a proof within its supported rules
@@ -55,11 +55,11 @@ congruence, transitivity and arithmetic obligations. For example,
 inequalities with positive weights. Recognizing the rule name alone cannot
 establish that the reader can elaborate those equality steps.
 
-**uM reader result.** On downstream commit `3f8dfc09`, job 498535 consumed
+**uM reader result.** On downstream commit `3f8dfc09`, the reader consumed
 3 to 70,142 definition commands per proof across all 395 original UNSAT
 challenges. Every file reached its first top-level `assume`. The smallest
 file moved from a rejection on line 1 to the assumption on line 4.
-Separately, job 498536 used the actual `SourceClauses` interner on 100 seeded
+Separately, the test used the actual `SourceClauses` interner on 100 seeded
 linear-arithmetic contradictions. uM used the named terms in each weighted
 clause and the standalone kernel accepted all 100 resulting proofs. Doubling
 one coefficient caused all 100 witnesses to be rejected during arithmetic
@@ -69,13 +69,12 @@ cancellation. [Frozen header results](../evidence/data/qflra-um-alethe-headers-v
 
 The 113-byte proof for `keymaera/division_dijkstra-node701.smt2` asserts
 `(not (= x x))`, proves `(= x x)` by reflexivity and resolves the two units.
-Carcara accepted those bytes against the original SMT-LIB file in job 498618.
+Carcara accepted those bytes against the original SMT-LIB file.
 The downstream v26 prover elaborated them against the frozen challenge, and
 `check-solution` returned `challenge proven` on the elaborated uM solution.
 The {download}`113-byte Alethe file <../examples/alethe/frozen-e2e/0000.alethe>`
 has SHA-256 `bd888f7bb6f9a38110a68a0e6754bdd2dba0b672a245d3daeb4fe3fdaf439954`.
-Removing the final resolution produced a missing-empty-clause error. In job
-498619 a synthetic challenge replaced the asserted negation with `(= x x)`.
+Removing the final resolution produced a missing-empty-clause error. A synthetic challenge replaced the asserted negation with `(= x x)`.
 The reader rejected the Alethe assumption at line 1. Independently, the kernel
 rejected the saved solution for the previous synthetic challenge with
 `invalid solution`. {download}`Control driver <../../scripts/qualification/source_prefix/check_um_whole_controls.py>`
@@ -104,7 +103,7 @@ The archived arithmetic sidecar interface continues to obtain its propositional 
 ### Default-file replay and the first remaining obligation
 
 For frozen input 0, Carcara and uM now consume the **same 604-byte default
-proof**. Job 498674 built uM from the v27 offline archive, rebuilt the
+proof**. The test built uM from the v27 offline archive, rebuilt the
 original challenge from SMT-LIB and checked both archived proofs. In each
 case Carcara returned `valid` and `check-solution` returned `challenge proven`.
 After the sole assertion was changed from `(not (= x x))` to `(= x x)`,
@@ -137,8 +136,7 @@ The v27 reader still lacked [scoped discharge](#scoped-boolean-and-equality-infe
 | Resource failure | **0** |
 | Standalone kernel rejected an elaborated solution | **0** |
 
-SLURM arrays 498622 and 498678 agreed on every per-file outcome. Array
-498739 reproduced those rows and recorded the first inference written after
+Two independent replays agreed on every per-file outcome. A third replay reproduced those rows and recorded the first inference written after
 the assumptions. It was `la_generic` in 224 files, an `anchor` in 111,
 `and_pos` in 24, `equiv_pos2` in 23, `false` in seven, `la_disequality`
 in three, `eq_transitive` in two and `implies_neg1` in one.
@@ -154,7 +152,7 @@ formula by congruence. In frozen input 1, the original contains `1` and the
 emitter writes `1.0`. The uM term compiler represents the decimal by a
 division. Changing only the spelling in the proof-local definitions advanced
 that diagnostic replay from the assumption on line 11 to general resolution
-on line 16 (job 498676). The unchanged file is counted as an assumption
+on line 16. The unchanged file is counted as an assumption
 rejection. This example gives a concrete second target: resolution with two
 distinct residual literals. For broader coverage, the first written
 inferences prioritize multi-literal weighted clauses, followed by scoped
@@ -166,7 +164,7 @@ reader stopped earlier on 394 files.
 ### Caching rational spelling justifications
 
 The v28 adapter matches an Alethe assumption written with `1.0` to an
-original assertion written with `1`. Job 499028 replayed the unchanged
+original assertion written with `1`. The updated reader replayed the unchanged
 frozen file for input 1. The reader accepted the assumption at line 11
 and reached resolution at line 16. Changing the decimal to `1.1` caused
 the reader to reject the assumption at line 11.
@@ -199,14 +197,14 @@ In the `1`/`1.0` regression, the reader built one numeric reduction, hit
 the division cache once under a different parent, and hit the complete
 transport cache once under a repeated assumption. The standalone kernel
 accepted the solution. The same checks cover `0.0`, division by one, and
-a reduced half-integer fraction. In array 499029 all 1,000 generated
+a reduced half-integer fraction. All 1,000 generated
 proofs reached kernel acceptance and all 1,000 changed-rational controls
-failed at the intended assumption. Job 499040 also rejected a changed
+failed at the intended assumption. The checker also rejected a changed
 rational after the correct equality had entered the cache.
 {download}`Checker patch <../../contrib/patches/micromath/alethe-cached-rationals-v28/0032-Cache-checked-rational-spelling-and-congruence-equat.patch>` ·
 {download}`Cache and mutation controls <../../scripts/qualification/source_prefix/check_um_rational_spelling.py>`
 
-On the same 395 frozen files, array 499034 reduced first rejections at an
+On the same 395 frozen files, the change reduced first rejections at an
 original assumption from **394 to zero**. One file again produced a solution
 accepted by the standalone kernel. The following counts give the first rule
 that stopped replay in each remaining file. There were no crashes or resource
@@ -251,14 +249,14 @@ to derive $x \le y$. The other negated clause literal supplies $y < x$.
 Their sum gives $0 < 0$. Reversing only the equality coefficient leaves
 uncancelled variables and the reader rejects the witness.
 
-Array 499295 generated 1,000 two-literal proofs whose empty clause depends
+The test driver generated 1,000 two-literal proofs whose empty clause depends
 on the named arithmetic theorem. Carcara accepted all 1,000 proofs and
 `check-solution` accepted all 1,000 independently elaborated solutions.
 Setting a necessary coefficient to zero caused 1,000 rejections at variable
-cancellation. Job 499348 separately exercised bare negative coefficients,
+cancellation. The suite separately exercised bare negative coefficients,
 both orientations of conflicting equalities, and zero-weight strictness.
 
-On the 395 hash-pinned default files, SLURM array 499296 moved **all 224**
+On the 395 hash-pinned default files, the revised reader moved **all 224**
 previous first rejections at `la_generic` to later rules. Of these, 206 next
 needed resolution, 17 needed `and_pos` and one needed `or_neg`. One of the
 395 files produced a solution accepted by the standalone kernel, the same
@@ -300,7 +298,7 @@ two-hint replay therefore leaves definition collection to the caller.
 The simple pivot, multiplicity and atom lookups take at most quadratic time
 in the combined width per link, before kernel work.
 
-SLURM array 499988 replayed the same 395 files and original challenges as
+The next test replayed the same 395 files and original challenges as
 v29. All 208 previous resolution stops advanced. The standalone kernel now
 accepts **3 of 395** complete proofs, including the two previously blocked
 at a three-literal clause with a non-unit residual (indices 1 and 2).
@@ -309,11 +307,11 @@ scoped `anchor` (120 files). Every remaining result is a reader rejection
 with a named construct. There were no kernel rejections, crashes or timeouts.
 {download}`Per-file results with hashes <../evidence/data/qflra-um-alethe-replay-v30.csv>`
 
-Array 499967 checked 1,000 generated chains with 3–13 named parents in the
+The test driver checked 1,000 generated chains with 3–13 named parents in the
 first resolution step. Carcara and the standalone kernel accepted every
 positive proof. The adapter rejected all 1,000 mutations: a repeated premise
 without a pivot, a missing residual, or extra copies of the written literals.
-Job 500022 separately exercised the signed LRAT file path on the existing
+The suite separately exercised the signed LRAT file path on the existing
 56 RUP fixtures in raw and compact modes and 18 rejected inputs.
 
 {download}`Signed LRAT integration <../../contrib/patches/micromath/alethe-resolution-v30/0034-Derive-named-Alethe-resolution-chains-with-scoped-si.patch>` ·
@@ -322,7 +320,7 @@ Job 500022 separately exercised the signed LRAT file path on the existing
 (cert-written-shapes-in-the-default-qf-lra-corpus)=
 ### Written shapes in the default QF_LRA corpus
 
-SLURM job 500060 parsed every command in the 395 frozen proofs after
+A diagnostic pass parsed every command in the 395 frozen proofs after
 checking both the proof and original SMT-LIB SHA-256 against the v30
 ledger. The files contain 8,230,160 commands, including 131,540 anchors
 and the same number of closing subproofs. Each row in the compressed CSV
@@ -335,7 +333,7 @@ shape. Kernel qualification requires a separate replay receipt.
 {download}`Written command inventory (gzip CSV) <../evidence/data/qflra-um-alethe-shapes.csv.gz>` ·
 {download}`Inventory generator <../../scripts/qualification/source_prefix/inventory_um_alethe.py>`
 
-In SLURM job 500075, Carcara and standalone uM accepted three focused
+Carcara and standalone uM accepted three focused
 proofs. Each cited its tested inference on the path to the final empty
 clause. The constant fixtures resolve `true` with an asserted `(not true)`
 and `(not false)` with an asserted `false`. uM defines its true symbol as
@@ -347,7 +345,7 @@ in each constant fixture and flattening the compound disjunct in the
 third fixture all failed at the tested step.
 
 {download}`Focused fixtures <../../scripts/qualification/source_prefix/check_um_boolean_clauses.py>` ·
-{source}`Job 500075 verdicts and checker revision <docs/run-log.json>`
+{source}`Control verdicts and checker revision <docs/run-log.json>`
 
 ### Scoped Boolean and equality inferences
 
@@ -389,14 +387,14 @@ Transitivity checks consecutive endpoints. Constant-condition simplification
 uses the corresponding true or false ITE theorem. Each rule must establish
 the written conclusion before the reader publishes its ID.
 
-SLURM job 500111 checked the fixed gates, both Real-ITE branches, local
+The test suite checked the fixed gates, both Real-ITE branches, local
 contradiction, clause operations, arithmetic congruence, and the largest
-observed full conjunction clause (159 operands). Array 500144 checked
+observed full conjunction clause (159 operands). The test suite checked
 1,000 mixed scoped proofs with seeds 32000–32999. Each seed instantiates
 one of the two Real-ITE branches and varies its guard, affine branch terms
 and mutation. Carcara and the standalone
 kernel accepted all positives. Each mutation failed at the designated
-step. On the frozen corpus, array 500112 advanced from 3 to **320 of 395**
+step. On the frozen corpus, the reader advanced from 3 to **320 of 395**
 standalone replays. The other 75 files stopped at 39 arithmetic
 disequalities and 36 resolution steps.
 
@@ -409,7 +407,7 @@ disequalities and 36 resolution steps.
 ### Complete default QF_LRA kernel replay
 
 The standalone uM kernel proved **395 of 395** frozen default QF_LRA
-refutations against their original challenges in SLURM array 500243. The
+refutations against their original challenges. The
 source, Alethe proof and challenge hashes match the v30 ledger on every row.
 The v30 reader proved three files. The v32 ledger retains the first failing
 step for each of its 75 open files so that the same proof can be replayed.
@@ -428,9 +426,9 @@ after expanding definitions. The focused cases `ite_disequality` and
 
 | Frozen replay | Per-process limit | Standalone kernel verdicts |
 |---|---:|---:|
-| v32, 500112 | 120 s | 320/395 |
-| Integration fixes, 500200 | 120 s | 394/395 |
-| v33, 500243 | 600 s | 395/395 |
+| v32 | 120 s | 320/395 |
+| Integration fixes | 120 s | 394/395 |
+| v33 | 600 s | 395/395 |
 
 Index 321, `tta_startup/simple_startup_4nodes.abstract.induct.smt2`, timed
 out in the intermediate run. The final array used one CPU and 8 GiB per
@@ -449,13 +447,13 @@ short reflexivity proofs and disjunction widths outside the frozen examples.
 
 Run `python3 scripts/qualification/source_prefix/check_um_rule_coverage.py`
 to verify the published matrix. Supply `--proof FILE --source ORIGINAL` to
-check a new proof against the reviewed shapes. Job 500242 checked the 47
-focused proofs and 63 targeted rejections. Array 500244 checked 1,000 mixed
+check a new proof against the reviewed shapes. The regression suite checked the 47
+focused proofs and 63 targeted rejections. The test driver checked 1,000 mixed
 proofs (seeds 32000–32999) with Carcara and the standalone kernel, and
 rejected each seed's mutation at the designated step. The clean offline
-rebuild in 500303 exercised SAT, LRA, LIA, arithmetic sidecars, original
+rebuild exercised SAT, LRA, LIA, arithmetic sidecars, original
 assumptions and resolution, including the 113-byte and 604-byte comparisons
-and changed-original challenges. Job 500304 reran LRA and the focused suite
+and changed-original challenges. The test driver reran LRA and the focused suite
 with address and undefined-behavior sanitizers, with leak detection disabled.
 
 {download}`Shape matrix <../evidence/data/qflra-um-alethe-coverage-v33.csv.gz>` ·
@@ -474,7 +472,7 @@ out of 8,230,160** in the 395 frozen files. Removing just those lines saves
 551,197,731 bytes. The trace follows named
 premises, discharged assumptions, implicit final steps inside subproofs, their
 opening anchors, and transitive proof definitions. It preserves the original
-line order and bytes of the retained commands. In job 500372 Carcara
+line order and bytes of the retained commands. Carcara
 accepted all 275 changed slices against their original inputs, and the
 standalone uM kernel proved all 275 original challenges. The other 120
 slices matched their kernel-checked frozen files byte for byte. These figures measure the
@@ -519,10 +517,10 @@ comparisons. Nothing in the final derivation references those four names.
 | Input 1, four unused definitions removed | 964 | 3,048,516 (same SHA-256) | — |
 
 The uM exporter already eliminates duplicate and unreachable theorem facts.
-Job 500433 measured the counters above with `MICROMATH_EXPORT_PROFILE=1`.
+The profiler measured the counters above with `MICROMATH_EXPORT_PROFILE=1`.
 Even the short proof executed over 636,000 facts. In `smt/prove-lra.c`,
 a whole Alethe body enables rational preparation and bridge construction
-before the reader dispatches the first inference. Job 500434 printed the
+before the reader dispatches the first inference. The diagnostic build printed the
 existing recorder counters at these phase boundaries. The short proof used
 636,137 recorded operations for library setup, 385 for bridges, and 198 for
 the body and finish. The default used 635,147, 384 and 657, respectively.
@@ -557,7 +555,7 @@ writers share `SourceClauses.write_proof`, which follows proof-local names
 back through the ordered definitions and emits them before their uses.
 Both writers select a reflexivity unit for identical Boolean or Real equality
 operands. The qualification driver's existing v2 mode still checks every
-prepared obligation. Job 500739 exercised these boundaries, including
+prepared obligation. The tests exercised these boundaries, including
 transitive quoted names and an unselected prepared clause.
 
 
@@ -569,30 +567,29 @@ first requested during whole-proof replay. For bodies containing only
 assumptions, anchors, reflexivity and resolution it also skips the arithmetic
 bridge pass. Saving a reusable theory keeps eager preparation. This change
 is in the downstream checker. The standalone kernel accepts the same
-challenge format. On the 113-byte reflexivity proof, job 500525 measured
+challenge format. On the 113-byte reflexivity proof, the profiler measured
 948 executed and 176 retained facts, compared with 636,724 executed and
 176 retained in v33. The new default emitter produced a 250-byte proof of
 the same input, including two local definitions. Its checked uM solution
 is 1,557 bytes.
 
-SLURM job 500656 regenerated all 395 UNSAT proofs. Their combined size fell
+Primo regenerated all 395 UNSAT proofs. Their combined size fell
 from 937,743,808 to **551,692,461 bytes**. The earlier 551,197,731-byte
 estimate counted reachable lines in the old proofs. Regeneration can choose
-different derivations. Job 501036 traced every one of their 4,631,121 commands backward
-from its final empty clause and found zero unused commands. Job 500738
+different derivations. A dependency audit traced every one of their 4,631,121 commands backward
+from its final empty clause and found zero unused commands. The audit
 found 6,493 additional written shapes in the regenerated cohort: 6,483
 resolution signatures and 10 full conjunction signatures. The supplement
 gives the checked representative file and step, fixture and derivation.
 The new default reflexivity branch in `SourceClauses.build` is exercised
-by the existing Real and Boolean reflexivity fixtures. Jobs 500595 and
-500596 checked 47 focused proofs with 63 targeted mutations and 3,000
+by the existing Real and Boolean reflexivity fixtures. The regression suites checked 47 focused proofs with 63 targeted mutations and 3,000
 seeded mixed proofs with one targeted mutation each.
 
 On the shortened proofs for inputs 200 and 360, gprof attributed 42.31%
 and 55.07% of self samples to the theorem exporter's fact-table lookup in
 `prover/core/export.c`. On input 360, 102,350 calls to `sat_rup_pair` took
 0.03% of self samples, `sat_view` took 0.10%, and `resolution_chain` took
-0.14%. Callees also do work on behalf of resolution. Job 501056 separately
+0.14%. Callees also do work on behalf of resolution. A diagnostic build separately
 profiled a 159-operand clause, a compound disjunction, a constant residual
 and contraction, with kernel replay for each. These profiles support
 investigating theorem-fact lookup before modifying the checked pivot or
@@ -609,9 +606,9 @@ time fell from 1,697 to 850 seconds. The overall median rose from 0.146 to
 was 25,088 KiB in both runs.
 
 The public CLI reproduced every measured proof digest on the 395 UNSAT
-originals and returned SAT on the 105 SAT originals (job 501058). On
+originals and returned SAT on the 105 SAT originals. On
 3,000 generated queries it agreed with Z3 on all 1,500 SAT and 1,500 UNSAT
-answers. Carcara accepted every published proof (job 501059). In the separate
+answers. Carcara accepted every published proof. In the separate
 model stage, Dolmen accepted all 105 frozen SAT models under the exporter's
 preprocessing-off setting. A real-seed OpFuzz campaign produced 160 retained
 mutations. The native solver and Z3 agreed on the mutated inputs tested by YinYang.
@@ -622,8 +619,8 @@ justification of `prepared.1` returned SAT. Neither exporter published a
 proof for these inputs. All five published refutations also passed uM against
 new challenges built from the mutated originals.
 
-Standalone paired replay in job 500736 proved all 395 regenerated files
-and all 395 matched baselines. Job 500740 separately replayed all 395
+Standalone paired replay proved all 395 regenerated files
+and all 395 matched baselines. The checker separately replayed all 395
 original frozen proof files with the new reader. Summed uM elaboration
 time fell from 2,456.71 to 1,835.59 seconds, and median peak elaborator
 RSS fell from 95,020 to 70,660 KiB. The resulting kernel files totaled

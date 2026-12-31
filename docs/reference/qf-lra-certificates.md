@@ -86,9 +86,9 @@ support; the [current compatibility results below](#micromath-verification-from-
 qualify these exact saved files. The
 {download}`guide <../../benchmarks/checker-regressions/lra-starter-20261104/README.md>`
 explains the polarity convention and works through the rational-weight example.
-Native generation and independent source/witness/propositional checks ran in
-SLURM job `348286`; the producer is the qualified implementation `e910cfde`.
-Job `348287` checked the exact archive's hashes and confirmed all 13 accepted
+Primo `e910cfde` generated the certificates. Independent checks covered
+the source formulas, witnesses and propositional refutations.
+An independent replay checked the exact archive's hashes and confirmed all 13 accepted
 files (including the zero-weight control) and both expected rejections, with
 external propositional checking enabled.
 
@@ -295,13 +295,13 @@ original-source proof.
 
 ### Qualification and remaining producer work
 
-Array `362734` verified six LRA and six LIA cases in a focused 14-case set,
+Of 14 focused cases, six LRA and six LIA cases passed,
 including both new shared/nested ITE regressions. A Boolean-evaluation failure
-and the known LIA reconstruction limit remained. An earlier attempt, `362732`,
+and the known LIA reconstruction limit remained. An earlier attempt
 exposed an adapter bug: unit clauses used unary `or`. It is superseded by the
 corrected qualification, which uses the false disjunct described above.
 
-Array `362736` then repeated the same 48 real input hashes as `362720`, using
+The exported-CNF test used the same 48 inputs as the original-source test, with
 native binary `a5123159` and the same pinned Micromath builds:
 
 | Exported-CNF outcome | LRA | LIA |
@@ -339,13 +339,13 @@ existing Yices SMT-LIB executable. The standalone runner still takes an explicit
 `--reference` path. The wrapper records its version and the runner records the
 selected binary name and hash. Historical measurements above still used Z3.
 
-SLURM `362756_1` checked Yices 2.7.0 on the previous reference-timeout source
+A focused test used Yices 2.7.0 on the previous reference-timeout source
 `pidgeons/pigeon-hole-19.smt2` and the shared/nested ITE control. Both returned
 UNSAT, exported native CORE certificates and reached `challenge proven`.
 This is a targeted two-case qualification, not a repeated 48-case sweep or a
 general reference-speed comparison.
 
-SLURM audit `362757` independently checked the five saved Micromath failures:
+A separate audit independently checked the five saved Micromath failures:
 Yices returned UNSAT on both each original input and its exported-CNF statement;
 Python integer-cut/type replay plus independent CaDiCaL confirmed propositional
 UNSAT; statement regeneration matched the saved bytes; and every LIA
@@ -367,7 +367,7 @@ explicitly adapted certificates, checker statement, logs, manifest and replay
 helpers. The
 {download}`6.9 MiB full feedback bundle <../../benchmarks/checker-regressions/micromath-lia-feedback-20261107/micromath-lia-feedback.tar.gz>`
 contains both reproduced errors plus all three independently validated resource
-cases. Those three retain the original `362736` challenge/proof deadlines and
+cases. Those three retain the original challenge/proof deadlines and
 logs; their checker resource runs were not repeated during this audit. They are
 workload-and-budget feedback, not evidence of a correctness bug. Neither bundle
 contains raw proofs, checker binaries or saved challenge dumps. These are
@@ -401,7 +401,7 @@ is not presented as a Micromath failure.
 
 ### Larger recorded-fast LRA sweep
 
-Array `362761` expands the LRA input set to 217 files from 11 families, with
+The sweep expands the LRA input set to 217 files from 11 families, with
 Yices 2.7.0 as the reference and the same native `a5123159` and Micromath
 `5f22700410c0e37044c03557dbd21e009303b7ba` binaries as the qualified workflow.
 It reserves all 24 previous LRA sources as controls, adding 193 distinct inputs.
@@ -430,7 +430,7 @@ the authoritative set for replay; this is not the full QF_LRA corpus or the
 full historical solved set.
 
 The {lrasweepsource}`sweep wrapper <scripts/slurm_lra_certificate_sweep.sbatch>`
-has separate selection and run stages. Selection `362760` writes the full
+has separate selection and run stages. The selector writes the full
 manifest, eight disjoint round-robin shards and their hashes. Each run task
 checks its shard hash before invoking the
 {lrasweepsource}`shared arithmetic wrapper <scripts/slurm_arithmetic_certificate_stress.sbatch>`
@@ -447,14 +447,13 @@ dumps are hashed then removed; native certificates, statements and failed-stage
 logs remain available. As elsewhere, only both zero exits plus exact
 `challenge proven` count as verification, and the original-to-CNF step is trusted.
 
-The first selector attempt, `362758`, failed before any instance was run because
+The first selector attempt failed before any instance was run because
 Python 3.9 lacks `itertools.pairwise`; the sampler now checks adjacent size bands
-without that import. Selection `362759` produced 190 cases with a draft family
-cap of 64 and was superseded before solver execution. The final selection
-`362760` includes all 217 eligible inputs. Native C++ and its active unit tests
+without that import. A preliminary selection produced 190 cases with a draft family
+cap of 64 and was superseded before solver execution. The final selection includes all 217 eligible inputs. Native C++ and its active unit tests
 are unchanged; these are workflow and corpus-selection changes only.
 
-Array `362761` completed all eight tasks with zero scheduler exit codes. The
+The sweep completed all eight tasks with zero scheduler exit codes. The
 {download}`result ledger <../coverage/qf-lra-certificate-sweep.json>` records
 per-case outcomes, retained lemma counts, payload hashes, binary identities and
 scheduler accounting:
@@ -485,7 +484,7 @@ particular checker phase, memory limit or checker defect follows from these
 three pipeline timeouts. The checker implementation was not inspected.
 
 The {lrafeedbacksource}`feedback wrapper <scripts/slurm_lra_sweep_feedback.sbatch>`
-ran as job `362769`, using the same Yices and CaDiCaL binaries. For each saved
+used the same Yices and CaDiCaL binaries. For each saved
 case it freshly confirmed UNSAT with Yices on both the original source and the
 exported CNF, regenerated the CNF byte-for-byte, checked every arithmetic
 witness with exact rational arithmetic and confirmed propositional UNSAT.
@@ -501,9 +500,8 @@ five-clock case for the smallest input. See the
 The cases have not been delta-minimized. Challenge dumps, raw proofs and checker
 binaries are omitted; the replay builds the challenge and pipes `--raw` proof
 steps into the kernel. All 76 manifest-listed payload hashes were verified after
-download. Full per-case artifacts remain under
-`$PRIMO_WORKDIR/results/lra-certificate-sweep-362761/shard-N/run`, and the audit
-under `results/lra-sweep-feedback-362769`.
+download. For each input, the sweep stores the results in the corresponding
+`shard-N/run` directory. Keep the independent audit in a separate directory.
 
 ### Separate proof export from kernel replay
 
@@ -546,8 +544,8 @@ compute nodes:
 ```bash
 export PRIMO_WORKDIR=/path/to/qualified-workspace
 export CAPTURE_WORKFLOW=/path/to/frozen/scripts
-export LRA_SWEEP_RESULTS="$PRIMO_WORKDIR/results/lra-certificate-sweep-362761"
-export LRA_SWEEP_FEEDBACK="$PRIMO_WORKDIR/results/lra-sweep-feedback-362769"
+export LRA_SWEEP_RESULTS=/path/to/completed-sweep
+export LRA_SWEEP_FEEDBACK=/path/to/independent-audit
 export MICROMATH_LRA_DIR=/path/to/pinned-micromath
 export PRIMO_SAT_SOLVER=/path/to/lrat-capable-cadical
 cd "$PRIMO_WORKDIR"
@@ -563,12 +561,11 @@ case. A larger diagnostic disk budget can be supplied as, for example,
 (16 GiB raw, 4 GiB compressed; the stage deadline remains 300 seconds).
 
 The {download}`capture ledger <../coverage/micromath-lra-proof-capture.json>`
-records the completed diagnostics. Initial array `362773` stopped all three
+records the completed diagnostics. The initial run stopped all three
 captures at the default compressed-file bound after 24–28 seconds, with
 556–683 MB raw byte prefixes. Those finalized partial files were not replayed
-or counted as proofs. Array `362776_1` then exported the five-clock case with
-16 GiB raw and 4 GiB compressed bounds; `362777_0,2` did the same for the other
-two. All three full exports completed and all three separate kernels accepted.
+or counted as proofs. The retry raised the bounds to 16 GiB raw and 4 GiB
+compressed for all three cases. All three full exports completed and all three separate kernels accepted.
 
 | Case | Raw proof GB | Gzip GB | Export seconds | Kernel replay seconds |
 | --- | ---: | ---: | ---: | ---: |
@@ -586,7 +583,7 @@ accept all three complete proofs. These observations establish a proof-volume
 and budget issue for this pinned workflow, without identifying a faulty checker
 implementation or claiming directly comparable pipeline timings.
 
-Job `362779` fully decompresses all six saved gzip files (three complete, three
+The audit decompressed all six saved gzip files (three complete, three
 partial), checking gzip CRC, raw byte counts and raw SHA256. The
 {lracapturepackagesource}`packaging wrapper <scripts/slurm_package_lra_capture.sbatch>`
 then writes a {download}`743,023-byte feedback archive <../../benchmarks/checker-regressions/lra-proof-capture-20261107/lra-capture-feedback.tar.gz>`
@@ -594,12 +591,10 @@ containing the five-clock source/CNF/CORE certificate, compressed saved challeng
 stage logs/results, progress records and only the first 1 MiB of its raw proof,
 gzipped. That proof prefix is a sample, not a complete certificate. See the
 {download}`replay instructions <../../benchmarks/checker-regressions/lra-proof-capture-20261107/README.md>`.
-Complete compressed proofs remain on SLURM under
-`$PRIMO_WORKDIR/results/lra-proof-capture-362776/case-1` and
-`results/lra-proof-capture-362777/case-{0,2}`, with hashes and byte counts recorded
-in both the ledger and archive manifest. They are not committed to Git.
+The ledger and archive manifest record hashes and byte counts for the
+complete compressed proofs. The proof files themselves remain on the cluster.
 
-The first diagnostic array, `362770`, failed before producer launch because
+The first diagnostic run failed before producer launch because
 `/usr/bin/time` was unavailable; the workflow now uses Python `getrusage` and
 Bash's `time` builtin. Reaped-child CPU/RSS counters exclude Python compression
 CPU and may omit unreaped descendant usage; they are not total allocation
@@ -623,9 +618,8 @@ in a separate worktree. The old pinned builds and proof captures remain intact.
 The {checkerupdatesource}`build wrapper <scripts/slurm_build_micromath_update.sbatch>`
 compiles both arithmetic builders/provers and the independent kernel in SLURM,
 using the provisioned C-header manifest and qualified workspace's GMP.
-Build `362913` completed; `362870` had failed on missing `stdio.h` because the
-first wrapper omitted those header paths. Dependent replay `362904` was
-cancelled before it ran. Build flags, compiler, dependency hashes and binary
+The first build failed to find `stdio.h` because the wrapper omitted
+the header paths. The build succeeded after those paths were restored. Build flags, compiler, dependency hashes and binary
 hashes are retained with the evidence.
 
 The {checkerupdatesource}`replay driver <scripts/replay_arithmetic_checker_update.py>`
@@ -639,7 +633,7 @@ version-3 certificate. Prior Yices and independent witness/SAT checks are reused
 through their recorded hashes; this is fresh checker evidence, not a new
 independent audit of the producer.
 
-Array `362914` gives each worker two CPUs, 12 GiB and 30 minutes. Challenge
+The replay gives each worker two CPUs, 12 GiB and 30 minutes. Challenge
 construction retains a 30-second limit; proof and kernel share one overall
 60-second live-pipeline deadline. Every external process has the previous
 3 GiB address and 256 MiB file caps. Both zero exits, exact `challenge proven`
@@ -673,8 +667,7 @@ is the maximum observed across reaped children so far in that worker, rather
 than a per-case allocation measurement.
 
 The {download}`updated-checker ledger <../coverage/micromath-arithmetic-update.json>`
-records both budget regimes and the unchanged input hashes. Follow-up array
-`362921` completes both remaining clock exports and their independent kernel
+records both budget regimes and the unchanged input hashes. The retry completes both remaining clock exports and their independent kernel
 replays under the staged bounds:
 
 | Case | Previous raw GB | Updated raw GB | Updated gzip GB | Updated export seconds | Updated kernel seconds |
@@ -683,8 +676,8 @@ replays under the staged bounds:
 | Five clocks | 2.207 | 2.026 | 0.978 | 88.21 | 32.88 |
 | Six clocks | 3.691 | 3.234 | 1.562 | 139.28 | 52.33 |
 
-The LassoRanker capture is the extra diagnostic from `362914`; the clock
-captures are from `362921`. GB means one billion bytes. All three complete gzip
+The LassoRanker capture is the extra diagnostic from the initial run. The clock
+captures come from the retry. GB means one billion bytes. All three complete gzip
 files are accepted by the updated kernel, including successful decompressor
 exits. These staged timings include compression/decompression and I/O and
 should not be read as controlled live-pipeline speed measurements.
@@ -703,17 +696,15 @@ contains both unchanged input/CNF/CORE triples, fresh diagnostics and progress,
 live and staged summaries, payload hashes and
 {download}`manual replay instructions <../../benchmarks/checker-regressions/lra-clock-update-20261107/README.md>`.
 All 21 manifest-listed payload hashes were checked after packing. Full proofs
-are omitted. New challenges and gzip proofs remain under
-`$PRIMO_WORKDIR/results/arithmetic-checker-update-362914/LRA` and
-`results/arithmetic-update-capture-362921/case-N`; old builds and captures remain
-available. The packet rebuilds challenges with `cfd36f46` instead of reusing the
+are omitted. The cluster retains the new challenges and compressed proofs alongside
+the previous builds and captures. The packet rebuilds challenges with `cfd36f46` instead of reusing the
 old checker's metadata snapshots. No native solver or certificate-format change
 was needed for the five LIA fixes or the LassoRanker reduction. This targeted
 eight-input check does not rerun the full 217-input LRA cohort.
 
 ### Larger arithmetic sample with the updated checker
 
-Array `363005` evaluates 345 inputs with Micromath `cfd36f46`: the unchanged
+The comparison evaluates 345 inputs with Micromath `cfd36f46`: the unchanged
 217-file LRA cohort above, plus 128 LIA files. The
 {download}`LIA selection <../../benchmarks/qf-lia-certificate-sweep-20261107.json>`
 reserves all 24 earlier LIA pilot controls and adds 104 inputs from the recorded
@@ -722,7 +713,7 @@ There are 32 files in each of the four size bands: 4–32 KiB, 32–128 KiB,
 128–512 KiB and 512 KiB–8 MiB. The LRA selection retains its earlier 24 controls.
 These are source-size bands, not bounds on CNF, certificate or proof size.
 
-Selection `363004` finds 2,210 recorded-fast LIA UNSAT rows: 1,115 meet the
+The LIA selector finds 2,210 recorded-fast LIA UNSAT rows: 1,115 meet the
 configured size/admission screen, while 1,095 fall outside the size interval.
 The {arithmeticlargersource}`selector <scripts/select_arithmetic_certificate_sweep.py>`
 now accepts `--logic QF_LRA|QF_LIA`, keeping QF_LRA as its default. Its shared
@@ -738,10 +729,9 @@ The {arithmeticlargersource}`combined wrapper <scripts/slurm_arithmetic_certific
 dispatches eight LRA shards and four LIA shards, at most four concurrent, with
 two CPUs, 12 GiB and two hours per task. Before calling the shared stress
 wrapper, each task checks its shard hash, count and logic and all six updated
-checker binaries against the qualified build report `362913`. LRA uses the
-unchanged frozen selection `362760`; LIA uses the four disjoint shards from
-`363004`. Each task writes to
-`results/arithmetic-certificate-sweep-363005/LOGIC/shard-N`.
+checker binaries against the qualified build report. LRA uses the
+unchanged 217-input selection; LIA uses the four disjoint shards from the LIA selection. Each task writes to
+`LOGIC/shard-N` within the sweep directory.
 
 Every selected input gets a fresh Yices check; only a successful `unsat` result
 proceeds to native CORE export using the same qualified `a5123159` binary. Limits remain 15 seconds for Yices, 30 each
@@ -773,7 +763,7 @@ All 24 LRA controls verify; 23 of the 24 LIA controls verify, with the previousl
 known `dillig/25-22.smt2` reconstruction limit remaining.
 
 All 217 LRA native certificates and exported-CNF statements are byte-identical
-to the earlier `362761` sweep. Under these limits, verification rises from
+to the earlier LRA sweep. Under these limits, verification rises from
 214 to 216 cases: LassoRanker and five-clock now pass, while six-clock still
 hits the deadline. Five-clock takes 59.39 seconds for the live pipeline,
 very near the 60-second cutoff; it timed out in the earlier targeted replay
@@ -816,14 +806,14 @@ Full benchmark artifacts remain in the per-shard result directories above.
 ### Full recorded-UNSAT arithmetic sweeps
 
 The full scope is the completed default-profile UNSAT records in baseline
-`5efbd022`, with current input hashes verified. Inventory `365547` finds 605
+`5efbd022`, with current input hashes verified. The inventory finds 605
 LRA and 3,244 LIA records, all present, from 15 and 25 families. Their historical
 maximum solve times are 57.03 and 59.92 seconds. Source sizes reach 11,282,707
 and 57,992,842 bytes. The
 {arithmeticfullsource}`inventory wrapper <scripts/slurm_inventory_arithmetic_certificates.sbatch>`
 reads benchmark provenance and file sizes in SLURM; it does not solve instances.
 
-Selection `365548` removes the sample's one-second, source-size, family and
+The full selection removes the sample's one-second, source-size, family and
 case-count caps. The {arithmeticfullsource}`selector <scripts/select_arithmetic_certificate_sweep.py>`
 uses `--all-known-unsat --cases-per-shard 25`, calling `read_history` without a
 timing cutoff and retaining all eligible records. Its existing conservative
@@ -842,7 +832,7 @@ means this recorded solved-UNSAT set; it does not extend the certificate format
 to SAT or incremental sessions.
 
 The {arithmeticfullsource}`full wrapper <scripts/slurm_full_arithmetic_certificates.sbatch>`
-runs as array `365550`, initially with eight concurrent tasks, two CPUs, 12 GiB
+initially used eight concurrent tasks, two CPUs, 12 GiB
 and four hours per task. At 19:17:32 UTC on 8 November, the scheduler throttle
 was raised to 32 after idle CPU nodes were confirmed. The frozen inputs,
 binaries, per-worker allocation and per-case limits stayed the same; this
@@ -851,7 +841,7 @@ It uses the same qualified native `a5123159`, Micromath
 `cfd36f46`, Yices 2.7.0 and LRAT-capable CaDiCaL as the preceding evaluation.
 Every attempted case first requests a fresh Yices check; only a successful
 UNSAT answer proceeds to native CORE export. Each worker verifies its frozen
-shard and all six checker binaries against build `362913` before using the
+shard and all six checker binaries against the qualified build before using the
 shared stress workflow.
 
 The full profile allows 60 seconds for Yices, 120 for native export, 60 each
@@ -868,8 +858,8 @@ outcomes therefore cannot be read as a direct checker-speed comparison.
 Native reconstruction limits are unchanged. Theory lemmas are CORE-reduced
 before witness reconstruction; raw Micromath steps stream to the independent
 kernel, with both exits and exact acceptance required. Successful challenge
-dumps are hashed then removed; failed-stage artifacts remain under
-`results/full-arithmetic-certificates-365550/LOGIC/shard-N/run`. Source-to-CNF
+dumps are hashed then removed; failed-stage artifacts remain in
+`LOGIC/shard-N/run` within the sweep directory. Source-to-CNF
 preprocessing/clausification remains trusted.
 
 After its run-directory and exit trap are initialized, a handled nonzero
@@ -890,14 +880,14 @@ using synthetic inputs and a mock cancellation command. No native solver or
 external checker implementation is changed by this workflow.
 
 The {download}`full-sweep ledger <../coverage/full-arithmetic-certificates-20261108.json>`
-records the protocol, frozen selection identities, job ids and complete case
+records the protocol, frozen selection identities, run metadata and complete case
 census. The outcomes below distinguish reference, producer and checker limits
 from successful proof acceptance; raw per-worker summaries preserve the stage
 evidence.
 
 ### Full-sweep outcomes and failure boundaries
 
-Array `365550` finished all 155 tasks and accounted for all 3,849 frozen inputs.
+The sweep finished all 155 tasks and accounted for all 3,849 frozen inputs.
 This completes the census of the recorded solved-UNSAT cohort; the resource and
 reconstruction outcomes below remain gaps in certificate coverage.
 
@@ -1049,9 +1039,9 @@ observation; a failure's completion time is not comparable to a successful
 proof as a general speedup ratio. The large-CNF case also takes 25.81 seconds
 to build its new challenge, recorded separately from its 16.16-second proof.
 
-Build `382225` compiles the new revision in an isolated worktree, using the
+The build script compiles the new revision in an isolated worktree, using the
 same GCC 11.4.1 compiler and qualified header/GMP dependency hashes as the old
-build. Paired array `382226` has eight tasks, old/new for each example, with two
+build. The paired comparison has eight tasks, old/new for each example, with two
 concurrent tasks, two CPUs, 12 GiB and ten minutes per task. All eight finish
 with scheduler exit `0:0`; the per-case status, not task exit alone, determines
 acceptance. The raw reports confirm that all eight replays use the same SLURM
@@ -1077,8 +1067,7 @@ records both fresh profiles, identical input hashes, stage timings, tool hashes,
 compiler/dependency provenance and scheduler accounting. The
 {download}`paired diagnostic archive <../../benchmarks/checker-regressions/micromath-update-20261110/paired-replay-results.tar.gz>`
 contains normalized summaries and stage logs, omitting installation paths and
-private host names. Original raw artifacts remain in
-`results/checker-handoff-update-382226`. The
+private host names. The raw artifacts remain in the comparison directory. The
 {checkerhandoffreplaysource}`five pure workflow tests <tests/python/test_checker_handoff_replay.py>`
 exercise acceptance gates, timeout precedence and input-integrity rejection;
 they execute neither solver nor checker.
@@ -1101,7 +1090,7 @@ lost those clauses at serialization. Later preprocessing may rewrite or remove
 definitions while preserving the prepared goal; this route does not verify
 those transformations.
 
-Array `362720` instead tested original-source verification. Micromath's pinned
+The earlier stress test checked the original source. Micromath's pinned
 arithmetic route ignores the producer CNF and expects conflict variables to be
 source variables. Its 12 unknown-variable LRA failures and all three LIA sort
 mismatches pointed at `$primo_ite_0` in the exported signature. The declared
@@ -1157,7 +1146,7 @@ Both processes must succeed and the checker must print `challenge proven`.
 `--raw` streams executed proof steps. A saved proof file is unnecessary for
 this pipeline.
 
-SLURM job `357143` checked all 12 original starter problems and their unedited
+The checker verified all 12 original starter problems and their unedited
 certificates. Three further positive runs checked zero weights, removal of the
 producer CNF, and saved-theory reuse. Broken cancellation, lost strictness and
 a satisfiable replacement source were rejected. In total, 15 runs reached
@@ -1179,7 +1168,7 @@ has its own tools, envelope requirement and separate qualification.
 
 ## Real-source arithmetic stress pilot
 
-SLURM array `362720` tested 24 real LRA and 24 real LIA sources on 6 November
+The earlier stress test covered 24 real LRA and 24 real LIA sources on 6 November
 2026, using the native binary `a5123159` and the pinned Micromath revisions
 above and in the [LIA compatibility section](qf-lia-certificates.md#micromath-integer-proofs-and-envelope-compatibility).
 Each source had a hash-matched historical native UNSAT run of at most one second
@@ -1225,9 +1214,8 @@ certificate. The remaining reference timeout was `pidgeons/pigeon-hole-19.smt2`.
 
 The {download}`evidence ledger <../coverage/arithmetic-proof-stress.json>` records
 all 48 input hashes, family results, exact binary/workflow hashes, stage outcomes,
-limits and timings. Full artifacts are mirrored locally at
-`results/arithmetic-proof-stress-362720` and retained in the prepared remote
-workspace under the same results directory. Successful challenge dumps were
+limits and timings. The full results were mirrored locally from the prepared
+remote workspace. Successful challenge dumps were
 hashed then removed; failed challenges, certificates and logs were retained.
 No raw proof file was created. A
 {download}`201 KiB replay archive <../../benchmarks/checker-regressions/arithmetic-stress-20261106/arithmetic-stress.tar.gz>`

@@ -398,11 +398,11 @@ walk still visit the input beyond those enumeration budgets. Unhandled terms and
 can leave missing clauses. Admission requires an independent proof of the
 unchanged original challenge, followed by a changed-source negative control.
 
-The [standalone fixture](../../scripts/qualification/source_prefix/source_order_controls.py) reproduces the terms, mutation and independent checks. SLURM 492767 required the new clause to close a constant strict comparison
+The [standalone fixture](../../scripts/qualification/source_prefix/source_order_controls.py) reproduces the terms, mutation and independent checks. The regression required the new clause to close a constant strict comparison
 and a scaled two-row conflict. Removing all offered clauses left the Boolean
 problem satisfiable. Changing strictness made each original SMT problem
 satisfiable, and reuse of the proof failed. Changing a positive multiplier
-from 1/2 to 1/3 failed cancellation. In job 492731 the producer added
+from 1/2 to 1/3 failed cancellation. The producer added
 comparison clauses to 80 remaining original inputs. All 80 Boolean
 abstractions were still satisfiable with the offered clauses. This generator
 is a qualification experiment. See the [fixture receipts](../evidence/data/qflra-source-order-controls.json).

@@ -46,7 +46,7 @@ CaDiCaL must refute the full abstraction of the original assertions with
 these lemmas. Carcara checks against the original bytes and uM checks the
 original typed challenge. A mistaken permutation cannot waive either check.
 
-SLURM job 588763 verified five function examples (2, 3, 4, 6 and 8 values)
+The two checkers verified five function examples (2, 3, 4, 6 and 8 values)
 and four pigeonhole examples (2 through 5 values). Leaving out the last
 copy prevented completion in all nine. All nine satisfiable controls also
 produced no proof. The experiment enumerates one orbit explicitly. Multiple
@@ -131,8 +131,8 @@ gives the relevant rules in entries 18, 21 and 81.
   negations of both guards. Steps `ca`, `cb` and `end` use coverage.
 * Run {download}`check-alethe.sh <../../scripts/qualification/uf_swap/check-alethe.sh>`
   with Bash from the fixture directory on SLURM with `CARCARA` set.
-  Job 591732 passed strict parsing and checked the elaborated proof
-  with Carcara 1.1.0 at `819f309`. Swapping only the arguments of `i1`
+  Carcara 1.1.0 at `819f309` accepted the proof with strict parsing
+  and checked the elaborated proof. Swapping only the arguments of `i1`
   failed at `forall_inst`. Removing a resolution premise failed at `s5`.
 
 This construction establishes a reusable statement under fresh variables.
@@ -156,8 +156,7 @@ calls in each example. The counts below include the rest of the replay.
 | `swap.alethe` | 2,972 | 13,345 | 4,173 | 36,670 |
 | `exclusion.alethe` | 2,892 | 16,480 | 6,064 | 53,300 |
 
-SLURM jobs 598521 and 598522 produced identical certificates in ordinary
-and sanitizer builds. Both also checked a compound argument and a second
+The ordinary and sanitizer builds produced identical certificates. Both also checked a compound argument and a second
 anchor, and rejected 18 negative controls including an escaping premise,
 a changed challenge and an incorrect substitution. See run-log entry
 `2026-12-23-uf-boolean-lemmas`. Those measurements used hand-written input proofs.
@@ -342,7 +341,7 @@ before slicing. At 64 groups the sliced proof retained 206,401 steps
 from the original restricted branch, 97,364 from the 64 specializations,
 60,075 from the remaining discharge work and 1,754 from setup and closure.
 
-SLURM jobs 601028 and 601029 checked ordinary and ASan/UBSan builds.
+The experiment covered both ordinary and ASan/UBSan builds.
 In a SLURM compute job, use a private v59 build with the equality tools.
 Copy the contents of
 `scripts/qualification/uf_swap`, build `make -f Makefile -f swap.mk swap`

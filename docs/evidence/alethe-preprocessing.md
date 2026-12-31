@@ -116,7 +116,7 @@ control satisfiable.
 | `ite(c,a,true)` | `¬c ∨ a` | The else branch always satisfies the formula. | Replace true with `p`. |
 
 For each row the {download}`conditional qualification script <../../scripts/qualification/source_prefix/conditional.py>`
-asserts the negation of the claimed identity. Job `491703` tested Primo
+asserts the negation of the claimed identity. The comparison tested Primo
 `48d3f861` with uM v22. All ten automatically exported early contradictions
 received independent kernel proofs using v1 source entailment. A second,
 manually supplied v4 prefix selected the same original assertion and requested
@@ -126,10 +126,10 @@ conditional, lifts subterm equations through the surrounding connectives and
 checks the resulting Boolean equivalence. On each changed source, Primo and
 Z3 returned SAT and the kernel rejected the saved positive proof. The paired
 routes distinguish the identity the checker can prove from the evidence the
-exporter actually supplied in that job.
+exporter actually supplied.
 
 Primo `461c857f` can record the predecessor when the conditional rewrite
-pass produces a false assertion. In job `491765` each of the ten **automatic**
+pass produces a false assertion. Each of the ten **automatic**
 prefixes selected its original assertion and requested normalization to false.
 The prover consumed that fact in every case. The checker verifies the entire
 assertion under its original guard. The trace identifies the closing assertion
@@ -148,7 +148,7 @@ signed atom with its favorable Boolean value. Opposing directions
 disqualify a variable. Reconstruction separately chooses a Real value
 satisfying its original bounds. See [one-sided Real variables](../implementation/preprocessing.md#one-sided-real-variables).
 
-Job `491797` used the surviving root `(A ∧ b) ∨ c`. Four Boolean clauses
+The test used the surviving root `(A ∧ b) ∨ c`. Four Boolean clauses
 force both `b` and `c` false through two independent guards; deleting the last
 clause admits a model. After eliminating the sole Real variable, the first
 prepared clause is `b ∨ c`. From the original root, either `c` already holds
@@ -165,11 +165,11 @@ the kernel checked that implication as part of the proof of contradiction.
 | Separate upper-bound conjunct alongside `b ∨ c` | The separate bound disappeared. The surviving input zero replayed by direct source projection. |
 
 All five UNSAT inputs received kernel proofs. All five controls returned SAT in
-Primo and Z3. In separate job `491812`, Dolmen checked the reconstructed model
+Primo and Z3. Dolmen checked the reconstructed model
 against every complete SAT control. The upper, lower and negative branch-root
 models set `c` true, so the truth of that root did not require its arithmetic
 branch. The separate-conjunct control required the returned Real value to
-satisfy `x ≤ 4`. In job `491875` three additional controls forced `c` false,
+satisfy `x ≤ 4`. Three additional controls forced `c` false,
 so each model had to satisfy the upper, strict lower or negated arithmetic
 literal in its surviving branch. All three passed Dolmen. The
 {download}`per-case evidence <../evidence/data/qflra-one-sided-controls.json>`
@@ -189,11 +189,11 @@ which conflicts with `x > 3`. In exact
 row form their unit-weight sum gives the impossible strict comparison
 `0 < 0`.
 
-In job `491839`, both conflicts incremented the optional pass's contradiction
+Both conflicts incremented the optional pass's contradiction
 counter. Original-source replay failed for both: the automatic prefix only
 contained the early-false marker and the empty clause, and the original
 Boolean abstraction was satisfiable. The three changed sources agreed SAT
-in Primo and Z3. In job `491841`, separate hand-written prefixes bound the
+in Primo and Z3. Separate hand-written prefixes bound the
 original comparison literals and supplied the positive unit weight for each
 row of the contradictory sum. The uM producer projected the input units from the source and proved a
 globally valid signed conflict clause with `la_generic`. LRAT used this
@@ -212,7 +212,7 @@ contradiction. In the {download}`bound analyzer <../../src/smt/preprocess_bound_
 conflict the analyzer collects signed source leaves for both endpoints.
 `SourceFacts::record_bound_conflict` requires each signed premise to have a
 known fact. The exporter can then reconstruct a weighted conflict from those
-rows. In job 492265 the two automatic prefixes had support of three and four
+rows. The two automatic prefixes had support of three and four
 rows. The original challenges passed the kernel. Both zero-weight alterations
 failed and six changed SAT challenges rejected the saved proofs. The
 [automatic fixtures](../evidence/data/qflra-interval-source-controls.json)
@@ -267,16 +267,16 @@ The downstream reader's finite-valuation and snapshot regression suite is
 in `tests/smt/test-lra-encoding.py`. The {download}`versioned reader patch <../../contrib/patches/micromath/smtlib-source-reader-v35/0039-Compile-scoped-SMT-source-definitions-and-preserve-l.patch>` includes the implementation and tests. The {download}`run ledger <../run-log.json>` records qualification. The historical table above records
 the behavior of v20.
 
-SLURM job 507776 rebuilt the original challenges for all 458 inputs with a
+The checker rebuilt the original challenges for all 458 inputs with a
 Carcara-checked public proof. All 435 snapshots that v34 could produce have
 the same SHA-256 under v35. The 23 newly readable statements comprise 12 EZSMT
 robotics inputs, nine EZSMT blending inputs, and the seven- and eight-clock
-induction inputs. The 1,000 seeded comparisons in job 507756 also produced
+induction inputs. The 1,000 seeded comparisons also produced
 identical uM snapshots for each original and its explicit expansion.
 [Per-input challenge hashes](../evidence/data/qflra-um-reader-v35-challenges.csv.gz)
 and [seeded comparison results](../evidence/data/qflra-um-reader-v35-seeds.csv.gz).
 
-Job 507689 replayed the 23 newly readable originals and one Keymaera control.
+The checker replayed the 23 newly readable originals and one Keymaera control.
 The standalone kernel accepted the 12 robotics proofs, both clock proofs, and
 the control. Each of the nine blending inputs built a challenge and reached
 the 600-second proof-elaboration limit before a solution was available for
@@ -324,7 +324,7 @@ kernel verdict on the contradiction.
 The public QF_LRA exporter now uses Auto. The {ref}`frozen-cohort replay <native-auto-frozen-replay>`
 records the promotion evidence. At the pilot revision `80f907b0`, the public
 exporter forced preprocessing off before the solve.
-SLURM job 507925 compared that release with a build using the solver's normal
+The benchmark compared that release with a build using the solver's normal
 `Auto` preprocessing. With preprocessing off, Carcara and the standalone uM
 kernel accepted proofs for the Gaussian fixture and for two composed constant
 substitutions. With `Auto`, the exporter stopped on both UNSAT inputs with “candidate clauses
@@ -332,7 +332,7 @@ are propositionally SAT”. Removing one necessary equality from each input
 produced SAT in both builds.
 
 The existing source-prefix route checked the same assertion sets with preprocessing
-in uM v35, including dependency and mutation controls (job 507926). The prefix
+in uM v35, including dependency and mutation controls. The prefix
 fixture for composed substitution additionally declares an unused Boolean guard.
 In the composed fixture, the prefix uses the two source equalities to
 substitute first one variable, then the other, into the same inequality.
@@ -406,7 +406,7 @@ walks the original conjunction, preserving the sign of the selected formula.
 The composed pilot uses congruence and Boolean equivalence to transport the
 asserted inequality through both equalities. The Gaussian pilot uses signed
 half-weights in opposite directions to derive the pivot equality before
-substitution. Carcara checked both proofs against the original inputs in job 508156.
+substitution. Carcara checked both proofs against the original inputs.
 The standalone uM kernel accepted both challenge solutions. Carcara and the uM
 elaborator rejected proofs with a corrupted substitution step or pivot weight. All five satisfiable premise controls returned SAT.
 {download}`Pilot hashes and proof sizes <../evidence/data/qflra-native-auto-508156-pilots.json>`.
@@ -418,14 +418,14 @@ with a recorded derivation can be cited directly. Other equalities remain
 conditions that the Boolean proof must establish. The Alethe
 writer temporarily assumes each equality, applies congruence to the atom,
 and discharges the assumption. A selected Boolean proof can use this
-implication once it derives the equality. In job 508669, both disjunctions
+implication once it derives the equality. Both disjunctions
 contained `x + z ≤ 5`, with opposite signs for their other literal. With
 `x = 2` and `z > 3`, Carcara checked the refutation and the kernel accepted
 its solution. Guarding `x = 2` made the input satisfiable. Deleting the
 discharged congruence step invalidated the original proof.
 
 When a substitution leaves a single variable with nonzero coefficient, the
-collector keeps the absolute coefficient used to isolate its bound. Job 508677
+collector keeps the absolute coefficient used to isolate its bound. The checker
 checked the two transports for `x + y + 2z ≤ 7` with `x = 2` and `y = 3`.
 The proof uses weights (1, 2) to isolate `z ≤ 1` and (2, 1) to recover the
 prepared syntax. Changing the first weight pair to (1, 1) invalidated the proof.

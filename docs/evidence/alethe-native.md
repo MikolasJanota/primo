@@ -8,7 +8,7 @@ The {download}`second batch manifest <../../benchmarks/checker-regressions/qf-lr
 lists 500 inputs prepared for certificate and model checking. From the 1,753
 QF_LRA files in the [full inventory](../evidence/uniform120.md), we excluded
 the 500 frozen originals and took the next 500 by ascending SMT-LIB file
-size, breaking ties by relative path. SLURM job 501320 verified each selected
+size, breaking ties by relative path. The sampling script verified each selected
 file against its inventory SHA-256. Sizes range from 836 to 70,406 bytes.
 The cutoff splits a tie at 70,406 bytes. That batch deferred the [remaining 753 files](#remaining-753-original-inputs).
 
@@ -18,14 +18,14 @@ Z3 and cvc5 runs agreed on each file (21 SAT and 21 UNSAT). The manifest
 records the source of each expectation.
 
 The public CLI matched the expected verdict and output contract on **493 of
-500** originals in SLURM 501321. It returned SAT on 434 inputs and published
+500** originals. It returned SAT on 434 inputs and published
 59 UNSAT proofs, all independently accepted by Carcara. The fragment export
 hit its internal 90-second limit on five MIPLIB inputs (three SAT, two UNSAT).
 Two further UNSAT inputs exposed exporter errors. The source-order bridge
 lookup raised `KeyError: 820` on `blending/10.smt2`, and the exporter
 reached Python's recursion limit on the eight-clock main invariant.
 
-Tracing the four UNSAT publication failures in SLURM job 501748 located
+Tracing the four UNSAT publication failures located
 each failure before Carcara. Carcara independently accepted all 59 published proofs.
 
 - `2019-ezsmt/blending/10.smt2` declares a Boolean symbol `|286|` and
@@ -44,7 +44,7 @@ each failure before Carcara. Carcara independently accepted all 59 published pro
   seconds, respectively. Fragment export with default preprocessing
   returned UNSAT in 23 and 26 seconds. These controls measured native solving
   and fragment generation separately. Complete publication also binds the
-  proof to the original assertions and checks it with Carcara. Job 501752
+  proof to the original assertions and checks it with Carcara. The first comparison
   kept preprocessing off and raised the outer fragment budget to 240 seconds.
   The two runs returned `unknown` after 99 and 105 seconds. Both reported
   interrupted arithmetic witness reconstruction and produced no fragment.
@@ -53,7 +53,7 @@ each failure before Carcara. Carcara independently accepted all 59 published pro
 
 The native collector saves conflict clauses during solving. After UNSAT it
 builds a fresh arithmetic tableau for each retained conflict to find exact
-multipliers, then writes that lemma to a temporary spool. Job 501757 ran
+multipliers, then writes that lemma to a temporary spool. The next test ran
 the same two inputs with native phase counters enabled.
 
 | MIPLIB input | Preprocessing | Solve and collect | Witnesses completed / selected | Reconstruction, including spooling | Final write |
@@ -80,7 +80,7 @@ can be checked by hand. If $c \le a$ were false, clause 5 would force
 $a \le b$, and clause 2 would force $c \le a$. Thus $c \le a$ holds.
 Clause 6 then forces $a \le d$, so clauses 3 and 4 force $b \le c$ and
 $b > a$. The sole arithmetic lemma needed is transitivity,
-$b \le c \land c \le a \Rightarrow b \le a$. Job 502976 collected two
+$b \le c \land c \le a \Rightarrow b \le a$. The diagnostic run collected two
 conflicts, discarded one, attempted one witness, and wrote that transitivity
 lemma with coefficients $(1,1,1)$.
 
@@ -89,7 +89,7 @@ lemma with coefficients $(1,1,1)$.
 | MIPLIB pp08a-1000 | 2,782 | 2,626 | 156 | 55 |
 | MIPLIB pp08a-2000 | 2,968 | 2,748 | 220 | 105 |
 
-Core selection took 0.067 and 0.080 seconds in job 501762. Reconstruction
+Core selection took 0.067 and 0.080 seconds. Reconstruction
 then finished in 2.35 and 5.02 seconds. The single-prefix publications took
 40.03 and 48.75 seconds including the driver's Carcara check. Each conflict
 removed by the core avoided witness reconstruction entirely. Of the reconstructed
@@ -104,7 +104,7 @@ The other two UNSAT originals still encountered the source-term and nesting
 failures described above.
 
 On the 59 second-batch inputs that produced proofs in both arms of the paired
-comparison (job 501764), core selection reduced total size from 1,421,728,087
+comparison, core selection reduced total size from 1,421,728,087
 to 1,400,506,383 bytes. There were 35 smaller proofs, 12 larger proofs and
 12 of equal size. Summed publication time on this cohort fell from 3,171 to
 2,947 seconds with the two-pass driver held fixed. The
@@ -142,19 +142,19 @@ proof exhausted the same elaboration budget.
 ### Independent model and kernel checks for the original batch run
 
 Dolmen independently accepted **436 of 437** expected SAT models with Primo
-preprocessing off. Job 501322 validated 434 within the initial 60-second
+preprocessing off. The model checker validated 434 within the initial 60-second
 solver budget. Two of three retries produced valid models with the solver
-budget raised to 480 seconds in job 501466. The remaining input,
+budget raised to 480 seconds. The remaining input,
 `miplib/pp08a-7350.smt2`, timed out in Primo before producing a model.
 
 For the 59 checked UNSAT publications, uM constructed **38 challenges** from
-the original SMT-LIB files in job 501465. The challenge builder rejected
+the original SMT-LIB files. The challenge builder rejected
 20 EZSMT originals at line 19, where each defines the two-argument Real
-function `max` with `define-fun` (diagnostic job 501689). The remaining
+function `max` with `define-fun`. The remaining
 seven-clock invariant exceeded the reader's nesting limit of 512.
 
 The standalone kernel proved **37 of 63** expected UNSAT originals. Of the
-38 constructed challenges, 36 passed on the first run. In job 501681, the
+38 constructed challenges, 36 passed on the first run. The
 five-node TTA startup proof passed after 1,061 seconds of elaboration and
 43 seconds of kernel checking. The six-node TTA proof still timed out at
 the 1,800-second elaboration limit. SLURM reported 110,988,212 KiB peak RSS
@@ -166,7 +166,7 @@ on that shard, exceeding its 32 GiB request. Carcara accepted both TTA proofs.
 ## Reusing the native SMT-LIB parse in checked proof export
 
 In the Python reference, the driver received declarations and assertions from
-Primo's native parser. SLURM array 506410 repeated the first two batches of 500 original
+Primo's native parser. The next comparison repeated the first two batches of 500 original
 inputs with the same per-call time limits as the core-pruning run. It returned 539
 SAT answers and published 457 independently Carcara-checked proofs. All 456
 previously published proofs matched their earlier SHA-256 digests.
@@ -353,7 +353,7 @@ belong to the 247 expected UNSAT inputs. The other 223 inputs ended as follows.
 | 480-second whole-export timeout | 0 | 4 | 0 | 4 |
 | Native witness reconstruction interrupted | 0 | 1 | 0 | 1 |
 
-SLURM job 507903 reran all 12 historical recursion failures with the public
+The regression suite reran all 12 historical recursion failures with the public
 native exporter at `80f907b0`. Carcara accepted eight new proofs: the nine-clock
 induction input and UART base cases 26 through 32. UART 33, 34, 36 and 37
 reached the 480-second whole-export limit. The archived Python diagnostics
@@ -395,13 +395,13 @@ below. The {download}`753-input result ledger <../../benchmarks/checker-regressi
 records the public verdict, proof digest, model outcome and uM stage for
 each original.
 
-SLURM job 507811 replayed the {download}`three depth failures <../../benchmarks/checker-regressions/qf-lra-remaining/um-v35-depth-replay.csv>`
+The checker replayed the {download}`three depth failures <../../benchmarks/checker-regressions/qf-lra-remaining/um-v35-depth-replay.csv>`
 with the v35 reader and the archived proofs. All three original challenges
 built. The kernel accepted LassoRanker index 550. UART indices 719 and 721
 reached the 600-second elaboration limit. This raises standalone kernel
 coverage for the remaining batch from 93 to **94 of 111** checked proofs.
 
-Six Heizmann proofs expose the same uM replay issue (diagnostic job 506003).
+Six Heizmann proofs expose the same uM replay issue.
 For example, step `r6736` at index 38 resolves
 $(\lnot R \lor P \lor Q)$ against $\lnot P$ and $\lnot Q$ to derive
 $\lnot R$. Here $P$ is `(< 0.0 0.0)`, $Q$ is `(> 0.0 0.0)`, and $R$

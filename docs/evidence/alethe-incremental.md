@@ -7,11 +7,11 @@ Justifying many prepared clauses separately repeats the common input. This chapt
 
 **Carcara accepted all 15 proofs.** Together with the [647 earlier proofs](alethe-auto.md#qualification-of-adjacent-witness-reuse),
 this covers all 662 UNSAT answers from the ordinary Auto run. This is
-cumulative coverage across jobs with different limits. The ordinary
+cumulative coverage across runs with different limits. The ordinary
 run also returned 991 SAT models accepted by Dolmen and timed out on
 100 other inputs.
 
-Job 530404 paired ordinary solving with proof export on `amd-1` using
+The experiment paired ordinary solving with proof export on `amd-1` using
 one CPU per input and alternating which run went first. It used the
 release at `56ed5dcd` for ordinary solving. The export diagnostic
 build added timestamps and statistics and raised the initial query
@@ -19,10 +19,10 @@ limit from 90 to 300 seconds. A separate Carcara process checked each
 published proof against the original input. The ordinary and export
 runs matched in SAT conflicts and arithmetic pivots on every input.
 
-The unmodified release in job 530454 produced **14 of 15** proofs on
+The unmodified release produced **14 of 15** proofs on
 the same node with the original 90-second limit. Each matched the
 diagnostic proof by SHA-256. Only Heizmann's `_avg60.i_5_5_4.bpl_5.smt2`
-reached that limit. The earlier 15 timeouts in 516231 all ran in the
+reached that limit. The earlier 15 timeouts all ran in the
 compute partition with binary `451cc281`. Both revision and execution
 environment changed between those runs.
 
@@ -35,7 +35,7 @@ solving, recording conflicts, selecting the core and reconstructing
 arithmetic witnesses. Alethe assembly, writing and Carcara follow.
 A successful public export can therefore take longer than 90 seconds.
 
-| Stage in job 530404 | Median seconds | Maximum seconds | Sum over 15 (s) |
+| Stage | Median seconds | Maximum seconds | Sum over 15 (s) |
 |---|---:|---:|---:|
 | Ordinary run for comparison | 40.64 | 62.54 | 645.95 |
 | Read and prepare frontend for export | 0.04 | 1.99 | 3.84 |
@@ -58,7 +58,7 @@ The equality bridge alone took 9.29 seconds during export.
 On `_avg60`, solving and collecting took 37.88 seconds. Core reduction
 used its five-second budget, leaving all 18,517 conflicts. Reconstructing
 their witnesses took 54.48 seconds and 923,870 pivots. In a separate
-GDB sample (530483), 256 of 291 stacks inside
+GDB sample, 256 of 291 stacks inside
 `reconstruct_lra_certificate` included `LraTableau::pivot`. The timed
 query ended at 97.41 seconds. Assembly took just 5.17 seconds. This
 case calls for measuring how to reduce the number or cost of witnesses.
@@ -69,8 +69,8 @@ The {download}`prepared replay code <../../src/smt/alethe_replay.cpp>` justifies
 locally when it cannot reuse a suitable source derivation. It adds
 complementary assumptions to a common clause set. For each such
 query the CLI writes a CNF, starts CaDiCaL and reads an LRAT proof.
-Job 530495 timed those calls on five inputs. All five outputs matched
-the corresponding proofs from 530404 by SHA-256.
+A separate profile timed those calls on five inputs. All five outputs matched
+the corresponding proofs from the paired run by SHA-256.
 
 | Input index and short name | Local calls | Seconds in local CaDiCaL calls | Assembly seconds |
 |---|---:|---:|---:|
@@ -91,7 +91,7 @@ has already been cleared.
 
 ### Reproducing the deadline on the compute nodes
 
-Job 530508 ran the same diagnostic binary on compute nodes and stopped
+The follow-up ran the same diagnostic binary on compute nodes and stopped
 each run after 91 seconds. At the 90-second mark **none of the 15 had
 reached Alethe assembly**. The latest phase marker identifies what
 the worker was doing.
@@ -106,13 +106,13 @@ The three core cases reached UNSAT at 87.99, 87.20 and 88.74 seconds
 respectively. On `pp08a-4000`, the worker reached UNSAT at 62.56
 seconds and began witness reconstruction at 64.10 seconds. Thus a
 deadline raised only for SAT search would leave several gaps.
-These phase assignments describe the repeat. Job 516231 did not
+These phase assignments describe the repeat. The original run did not
 record the separate stages. The fixed wall deadline makes coverage
 sensitive to the machine and its load.
 
 ### Independent kernel results
 
-Jobs 530444, 530471 and 530516 rebuilt the 15 challenges from the
+The replay scripts rebuilt the 15 challenges from the
 original inputs and elaborated the proofs with uM v38. The standalone
 kernel accepted every solution. Elaboration took 16.12 to 653.24
 seconds, with a median of 165.32 seconds. Only `_avg60` exceeded
@@ -129,13 +129,13 @@ on another machine. Including the 991 accepted SAT models, this covers
 all 1,653 solved originals out of 1,753.
 
 The {download}`per-input timings and hashes <../evidence/data/qflra-retry-530404.csv>`
-link each new proof to its kernel job. The
+link each new proof to its kernel check. The
 {download}`SLURM scripts, samples and receipts <../evidence/data/qflra-retry-530404.zip>`
 include `report15.py` to reconstruct the table.
 
 ## How much of the exported lemmas can share a prefix?
 
-Jobs 530994 and 531027 measured the 15 proofs from 530404. We built
+The profiling scripts measured the 15 proofs from the paired run. We built
 separate prefix trees for each proof. Each edge represents one token.
 We count the difference between the number of token occurrences and
 the number of edges. For example, paths `a b` and `a c` take three
@@ -151,7 +151,7 @@ ties broken by first assigned token ID. It leaves the proof unchanged.
 
 The local paths are the complementary assumptions inside each
 `prepared.*.sub` anchor. We checked their lengths and order against
-the sequence of local query sizes on all five inputs traced in 530495.
+the sequence of local query sizes on all five inputs traced in the timing study.
 No two adjacent local queries shared a first assumption. With a tree,
 only `simple_startup` shared any assumption prefixes in written order.
 Frequency ordering also helped `pp08a-4000`, which shared 561 of
@@ -229,7 +229,7 @@ per replay handled 2,356 queries. Their bases contained 708,103 clauses
 in total. Multiplying each base size by its query count gives 297,585,352
 clause occurrences if the base is loaded afresh on every call.
 
-SLURM job 531103 ran one pair per input on amd-1 with Release
+The test ran one pair per input on amd-1 with Release
 `02f24fa7`, alternating the order by input ordinal. Both modes include
 the built-in Carcara check. The separate check is outside the timings.
 
@@ -251,10 +251,9 @@ about small differences.
 
 Carcara accepted all nine changed proofs against their original inputs.
 Their source and proof hashes match the pilot pairs checked by the
-standalone v38 kernel in job 531086. The five successful controls in
-531206 had unchanged proof hashes and took 221.12 and 221.14 seconds
+standalone v38 kernel. The five successful controls had unchanged proof hashes and took 221.12 and 221.14 seconds
 in aggregate. The remaining control, `_avg60`, hit the 90-second native
-alarm before local replay in both modes in 531212. Its earlier certificate
+alarm before local replay in both modes. Its earlier certificate
 used an extended budget. The pilot used opt-in incremental replay.
 
 The {download}`per-input comparison <../evidence/data/qflra-incremental-531103.csv>`
@@ -273,7 +272,7 @@ on the 281 proofs that used it. The other 364 proofs were byte-identical.
 The change shortened proof construction after solving. It left the
 number of answers within the native query budget unchanged.
 
-Job 531290 ran the Release binary from `02f24fa7` twice on each original,
+The comparison ran the Release binary from `02f24fa7` twice on each original,
 alternating which mode ran first. Each pair shared a node. Both modes
 used the same 90-second native query alarm, 540-second outer limit
 and built-in Carcara check. The separate Carcara check took place
@@ -321,16 +320,15 @@ more than a second. Only one slowed by more than a second.
 
 The two slowdowns above half a second were LassoRanker inputs 1376
 and 1375. Four more pairs each on node-03 gave median times of
-21.98 versus 22.05 seconds and 10.16 versus 10.08 seconds respectively
-(jobs 532099 and 532100). Input 1375 originally ran on node-09.
+21.98 versus 22.05 seconds and 10.16 versus 10.08 seconds respectively. Input 1375 originally ran on node-09.
 The repeats do not establish that small differences are reproducible.
 
 ### Timeouts and independent checks
 
 The 124 timeouts include all 100 timeouts from the earlier ordinary
 Auto run plus seven historical SAT and 17 historical UNSAT inputs.
-These 24 additional timeouts occurred on node-06 and node-07. Job
-531588 retried just these 24 on amd-1 with the same binary and limits.
+These 24 additional timeouts occurred on node-06 and node-07.
+The follow-up retried just these 24 on amd-1 with the same binary and limits.
 Both modes recovered seven SAT answers and 16 Carcara-verified proofs.
 Only `_avg60` again reached the native alarm. The repeat changes the
 host and load, so it cannot isolate the cause. The primary table keeps
@@ -339,7 +337,7 @@ the original outcomes.
 The export command prints only the answer for SAT. Separate ordinary
 Auto replays requested a model and enabled Primo's model check.
 Dolmen 0.10 accepted all 984 primary and seven retry models in each
-mode (jobs 531549 and 532149). That is 1,982 checks on 991 distinct
+mode. That is 1,982 checks on 991 distinct
 inputs. These are models from fresh solves. The checks do not recover
 the exact internal assignments from the export processes.
 
@@ -347,7 +345,7 @@ Every incremental proof has an independent kernel verdict against its
 original input. The primary run supplied 281 changed proofs for fresh
 v38 checks. The other 364 matched previously accepted source and proof
 hashes. The retry added two fresh checks and 14 matching receipts.
-The longest fresh elaboration was `vpm2-10` in job 531587. It took
+The longest fresh elaboration was `vpm2-10`. It took
 879.16 seconds to produce a 5,612,288,361-byte solution and another
 26.50 seconds for the standalone kernel to accept it.
 
@@ -376,8 +374,8 @@ is available. The [export options](../reference/options.md) describe
 the override and compatibility behavior. The ordinary solver and
 global proof reconstruction are unchanged.
 
-With the override unset, job 532181 ran all 1,753 inputs once. Dolmen
-accepted the models from all 991 separate SAT replays in job 532183.
+With the override unset, the benchmark ran all 1,753 inputs once. Dolmen
+accepted the models from all 991 separate SAT replays.
 Carcara accepted all 661 published proofs. The native 90-second query
 alarm stopped 101 inputs, including `_avg60`. Of the 661 successful
 exports, 660 also finished within 90 seconds end to end. Placement
@@ -388,9 +386,9 @@ All 292 proofs that used a shared session matched their previously
 certified opt-in proofs byte for byte. They used 21,759 local queries.
 Of the other 369 proofs, 368 matched earlier kernel receipts. The
 remaining proof, `MenloPark` at index 1486, passed a fresh v38 kernel
-check in job 532563. On the same node the earlier opt-in binary and
+check. On the same node the earlier opt-in binary and
 the new binary in automatic and forced modes all reproduced the new
-proof without opening a local session (job 532564).
+proof without opening a local session.
 
 A separate OpFuzz campaign produced 350 mutations of 14 real seeds.
 The default exporter returned 246 SAT answers and 97 independently
@@ -403,7 +401,7 @@ seven failures. Ordinary solving agreed with Z3 on those inputs.
 They remain gaps in proof coverage. No failed export published a proof.
 
 The {download}`per-input results <../evidence/data/qflra-default-532181.csv.gz>`
-link each proof to its kernel job. The
+link each proof to its kernel check. The
 {download}`qualification archive <../evidence/data/qflra-default-532181.zip>`
 includes the model checks, mutation inputs, replay receipts, family
 totals and reproduction scripts.

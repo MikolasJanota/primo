@@ -39,9 +39,8 @@ Follow its recovery and build instructions. Each block prints a fresh
 output directory and keeps its files. For Carcara alone, stop after
 `"$CARCARA" check` and omit the uM setup.
 
-SLURM job `679239` ran all three blocks with Primo `a0408bfc`,
-Carcara `819f309` and uM v62. All five solutions passed the independent
-kernel check. The [symmetry chapter](certificate-symmetry.md#testing-a-smaller-proof)
+All three examples ran with Primo `a0408bfc`, Carcara `819f309` and
+uM v62. The independent kernel accepted all five solutions. The [symmetry chapter](certificate-symmetry.md#testing-a-smaller-proof)
 explains how the reader checks the local guard in the second proof.
 
 ### Real inequalities

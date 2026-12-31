@@ -5,11 +5,10 @@ The first frozen cohort contained 395 UNSAT queries and 105 SAT queries. The fir
 ## Earlier v24 default result and open obligations
 
 At Primo `71135a19` with downstream uM `a5bb7b04`, the default
-source-prefix route checked **201 of 395** original UNSAT inputs in SLURM
-492732. All 184 baseline inputs are included. The remaining 194 consisted
+source-prefix route checked **201 of 395** original UNSAT inputs with the default settings. All 184 baseline inputs are included. The remaining 194 consisted
 of 139 unsupported selected clauses, 51 proof-stage timeouts and four early
 exits whose original Boolean abstraction was satisfiable. Dolmen separately
-validated all 105 original SAT models on the same solver binary (492542).
+validated all 105 original SAT models on the same solver binary.
 
 At this v24 checkpoint, across configurations and prior revisions, **315 distinct
 original UNSAT inputs** have a kernel-checked proof. All four early
@@ -25,14 +24,14 @@ inventory entries also remain open.
 
 The [coverage CSV](../evidence/data/qflra-original-proof-coverage.csv)
 gives the frozen source SHA, job, outcome and checked proof SHA by route.
-`default` denotes the v23 alias array. `v24_default` denotes job 492732.
+`default` denotes the v23 alias array. `v24_default` denotes the v24 default run.
 The [native replay receipts](../evidence/data/qflra-native-cnf-routes.csv)
 record which alternate sidecar was used. The {download}`uM responsibility ledger <../../contrib/patches/micromath/QF_LRA-ledger.md>`
 records the ownership choice for the optional Real definition input.
 
 ## Reproducing all 315 proofs on one build
 
-Job 492819 reproduced **315 of 315 selected proofs** using Primo
+A fresh replay reproduced **315 of 315 selected proofs** using Primo
 `8c790d6c` and uM `a5bb7b04`. For each original input the
 [confirmation driver](../../scripts/qualification/source_prefix/confirm_routes.py)
 checked its path and SHA against the frozen manifest, selected a previously
@@ -51,15 +50,15 @@ proof production and 30 seconds for each other stage.
 | Source prefix with optional preprocessing off | 3 |
 
 The [confirmation receipts](../evidence/data/qflra-confirmed-originals.csv)
-locate the retained challenge and proof for each input under the cluster
-workspace `primo-qflra-native-final-20261206/results`. Job 492820 passed
+give the artifact directory and hashes of the challenge and proof for
+each input. The regression suite passed
 the two source-order fixtures, all 54 C++ tests and the Python suite (564
 tests, two skipped). Of the 80 outstanding inputs, the frozen default run
 rejected a selected source clause on 66 and reached its proof timeout on 14.
 
 ## Seeking missing arithmetic conflicts in the smallest original inputs
 
-The smallest open input after job 492819 was `sal/pursuit/pursuit-safety-2.smt2`
+The smallest open input after this replay was `sal/pursuit/pursuit-safety-2.smt2`
 (5,500 bytes). Start with the original Boolean CNF, Primo's preprocessing-off Alethe sidecar
 and the closed and two-row order clauses. Import the Real ITE definitions
 from the corresponding prefix. Seek an assignment satisfying this enlarged
@@ -90,16 +89,15 @@ proof production each have 120 seconds. Kernel checking has 30 seconds.
 A `verified` receipt requires the positive original-kernel verdict. The
 changed-source experiment is a separate control.
 
-The first prototype in SLURM 492962 checked original index 193, then
-492963 checked the next ten original inputs in byte-size order. The
+The prototype checked original index 193, then the next ten original inputs in byte-size order. The
 prototype used a 550-second loop budget, with a 110-second outer limit per
-input in the second job. Its diagnostic wrapper copied the CNF and
+input for the next ten inputs. Its diagnostic wrapper copied the CNF and
 returned status 10. The maintained wrapper forwards the actual SAT command.
-Both use real CaDiCaL assignments for arithmetic refinement. Job 492965
+Both use real CaDiCaL assignments for arithmetic refinement. A negative control
 replaced the final disjunction of equalities in index 193 with true and
 updated the input's expected-status annotation. Primo and Z3 both returned
 SAT, and the independent kernel rejected the original proof on this
-changed challenge. The first control run, 492964, left the expected status
+changed challenge. The first control run left the expected status
 as UNSAT and Z3 reported a stale annotation.
 
 The first eleven [size-ranked pilot receipts](../evidence/data/qflra-smallest-pilot.csv)
@@ -111,7 +109,7 @@ Build the numeric adapter as an extra CMake target in the qualified SLURM
 workspace. It invokes the existing exact multiplier solver on normalized
 signed rows. Only the final independent uM replay decides acceptance.
 
-SLURM 493088 reran the maintained driver on the first eleven originals with
+The next test reran the maintained driver on the first eleven originals with
 Primo `db0cc059` and uM v24. All eleven proofs passed the independent
 kernel. The [per-input receipts](../evidence/data/qflra-smallest-confirmed.csv)
 identify the original, challenge, sidecar and proof by SHA-256. The 180-second
@@ -169,8 +167,8 @@ A guide-only proof can finish before the loop starts. The greedy cover is
 a search heuristic. Ambiguous bare signed numeral spellings that also name
 a declared Real variable cannot supply matching implications.
 
-The changed-source control in job 492965 checks the qualification boundary.
-Job 493250 also doubled one weight in `lemma.405`, the first learned conflict
+The changed-source control checks the qualification boundary.
+Another control doubled one weight in `lemma.405`, the first learned conflict
 of the maintained run on index 193. The v24 producer rejected it because the
 weighted variables did not cancel. This control tests the arithmetic check.
 It does not establish that LRAT needed this particular lemma.
@@ -186,7 +184,7 @@ at 4,096 atoms and at 128 branch combinations per expression. Only the
 caller and available resources bound an increased node limit.
 
 For `miplib/vpm2-5.smt2`, the auxiliary query with 256-node registration
-returned SAT. Job 493394 let registration consider candidates up to 4,096
+returned SAT. The revised procedure let registration consider candidates up to 4,096
 nodes. The resulting guide supplied a proof for the complete original input.
 
 
@@ -194,7 +192,7 @@ nodes. The resulting guide supplied a proof for the complete original input.
 
 Every original UNSAT input has a standalone kernel-checked proof. All 184
 inputs verified at the v20 baseline are present among the 395. Separately,
-Dolmen accepted all 105 original SAT models in SLURM 493174. The reports
+Dolmen accepted all 105 original SAT models. The reports
 are [per-input proof receipts](../evidence/data/qflra-frozen-unsat-proofs.csv)
 and [per-input model receipts](../evidence/data/qflra-frozen-sat-models.csv).
 
@@ -205,7 +203,7 @@ The original manifest, executable identities, limits and trial history are
 in the {download}`run ledger <../run-log.json>`. These are proof and model
 correctness results. They carry no runtime comparison or default promotion.
 
-The first 315 proofs were regenerated in job 493176 using their recorded
+The first 315 proofs were regenerated using their recorded
 routes. For the other 80 originals, choose the following settings for
 `scripts/qualification/source_prefix/refine_by_size.sbatch`. Rank is by
 original file size in the frozen 80-input manifest.
@@ -221,16 +219,14 @@ The [standalone replay](../../scripts/qualification/source_prefix/check_frozen_p
 reads the original manifest and the proof directories, checks each source
 and proof hash, builds a new challenge from the full original file,
 compares its hash with the producer's and requires the standalone
-`check-solution` verdict. An earlier complete replay, 493398, used proof
-directories from the size-ranked pilots and 493176. The final per-input
-ledger identifies both the producer directory and independent replay
-directory relative to `primo-qflra-refine-20261206/results`.
+`check-solution` verdict. An earlier complete replay used proof
+directories from the size-ranked pilots and the regenerated set. The
+final per-input ledger lists relative paths to the producer and
+independent replay directories.
 
-The exact route settings above were rerun in array 493411. The standalone
-check of that array and the 315 regenerated proofs is recorded under 493435.
+The exact route settings above were rerun. The standalone kernel checked those results and the 315 regenerated proofs.
 
-The direct default result remains 201/395 at the frozen 30-second proof limit
-in job 492732. The original-CNF procedures provide an alternative for a
+The direct default result remains 201/395 at the frozen 30-second proof limit. The original-CNF procedures provide an alternative for a
 specific UNSAT input. A claim about a particular preprocessing rule still
 requires a fixture in which that rule's evidence is emitted and consumed,
 and a negative control. Direct default explanations for four early
@@ -255,12 +251,12 @@ endpoint equality. SAT resolution combines those clauses with the original
 Boolean facts. The final proof emits
 only clauses reached by the refutation.
 
-On SLURM, job 509190 checked 16 original UNSAT fixtures with Carcara and the
+The fixture suite checked 16 original UNSAT fixtures with Carcara and the
 standalone uM kernel. Each changed input was SAT in Primo and Z3. Carcara
 rejected each original proof on its changed input, and the kernel rejected its
 solution on the changed challenge. Reversing the nested definitions or removing
 a necessary transitivity step also failed Carcara and uM elaboration on the
-original. Job 509188 exercised large-input solve-eqs with 10,001 extra
+original. A separate test exercised large-input solve-eqs with 10,001 extra
 Boolean assertions, two Gaussian candidates and one large-input solve-eqs invocation
 under the legacy selector.
 The original challenge passed both checkers.
@@ -308,7 +304,7 @@ sbatch "$driver" --without-native --explicit-contraction
 sbatch "$driver" --reference
 ```
 
-SLURM jobs `497108`, `497109` and `496990` produced the three table rows. Each producer or checker invocation had 20–30 seconds, with a 240-second limit per input and a 4 GiB allocation per shard. The comparison measures proof coverage for these checker and producer revisions. The {download}`run log <../run-log.json>` records the binary identities and earlier trials.
+Each producer or checker invocation had 20–30 seconds, with a 240-second limit per input and a 4 GiB allocation per shard. The comparison measures proof coverage for these checker and producer revisions. The {download}`run log <../run-log.json>` records the binary identities and earlier trials.
 
 ### One missing arithmetic implication in the gasburner benchmark
 
@@ -329,7 +325,7 @@ Multiplying the first premise by 20 gives $20x_3 \le 0$, and the second gives $0
 | `gap.5` | From $x_3 \le 0 \le x_4$, derive $20x_3 \le x_4$. |
 | `gap.10` | Let $t$ be the source conditional `(ite (not x_9) (+ x_3 x_6) x_3)`. From $x_{11} \le t \le x_3$ and $20x_3 \le x_4 < 60 \le x_{12}$, derive $20x_{11} \le x_{12}$. |
 
-SLURM job `497208` used Primo’s exact arithmetic witness builder on Boolean assignments to this input. It found 11 conflicting sets of comparisons. Deletion trials retained the three clauses above. Replay jobs `497209` and `497210` reproduced the frozen source, sidecar and original CNF hashes, then appended just those three clauses over existing atoms. Carcara checked the resulting empty clause against the original SMT-LIB file with ordinary resolution. Omitting any one of the three left a checked satisfying assignment to the remaining Boolean clauses. This establishes that each is needed **within this set**. Changing the weight 20 to 19 caused Carcara to reject both the full and reduced proofs at `gap.5`.
+The experiment used Primo’s exact arithmetic witness builder on Boolean assignments to this input. It found 11 conflicting sets of comparisons. Deletion trials retained the three clauses above. A separate replay reproduced the frozen source, sidecar and original CNF hashes, then appended just those three clauses over existing atoms. Carcara checked the resulting empty clause against the original SMT-LIB file with ordinary resolution. Omitting any one of the three left a checked satisfying assignment to the remaining Boolean clauses. This establishes that each is needed **within this set**. Changing the weight 20 to 19 caused Carcara to reject both the full and reduced proofs at `gap.5`.
 
 The earlier sweep still measures 282 automatic completions. This follow-up supplies a checked completion for one further original. To repeat the additions and controls, run the {download}`replay driver <../../scripts/qualification/source_prefix/check_gasburner_gap.py>` from the repository root in SLURM:
 
@@ -352,7 +348,7 @@ For each prepared clause, the driver temporarily assumes the opposite of every l
 
 **Checks and scope.** The same driver also produced checked proofs for `bignum_lra2` and gasburner inputs 184 and 185. It declined frozen input 0 (v4 early contradiction) and pursuit input 183 (v3 Real definitions). These are six focused inputs in total. That revision supported v2 single-query QF_LRA exports and positive LRAT dependencies, and spent up to 20 seconds per SAT query. For *n* v2 prepared clauses it made *n* local SAT calls plus one global call. It published `complete.alethe` only after Carcara returns `valid`.
 
-Controls removed the original assertion, reversed the conclusion of prepared step 4, and zeroed the weights of `lemma.0`. Carcara rejected each damaged case. A separate satisfiable source containing only `p` also exercises the trust boundary: given prepared units `p` and `¬p`, the driver refuses to justify the latter even though the proposed prepared CNF itself refutes. Jobs `497221`–`497223` record the main replay, controls and focused comparison.
+Controls removed the original assertion, reversed the conclusion of prepared step 4, and zeroed the weights of `lemma.0`. Carcara rejected each damaged case. A separate satisfiable source containing only `p` also exercises the trust boundary: given prepared units `p` and `¬p`, the driver refuses to justify the latter even though the proposed prepared CNF itself refutes.
 
 To generate and check a proof, run the following command from the root of a Primo checkout in a SLURM allocation. Pass a new output directory. To check the published example independently, run Carcara against the original corpus file.
 
@@ -381,9 +377,9 @@ Carcara checked complete proofs for **37 of the 113** inputs whose source-based 
 
 The three earlier successes on indices 180, 184 and 185 reproduced byte for byte. The other **34** are additional checked originals. Together with the 282 disjoint successes of the original automatic sweep, this gives **319/395** frozen UNSAT originals with independently checked complete Alethe proofs across the two routes.
 
-The remaining **76** stopped at prefix import, before the driver attempted any prepared-clause proof. Each v3 prefix contained between 2 and 111 `:define-real` records. For example, pursuit input 183 names two Real conditionals before referring to them in comparison atoms. Job `497228` produced no Carcara verdict for these 76 inputs. The following experiment revisits them.
+The remaining **76** stopped at prefix import, before the driver attempted any prepared-clause proof. Each v3 prefix contained between 2 and 111 `:define-real` records. For example, pursuit input 183 names two Real conditionals before referring to them in comparison atoms. The initial test produced no Carcara verdict for these 76 inputs. The following experiment revisits them.
 
-SLURM array `497228` ran the unchanged prepared-clause driver from `2cf3e772` once per input. The manifest records the original path and hash, prefix version, outcome, proof hash and negative control. The archive uses four-digit frozen indices as filenames. To reproduce the array, set `PRIMO_CORPUS`, `PRIMO`, `CADICAL`, `CARCARA` and `PYTHON` (3.11 in the run) in the staged checkout and submit `scripts/qualification/source_prefix/recheck_open_prepared.sbatch`. {download}`Per-input results <../evidence/data/qflra-open-prepared.csv>` · {download}`All 37 checked proofs <../evidence/data/qflra-open-prepared.tar.xz>`
+The initial test ran the unchanged prepared-clause driver from `2cf3e772` once per input. The manifest records the original path and hash, prefix version, outcome, proof hash and negative control. The archive uses four-digit frozen indices as filenames. To reproduce the array, set `PRIMO_CORPUS`, `PRIMO`, `CADICAL`, `CARCARA` and `PYTHON` (3.11 in the run) in the staged checkout and submit `scripts/qualification/source_prefix/recheck_open_prepared.sbatch`. {download}`Per-input results <../evidence/data/qflra-open-prepared.csv>` · {download}`All 37 checked proofs <../evidence/data/qflra-open-prepared.tar.xz>`
 
 Source for inspection: {download}`SLURM array wrapper <../../scripts/qualification/source_prefix/recheck_open_prepared.sbatch>` · {download}`Per-input worker and assertion-removal control <../../scripts/qualification/source_prefix/recheck_open_prepared.py>`
 
@@ -391,7 +387,7 @@ Source for inspection: {download}`SLURM array wrapper <../../scripts/qualificati
 
 The v3 prefix puts ordered `:define-real` records before its numbered Boolean bindings. The adapter checks the fresh Real declarations in the prepared SMT-LIB against these records. It uses each definition twice. A proof-local `define-fun` gives the name a meaning in the emitted arithmetic steps, and the term table uses the conditional's existing term ID wherever the name occurs. A definition consumes no SAT variable number. Duplicate names, shadowing of source names, and forward references fail import.
 
-For example, pursuit input 200 defines `$primo_ite_1` as `ite(x_16 = 40, 0, $primo_ite_0)`. The final refutation uses `lemma.29`, which mentions this name. Swapping the two branches in its proof-local definition made Carcara reject the bridge between a native comparison and the source term at `primo!e2e!n73.0` (job `497536`).
+For example, pursuit input 200 defines `$primo_ite_1` as `ite(x_16 = 40, 0, $primo_ite_0)`. The final refutation uses `lemma.29`, which mentions this name. Swapping the two branches in its proof-local definition made Carcara reject the bridge between a native comparison and the source term at `primo!e2e!n73.0`.
 
 The global SAT query still contains all prepared clauses and one numbered clause per native lemma. If a multiplier is zero, Primo emits a weighted sum, then a weakening and a reordering. The adapter matches all three steps against the prefix and assigns a clause number only to the last conclusion. An ordinary positive-weight lemma still occupies one step. On v3 inputs the adapter justifies each prepared clause **selected by the closing LRAT trace** from the original assertions. Unselected prepared clauses require no local SAT call and do not appear as premises. The v2 route continues to check every prepared clause.
 
@@ -408,7 +404,7 @@ Carcara checked **23 additional originals**, bringing complete Alethe coverage t
 
 On each of the **53 open originals**, CaDiCaL refuted the global prepared CNF with the native arithmetic lemmas. When the driver tried to justify a selected prepared clause from the original assertions and the current set of Boolean and arithmetic proof steps, the local propositional query returned SAT. For example, on SPIDER index 203 the first such clause was `prepared.928`, the disjunction of gate variables 403, 443 and 485. This identifies the missing source-to-prepared implication. A SAT result for that local query leaves the original SMT-LIB verdict UNSAT. The 53 stopped before Carcara received a full proof.
 
-SLURM array `497538` ran all 113 inputs. The per-input CSV gives the first open clause and the SHA-256 of its local DIMACS query, or the proof digest and negative-control verdict for a success. The archive contains the 23 additional proofs, named by frozen index. Run the same SLURM wrapper as for the original 113-input recheck. The numbered local queries and their solver output are retained as `failed.cnf` and `failed.out` in the corresponding job result. {download}`Per-input results <../evidence/data/qflra-prepared-v3.csv>` · {download}`23 complete v3 proofs <../evidence/data/qflra-prepared-v3.tar.xz>`
+The recheck ran all 113 inputs. The per-input CSV gives the first open clause and the SHA-256 of its local DIMACS query, or the proof digest and negative-control verdict for a success. The archive contains the 23 additional proofs, named by frozen index. Run the same SLURM wrapper as for the original 113-input recheck. The numbered local queries and their solver output are retained as `failed.cnf` and `failed.out` in the corresponding output directory. {download}`Per-input results <../evidence/data/qflra-prepared-v3.csv>` · {download}`23 complete v3 proofs <../evidence/data/qflra-prepared-v3.tar.xz>`
 
 ### Comparing arithmetic terms that contain Real conditionals
 
@@ -421,7 +417,7 @@ The driver takes four steps.
 3. Put the resulting comparison on the work list. The term table shares repeated expressions, and each comparison is expanded once. Splitting several independent conditionals can still produce exponentially many comparison variants. The qualification driver retains its 100,000-node limit.
 4. Use the guarded equalities `¬g ∨ (I = t)` and `g ∨ (I = e)` with the Boolean clauses to select the applicable implications. In the else branch, discharging the assumption `¬g` yields `¬¬g` in the clause. Explicit double-negation elimination gives the signed literal expected by a later reordering. The final Carcara check uses ordinary resolution on the original SMT-LIB file. {conditionalproofsource}`Conditional comparison implementation <scripts/qualification/source_prefix/conditional_comparisons.py>`
 
-**Worked example.** The first outstanding input in the size-ordered frozen ledger was SPIDER index 203. Its global refutation uses prepared clause 928. In its proof, put `I = ite(x_13, x_25, ite(x_49 < 3, x_49, 3))`. Assuming `I = x_25`, congruence proves `(I ≤ x_24) = (x_25 ≤ x_24)`. The driver discharges that assumption at `primo!e2e!branch868_61`. Resolution step `prepared.928.r11940` uses that clause in the subproof for the previously open obligation. Replacing the branch assumption with the true but irrelevant `x_25 = x_25` made Carcara reject the congruence step (`497772`).
+**Worked example.** The first outstanding input in the size-ordered frozen ledger was SPIDER index 203. Its global refutation uses prepared clause 928. In its proof, put `I = ite(x_13, x_25, ite(x_49 < 3, x_49, 3))`. Assuming `I = x_25`, congruence proves `(I ≤ x_24) = (x_25 ≤ x_24)`. The driver discharges that assumption at `primo!e2e!branch868_61`. Resolution step `prepared.928.r11940` uses that clause in the subproof for the previously open obligation. Replacing the branch assumption with the true but irrelevant `x_25 = x_25` made Carcara reject the congruence step.
 
 A small regression compares `ite(¬p, b, a) + 1 ≤ 1` with `ite(p, a, b) + 1 ≤ 1`. The source asserts the first and denies the second. The earlier adapter leaves a local clause open. Carcara checks the refutation with conditional comparison splitting enabled. Swapping the branches only in the first assertion makes the source satisfiable at `p = true, a = 2, b = 0`. Carcara rejects the unchanged proof on that source. {conditionalproofsource}`Reproducible regression and controls <tests/python/test_prepared_alethe.py>`
 
@@ -434,9 +430,9 @@ carcara check --allow-int-real-subtyping --expand-let-bindings \
   "$OUTPUT/complete.alethe" "$ORIGINAL"
 ```
 
-**Qualification.** Carcara accepted all 53 previously open originals: 23 SPIDER, 24 TTA startup and six UART. Each accepted proof uses at least one of the new conditional implications. Removing the original assertions caused all 53 to fail the premise check. The 52 successes in array `497774` and the remaining TTA proof in `497828` bring cumulative Alethe coverage to **395/395**. Index 385 reached the original 480-second worker limit. Formatting the common DIMACS body once for all its local SAT calls reduced generation and checking to 266 seconds with the same limits. The per-obligation unit clauses still follow that common body. Paired checks on indices 203 and 381 produced byte-identical proof files with both writers.
+**Qualification.** Carcara accepted all 53 previously open originals: 23 SPIDER, 24 TTA startup and six UART. Each accepted proof uses at least one of the new conditional implications. Removing the original assertions caused all 53 to fail the premise check. The 52 initial successes and the final TTA proof bring cumulative Alethe coverage to **395/395**. Index 385 reached the original 480-second worker limit. Formatting the common DIMACS body once for all its local SAT calls reduced generation and checking to 266 seconds with the same limits. The per-obligation unit clauses still follow that common body. Paired checks on indices 203 and 381 produced byte-identical proof files with both writers.
 
-**Independent archive replay.** SLURM `497834` read the four published archives and checked each member against its original input. The manifest identifies the archive, member, source hash, proof hash and producer job for each of the 395 originals. The 53 new rows also identify the formerly open prepared clause and the number of branch implications used. {download}`All 395 proof locations and hashes <../evidence/data/qflra-alethe-originals.csv>` · {download}`53 conditional-comparison proofs <../evidence/data/qflra-conditional-comparisons.tar.xz>`
+**Independent archive replay.** The checker read the four published archives and checked each member against its original input. The manifest identifies the archive, member, source hash, proof hash and producer job for each of the 395 originals. The 53 new rows also identify the formerly open prepared clause and the number of branch implications used. {download}`All 395 proof locations and hashes <../evidence/data/qflra-alethe-originals.csv>` · {download}`53 conditional-comparison proofs <../evidence/data/qflra-conditional-comparisons.tar.xz>`
 
 For a standalone replay, run the following command for each archive listed in the manifest, with a different output directory each time. The checker verifies the file hashes and runs Carcara against the original SMT-LIB file. The per-proof JSON records the resulting verdict.
 
@@ -470,7 +466,7 @@ carcara check --allow-int-real-subtyping --expand-let-bindings \
   "$QF_LRA/meti-tarski/Chua/1/VC2/U/Chua-1-VC2-U-chunk-0156.smt2"
 ```
 
-The two runners in `scripts/qualification/source_prefix/` reproduce the paired experiment in SLURM job `494959`. `check_complete_alethe.py` takes the corpus, Primo, Carcara, cvc5 and an output directory. `check_complete_alethe_um.py` takes the corpus, Primo, the uM build directory, CaDiCaL, the first runner’s output and a second output directory. The fixtures exercise the arithmetic, propositional, and resolution rules described in [the Alethe specification](https://alethe-proofs.github.io/specification.pdf).
+The two runners in `scripts/qualification/source_prefix/` reproduce the paired experiment. `check_complete_alethe.py` takes the corpus, Primo, Carcara, cvc5 and an output directory. `check_complete_alethe_um.py` takes the corpus, Primo, the uM build directory, CaDiCaL, the first runner’s output and a second output directory. The fixtures exercise the arithmetic, propositional, and resolution rules described in [the Alethe specification](https://alethe-proofs.github.io/specification.pdf).
 
 ## Independent Alethe checking on frozen inputs
 
@@ -504,7 +500,7 @@ carcara check --allow-int-real-subtyping scaled.alethe premises.smt2
 carcara check --allow-int-real-subtyping corrupt.alethe premises.smt2
 ```
 
-SLURM arrays `494621`, `494644`, `494666` and `494667` correspond to the four columns in order. The ledger identifies each source, sidecar, selected step, weight vector, parser options, external verdict and producer proof hash. {download}`Per-input results <../evidence/data/qflra-carcara-comparison.csv>` · {download}`Example problem <../examples/alethe/frozen-pursuit/premises.smt2>` · {download}`Original step with wrapper <../examples/alethe/frozen-pursuit/raw.alethe>` · {download}`Scaled weights <../examples/alethe/frozen-pursuit/scaled.alethe>` · {download}`Changed weight <../examples/alethe/frozen-pursuit/corrupt.alethe>`
+The ledger identifies each source, sidecar, selected step, weight vector, parser options, external verdict and producer proof hash. {download}`Per-input results <../evidence/data/qflra-carcara-comparison.csv>` · {download}`Example problem <../examples/alethe/frozen-pursuit/premises.smt2>` · {download}`Original step with wrapper <../examples/alethe/frozen-pursuit/raw.alethe>` · {download}`Scaled weights <../examples/alethe/frozen-pursuit/scaled.alethe>` · {download}`Changed weight <../examples/alethe/frozen-pursuit/corrupt.alethe>`
 
 For future proof-format changes, repeat the comparison on the same obligations with an independent producer, keep the exact emitted step and its changed-witness control, and publish the external checker's verdict for each. Test a new preprocessing or Boolean proof step on the original statement as soon as the producer can export a complete example. A valid isolated clause establishes arithmetic portability. Only a checked empty clause derived from the original assertions establishes end-to-end Alethe portability.
 
@@ -520,6 +516,6 @@ python3 scripts/qualification/source_prefix/alethe_definitions.py \
 carcara check --allow-int-real-subtyping original-fragment.alethe "$original"
 ```
 
-On the same 80 inputs, Carcara `819f309` previously stopped at an undeclared name in 60 cases. With the definitions it reached the missing final empty clause in **all 80** (SLURM `494924`). Across the cohort, 63 inputs supplied a total of 2,703 definitions. The other 17 produced byte-identical fragments. This establishes that the names resolve on the original statements. The exported clauses still need a refutation deriving the empty clause. {download}`Per-input before/after diagnostics and hashes <../evidence/data/qflra-alethe-definitions.csv>`
+On the same 80 inputs, Carcara `819f309` previously stopped at an undeclared name in 60 cases. With the definitions it reached the missing final empty clause in **all 80**. Across the cohort, 63 inputs supplied a total of 2,703 definitions. The other 17 produced byte-identical fragments. This establishes that the names resolve on the original statements. The exported clauses still need a refutation deriving the empty clause. {download}`Per-input before/after diagnostics and hashes <../evidence/data/qflra-alethe-definitions.csv>`
 
-A small complete proof checks the binding itself. Its two original assertions give opposite polarities to a comparison containing a nested ITE. The proof names that ITE, refers to it in both assumptions and resolves them. Carcara returned `valid` for the supplied definitions, rejected a missing name, and rejected swapped branches when the assumption no longer matched the source (SLURM `494944`). A fresh refinement of pursuit input 193 also passed the uM kernel and produced the same fragment bytes as the archive conversion (SLURM `494946`).
+A small complete proof checks the binding itself. Its two original assertions give opposite polarities to a comparison containing a nested ITE. The proof names that ITE, refers to it in both assumptions and resolves them. Carcara returned `valid` for the supplied definitions, rejected a missing name, and rejected swapped branches when the assumption no longer matched the source. A fresh refinement of pursuit input 193 also passed the uM kernel and produced the same fragment bytes as the archive conversion.

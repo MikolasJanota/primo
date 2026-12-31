@@ -5,7 +5,7 @@ Several proof steps can depend on the same products of rational coefficients. He
 ## Sharing arithmetic proofs during elaboration
 
 The strongest candidate for the nine blending inputs is to reuse proofs
-of exact rational products. In job 528453 this alone saved a median
+of exact rational products. This alone saved a median
 26.4% of process CPU time at the same point in each proof. Adding a
 cache for sums raised the median saving to 29.3%. On `vpm2-10` the two
 caches together saved only 4.2%.
@@ -20,8 +20,7 @@ For each input we stopped the clock for comparison at the last
 checkpoint reached by all four variants within 65 seconds. We counted
 completed calls to `lra_prove_conflict` at call one and every hundred
 calls thereafter. These counts include arithmetic obligations beyond
-the native lemma count. All four variants for each input in job
-528453 ran on the same node. The nine blending checkpoints ranged from
+the native lemma count. All four variants for each input ran on the same node. The nine blending checkpoints ranged from
 1,000 to 1,200 calls.
 
 | Extra proofs reused | CPU seconds summed over nine checkpoints | Median saving per input |
@@ -53,11 +52,11 @@ to a clause still uses that clause's assumptions and guard.
 
 With both calculations already cached, reusing both kinds of law
 saved another 9.9% to 15.7% on three same-node comparisons
-(`blending/9`, `6` and `16`) and 11.0% on `vpm2-10` in job 528504.
+(`blending/9`, `6` and `16`) and 11.0% on `vpm2-10`.
 The larger 27.6% saving on `blending/5` spans different nodes.
 These percentages use a new baseline and different checkpoints.
 
-In job 528532, each 100-second profile yielded 574 stacks with both
+Each 100-second profile yielded 574 stacks with both
 calculations cached. On `blending/5` and `vpm2-10` respectively,
 31 and 29 stacks contained `rational_calculation`, 266 and 277
 contained `collect_constant`, and 154 and 202 contained `fol_equal`.
@@ -69,16 +68,15 @@ there before retaining any additional equality proofs.
 
 The standalone kernel accepted all 16 solutions for the two controls,
 `uart-15` and `sc-37`, across the two four-way experiments. Each control produced the same
-solution SHA-256 in all eight runs (jobs 528652 and 528653). In job
-528544 we changed the weights at step `primo!e2e!s7629` in `uart-15`
+solution SHA-256 in all eight runs. We changed the weights at step `primo!e2e!s7629` in `uart-15`
 from (1, 1) to (2, 1). After 1,000 calls the calculation cache had
 served 999 sums and 293 products. The baseline and both combined
 variants rejected the changed step because the weighted variables
 did not cancel. This tests certificate validation with warm caches.
 The invalid step stops before proof construction.
 
-The law table filled on all ten inputs in job 528534. In a separate 180-second
-trial (528550), increasing its capacity from 65,536 to 262,144 slots
+The law table filled on all ten inputs. In a separate 180-second
+trial, increasing its capacity from 65,536 to 262,144 slots
 saved 5.5% and 8.2% on the two same-node pairs, `blending/6` and
 `blending/9`. At 4,200 calls the larger tables added 19.9 and 17.5 MiB
 of peak resident memory respectively. Across all five pairs, including
@@ -89,7 +87,7 @@ optimal size.
 
 ### Results at the 600-second limit
 
-In job 528493 with only sums and products cached, `blending/8`
+With only sums and products cached, `blending/8`
 completed elaboration in 582.54 seconds. The standalone kernel accepted
 its 1,556,039,995-byte solution. The other nine inputs reached the
 600-second elaboration limit. On `blending/5`, `16` and `4` the log
@@ -99,7 +97,7 @@ copying the final theorem and finishing the proof file. An interrupted
 run at that point still lacks an independently checked solution.
 
 The benefit of sharing laws declined as the blending proofs progressed.
-The table compares jobs 528493 and 528534. Each pair ran on different
+The table compares caching calculations alone with caching both calculations and laws. Each pair ran on different
 nodes, so the timings are indicative. The hit rates pool calls across
 all nine inputs. The last column gives the median per-input CPU saving
 from adding the law table to the calculation table in each interval.
@@ -113,7 +111,7 @@ For `vpm2-10` the law table saved 7.2% through call 9,000. The first
 1,500 calls accounted for just 1,576 of 601,589 implication requests.
 The phase of the proof matters when comparing short runs.
 
-With both calculations and laws cached (528534), **all nine blending
+With both calculations and laws cached, **all nine blending
 proofs reached the final empty clause**. At 12,400 calls the law
 table saved a median 3.7% across those inputs. Three solutions finished
 within the limit and passed the independent kernel.
@@ -124,8 +122,7 @@ within the limit and passed the independent kernel.
 | `blending/5` | 583.25 | 1,673,482,825 |
 | `blending/8` | 540.20 | 1,556,039,995 |
 
-The two solutions for `blending/8` had the same SHA-256 (528668 and
-528669). The other six blending runs timed out after the empty clause
+The two solutions for `blending/8` had the same SHA-256. The other six blending runs timed out after the empty clause
 check. The logs do not distinguish how much of that time went to
 cleanup, proof recording or file output. Both variants timed out on
 `vpm2-10` without a recorded empty clause check.
@@ -179,7 +176,7 @@ zero and large operands. It checks the returned theorem statement
 and fraction, forces overflow of an eight-slot table, and checks
 the resulting solutions independently. With the larger table it also
 requires fewer generated steps than the previous small cache alone.
-In a separate negative control, job 528834 rejected the modified
+In a separate negative control, the checker rejected the modified
 `uart-15` proof at `primo!e2e!s7629` for noncancelling coefficients.
 
 ### Where reuse might help next
@@ -193,7 +190,7 @@ lifetime of the linear normalizer. It never substitutes a proof.
 Eight probes in a 65,536-slot table bound the cost per visit.
 Consequently a bypass can hide a repeated expression.
 
-At its last checkpoint before 600 seconds, job 528796 recorded
+At its last checkpoint before 600 seconds, the replay recorded
 2,469,692 hits, 64,796 insertions and 65,512 bypasses in 2.6 million
 visits. This measures repeated inputs. A hit on a parent would skip
 the visits to its children, so adding up the costs of all repeated
@@ -212,7 +209,7 @@ normalized tree to retain.
 ### Elaboration after the empty clause
 
 With `MICROMATH_ARITH_PROFILE`, the elaborator records wall and process
-CPU timestamps. Job 528796 allowed 900 seconds for the nine blending
+CPU timestamps. The replay allowed 900 seconds for the nine blending
 inputs so that the measurements would include finalization. All nine
 solutions passed the independent kernel. Elaboration alone took
 608.19 to 706.47 seconds, with a median of 662.88 seconds. None met
@@ -245,7 +242,7 @@ the earlier linker wrappers could not see.
 
 ### Comparison with v37
 
-Job 529031 compared diagnostic copies of both elaborators sequentially
+The experiment compared diagnostic copies of both elaborators sequentially
 on the same node for each proof. The first version alternated by input
 index. At 1,100 completed calls to `lra_prove_conflict` the nine
 blending proofs used 22.1% to 32.4% less process CPU time, with a
@@ -254,8 +251,7 @@ median saving of **27.3%**. On `vpm2-10` the same comparison at
 pair gives no evidence of improvement on that input. These runs
 stopped at the checkpoint and did not produce solutions.
 
-The full replays used the 647 frozen Carcara-accepted proofs from
-527759 and 527763. We checked the source and proof hashes and rebuilt
+The full replays used the 647 frozen Carcara-accepted proofs. We checked the source and proof hashes and rebuilt
 every challenge against the original input. The standalone kernel
 accepted all 637 previously verified proofs with elaboration under
 600 seconds. With the extended allowance on blending, the total
@@ -264,9 +260,9 @@ The 15 ordinary UNSAT results without a checked Alethe export remain
 outside this comparison. With the 600-second cutoff, this run still
 accounts for 637 of the original 662 UNSAT results.
 
-Job 528821 replayed the 1,500 UNSAT proofs from the earlier generated
+The updated checker replayed the 1,500 UNSAT proofs from the earlier generated
 controls. All passed the independent kernel. The other 1,500 inputs
-were SAT and had no proof to elaborate. Job 528822 exercised the
+were SAT and had no proof to elaborate. The regression suite exercised the
 calculator, LRA clauses and `uart-15` replay under AddressSanitizer
 with leak detection disabled.
 
@@ -280,7 +276,7 @@ exact uM revision and offline recovery instructions.
 ## Investigating the last kernel timeout on vpm2-10
 
 The original `miplib/vpm2-10.smt2` challenge and its 161,843,354-byte
-Alethe proof are fixed throughout this experiment. Job 529701 counted
+Alethe proof are fixed throughout this experiment. The profile counted
 177,614 commands, including 21,842 uses of `la_generic` and 137,284
 resolution steps. The 20,188 native arithmetic steps form one contiguous
 block from command 29,345 through 49,532. Another 128,082 commands
@@ -324,7 +320,7 @@ acceptance for each enabled mode.
 
 ### Measuring the two operations separately
 
-Job 529699 ran four copies of the v39 elaborator concurrently on
+The contention test ran four copies of the v39 elaborator concurrently on
 `amd-1` with four CPUs in one SLURM allocation. Each stopped as it
 announced command 33,500 (`lemma.15618`), after completing 4,155
 native arithmetic steps. The parent sampled process CPU time and
@@ -353,7 +349,7 @@ runs produced a checked solution.
 
 ### Where the time goes
 
-Job 529702 ran v39 with both tables on `amd-1`. The last native
+The v39 replay used both tables on `amd-1`. The last native
 arithmetic command completed between the 510.38 and 515.39 second
 samples. At 600.49 seconds the elaborator was still resolving clauses,
 at command 161,212 of 177,614. It reached the empty clause 608.43
@@ -367,7 +363,7 @@ the 5,615,192,501-byte solution in 38.65 seconds.
 | Normalization | 862,850 | 434,344 | 41,188 | 387,318 | 524,288 |
 | Extraction | 19,967,416 | 2,712,345 | 24,072 | 17,230,999 | 524,287 |
 
-Job 529813 tested the original 600-second limit directly. Two CPUs
+A separate run tested the original 600-second limit directly. Two CPUs
 on `amd-1` ran v38 and v39 with both tables enabled for v39 only.
 Both timed out during elaboration. Neither reached the kernel.
 This concurrent run had no command tracing or arithmetic profiling.
@@ -375,19 +371,19 @@ The progress observations above apply only to the extended v39 run.
 
 ### Correctness checks
 
-Job 529706 passed the normalization, LRA, encoding and clause tests.
-Job 529703 ran normalization, clauses and the `uart-15` control under
-AddressSanitizer with leak detection disabled. Job 529704 rejected the
+The implementation passed the normalization, LRA, encoding and clause tests.
+The sanitizer suite ran normalization, clauses and the `uart-15` control under
+AddressSanitizer with leak detection disabled. The checker rejected the
 altered coefficient at `primo!e2e!s7629` because the weighted variables
 did not cancel. With both tables enabled, the standalone kernel accepted
-all 1,500 generated UNSAT proofs in job 529705. These checks cover one
+all 1,500 generated UNSAT proofs. These checks cover one
 real timeout and the controls. The other 646 real proofs were checked
 with v38.
 
 ### Why three arithmetic commands stand out
 
 In both extended runs the resident set jumped at the same commands.
-Job 529838 stopped v39 in `prover/core/export.c` at the end of each
+The profiler stopped v39 in `prover/core/export.c` at the end of each
 call to `rehash`, before freeing the previous index. It recorded
 the latest Alethe marker, the fact count and the old slot count.
 The exporter doubles a half-full index and reinserts every fact.
@@ -415,14 +411,14 @@ effect on elapsed time is unknown.
 
 ### Certification with extended limits
 
-Both jobs rebuilt the original challenge and checked the same input
+Both runs rebuilt the original challenge and checked the same input
 and Alethe hashes. Each allowed 2,400 seconds for elaboration and
 600 seconds for the independent kernel.
 
-| SLURM job | Elaborator | CPU host | Elaboration (s) | Peak child RSS (GiB) | Kernel (s) |
-|---|---|---|---:|---:|---:|
-| 529686 | Unchanged v38 | node-01 | 1,561.17 | 51.94 | 46.27 |
-| 529702 | v39, both tables | amd-1 | 639.23 | 52.05 | 38.65 |
+| Elaborator | CPU host | Elaboration (s) | Peak child RSS (GiB) | Kernel (s) |
+|---|---|---:|---:|---:|
+| Unchanged v38 | node-01 | 1,561.17 | 51.94 | 46.27 |
+| v39, both tables | amd-1 | 639.23 | 52.05 | 38.65 |
 
 The hosts and profiling settings differ. The elapsed times cannot
 establish a speedup. The independent kernel reported `challenge proven`

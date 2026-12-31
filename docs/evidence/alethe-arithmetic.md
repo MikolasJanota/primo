@@ -94,7 +94,7 @@ bound rounding and primitive rows disabled, both polarities of the generated
 comparison $y\le0$ occur in the retained clauses. The source reference for
 each of the four original assertions remains available in the challenge.
 
-SLURM job 486550 verified the late-split regression and both medium rings
+The checker verified the late-split regression and both medium rings
 after the upstream merge. It retained 2,223 and 2,377 theory clauses on
 the exponent-10 and exponent-14 cases respectively. Each pair matched
 before kernel replay. The [integration record](../evidence/alethe-integer-splits.json)
@@ -140,8 +140,7 @@ build/primo --quiet --preprocessing-mode=off --export-cnf-reduction core --expor
 
 ## Integrated qualification
 
-Both routes returned `challenge proven` on all six paired integer cases
-in job 486560. Each medium statement contained 180 prepared clauses. The
+Both routes returned `challenge proven` on all six paired integer cases. Each medium statement contained 180 prepared clauses. The
 table gives one prover-stage observation per route. Sidecar and native
 sizes use decimal MB. Peak resident memory uses MiB. The process address
 limit was 5 GiB.

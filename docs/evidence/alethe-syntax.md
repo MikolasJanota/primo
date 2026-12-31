@@ -15,7 +15,7 @@ assumption or prove the change of spelling. The kernel checks the
 resulting challenge. Its verdict still depends on correct translation
 from SMT-LIB to that challenge.
 
-SLURM job 585133 compared source and proof hashes with the archived
+The replay script compared source and proof hashes with the archived
 manifests before checking, ran Carcara on the original paths, rebuilt
 the uM challenges and checked the input hashes again. All 661 default
 and 458 frozen records passed. These overlap in 185 source/proof pairs,
@@ -35,7 +35,7 @@ translator writes a private projection for Boolean replay after justifying
 the changes in the proof. Checks of prepared fragments alone do not qualify
 as original-file certificates.
 
-Job 585381 counted applications with more than two operands in assertions
+A survey counted applications with more than two operands in assertions
 and definitions across 1,753 QF_LRA files. Among the operators surveyed,
 632 files used wide `and`, 550 used wide `or` and 554 used wide `+`.
 The groups overlap. Existing solver tests included ternary `<=` and
@@ -44,7 +44,7 @@ They did not establish end-to-end proof coverage.
 
 The [v52 test driver](https://github.com/MikolasJanota/primo/blob/5727035d9d940b75e5c35016fb333bd9f06c8126/scripts/qualification/source_prefix/check_nary.py)
 pairs SAT and UNSAT at arities three and four. It checks original bytes
-after each process. Job 585493 used Carcara 1.1.0 at `819f309` and the
+after each process. The comparison used Carcara 1.1.0 at `819f309` and the
 v52 uM reader. Ordinary Primo and Z3 agreed on all 108 cases.
 
 | Logic | SAT without proof | UNSAT accepted by both | UNSAT blocked at Carcara |
@@ -53,7 +53,7 @@ v52 uM reader. Ordinary Primo and Z3 agreed on all 108 cases.
 | QF_UF | 20 | 18 | 2 |
 
 Both logics failed on wide `xor`. LRA also failed on all four ordered
-relations and division. The isolated tests in jobs 584865 and 585379
+relations and division. The isolated tests
 show that this checker rejects `nary_elim` for those operators. The
 division example also failed arithmetic checking without elimination.
 LRA stops at checked export, before uM replay. Both UF exclusive-or
@@ -71,19 +71,19 @@ The standard Carcara check used here allows equivalent spellings when
 matching assumptions. This result does not cover its stricter
 `--elaborated` mode.
 
-| SLURM job | Logic | SAT without proof | UNSAT checked by Carcara and uM |
+| Test set | Logic | SAT without proof | UNSAT checked by Carcara and uM |
 | --- | --- | ---: | ---: |
-| 586056 fixed | QF_LRA | 34 | 34 |
-| 586056 fixed | QF_UF | 20 | 20 |
-| 586062 generated | QF_LRA | 510 | 490 |
-| 586062 generated | QF_UF | 503 | 497 |
+| Fixed | QF_LRA | 34 | 34 |
+| Fixed | QF_UF | 20 | 20 |
+| Generated | QF_LRA | 510 | 490 |
+| Generated | QF_UF | 503 | 497 |
 
 The {download}`v53 test driver <../../scripts/qualification/source_prefix/check_nary.py>`
 uses arities three through eight for generated cases. It now includes
 exclusive or and ordered comparisons and requires proof checking for
 division too. This changes the sample relative to v52. All 66 generated
 UNSAT division cases passed both checkers. In the fixed suite both
-checkers rejected a wrong multiplier in each division proof. Job 586059
+checkers rejected a wrong multiplier in each division proof. The test suite
 also checked three damaged assumptions, requiring Carcara to reject
 each at the assumption step.
 

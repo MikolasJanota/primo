@@ -80,5 +80,7 @@ not cover QF_LIA.
 
 The following reference chapters specify the three conflict formats.
 For a deeper account of how each proof route developed, use the
-[chapter index](../leads/alethe-certificate-coverage.md). The
-{download}`run ledger <../run-log.json>` records the commands and job IDs.
+[chapter index](../leads/alethe-certificate-coverage.md). For exact commands and limits, consult the
+{download}`run ledger <../run-log.json>`. The
+{download}`execution index <../evidence/data/certificate-runs.csv>`
+maps historical measurements to the sections that report them.

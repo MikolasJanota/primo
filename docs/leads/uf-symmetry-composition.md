@@ -443,10 +443,9 @@ more restrictions with precedence enabled.
 | Four terms, three holes | 93,596 | 270,079 | N-ary disjunction |
 | Five terms, four holes | 279,522 | 835,666 | N-ary disjunction |
 
-Jobs `602478` and `602481` ran `check_exchange.sh` and
-`check_pigeonhole.sh` under `scripts/qualification/uf_swap/`.
-Job `602482` built the original challenges and tried the same proof
-files through the v60 Boolean lemma driver. No candidate reached
+The tests in `scripts/qualification/uf_swap/` used `check_exchange.sh`
+and `check_pigeonhole.sh`. The v60 Boolean lemma driver then tried to
+translate the same proof files against the original challenges. No candidate reached
 `check-solution`. In the v60 `smt/prove-uf-lemmas.c`, the declaration loop
 expects constants, `value` accepts n-ary conjunction but only binary
 disjunction, and `anchor` requires Boolean parameters. Changing those
@@ -458,11 +457,11 @@ To reproduce the v60 failure, run `replay_exchange.sh` from the same
 suite with the two output directories and a fresh destination. Set
 `UM` to the absolute path of the typed uM build and `AX` to the equality
 axioms file. The script checks every translation before returning failure
-if any case lacks kernel acceptance. Job `602515` returned 1 and reproduced
+if any case lacks kernel acceptance. The script returned 1 and reproduced
 the {download}`ten translation failures <../evidence/data/uf-adjacent-replay.txt>`.
 
 The separate {download}`generated results <../evidence/data/uf-adjacent-domains.jsonl.gz>`
-from SLURM array `602477` cover seeds 373000 through 375999 of `check_domains.py`.
+cover seeds 373000 through 375999 of `check_domains.py`.
 Each of 30 tasks covers 100 seeds.
 The test route agreed with Z3 on all 3,000 cases. Carcara accepted all
 1,500 UNSAT candidates. The generator varies two to four values, one to
@@ -535,10 +534,10 @@ over object arguments, including nested functions and predicates. A typed
 declaration alone gives no general replay support for Boolean arguments or
 higher arities. The public exporter still has its own input restrictions.
 
-Jobs `605012` and `605041` passed the focused tests and both older Boolean
-suites in release and ASan/UBSan builds. Leak detection was disabled.
+The release and ASan/UBSan builds passed the focused tests and both
+older Boolean suites. Leak detection was disabled.
 See the {download}`release report <../evidence/data/uf-object-v61.json>`.
-Array `605016` reran all 3,000 seeds with `REPLAY_OBJECTS=1`. All verdicts
+The v61 comparison repeated all 3,000 seeds with `REPLAY_OBJECTS=1`. All verdicts
 agreed with Z3. All 1,500 UNSAT proof hashes matched the earlier run,
 including 754 proofs with a function between object sorts. Carcara and the
 kernel accepted each proof through their respective paths. The 1,500 SAT

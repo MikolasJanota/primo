@@ -24,8 +24,9 @@ investigation records belong under `evidence/`.
 
 Extend an existing topic's evidence page for follow-up runs unless a distinct
 method or scope needs its own explanation. Avoid a new narrative page for each
-run. Keep commands, hashes, job identities and measurements in evidence or the
-ledger; link them from current implementation documentation. Update navigation,
+run. Explain the method, inputs, result and limitations on the evidence
+page. Keep scheduler IDs and historical workspace paths in the run ledger
+or downloadable records. Link to those records by what they contain. Update navigation,
 status summaries and links together. A completed implementation can still have
 an open research question, but name that residual question explicitly rather
 than leaving the original implementation plan in the backlog.
@@ -70,9 +71,9 @@ Use standard mathematical and solver terminology, with these conventions:
   scope of tests and experiments once in the evidence section, rather than
   repeatedly interrupting the algorithm with validation disclaimers.
 - Keep architecture sections about ownership, operations and invariants.
-  Put migration chronology, commit hashes, SLURM jobs, run IDs and measured
-  counts on evidence pages. Link to that evidence from a clearly named section;
-  readers should not need the development history to understand the design.
+  Put migration chronology, revision comparisons and measured counts on
+  evidence pages. Link to that evidence from a clearly named section so
+  readers do not need the development history to understand the design.
 - Keep syntax-specific rules, such as `let` scope and definition expansion,
   in the frontend chapter. The architecture overview identifies the responsible
   layer and links to that explanation.

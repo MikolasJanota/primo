@@ -190,7 +190,7 @@ fast path, an example needing the exact-projection preference, proof pruning,
 invalid cuts, duplicate coefficients, limit/cancellation paths and an incomplete
 integer refutation preserving the output sentinel. Python mutation tests cover
 divisibility, sign, type, scope, zero weights and false contradictions.
-SLURM jobs `357089`/`357091` passed all 50 native tests, 321 Python tests
+The implementation passed all 50 native tests, 321 Python tests
 (with two skips), 50 ASan tests, 1,008 LRA export cases and 1,000 UF export cases.
 The fresh LIA run completed 1,012 inputs: 1,006 passes (201 SAT and 805
 independently checked UNSAT certificates), five native branch-node limits
@@ -199,7 +199,7 @@ reproduced without export on both binaries. The strict LIA wrapper therefore
 exited nonzero on that timeout; remaining regressions and ASan ran separately.
 Limits are excluded from passes, with zero wrong answers or invalid certificates.
 
-Job `357088` independently checked all eight selected real inputs, drawn from
+An independent check covered all eight selected real inputs, drawn from
 recorded native UNSAT runs of at most one second. Seven outputs contain
 arithmetic conflicts; together the outputs have 60 conflict records and 790
 premise entries. This is a bounded sample, not full QF_LIA coverage. The
@@ -253,13 +253,13 @@ needs the explicit header copy shown above; it is not directly accepted by this
 Micromath revision. `--raw` streams executed steps, so a saved proof file is
 unnecessary for the pipeline.
 
-SLURM job `357147` verified six runs of the same original integer problem:
+The replay suite verified six runs of the same original integer problem:
 the native and hand-written proofs with version-2 envelopes, an empty producer
 CNF, a zero-weight reference, a bare conflict, and saved-theory reuse. Five
 negative controls were rejected: an inexact divisor, forward reference, negative
 weight, invalid contradiction reference, and satisfiable replacement source.
 The native version-3 envelope rejection was checked separately. No producer
-payload or native solver code was changed. Job `357148` also repeated all 18
+payload or native solver code was changed. The regression suite also repeated all 18
 LRA checks successfully after sharing the replay helper.
 
 The {micromathliasource}`LIA replay workflow <scripts/replay_micromath_lia.py>`

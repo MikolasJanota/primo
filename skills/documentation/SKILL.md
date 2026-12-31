@@ -17,6 +17,22 @@ Use classic Jupyter Book, matching the `llm2smt` `lra` branch documentation setu
 - keep the documentation buildable with `make docs`
 - keep `scripts/build_docs.sh` as the canonical build wrapper
 
+## Explain results to readers
+
+Write for someone who can read the repository but has no access to the
+cluster or the project conversation. Start with the question, give the
+smallest example that explains it, and name the tool or algorithm that
+produced each result. Define specialized terms on first use. Explain
+technical contributions directly and preserve formal citations.
+
+In chapters, including experimental results, identify a comparison by
+what varied and what stayed fixed. Give the outcome, its denominator
+and the limits of the inference. Put scheduler IDs in the run ledger
+or downloadable records. Link those records by purpose. Keep IDs out
+of headings, prose, link captions and table columns. Use configurable
+paths in commands. Preserve exact filenames in links and explain SLURM
+requirements where readers need them to run the example.
+
 ## Documentation types
 
 Keep current behavior, unresolved questions, completed evidence, and project

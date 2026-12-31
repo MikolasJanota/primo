@@ -390,7 +390,7 @@ The mode and file cap are recorded in provenance.
 The earlier `ac052d97ea441ca52cfd0a6b904fad8d34098a8e` pin fixed the saved Goel
 weakening-mask failure and added `--no-factor` to SAT proof generation.
 All eighteen certificates in the six-input stress set had independent kernel
-proofs at that pin (job `345415`); see the
+proofs at that pin; see the
 {download}`historical update report <../coverage/micromath-fixes.json>`.
 
 Earlier qualification used `df5c5d3` and `505588a`; the
@@ -485,7 +485,7 @@ pipeline budget, including at most 30 seconds for export, plus a two-second
 termination grace for a timed-out process. The {download}`pilot report
 <../coverage/micromath-stress.json>` records sampling rules, revisions, job
 status and results. The {download}`selected manifest <../../benchmarks/micromath-pilot-20261103.json>`
-pins the twelve inputs by path, size and hash. Job `339676` completed: three
+pins the twelve inputs by path, size and hash. Three
 inputs reached kernel replay in all modes (nine verified profiles), six timed
 out during export (eighteen profiles), two encountered Micromath's unsupported
 positive-arity Boolean declarations (six profiles), and one required exporter
@@ -523,7 +523,7 @@ measurements. Large source bytes alone do not establish stress on the proof
 framework: exported CNF size, collected/retained lemmas and proof sizes must also
 be reported.
 
-Job `345296` exported all six selected inputs in all three modes. Each reference
+Primo exported all six selected inputs in all three modes. Each reference
 answer was UNSAT; no native timeout, wrong answer, crash or rejected input was
 observed. Exports, including requested reduction, took approximately 0.6–2.5
 seconds and contained 8,623–36,171 CNF clauses. These are actual SAT-boundary
@@ -542,19 +542,19 @@ select inputs; they are not a comparable speed baseline.
 All eighteen initial profiles passed conflict checking and CaDiCaL reported
 propositional UNSAT, but their default LRAT traces introduced fresh variables;
 full Micromath proof construction failed. Those initial attempts are not counted
-as kernel proofs. Jobs `345309` and `345343` regenerated compatible traces with
+as kernel proofs. The replay scripts generated compatible traces with
 `--no-factor`, reusing the certificates and challenges, and established twelve
 kernel proofs for the four QG/SEQ inputs. Source solving was not repeated.
 On the same SEQ005 MUS trace, the updated uM checker reduced SAT kernel
 work from 1,448,860 to 800,848 steps. Both proofs replayed successfully.
 
 The Goel weakening-mask error persisted in `df5c5d3` and `505588a`, including
-plain traces (job `345317`). It is fixed at `ac052d9`: the exact saved Goel
+plain traces. It is fixed at `ac052d9`: the exact saved Goel
 challenge/LRAT now replays, and newly generated proofs pass in every mode for
 both Goel inputs. Regenerating the traces for the same eighteen saved certificates
 produced no extension variables, and all kernel checks printed `challenge proven`.
 The full upstream `make check` suite and three independently authored rejection
-controls also passed in job `345415`. No SMT solving was repeated. This is
+controls also passed. No SMT solving was repeated. This is
 six-input coverage, not a full-corpus result or a runtime speedup comparison.
 
 The {download}`stress and diagnosis report <../coverage/micromath-fast-stress.json>`
@@ -565,12 +565,12 @@ are saved with {download}`reproduction notes <../../benchmarks/checker-regressio
 They are MUS-reduced certificates, not failures minimized for the checker.
 A local self-contained archive adds the exact challenge/LRAT files and a replay
 script; its path and hash are in the report. Both replay payloads reproduced
-the expected errors after relocation in job `345343`; the final archive adds
+the expected errors after relocation; the final archive adds
 only its root metadata manifest to those unchanged replay files.
 
 ### Expanded sample across five families
 
-Job `345465` checked twenty additional files: four each from Goel, QG, SEQ,
+A second test covered twenty additional files: four each from Goel, QG, SEQ,
 PEQ and eq_diamond. The {download}`expanded manifest
 <../../benchmarks/micromath-expanded-20261103.json>` retains historical native
 UNSAT timings within one second and exact source hashes. Selection requested
@@ -602,10 +602,10 @@ checker rejection, crash or answer disagreement was observed. This extends
 supported-subset coverage; it does not establish source-to-CNF correctness or
 full-corpus coverage.
 
-Job `345488` retried only the three MUS exports with a 120-second limit.
+The follow-up retried only the three MUS exports with a 120-second limit.
 Two completed in 41 and 50 seconds and passed full kernel replay. The remaining
 `gensys_icl057` export again reached main UNSAT in under a second, then timed out
-in reduction without publishing a certificate. Across both jobs, 59 of the
+in reduction without publishing a certificate. Across both runs, 59 of the
 sixty distinct profiles are kernel-verified: all twenty `none`, all twenty
 `core`, and nineteen `mus`. Original timeout attempts remain in the report.
 The retry used three workers with the same address/file caps, a 7-minute
@@ -688,7 +688,7 @@ driver itself defaults to `all`, preserving pilot behavior. These per-file caps
 do not bound total campaign disk use, so size the sweep storage accordingly.
 No native producer or checker algorithm changes are involved.
 
-Array `345785` qualified this route on two previously checked inputs, one per
+A pilot qualified this route on two previously checked inputs, one per
 shard: both CORE certificates reached kernel confirmation, with no NONE/MUS
 exports. Four focused workflow tests passed in each task, covering uncapped
 selection, Boolean-signature exclusion, disjoint sharding, timeout statistics
@@ -700,9 +700,9 @@ This qualified the workflow before the corpus sweep below.
 
 ### Completed recorded-UNSAT CORE sweep
 
-Array `347445` launched the CORE sweep on 4,175 inputs across seven families,
+The CORE sweep covered 4,175 inputs across seven families,
 using workflow `18dbabf1`, qualified producer `cf82b726` and Micromath `ac052d9`.
-Selection job `347444` examined all 4,355 recorded native UNSAT results, with
+The selector examined all 4,355 recorded native UNSAT results, with
 no historical timing, size, family or count caps. It excluded 180 inputs for
 Boolean function signatures and used no prior-case exclusions. The immutable
 {download}`full selected manifest <../../benchmarks/micromath-core-sweep-20261103.json>`
@@ -748,7 +748,7 @@ it runs the original failed proof-generation stage with resource limits.
 
 ### Raw replay with the current checker
 
-Micromath `48addc4` was built and checked in SLURM job `347769`. The upstream
+Micromath `48addc4` was built and checked. The upstream
 `make check` suite and six workflow regressions passed. The three saved memory
 failures above were replayed using exactly their original input, challenge and
 LRAT bytes, with `--raw`: all three generated proofs and passed independent
@@ -766,7 +766,7 @@ checker revision and export mode together; these observations do not isolate
 an optimization's performance effect. Historical compact-mode reports and
 failure archives retain their original options and byte identities.
 
-Array `347770` completed all 805 prior checker failures from saved certificates:
+The replay used saved certificates for all 805 prior checker failures. Of these,
 801 reused their original challenge/CNF/LRAT, and four attempted to rebuild
 those downstream inputs. The result is 797 additional kernel proofs, four
 1 GiB proof-file limits, and four challenge-construction timeouts. No native
@@ -803,7 +803,7 @@ records exact sizes and hashes. These inputs
 already use CORE reduction and object-sort erasure; no new solver or checker
 run was performed for packaging.
 
-SLURM job `348181` subsequently replayed the four proof-file-limit cases through
+The checker subsequently replayed the four proof-file-limit cases through
 a pipe using the same `48addc4` checker, `--raw` mode and saved source,
 challenge/CNF/LRAT files. All four passed independent kernel checking: both
 processes exited zero and every kernel log contained `challenge proven` without
@@ -829,7 +829,7 @@ records hashes, limits, exit codes, resource measurements and setup failures.
 
 The 4,175-case sweep is complete as an **attempted** set, but it does not cover
 every recorded UNSAT case after excluding only functions with Boolean
-arguments. A source-signature audit in SLURM job `348182` rechecked the hashes
+arguments. A source-signature audit rechecked the hashes
 of all 4,355 historical UNSAT inputs and reproduced the original selector's
 lexical declaration screen. Its exclusions split as follows:
 
@@ -954,5 +954,5 @@ pipeline budget; the allocation's wall limit bounds the complete job.
 `Inconsistency proven!`, a mere zero exit, errors and timeouts do not count.
 Other outcomes retain their stage logs, and the driver exits nonzero unless
 every input is kernel-verified. These limits and the saved/regenerated modes
-were exercised in job `345415` with compact export and a 256 MiB file cap.
+were exercised with compact export and a 256 MiB file cap.
 Current raw workflows use the larger cap described above.

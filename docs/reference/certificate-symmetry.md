@@ -160,12 +160,12 @@ can replay SEQ032 but stops at `lemma.29.discharge` on SEQ015.
 The {download}`v64 change <../../contrib/patches/micromath/uf-typed-v64/0039-Allow-the-sixteen-assumptions-of-the-SEQ015-object-c.patch>`
 allows 16. Both versions limit local resolution to 16 atoms.
 
-Jobs `684155` and `684157` produced the same bytes in release and
-sanitizer builds. Each proof passed Carcara and the standalone kernel
+The release and sanitizer builds produced byte-identical proofs,
+challenges and solutions. Each proof passed Carcara and the standalone kernel
 against the original input. The
 {download}`qualification script <../../scripts/qualification/uf_swap/check_projected.py>`
 also checks seven damaged copies of each proof. The translator rejected
-all of them. Job `684188` ran the commands above and reproduced the
+all of them. Running the commands above reproduced the
 {download}`archived SEQ032 proof, challenge and solution <../evidence/data/uf-projected-source.tar.gz>`.
 
 | Input | Projections | Alethe bytes | Kernel solution bytes |
@@ -225,8 +225,8 @@ premise. The reader supports one such inner scope at a time. At `bind`
 it independently proves the Boolean implication as before. No guard
 becomes an extra assertion in the kernel challenge.
 
-SLURM job `679251` compared Primo `410bf5f4` and `a0408bfc` on the same
-inputs. Carcara accepted both versions at every size. Each pair produced
+The comparison used the same inputs with the original writer
+(`410bf5f4`) and the scoped writer (`a0408bfc`). Carcara accepted both versions at every size. Each pair produced
 byte-identical uM solutions with the {download}`v62 translator <../../contrib/patches/micromath/uf-typed-v62/README.md>`.
 The columns count uncompressed bytes.
 
@@ -245,10 +245,10 @@ applications. Full guards still occur in theorem statements and at
 scope boundaries.
 
 The {download}`release and sanitizer records <../evidence/data/uf-guard-sharing-v62.json.gz>`
-cover every supported size from 2 through 16 independent pairs. Jobs
-`679333` and `679334` counted one CaDiCaL invocation per proof. Both
-builds produced identical proof and solution hashes at each size.
-The generated controls in array `679245` also agreed with Z3 on 3,000
+cover every supported size from 2 through 16 independent pairs. At each size, both
+builds invoked CaDiCaL once per proof and produced identical proof
+and solution hashes.
+Primo also agreed with Z3 on 3,000 generated
 inputs with two to five pairs. Both checkers accepted the 1,500 UNSAT
 proofs. Primo published no proof for any of the 1,500 SAT controls.
 
@@ -264,8 +264,8 @@ Primo binary and a fresh directory as its argument.
 ## Why the reader version matters
 
 The first experiment changed only the first theorem. Every later
-theorem and application stayed unchanged. SLURM job `678880` compared
-these intermediate proofs with the originals.
+theorem and application stayed unchanged. The table compares these
+intermediate proofs with the originals.
 
 | Pairs | Original | Scoped | Carcara | uM v61 |
 |---|---:|---:|---|---|
@@ -276,7 +276,7 @@ The {download}`v61 Boolean reader <../../contrib/patches/micromath/uf-typed-v61/
 in `smt/prove-uf-lemmas.c` requires an anchor with
 parameters and no enclosing scope. The new anchor opens a local proof
 while the binder is active. Both attempts report `Boolean anchor` before
-a kernel solution exists. Jobs `679226` and `679227` replayed all four files with v62 and rejected
+a kernel solution exists. The v62 reader replayed all four files and rejected
 six malformed variants, including a reference to a closed guard. The
 {download}`scope tests <../../scripts/qualification/uf_swap/check_scopes.sh>`
 reproduce those checks.
@@ -285,7 +285,7 @@ To repeat the historical v61 failure, unpack the
 {download}`two inputs and four proofs <../evidence/data/uf-boolean-scopes.tar.gz>`
 in a fresh directory. In a SLURM job, set `UM` to the built
 {ref}`v61 checkout <uf-object-replay>` and `CARCARA` to the checker executable.
-Job `678945` ran this block successfully. The two expected rejections are part of the test.
+Expect v61 to accept both original proofs and reject both scoped proofs.
 
 ```bash
 set -eu

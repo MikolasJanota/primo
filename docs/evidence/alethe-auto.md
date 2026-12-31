@@ -5,7 +5,7 @@ A proof can fail during search, reconstruction, elaboration or kernel checking. 
 (native-auto-frozen-replay)=
 ## Replaying multi-premise resolution on the frozen QF_LRA cohort
 
-In job 512937, Carcara checked all 577 native Auto proofs against their original
+Carcara checked all 577 native Auto proofs against their original
 assertions. The v35 standalone kernel accepted 541 of the 544 previously
 accepted inputs. Two LassoRanker elaborations reached the time limit and one
 UART elaboration exited on a signal. These cases motivated a change in the
@@ -25,18 +25,17 @@ kernel and original-statement challenge builder are the qualified v35 binaries.
 The {download}`v36 queue <../../contrib/patches/micromath/named-resolution-v36/README.md>`
 records the two commits and offline recovery procedure.
 
-With the original challenge builder and kernel pinned by digest, job 513986
+With the original challenge builder and kernel pinned by digest, the reader
 elaborated the two LassoRanker proofs (rows 66 and 68) in 102 and 103 seconds.
 Both kernel checks took under three seconds. The UART proof (row 561) took
 36 seconds to elaborate and two seconds to check. All three use the same
 per-input limits as the v35 run.
 
-Job 514563 compared ordinary solving with checked export on six SAT controls
+The timing study compared ordinary solving with checked export on six SAT controls
 using the same binary. Both commands returned SAT on every input. Executable
 traps for CaDiCaL and Carcara remained untouched and export created no proof.
-The job also matched the original file hashes for all 539 previously validated
-Dolmen models. Separately, Dolmen validated 3,000 newly generated SAT models
-in job 512940. {download}`SAT control timings <../evidence/data/qflra-native-auto-514563-sat.json>`.
+The comparison also matched the original file hashes for all 539 previously validated
+Dolmen models. Separately, Dolmen validated 3,000 newly generated SAT models. {download}`SAT control timings <../evidence/data/qflra-native-auto-514563-sat.json>`.
 
 The pinned replay built all 577 original challenges and the standalone kernel
 accepted 562 solutions, including all 544 required by the promotion cohort.
@@ -45,7 +44,7 @@ six stopped when uM could not find a complementary resolution pivot. All 545
 v35 successes on these same Auto proofs were preserved. Each per-input
 receipt identifies the original, proof and challenge by SHA-256, along with
 the stage outcomes, times and peak memory measurements.
-{download}`Frozen Auto qualification, job 513986 <../evidence/data/qflra-native-auto-513986.csv.gz>`.
+{download}`Frozen Auto qualification <../evidence/data/qflra-native-auto-513986.csv.gz>`.
 
 ## Written pivots and translated clauses
 
@@ -62,7 +61,7 @@ can take `(cl A B)`, resolve with `(cl (not A))` to obtain `(cl B)`, then
 resolve with `(cl (not B))` to obtain the empty clause. Repeating the first
 unit at the second link makes the written chain invalid. uM translates both
 comparisons to one symbol, so the two versions have identical translated
-premises. Job 514623 traced this collision in six archived proofs where both
+premises. A replay traced this collision in six archived proofs where both
 operands were zero. The v36 elaborator removed both written atoms at the
 first link.
 
@@ -88,7 +87,7 @@ in scope, and the parser owns the proof syntax until replay ends. Thus
 finishing one inference releases its working storage without invalidating
 references from later steps.
 
-SLURM job 514626 replayed the same 577 proofs with the
+The updated reader replayed the same 577 proofs with the
 {download}`v37 elaborator <../../contrib/patches/micromath/written-resolution-v37/README.md>`.
 The standalone kernel accepted 568, including all 562 v36 successes and all
 six repaired proofs. The same nine elaborations timed out. On the 562 shared
@@ -124,10 +123,10 @@ uses the same Auto profile and requests a model on each SAT input, with
 300 seconds for Primo and 120 for Dolmen. Neither validation stage enters
 the ordinary run's elapsed time or PAR2.
 
-SLURM jobs 515474 and 516077 solved 1,653 of the 1,753 originals.
+Primo solved 1,653 of the 1,753 originals.
 Of the 100 timeouts, 43 had an UNSAT reference, 38 had a SAT reference
 and 19 had no reference answer. Every returned answer agreed with its
-reference. Dolmen accepted all 991 models in job 516232.
+reference. Dolmen accepted all 991 models.
 
 | Ordinary run (120 seconds) | SAT | UNSAT | Timeout | Mean PAR2 (s) |
 |---|---:|---:|---:|---:|
@@ -139,7 +138,7 @@ solved 16 former timeouts (10 SAT and six UNSAT) and timed out on five
 former successes (two SAT and three UNSAT). The runs were collected at
 different times, so the comparison does not isolate a preprocessing effect.
 
-Job 516231 produced 619 Carcara acceptances out of 662 ordinary UNSAT
+Carcara accepted proofs for 619 of the 662 ordinary UNSAT
 answers (93.5%). All 577 earlier proofs had identical SHA-256 digests.
 Of the 85 remaining UNSAT answers, 42 yielded additional checked proofs.
 The other 43 stopped before publication.
@@ -155,7 +154,7 @@ The propositional diagnostic concerns the clauses selected for proof
 construction. It gives no SAT verdict on the original arithmetic problem.
 The 43 export failures and the 43 reference UNSAT timeouts are disjoint.
 
-Job 517298 rebuilt all 619 challenges from the originals. The standalone
+The replay rebuilt all 619 challenges from the originals. The standalone
 uM kernel accepted all 42 additional proofs and reproduced the 568 prior
 acceptances. The same nine `2019-ezsmt/blending` inputs reached the
 600-second elaboration limit before kernel checking. No kernel invocation
@@ -175,7 +174,7 @@ unreached stages or unavailable measurements. Ordinary and export peaks
 come from Linux `wait4`. Replay memory is sampled SLURM batch MaxRSS
 across the three replay stages. Sampling can miss peaks on short tasks.
 For 12 tasks, SLURM reported more than the requested 12 GiB, with a
-maximum of 19.9 GiB on task 517298_488. Eight of these tasks reached
+maximum of 19.9 GiB. Eight of these tasks reached
 kernel acceptance and four timed out during elaboration.
 
 The {download}`family table <../evidence/data/qflra-full-auto-515474-families.csv.gz>`
@@ -183,11 +182,11 @@ breaks down the gaps by diagnostic.
 
 ## Three satisfiable local proof obligations
 
-In job 526058 CaDiCaL refuted the prepared clauses and retained arithmetic
-lemmas for each of the three December failures. Job 526062 identified the
+CaDiCaL refuted the prepared clauses and retained arithmetic
+lemmas for each of the three December failures. A diagnostic run identified the
 first failed local query on each original. The IDs below are the zero-based
 prepared input labels in that build. Each query consisted of the common
-replay clauses plus the complement of each target literal. Job 526065
+replay clauses plus the complement of each target literal. The solver
 produced a satisfying Boolean assignment for each query. Checking these
 assignments against the saved DIMACS files confirmed every clause.
 
@@ -201,7 +200,7 @@ In the first instance the Boolean assignment made source equation 45402
 true and its normalized form 84246 false. The equation needed by the
 substitution was missing both order bounds under compact replay. Keeping
 the operand pairs of equality rewrites restored both LassoRanker proofs
-in isolation in job 526069. In the third instance the original assertion
+in isolation. In the third instance the original assertion
 used the defined name `obj`. Replay treated it as a fresh Real constant.
 The expanded bound had no occurrence in the common clauses, so assuming
 its negation introduced no contradiction. The native reader now expands
@@ -220,10 +219,10 @@ checks nested definitions and a SAT input on which no file should appear.
 The {download}`term regression <../../tests/unit/alethe_lrat_tests.cpp>`
 checks capture avoidance, scope restoration and reuse of the cached body.
 With Carcara 1.1.0 (819f309), a `let` shadowing a free name in a
-definition can still cause an assumption mismatch (job 526388). In
+definition can still cause an assumption mismatch. In
 that case export fails without publishing the proof.
 
-Job 526392 checked all three originals with Auto and the existing term
+Primo checked all three originals with Auto and the existing term
 and time limits. Carcara independently accepted each published proof.
 The uM v37 elaborator reconstructed all three solutions and the
 standalone kernel accepted each against a fresh original challenge.
@@ -236,19 +235,19 @@ standalone kernel accepted each against a fresh original challenge.
 
 Changing just the objective coefficient in the definition of `obj`
 from 1,000 to 999 made Carcara reject the original proof at the assumption
-using that definition (job 526704).
+using that definition.
 
-Job 526395 also regenerated and checked the 619 previously published
+The test suite also regenerated and checked the 619 previously published
 proofs. For 618, both original and proof hashes matched the earlier
 ledger, so we retained their 609 kernel acceptances and nine elaboration
 timeouts. The proof of LassoRanker `sas2`, iteration 6, loop 7, changed.
-Job 526462 rebuilt its original challenge and the kernel accepted the new
+The checker rebuilt its original challenge and the kernel accepted the new
 proof. Counting the three repairs gives 622 Carcara acceptances and 613
 kernel acceptances among the 662 ordinary UNSAT results from December 15.
 The other 40 export failures were outside this rerun.
 
 The {download}`622 proof records <../evidence/data/qflra-prepared-526392.csv.gz>`
-distinguish new checks from earlier replay results by job ID.
+distinguish new checks from earlier replay results by run.
 The {download}`generated controls <../evidence/data/qflra-generated-526394.csv.gz>`
 record 1,500 SAT cases without publication and 1,500 UNSAT cases with
 Carcara acceptance, all matching Z3.
@@ -290,18 +289,18 @@ and Boolean rules. It makes no claim to find a minimal set of assertions.
 
 ## LassoRanker term-limit qualification, December 18
 
-In job 527193, 20 of the 24 failures reached the cap before replay
+20 of the 24 failures reached the cap before replay
 finished lowering the original assertions. Of the remaining four, one
 reached the conditional processing stage and three reached the rewrite
 stage. The size of the full input can obscure how little of it a proof
 needs. On proof index 543 the combined pilot lowered only five of
 19,597 assertions.
 
-| Pilot selection | SLURM job | Carcara accepted | Insufficient local premises |
-| --- | ---: | ---: | ---: |
-| Private constant reached or no private constant | 527220 | 5 | 19 |
-| Boolean overlap alone | 527279 | 20 | 4 |
-| Both criteria with forward rewrites | 527254 | 24 | 0 |
+| Pilot selection | Carcara accepted | Insufficient local premises |
+| --- | ---: | ---: |
+| Private constant reached or no private constant | 5 | 19 |
+| Boolean overlap alone | 20 | 4 |
+| Both criteria with forward rewrites | 24 | 0 |
 
 The combined pilot kept 479 of 80,979 assertion occurrences. The pilots
 also varied rewrite retention, so these counts do not measure each
@@ -310,10 +309,10 @@ criterion's contribution in isolation. In the
 a SAT label identifies the prepared clause whose local justification
 lacked sufficient premises. All 24 original queries are UNSAT.
 
-The release build of `881c4c0a` exported all 24 proofs in job 527305.
+The release build of `881c4c0a` exported all 24 proofs.
 Independent Carcara checks against the complete inputs accepted all 24.
 Replacing the first assumption of target 21 with `false` made Carcara
-reject the altered proof at that step (job 527395). The C++ regression
+reject the altered proof at that step. The C++ regression
 also checks the budget by duplicating a source root, which makes the
 previously private constant shared and forces the oversized occurrence
 back into replay.
@@ -329,7 +328,7 @@ uM replay ran separately. The 90-second limit applies to the initial
 query. No ordinary solver timings were repeated.
 
 The standalone uM v37 kernel verified all 24 original challenges. The
-longest elaboration took 169.66 seconds. In job 527398, all 622 earlier
+longest elaboration took 169.66 seconds. All 622 earlier
 proofs passed Carcara again. Each original input and corresponding proof
 matched the previous SHA-256 digests, so we retained 613 kernel successes
 and nine elaboration timeouts from the earlier runs.
@@ -341,7 +340,7 @@ and nine elaboration timeouts from the earlier runs.
 | Export failed | 40 | 16 |
 
 The {download}`646 proof records <../evidence/data/qflra-sliced-527305.csv.gz>`
-give the replay job for each result. The 16 outstanding cases were outside
+identify the replay behind each result. The 16 outstanding cases were outside
 this rerun. Fifteen reached the native query deadline and one stopped
 during arithmetic witness reconstruction. The nine elaboration timeouts
 are separate from those export failures.
@@ -354,7 +353,7 @@ proofs passed independent Carcara checks.
 
 On `miplib/vpm2-10.smt2`, ordinary Auto solving had reported UNSAT
 in 16.68 seconds. Export stopped during witness reconstruction after
-82.81 seconds. The release repeat in job 527639 took 82.00 seconds
+82.81 seconds. The release repeat took 82.00 seconds
 and stopped at the same stage. Core selection exhausted its five-second
 budget and left 54,365 conflicts, including 52,403 with 85 premises.
 In a GDB sample of the construction worker, 279 of the 434 stacks
@@ -368,7 +367,7 @@ CaDiCaL needed 4.78 seconds in an isolated repeat on 6,133 prepared
 clauses and 54,365 arithmetic clauses. Its LRAT dependencies selected
 20,188 arithmetic clauses. The resulting Alethe proof passed Carcara
 on the original input. See the
-{download}`diagnostic variants and jobs <../evidence/data/qflra-witness-pilots-527669.zip>`
+{download}`diagnostic variants and scripts <../evidence/data/qflra-witness-pilots-527669.zip>`
 for the profiling and route experiments. The pilot counters for pivot
 and matrix sizes are stale on a hit. Release code counts each new
 matrix and records zero pivots on a hit.
@@ -376,7 +375,7 @@ matrix and records zero pivots on a hit.
 ## Why the nine blending proofs time out during elaboration
 
 Every `2019-ezsmt/blending` proof in the timeout group has between
-12,302 and 12,312 native arithmetic lemmas. Job 527649 reproduced the
+12,302 and 12,312 native arithmetic lemmas. The diagnostic build reproduced the
 original challenge hashes, then traced uM for 65 seconds on each proof.
 All nine were processing arithmetic lemmas when interrupted. The default
 setting had passed 8,720 of the 110,759 lemma rows in total. Turning off
@@ -406,14 +405,13 @@ repetition before factoring, not cache hits or expected speedup.
 ## Qualification of adjacent witness reuse
 
 The release build of `56ed5dcd` produced a 161,843,354-byte proof of
-`miplib/vpm2-10.smt2` in 114.74 seconds with a peak of 871,760 KiB
-(job 527759). That time includes proof generation and the built-in
+`miplib/vpm2-10.smt2` in 114.74 seconds with a peak of 871,760 KiB. That time includes proof generation and the built-in
 Carcara check. The initial query still had a 90-second limit. A second
 Carcara check also accepted the proof. Replacing the first of 85
 weights in `lemma.1461` with 5/9 instead of 4/9 left a nonzero variable
-coefficient. Carcara rejected the changed step (job 528049).
+coefficient. Carcara rejected the changed step.
 
-In job 527690 uM reached the 600-second elaboration deadline at
+uM reached the 600-second elaboration deadline at
 `lemma.31451` in the byte-identical pilot proof. That label indexes a
 captured conflict. The proof contained 10,373 native arithmetic rows
 before the interrupted command, out of 20,188 in total. Of those
@@ -422,9 +420,9 @@ occurrences reduce to 4,245 distinct pairs by the same count used for
 blending. Grouping large factors alone cannot help the equal-weight
 rows because their primitive weights are all one.
 
-Carcara accepted all 646 earlier proofs in job 527763. Of those,
+Carcara accepted all 646 earlier proofs. Of those,
 601 matched their earlier proof hashes. The other 45 differed only in
-19,625 arithmetic steps. Job 528050 used exact cross multiplication
+19,625 arithmetic steps. The audit used exact cross multiplication
 to verify that the weights in each affected row had changed by a
 common factor. All other lines were identical.
 
@@ -437,7 +435,7 @@ December 15 run, Carcara now accepts 647 and the kernel has verified 637.
 The 15 remaining export timeouts were outside this rerun.
 
 The {download}`647 proof records <../evidence/data/qflra-witness-527759.csv.gz>`
-distinguish fresh and retained checks by job ID. In the
+distinguish fresh and retained checks by run. In the
 {download}`3,000 generated controls <../evidence/data/qflra-generated-527762.csv.gz>`,
 all answers matched Z3. All 1,500 SAT cases left the proof path empty
 and all 1,500 UNSAT proofs passed independent Carcara checks.
