@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <map>
+#include <ostream>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -19,6 +20,7 @@
 #include "smt/alethe_lemma.hpp"
 #include "smt/alethe_lrat.hpp"
 #include "smt/alethe_problem.hpp"
+#include "smt/alethe_replay.hpp"
 #include "smt/check_sat.hpp"
 #include "smt/cnf_export.hpp"
 #include "smt/frontend.hpp"
