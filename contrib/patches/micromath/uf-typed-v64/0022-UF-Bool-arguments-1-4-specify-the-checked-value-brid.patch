@@ -1,0 +1,54 @@
+From a7d58e4ad47a2f3482347f03ad64e5a1bf472bad Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 15:57:06 +0100
+Subject: [PATCH 22/25] UF Bool arguments 1/4: specify the checked value bridge
+ and its replacement boundary
+
+---
+ smt/PreparedUF.md | 36 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 36 insertions(+)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 4fb1ed4..eeeea07 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -260,3 +260,39 @@ a matching symbol alone nor matching truth values justify equality.
+ Test reversed premises, object composition, different function heads,
+ incorrect signs and missing equalities. Only the typed source route
+ supports predicate replay. Boolean arguments remain unsupported.
++
++## Boolean arguments (v57)
++
++Design basis: TypedUF.md, the source gate and choice construction above,
++and the existing equality-fragment theorem eq_round_iff. Keep the original
++challenge and use a source-first proof. Never identify an arbitrary object
++with True on the strength of its truth as a condition.
++
++* During source traversal collect typed IDs of Boolean arguments, plus
++  true and false. For each nonconstant B visit (= B true) and (= B false)
++  with the usual equivalence gates. Reuse SAT variables by typed ID,
++  including when one of these equalities already occurs in the source.
++  The gate clauses force exactly the equality selected by B. This costs
++  two gate visits per distinct argument, independent of tuple arity.
++* In the private refinement query, V is a fresh object sort and vN denotes
++  the value of argument N. Give each Boolean domain position sort V. Map
++  links to equality between value slots, keeping predicate results Boolean.
++  Ordinary object comparisons and predicates keep their original arguments
++  modulo the private names. No finite domain axiom or disequality is needed.
++  A model can interpret V with two distinct elements. Every argument slot
++  is linked by SAT to its selected value. An extra residual model can only
++  prevent completion. Reparse every lifted step against the typed source.
++* The private replay input uses a round wrapper for each Boolean argument.
++  Intern it as an opaque term with a signed guard, using the choice table
++  and its postorder gate frontier. The value is exactly the challenge's
++  RoundBool(B,B). Identity includes sign depth. The choice scan can take
++  quadratic time in the number of distinct wrappers and choices.
++* Keep a Boolean comparison's IFF gate for SAT and the corresponding
++  equality of rounded operands for congruence closure. Conflict rows own
++  this correspondence until primo_free. After proving the ordinary CC
++  clause, transport it to the exact signed SAT body. Expand RoundBool at
++  each endpoint, use eq_round_iff and prove roundedness of the Boolean
++  equivalence. Check the gate endpoint and propagate the equation through
++  negations and the balanced disjunction. This visits each clause leaf
++  once plus the cost of the component proofs. Check both signs, constants,
++  mixed arguments, nested predicates, equivalent formulas and altered links.

@@ -1,0 +1,1026 @@
+From 710d64e8f79fb9d5c7e3c39617c0a8235dc73805 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 02:15:21 +0100
+Subject: [PATCH 13/15] Translate complete typed EUF proofs and read arithmetic
+ Alethe natively
+
+---
+ Makefile              |  15 +-
+ smt/NativeUF.md       |  22 +++
+ smt/lra-alethe.inc    |   7 +
+ smt/shared-alethe.inc |  57 ++++++
+ smt/uf-alethe.c       | 425 ++++++++++++++++++++++++++++++++++++++++++
+ smt/uf-lemmas.inc     | 222 ++++++++++++++++++++++
+ smt/uf-source.inc     | 188 +++++++++++++++++++
+ 7 files changed, 934 insertions(+), 2 deletions(-)
+ create mode 100644 smt/NativeUF.md
+ create mode 100644 smt/shared-alethe.inc
+ create mode 100644 smt/uf-alethe.c
+ create mode 100644 smt/uf-lemmas.inc
+ create mode 100644 smt/uf-source.inc
+
+diff --git a/Makefile b/Makefile
+index 9a10730..c2485c9 100644
+--- a/Makefile
++++ b/Makefile
+@@ -79,6 +79,9 @@ smt/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o build/
+ # Optional independent C11 reader. Do not add a dependency to the default build.
+ SMTLIBC_DIR ?= ../../smtlibc
+ SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
++smt/translate-typed-uf: smt/uf-alethe.c smt/uf-source.inc smt/uf-lemmas.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) smt/uf-alethe.c $(SMTLIBC_SRC) $(LDFLAGS) -o $@
++
+ smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -DSMTLIBC -I$(SMTLIBC_DIR) smt/build-challenge.c $(SMTLIBC_SRC) $(filter %.o,$^) $(LDFLAGS) -o $@
+ 
+@@ -153,7 +156,7 @@ include tests/Makefile
+ # User-generated .umd/.ump files and the local solver checkout are preserved.
+ clean:
+ 	rm -rf build
+-	rm -f $(PROGRAMS) smt/build-typed-challenge
++	rm -f $(PROGRAMS) smt/build-typed-challenge smt/translate-typed-uf smt/prove-typed-lra
+ 
+ # The same printer core is exercised directly by the C regression tests.
+ build/print-dump-library.o: print-dump.c print-dump.h theorem-dump.h build/.compile-flags
+@@ -189,7 +192,15 @@ build/smt/lra-encoding.o: smt/lra-source-terms.inc smt/source-bindings.inc
+ 
+ build/smt/prove-lra.o: smt/alethe-body.inc smt/alethe-boolean.inc smt/alethe-resolution.inc smt/alethe-scope.inc smt/alethe-equality.inc smt/alethe-structural.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+-smt/prove-lra: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
++LRA_PROVER_OBJECTS = $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/smt/lra-encoding.o build/smt/lra-certificate.o build/smt/lra-normalize.o build/smt/linear-normalize.o build/smt/lra-conflicts.o build/smt/assumptions.o build/smt/lra-boolean.o build/smt/lra-bridges.o build/smt/linear-bridges.o build/smt/prove-lra.o build/sat/clauses.o build/sat/proving-clauses.o build/sat/equality.o $(SAT_LRAT) build/proof-stream.o build/prover/core/export.o build/prover/core/record.o build/proof-file.o
++build/smt/typed-lra-certificate.o: smt/lra-certificate.c smt/lra-alethe.inc smt/shared-alethe.inc $(SMTLIBC_DIR)/smtlib.h build/.compile-flags
++	@mkdir -p $(@D)
++	$(CC) $(CPPFLAGS) $(CFLAGS) -DSMTLIBC -I$(SMTLIBC_DIR) -MMD -MP -c $< -o $@
++
++smt/prove-typed-lra: $(subst build/smt/lra-certificate.o,build/smt/typed-lra-certificate.o,$(LRA_PROVER_OBJECTS)) $(SMTLIBC_DIR)/smtlib.c
++	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
++
++smt/prove-lra: $(LRA_PROVER_OBJECTS)
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+ # The two arithmetic domains share the SMT parser and challenge builder.
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+new file mode 100644
+index 0000000..b759f1e
+--- /dev/null
++++ b/smt/NativeUF.md
+@@ -0,0 +1,22 @@
++# Native QF_UF proof reader
++
++Design checklist based on PreparedUF.md (complete proof contract, gate
++rows and choice rows) and TypedUF.md (definition environments, sort
++erasure and source order). The reader implements Primo's complete
++original-source subset. The proof term context borrows the original
++and proof files. Never keep a pointer to an application across calls
++that may grow the graph. Keep term IDs and copy descriptors by value.
++Use the source graph for assumptions. Compare proof literals as ordered
++typed terms before stripping written negations. A proof definition
++introduces an abbreviation, never an input slot. Pop at discharge before
++reading the conclusion. Only explicit earlier global rows may justify a
++binary resolution. Require a unique complementary pivot and exact
++stable residual, then emit a two-parent private LRAT step.
++Keep the independent native theorem and check-solution stages.
++
++Storage covers the mapped files, interned applications, initial rows
++and resolution residuals. Index rows by name. Linear scans over premises
++and output suffice per binary pivot with a variable mark array. The sum
++of intermediate residual lengths can be quadratic. Reject unsupported
++rules and open terms including those in unused steps. Test malformed
++anchors, out-of-scope references, altered signs and resolution order.
+diff --git a/smt/lra-alethe.inc b/smt/lra-alethe.inc
+index 7ebfe2e..cdcdc64 100644
+--- a/smt/lra-alethe.inc
++++ b/smt/lra-alethe.inc
+@@ -154,9 +154,16 @@ void lra_prefix_lemma_read(LraConflict *out,LraExpr *lemma,size_t index,const ch
+   if (cursor!=lemma->n) error(lemma->line,"trailing Alethe steps in source-prefix lemma");
+   step_id=NULL;
+ }
++#ifdef SMTLIBC
++#include "shared-alethe.inc"
++#endif
+ LraCertificate lra_alethe_read(FILE *in,const char *file) {
+   path=file;step_id=NULL;
++#ifdef SMTLIBC
++  LraExpr *root=read_alethe_syntax(in);
++#else
+   LraExpr *root=lra_read(in,file);
++#endif
+   LraCertificate result={.conflicts=alloc(root->n,sizeof(*result.conflicts))};
+   size_t cursor=0;
+   ProofNames names={.root=root,.first=lra_variable_count()};
+diff --git a/smt/shared-alethe.inc b/smt/shared-alethe.inc
+new file mode 100644
+index 0000000..0d514ed
+--- /dev/null
++++ b/smt/shared-alethe.inc
+@@ -0,0 +1,57 @@
++// NativeUF.md. The shared lexer owns framing and spelling. Keep each
++// arithmetic token intact for lra_proof_numbers and the exact GMP checker.
++#include "smtlib.h"
++static LraExpr* read_alethe_syntax(FILE* in) {
++  char* data = NULL;
++  size_t size = 0, cap = 0;
++  do {
++    if (cap > SIZE_MAX / 2) error(0, "oversized proof");
++    cap = cap ? 2 * cap : 65536;
++    char* next = realloc(data, cap);
++    if (!next) error(0, "proof buffer allocation");
++    data = next;
++    size += fread(data + size, 1, cap - size, in);
++    if (ferror(in)) error(0, "proof input error");
++  } while (!feof(in));
++  smt_reader r = smt_read_alethe(data, size);
++  LraExpr* stack[514] = {alloc(1, sizeof(LraExpr))};
++  size_t line = 1, pos = 0;
++  for (;;) {
++    if (!r.depth) {
++      smt_reader header = r;
++      smt_proof_kind k = smt_proof_head(&header);
++      if (k == SMT_PROOF_END) break;
++      if (k == SMT_PROOF_ERROR) error(line, "at byte %zu: %s", header.pos, header.error);
++    }
++    size_t depth = r.depth;
++    smt_event e = smt_next(&r);
++    if (e.kind == SMT_ERROR || e.kind == SMT_EOF)
++      error(line, "invalid Alethe at byte %zu", e.offset);
++    while (pos < e.offset)
++      if (data[pos++] == '\n') ++line;
++    if (e.kind == SMT_CLOSE || e.kind == SMT_END_COMMAND) continue;
++    if (depth > 512) error(line, "nesting exceeds 512");
++    LraExpr *parent = stack[depth], *item = alloc(1, sizeof(*item));
++    item->line = line;
++    if (parent->n == parent->cap) {
++      if (parent->cap > SIZE_MAX / 2 / sizeof(*parent->items)) error(line, "oversized expression");
++      parent->cap = parent->cap ? 2 * parent->cap : 4;
++      LraExpr** items = realloc(parent->items, parent->cap * sizeof(*items));
++      if (!items) error(line, "proof expression allocation");
++      parent->items = items;
++    }
++    parent->items[parent->n++] = item;
++    if (e.kind == SMT_OPEN) {
++      stack[depth + 1] = item;
++      continue;
++    }
++    item->quoted = e.kind == SMT_QUOTED;
++    item->string = e.kind == SMT_STRING;
++    size_t trim = item->quoted || item->string;
++    size_t n = e.length - 2 * trim;
++    item->text = alloc(n + 1, 1);
++    memcpy(item->text, data + e.offset + trim, n);
++  }
++  free(data);
++  return stack[0];
++}
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+new file mode 100644
+index 0000000..ba0d8d5
+--- /dev/null
++++ b/smt/uf-alethe.c
+@@ -0,0 +1,425 @@
++// Complete original QF_UF translator. See NativeUF.md and PreparedUF.md.
++#define _POSIX_C_SOURCE 200809L
++#include <errno.h>
++#include <fcntl.h>
++#include <limits.h>
++#include <stdarg.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++#include "typed.h"
++
++typedef size_t Id;
++typedef struct {
++  Id* v;
++  size_t n, cap;
++} Terms;
++static smt_reader proof;
++static smt_uf_session* session;
++static const smt_problem* graph;
++static FILE *rows, *plan, *statement;
++static Id truth, falsity;
++static const char* file;
++
++static _Noreturn void die(const char* fmt, ...) {
++  fprintf(stderr, "%s byte %zu: ", file, proof.pos);
++  va_list ap;
++  va_start(ap, fmt);
++  vfprintf(stderr, fmt, ap);
++  va_end(ap);
++  fputc('\n', stderr);
++  exit(EXIT_FAILURE);
++}
++static void check(bool ok, const char* msg) {
++  if (!ok) die("%s", msg);
++}
++static void typed(bool ok) {
++  if (!ok) {
++    smt_diagnostic d = smt_uf_error(session);
++    die("term at %zu: %s", d.offset, d.message);
++  }
++}
++static void* array(size_t n, size_t width) {
++  void* p = calloc(n ? n : 1, width);
++  check(p != NULL, "allocation failed");
++  return p;
++}
++static void* grow(void* p, size_t* cap, size_t need, size_t width) {
++  if (*cap >= need) return p;
++  size_t n = *cap ? *cap : 16;
++  while (n < need) {
++    check(n <= SIZE_MAX / 2, "capacity overflow");
++    n *= 2;
++  }
++  check(n <= SIZE_MAX / width, "array overflow");
++  p = realloc(p, n * width);
++  check(p != NULL, "allocation failed");
++  memset((char*)p + *cap * width, 0, (n - *cap) * width);
++  *cap = n;
++  return p;
++}
++#define APPEND(list, value)                                                  \
++  do {                                                                       \
++    (list).v = grow((list).v, &(list).cap, (list).n + 1, sizeof(*(list).v)); \
++    (list).v[(list).n++] = (value);                                          \
++  } while (0)
++static char* format(const char* fmt, ...) {
++  va_list ap;
++  va_start(ap, fmt);
++  int n = vsnprintf(NULL, 0, fmt, ap);
++  va_end(ap);
++  check(n >= 0, "label overflow");
++  char* result = array((size_t)n + 1, 1);
++  va_start(ap, fmt);
++  vsnprintf(result, (size_t)n + 1, fmt, ap);
++  va_end(ap);
++  return result;
++}
++static smt_node node(Id id) {
++  const smt_node* n = smt_get_node(graph, id);
++  check(n != NULL, "invalid term ID");
++  return *n;
++}
++static Id core(smt_operator op, size_t n, const Id* args) {
++  Id result;
++  typed(smt_uf_core(session, op, args, n, &result));
++  return result;
++}
++static Id neg(Id x) { return core(SMT_NOT, 1, &x); }
++static Id eq(Id x, Id y) { return core(SMT_EQ, 2, (Id[]){x, y}); }
++static bool is(Id x, smt_operator op) { return node(x).op == op; }
++static Id child(Id x, size_t i) {
++  smt_node n = node(x);
++  check(i < n.arity, "missing child");
++  return n.children[i];
++}
++static Id expanded(Id id) {
++  Id x;
++  typed(smt_uf_expand(session, id, &x));
++  return x;
++}
++static Id formula(void) {
++  Id id;
++  typed(smt_uf_read_term(session, &proof, &id));
++  check(!node(id).sort, "expected Boolean proof term");
++  return expanded(id);
++}
++static smt_event take(void) {
++  smt_event e = smt_next(&proof);
++  if (e.kind == SMT_ERROR) die("%s", proof.error);
++  return e;
++}
++static smt_event peek(void) {
++  smt_reader r = proof;
++  return smt_next(&r);
++}
++static bool matches(smt_event e, const char* text) {
++  return e.length == strlen(text) && !memcmp(proof.data + e.offset, text, e.length);
++}
++static void expect(const char* text) {
++  if (!matches(take(), text)) die("expected %s", text);
++}
++static void end(void) { check(take().kind == SMT_END_COMMAND, "unexpected command field"); }
++static void index_arg(size_t i) {
++  char buf[32];
++  snprintf(buf, sizeof(buf), "%zu", i);
++  expect(":args");
++  expect("(");
++  expect(buf);
++  expect(")");
++}
++static smt_proof_kind ready(void) {
++  for (;;) {
++    smt_reader r = proof;
++    smt_proof_kind kind = smt_proof_head(&r);
++    if (kind == SMT_PROOF_ERROR) die("%s", r.error);
++    if (kind != SMT_PROOF_DEFINE) return kind;
++    typed(smt_uf_define(session, &proof));
++  }
++}
++static void begin(smt_proof_kind kind, const char* name) {
++  check(ready() == kind, "unexpected proof command");
++  check(smt_proof_head(&proof) == kind, "malformed proof head");
++  if (kind == SMT_PROOF_ANCHOR) {
++    expect(":step");
++    expect(name);
++    end();
++    typed(smt_uf_push(session));
++    return;
++  }
++  expect(name);
++  if (kind == SMT_PROOF_STEP) {
++    expect("(");
++    expect("cl");
++  }
++}
++static void assume(const char* label, Id expected) {
++  begin(SMT_PROOF_ASSUME, label);
++  check(formula() == expected, "incorrect assumption");
++  end();
++}
++static void step(const char* label, const char* rule, const Id* lits, size_t n) {
++  if (!strcmp(rule, "subproof")) {
++    ready();
++    typed(smt_uf_pop(session));
++  }
++  begin(SMT_PROOF_STEP, label);
++  for (size_t i = 0; i < n; ++i)
++    if (formula() != lits[i]) die("wrong conclusion at %s", label);
++  expect(")");
++  expect(":rule");
++  expect(rule);
++}
++static void refs(const char* a, const char* b) {
++  expect(":premises");
++  expect("(");
++  expect(a);
++  if (b) expect(b);
++  expect(")");
++}
++static void emit(FILE* out, Id id, size_t depth, size_t* left) {
++  check(depth <= 1024 && *left, "expanded term limit");
++  --*left;
++  smt_node x = node(id);
++  static const char* ops[] = {"",    "true", "false", "not",      "and", "or",
++                              "xor", "=>",   "=",     "distinct", "ite"};
++  check(x.op <= SMT_ITE && x.op != SMT_DISTINCT &&
++            ((x.op != SMT_EQ && x.op != SMT_IMPLIES && x.op != SMT_XOR) || x.arity == 2),
++        "unsupported replay operator");
++  if (x.arity) fputc('(', out);
++  if (x.op == SMT_USER)
++    fprintf(out, "u%zu", x.function);
++  else
++    fputs(ops[x.op], out);
++  for (size_t i = 0; i < x.arity; ++i) {
++    fputc(' ', out);
++    emit(out, x.children[i], depth + 1, left);
++  }
++  if (x.arity) fputc(')', out);
++}
++static void print_term(FILE* out, Id t) {
++  size_t left = 1000000;
++  emit(out, t, 1, &left);
++}
++static void write_signature(void) {
++  fputs("(set-logic QF_UF)\n(declare-sort U 0)\n", statement);
++  for (size_t i = 0; i < smt_signature_count(graph); ++i) {
++    smt_signature s = *smt_get_signature(graph, i);
++    if (s.kind != SMT_DECLARATION) continue;
++    check(!s.arity || s.result, "predicate replay unsupported");
++    fprintf(statement, "(declare-fun u%zu (", i);
++    for (size_t j = 0; j < s.arity; ++j) {
++      check(s.domain[j] != 0, "Boolean domain replay unsupported");
++      fputs(" U", statement);
++    }
++    fprintf(statement, ") %s)\n", s.result ? "U" : "Bool");
++  }
++}
++
++// Global names remain visible. Anchor-local IDs are checked separately.
++typedef struct {
++  char* name;
++  int* lits;
++  size_t n;
++} Clause;
++static struct {
++  Clause* v;
++  size_t n, cap;
++} db;
++static size_t *slots, capacity;
++static size_t locate(const char* key) {
++  uint64_t h = UINT64_C(14695981039346656037);
++  for (const unsigned char* p = (const unsigned char*)key; *p; ++p)
++    h = (h ^ *p) * UINT64_C(1099511628211);
++  size_t slot = h & (capacity - 1);
++  while (slots[slot] && strcmp(key, db.v[slots[slot] - 1].name)) slot = (slot + 1) & (capacity - 1);
++  return slot;
++}
++static void store(char* name, int* lits, size_t n) {
++  if (db.n >= capacity / 2) {
++    check(capacity <= SIZE_MAX / 2, "too many clauses");
++    capacity = capacity ? capacity * 2 : 64;
++    free(slots);
++    slots = array(capacity, sizeof(*slots));
++    for (size_t i = 0; i < db.n; ++i) slots[locate(db.v[i].name)] = i + 1;
++  }
++  size_t index = locate(name);
++  check(!slots[index], "duplicate global step");
++  APPEND(db, ((Clause){name, lits, n}));
++  slots[index] = db.n;
++}
++static size_t prior(void) {
++  smt_event e = take();
++  check(e.kind == SMT_WORD && capacity, "expected earlier label");
++  char* key = strndup(proof.data + e.offset, e.length);
++  check(key != NULL, "label allocation");
++  size_t id = slots[locate(key)];
++  free(key);
++  check(id, "unknown or local premise");
++  return id;
++}
++static int* vars;
++static size_t varcap;
++static int variables;
++static int number(Id literal, bool fresh) {
++  bool sign = is(literal, SMT_NOT);
++  Id key = sign ? child(literal, 0) : literal;
++  check(!is(key, SMT_NOT), "unreduced sign");
++  if (key >= varcap || !vars[key]) {
++    check(fresh && variables < INT_MAX, "unknown resolution atom");
++    vars = grow(vars, &varcap, key + 1, sizeof(*vars));
++    vars[key] = ++variables;
++  }
++  return sign ? -vars[key] : vars[key];
++}
++static void initial(char* name, Id* lits, size_t n, const char* group) {
++  for (size_t j = 0; j < n; ++j)
++    while (is(lits[j], SMT_NOT) && is(child(lits[j], 0), SMT_NOT)) {
++      char* tag = format("%s.nn%zu", name, j);
++      char* next = format("%s.r", tag);
++      Id old = lits[j];
++      lits[j] = child(child(old, 0), 0);
++      step(tag, "not_not", (Id[]){neg(old), lits[j]}, 2);
++      end();
++      step(next, "resolution", lits, n);
++      refs(name, tag);
++      end();
++      free(tag);
++      free(name);
++      name = next;
++    }
++  int* clause = array(n, sizeof(int));
++  if (group) fprintf(rows, "(%s", group);
++  for (size_t i = 0; i < n; ++i) {
++    clause[i] = number(lits[i], true);
++    if (group) {
++      fputc(' ', rows);
++      print_term(rows, lits[i]);
++    }
++  }
++  if (group) fputs(")\n", rows);
++  store(name, clause, n);
++}
++#include "uf-source.inc"
++// Lemma validation uses the choice set constructed during source traversal.
++#include "uf-lemmas.inc"
++
++static char *dir, *src, *clauses, *trace, *solution;
++static void cleanup(void) {
++  if (solution) unlink(solution);
++  if (trace) unlink(trace);
++  if (clauses) unlink(clauses);
++  if (src) unlink(src);
++  if (dir) rmdir(dir);
++}
++static FILE* output(const char* path) {
++  FILE* f = fopen(path, "wx");
++  check(f != NULL, "cannot create replay files");
++  return f;
++}
++static const char* map_file(const char* path, size_t* size) {
++  int fd = open(path, O_RDONLY);
++  struct stat st;
++  check(fd >= 0 && !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 &&
++            (uintmax_t)st.st_size <= SIZE_MAX,
++        "expected nonempty input file");
++  *size = (size_t)st.st_size;
++  void* data = mmap(NULL, *size, PROT_READ, MAP_PRIVATE, fd, 0);
++  check(data != MAP_FAILED && !close(fd), "cannot map input");
++  return data;
++}
++static void run(char* const argv[], bool verify) {
++  FILE* verdict = verify ? tmpfile() : NULL;
++  check(!verify || verdict, "checker output");
++  pid_t pid = fork();
++  check(pid >= 0, "fork failed");
++  if (!pid) {
++    if (!verify) {
++      int fd = open(clauses, O_RDONLY);
++      if (fd < 0 || dup2(fd, STDIN_FILENO) < 0) _exit(126);
++      if (fd != STDIN_FILENO) close(fd);
++    } else if (dup2(fileno(verdict), STDOUT_FILENO) < 0)
++      _exit(126);
++    execv(argv[0], argv);
++    _exit(127);
++  }
++  int status;
++  pid_t done;
++  do {
++    done = waitpid(pid, &status, 0);
++  } while (done < 0 && errno == EINTR);
++  if (done != pid || !WIFEXITED(status) || WEXITSTATUS(status)) die("failed %s", argv[0]);
++  if (verify) {
++    char buf[64];
++    const char expected[] = "challenge proven\n";
++    rewind(verdict);
++    check(fread(buf, 1, sizeof(buf), verdict) == sizeof(expected) - 1 && !ferror(verdict) &&
++              !memcmp(buf, expected, sizeof(expected) - 1),
++          "unexpected checker verdict");
++    fclose(verdict);
++  }
++}
++int main(int argc, char** argv) {
++  file = argv[0];
++  if (argc != 5) die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump");
++  struct stat st;
++  check(lstat(argv[4], &st) < 0 && errno == ENOENT, "output already exists or is inaccessible");
++  size_t n, m;
++  file = argv[1];
++  const char* data = map_file(file, &n);
++  file = argv[2];
++  const char* input = map_file(file, &m);
++  proof = smt_read_alethe(input, m);
++  smt_diagnostic diag;
++  session = smt_uf_open(data, n, input, m, &diag);
++  if (!session) die("source byte %zu: %s", diag.offset, diag.message);
++  graph = smt_uf_graph(session);
++  check(smt_has_complete_query(graph), "expected complete QF_UF statement");
++  truth = core(SMT_TRUE, 0, NULL);
++  falsity = core(SMT_FALSE, 0, NULL);
++  dir = format("%s.XXXXXX", argv[4]);
++  check(mkdtemp(dir) != NULL, "cannot create private directory");
++  check(!atexit(cleanup), "cleanup registration");
++  src = format("%s/source", dir);
++  trace = format("%s/trace", dir);
++  clauses = format("%s/clauses", dir);
++  solution = format("%s/out.ump", dir);
++  statement = output(src);
++  rows = output(clauses);
++  plan = output(trace);
++  const char* empty = inputs();
++  size_t count = 0;
++  while (ready() == SMT_PROOF_ANCHOR) lemma(count++);
++  resolve_all(empty);
++  check(!fclose(statement) && !fclose(rows) && !fclose(plan), "cannot save replay");
++  for (size_t i = 0; i < db.n; ++i) {
++    free(db.v[i].name);
++    free(db.v[i].lits);
++  }
++  free(db.v);
++  free(slots);
++  free(vars);
++  free(visited);
++  smt_uf_close(session);
++  munmap((void*)input, m);
++  munmap((void*)data, n);
++  char* slash = strrchr(argv[0], '/');
++  check(slash != NULL, "invoke via a path");
++  char* base = strndup(argv[0], (size_t)(slash - argv[0]));
++  check(base != NULL, "executable path");
++  char *prover = format("%s/prove-lrat", base), *checker = format("%s/../check-solution", base);
++  run((char*[]){prover, "--source", argv[3], src, trace, solution, NULL}, false);
++  run((char*[]){checker, argv[3], solution, NULL}, true);
++  check(!link(solution, argv[4]), "publication failed");
++  free(prover);
++  free(checker);
++  free(base);
++  puts("challenge proven");
++  return 0;
++}
+diff --git a/smt/uf-lemmas.inc b/smt/uf-lemmas.inc
+new file mode 100644
+index 0000000..d60c36b
+--- /dev/null
++++ b/smt/uf-lemmas.inc
+@@ -0,0 +1,222 @@
++// An anchor has two disjoint namespaces of units: local assumptions
++// and derived equalities. Resolve references only inside the current frame.
++static Id local(const char* name, Terms facts, Terms derived) {
++  smt_event e = take();
++  const char* text = proof.data + e.offset;
++  size_t n = strlen(name);
++  check(e.kind == SMT_WORD && e.length > n + 2 && !memcmp(text, name, n) && text[n] == '.',
++        "foreign reference");
++  char tag = text[n + 1];
++  check(tag == 'p' || tag == 'e', "expected local equality ID");
++  size_t i = 0;
++  for (size_t j = n + 2; j < e.length; ++j) {
++    unsigned digit = (unsigned)(text[j] - '0');
++    check(digit <= 9 && i <= (SIZE_MAX - digit) / 10 && (j == n + 2 || i), "invalid index");
++    i = i * 10 + digit;
++  }
++  Terms scope = tag == 'p' ? facts : derived;
++  check(i < scope.n, "forward or unknown reference");
++  return scope.v[i];
++}
++static void object(Id id, size_t depth, size_t* left) {
++  check(depth <= 1024 && *left, "object term bound");
++  --*left;
++  smt_node x = node(id);
++  check(x.sort, "expected object term");
++  if (x.op == SMT_ITE) {
++    check(id < visited_capacity && visited[id], "unknown object choice");
++    return;
++  }
++  check(x.op == SMT_USER, "expected object application");
++  for (size_t j = 0; j < x.arity; ++j) object(x.children[j], depth + 1, left);
++}
++static void equality(Id id) {
++  check(is(id, SMT_EQ) && node(id).arity == 2, "expected binary equality");
++  size_t left = 1000000;
++  object(child(id, 0), 1, &left);
++  object(child(id, 1), 1, &left);
++}
++static Id infer(const char* name, Terms facts, Terms derived) {
++  Id id = formula();
++  equality(id);
++  Id a = child(id, 0), b = child(id, 1);
++  expect(")");
++  expect(":rule");
++  smt_event rule = take();
++  if (matches(rule, "refl")) {
++    check(a == b, "invalid reflexivity");
++    end();
++    return id;
++  }
++  bool sym = matches(rule, "symm"), trans = matches(rule, "trans"), cong = matches(rule, "cong");
++  check(sym || trans || cong, "unsupported equality rule");
++  smt_node lhs = node(a), rhs = node(b);
++  if (cong)
++    check(lhs.op == SMT_USER && rhs.op == SMT_USER && lhs.function == rhs.function && lhs.arity &&
++              lhs.arity == rhs.arity,
++          "different congruence heads");
++  expect(":premises");
++  expect("(");
++  Id prev = a;
++  size_t j = 0;
++  while (peek().kind != SMT_CLOSE) {
++    Id ref = local(name, facts, derived);
++    check(is(ref, SMT_EQ), "negative equality premise");
++    Id l = child(ref, 0), r = child(ref, 1);
++    if (sym) check(l == b && r == a, "wrong symmetry endpoints");
++    if (trans) {
++      check(l == prev, "broken transitivity chain");
++      prev = r;
++    }
++    if (cong)
++      check(j < lhs.arity && l == lhs.children[j] && r == rhs.children[j],
++            "wrong congruence argument");
++    ++j;
++  }
++  check(sym     ? j == 1
++        : trans ? (j >= 2 && prev == b)
++                : j == lhs.arity,
++        "incomplete equality inference");
++  expect(")");
++  end();
++  return id;
++}
++static void lemma(size_t i) {
++  char *name = format("lemma.%zu", i), *close = format("%s.discharge", name),
++       *empty = format("%s.empty", name);
++  begin(SMT_PROOF_ANCHOR, close);
++  Terms facts = {0}, derived = {0};
++  while (ready() == SMT_PROOF_ASSUME) {
++    char* label = format("%s.p%zu", name, facts.n);
++    begin(SMT_PROOF_ASSUME, label);
++    free(label);
++    Id x = formula();
++    equality(is(x, SMT_NOT) ? child(x, 0) : x);
++    APPEND(facts, x);
++    end();
++  }
++  check(facts.n > 0, "missing local assumptions");
++  for (;;) {
++    check(ready() == SMT_PROOF_STEP, "expected equality step");
++    smt_reader r = proof;
++    smt_proof_head(&r);
++    if (matches(smt_next(&r), empty)) break;
++    char* label = format("%s.e%zu", name, derived.n);
++    begin(SMT_PROOF_STEP, label);
++    free(label);
++    Id x = infer(name, facts, derived);
++    APPEND(derived, x);
++  }
++  step(empty, "resolution", NULL, 0);
++  expect(":premises");
++  expect("(");
++  Id a = local(name, facts, derived), b = local(name, facts, derived);
++  check(is(a, SMT_EQ) && is(b, SMT_NOT) && child(b, 0) == a, "invalid local contradiction");
++  expect(")");
++  end();
++  free(derived.v);
++  Id* lits = array(facts.n + 1, sizeof(Id));
++  for (size_t j = 0; j < facts.n; ++j) lits[j] = neg(facts.v[j]);
++  lits[facts.n] = falsity;
++  step(close, "subproof", lits, facts.n + 1);
++  expect(":discharge");
++  expect("(");
++  for (size_t j = 0; j < facts.n; ++j) {
++    char* ref = format("%s.p%zu", name, j);
++    expect(ref);
++    free(ref);
++  }
++  expect(")");
++  end();
++  char* f = format("%s.false", name);
++  step(f, "false", (Id[]){neg(falsity)}, 1);
++  end();
++  for (size_t j = 0; j < facts.n; ++j)
++    if (is(facts.v[j], SMT_NOT)) {
++      char* label = format("%s.p%zu.dn", name, j);
++      Id pair[] = {neg(lits[j]), child(facts.v[j], 0)};
++      step(label, "not_not", pair, 2);
++      end();
++      free(label);
++      lits[j] = pair[1];
++    }
++  step(name, "resolution", lits, facts.n);
++  expect(":premises");
++  expect("(");
++  expect(close);
++  expect(f);
++  for (size_t j = 0; j < facts.n; ++j)
++    if (is(facts.v[j], SMT_NOT)) {
++      char* ref = format("%s.p%zu.dn", name, j);
++      expect(ref);
++      free(ref);
++    }
++  expect(")");
++  end();
++  initial(name, lits, facts.n, "cl");
++  free(facts.v);
++  free(lits);
++  free(f);
++  free(close);
++  free(empty);
++}
++static size_t slot(int lit) { return 2 * (size_t)abs(lit) + (lit < 0); }
++static void resolve_all(const char* empty) {
++  if (empty) {
++    step("f", "false", (Id[]){neg(falsity)}, 1);
++    end();
++    step("r0", "resolution", NULL, 0);
++    refs(empty, "f");
++    end();
++    check(smt_next(&proof).kind == SMT_EOF, "trailing proof data");
++    return;
++  }
++  size_t* marks = array(2 * ((size_t)variables + 1), sizeof(size_t));
++  for (size_t serial = 0;; ++serial) {
++    char* label = format("r%zu", serial);
++    begin(SMT_PROOF_STEP, label);
++    int* residual = NULL;
++    size_t n = 0, cap = 0;
++    while (peek().kind != SMT_CLOSE) {
++      residual = grow(residual, &cap, n + 1, sizeof(int));
++      residual[n++] = number(formula(), false);
++    }
++    expect(")");
++    expect(":rule");
++    expect("resolution");
++    expect(":premises");
++    expect("(");
++    size_t a = prior(), b = prior();
++    expect(")");
++    end();
++    Clause l = db.v[a - 1], r = db.v[b - 1];
++    size_t mark = serial * 2 + 1;
++    for (size_t j = 0; j < l.n; ++j) marks[slot(l.lits[j])] = mark;
++    int pivot = 0;
++    for (size_t j = 0; j < r.n; ++j)
++      if (marks[slot(-r.lits[j])] == mark) {
++        check(!pivot || pivot == -r.lits[j], "ambiguous pivot");
++        pivot = -r.lits[j];
++      }
++    check(pivot != 0, "missing pivot");
++    size_t k = 0;
++    for (int side = 0; side < 2; ++side) {
++      Clause c = side ? r : l;
++      for (size_t j = 0; j < c.n; ++j) {
++        int v = c.lits[j];
++        if (v == (side ? -pivot : pivot) || marks[slot(v)] == mark + 1) continue;
++        marks[slot(v)] = mark + 1;
++        check(k < n && residual[k] == v, "incorrect resolution residual");
++        ++k;
++      }
++    }
++    check(k == n, "extra resolution literal");
++    fprintf(plan, "%zu ", db.n + 1);
++    for (size_t j = 0; j < n; ++j) fprintf(plan, "%d ", residual[j]);
++    fprintf(plan, "0 %zu %zu 0\n", a, b);
++    store(label, residual, n);
++    if (!n) break;
++  }
++  free(marks);
++  check(smt_next(&proof).kind == SMT_EOF, "trailing proof data");
++}
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+new file mode 100644
+index 0000000..54310cf
+--- /dev/null
++++ b/smt/uf-source.inc
+@@ -0,0 +1,188 @@
++// PreparedUF.md. Source clauses are numbered before the postorder gates.
++typedef struct {
++  char* label;
++  Id term;
++} Leaf;
++static struct {
++  Leaf* v;
++  size_t n, cap;
++} leaves;
++static Terms choices;
++static bool* visited;
++static size_t visited_capacity, gate_count;
++static void project(char* label, Id id) {
++  smt_node n = node(id);
++  if (n.op != SMT_AND) {
++    APPEND(leaves, ((Leaf){label, id}));
++    return;
++  }
++  for (size_t i = 0; i < n.arity; ++i) {
++    char* name = format("%s.%zu", label, i);
++    Id x = n.children[i];
++    step(name, "and", &x, 1);
++    refs(label, NULL);
++    index_arg(i);
++    end();
++    project(name, x);
++  }
++  free(label);
++}
++static void gate(const char* rule, Id* lits, size_t n, size_t arg) {
++  char* name = format("g%zu", gate_count++);
++  step(name, rule, lits, n);
++  if (arg != SIZE_MAX) index_arg(arg);
++  end();
++  initial(name, lits, n, "gate");
++}
++static void visit(Id id) {
++  smt_node x = node(id);
++  if (x.op == SMT_NOT) {
++    visit(x.children[0]);
++    return;
++  }
++  visited = grow(visited, &visited_capacity, id + 1, sizeof(*visited));
++  if (visited[id]) return;
++  visited[id] = true;
++  for (size_t i = 0; i < x.arity; ++i) visit(x.children[i]);
++  if (x.op == SMT_USER) return;
++  if (x.sort) {
++    check(x.op == SMT_ITE, "expected object ite");
++    APPEND(choices, id);
++    return;
++  }
++  if (x.op == SMT_EQ && node(x.children[0]).sort) return;
++  if (x.op == SMT_TRUE || x.op == SMT_FALSE) {
++    Id v = id == truth ? id : neg(id);
++    gate(id == truth ? "true" : "false", &v, 1, SIZE_MAX);
++    return;
++  }
++  check(x.arity >= 2, "malformed Boolean gate");
++  Id a = x.children[0], b = x.children[1], na = neg(a), nb = neg(b), nx = neg(id);
++  if (x.op == SMT_AND || x.op == SMT_OR) {
++    bool conj = x.op == SMT_AND;
++    Id* long_clause = array(x.arity + 1, sizeof(Id));
++    long_clause[0] = conj ? id : nx;
++    for (size_t i = 0; i < x.arity; ++i) {
++      Id t = x.children[i], nt = neg(t);
++      gate(conj ? "and_pos" : "or_neg", (Id[]){conj ? nx : id, conj ? t : nt}, 2, i);
++      long_clause[i + 1] = conj ? nt : t;
++    }
++    gate(conj ? "and_neg" : "or_pos", long_clause, x.arity + 1, SIZE_MAX);
++    free(long_clause);
++  } else if (x.op == SMT_EQ) {
++    gate("equiv_pos1", (Id[]){nx, a, nb}, 3, SIZE_MAX);
++    gate("equiv_pos2", (Id[]){nx, na, b}, 3, SIZE_MAX);
++    gate("equiv_neg1", (Id[]){id, na, nb}, 3, SIZE_MAX);
++    gate("equiv_neg2", (Id[]){id, a, b}, 3, SIZE_MAX);
++  } else if (x.op == SMT_IMPLIES) {
++    gate("implies_pos", (Id[]){nx, na, b}, 3, SIZE_MAX);
++    gate("implies_neg1", (Id[]){id, a}, 2, SIZE_MAX);
++    gate("implies_neg2", (Id[]){id, nb}, 2, SIZE_MAX);
++  } else {
++    bool ite = x.op == SMT_ITE;
++    check(ite || x.op == SMT_XOR, "unknown Boolean gate");
++    Id c = ite ? x.children[2] : b, nc = neg(c);
++    gate(ite ? "ite_pos1" : "xor_pos1", (Id[]){nx, a, c}, 3, SIZE_MAX);
++    gate(ite ? "ite_pos2" : "xor_pos2", (Id[]){nx, na, ite ? b : nb}, 3, SIZE_MAX);
++    gate(ite ? "ite_neg1" : "xor_neg1", (Id[]){id, a, nc}, 3, SIZE_MAX);
++    gate(ite ? "ite_neg2" : "xor_neg2", (Id[]){id, na, ite ? nb : b}, 3, SIZE_MAX);
++  }
++}
++static void choice(size_t i, bool left) {
++  Id id = choices.v[i], guard = child(id, 0), yes = child(id, 1), no = child(id, 2);
++  Id arm = left ? yes : no, value = left ? truth : falsity, assumption = left ? guard : neg(guard);
++  Id bound = eq(guard, value), fixed = core(SMT_ITE, 3, (Id[]){value, yes, no}),
++     result = eq(id, arm);
++  char* name = format("choice%zu.%s", i, left ? "true" : "false");
++  char *a = format("%s.a", name), *b = format("%s.b", name), *c = format("%s.c", name);
++  char *g = format("%s.g", name), *h = format("%s.h", name), *v = format("%s.v", name),
++       *r = format("%s.r", name);
++  begin(SMT_PROOF_ANCHOR, name);
++  assume(a, assumption);
++  step(c, left ? "true" : "false", (Id[]){left ? truth : neg(falsity)}, 1);
++  end();
++  Id cond = left ? neg(guard) : guard, sign = left ? neg(truth) : falsity;
++  step(g, left ? "equiv_neg1" : "equiv_neg2", (Id[]){bound, cond, sign}, 3);
++  end();
++  step(b, "resolution", &bound, 1);
++  expect(":premises");
++  expect("(");
++  expect(g);
++  expect(a);
++  expect(c);
++  expect(")");
++  end();
++  step(h, "cong", (Id[]){eq(id, fixed)}, 1);
++  refs(b, NULL);
++  end();
++  step(v, "ite_simplify", (Id[]){eq(fixed, arm)}, 1);
++  end();
++  step(r, "trans", &result, 1);
++  refs(h, v);
++  end();
++  Id lits[] = {neg(assumption), result};
++  step(name, "subproof", lits, 2);
++  expect(":discharge");
++  expect("(");
++  expect(a);
++  expect(")");
++  end();
++  initial(name, lits, 2, left ? "then" : "else");
++  free(a);
++  free(b);
++  free(c);
++  free(g);
++  free(h);
++  free(v);
++  free(r);
++}
++static const char* inputs(void) {
++  write_signature();
++  size_t count = smt_assertion_count(graph);
++  Id* roots = array(count, sizeof(Id));
++  for (size_t i = 0; i < count; ++i) {
++    roots[i] = expanded(smt_get_assertion(graph, i)->root);
++    fputs("(assert ", statement);
++    print_term(statement, roots[i]);
++    fputs(")\n", statement);
++    char* label = format("i%zu", i);
++    assume(label, roots[i]);
++    free(label);
++  }
++  fputs("(check-sat)\n", statement);
++  for (size_t i = 0; i < count; ++i) project(format("i%zu", i), roots[i]);
++  free(roots);
++  const char* empty = NULL;
++  Terms pending = {0};
++  for (size_t i = 0; i < leaves.n; ++i) {
++    Leaf entry = leaves.v[i];
++    smt_node x = node(entry.term);
++    char* name = entry.label;
++    bool split = x.op == SMT_OR;
++    size_t n = split ? x.arity : entry.term == falsity ? 0 : 1;
++    Id* lits = array(n, sizeof(Id));
++    for (size_t j = 0; j < n; ++j) {
++      lits[j] = split ? x.children[j] : entry.term;
++      APPEND(pending, lits[j]);
++    }
++    if (split) {
++      name = format("c%zu", i);
++      step(name, "or", lits, n);
++      refs(entry.label, NULL);
++      end();
++      free(entry.label);
++    }
++    if (!n && !empty) empty = name;
++    initial(name, lits, n, NULL);
++    free(lits);
++  }
++  free(leaves.v);
++  for (size_t i = 0; i < pending.n; ++i) visit(pending.v[i]);
++  free(pending.v);
++  for (size_t i = 0; i < choices.n; ++i) {
++    choice(i, true);
++    choice(i, false);
++  }
++  free(choices.v);
++  return empty;
++}

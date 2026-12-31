@@ -1,0 +1,211 @@
+From 3e93b4935c15765dd910ddffa021f0640c7f0e03 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Mon, 21 Dec 2026 02:02:51 +0100
+Subject: [PATCH] Accept spare sorts in source and prepared EUF signatures
+
+---
+ smt/PreparedUF.md         | 22 +++++++++++++++++--
+ smt/prepared-uf.inc       | 46 ++++++++++++++++++++++++++++-----------
+ smt/translate-alethe-uf   | 31 +++++++++++++++++++++++++-
+ tests/test-prepared-uf.py | 25 +++++++++++++++++++++
+ 4 files changed, 108 insertions(+), 16 deletions(-)
+
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 63a23d2..b56d9cb 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -75,8 +75,8 @@ The single-sort and original-source limitations above still apply.
+ Design basis: Primo's source conjunction projection note in
+ docs/leads/alethe-certificate-coverage.md and the balanced meet descent
+ in sat/proving-clauses.c. This is a restricted source reader, not general
+-Boolean normalization. Accept a single QF_UF query with at most one object sort, declared
+-first if present. Boolean symbols must be nullary. Object equality is
++Boolean normalization. Accept a single QF_UF query with at most one used object sort, declared
++before its first use. Boolean symbols must be nullary. Object equality is
+ binary. Conjunction and disjunction require at least two operands. Each assertion is a literal, a flat disjunction
+ of literals, false, or a nested conjunction of those forms.
+ 
+@@ -183,3 +183,21 @@ read the original statement independently. Never trust a supplied
+ expansion as a challenge. Compare nested simultaneous shadowing with
+ explicit substitution, reject duplicate and unbound names, and check
+ original-source assumptions with Carcara and the kernel.
++
++## Unused sort declarations
++
++Follow Primo's unused sort declarations checklist. In prepared and
++source mode index each distinct, nonempty object sort of arity zero.
++Reject Bool redeclarations. Select the carrier on first use in a
++constant or function signature. Check all domains and results even
++for functions absent from the proof. No use means a Boolean-only
++signature. Reject use before declaration or a second used sort.
++The index owns names until the first assertion or check-sat. The
++selected name survives through proof import. Storage is linear in
++sort names and expected lookup time is constant per sort occurrence.
++
++No sort is erased from the source or prepared statement. The legacy
++one-sort serialization retains the selected sort, or an arbitrary
++declared sort when no object terms exist. Unused sorts add no
++symbols to the challenge. Test order, duplicate names, unused
++functions and identical challenges with and without spare sorts.
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+index 0d295aa..5db14ab 100644
+--- a/smt/prepared-uf.inc
++++ b/smt/prepared-uf.inc
+@@ -34,6 +34,32 @@ static void project_source(Expr *e,UfClause add) {
+     add(e->items+1,e->count-1,e->line);
+   } else add(&e,atom(e,"false") ? 0 : 1,e->line);
+ }
++/* PreparedUF.md. Unlike the legacy reader, the SMT-LIB clients
++ * allow extra sort declarations. Only the first non-Boolean result
++ * chooses the carrier, since predicates are not supported. The
++ * existing declaration checker verifies every argument against it. */
++static void prepared_declaration(Expr *e, Index *sorts) {
++  if (form(e, "declare-sort")) {
++    if (e->count != 3 || !atom(e->items[2], "0") || !e->items[1]->text ||
++        !*e->items[1]->text || !strcmp(e->items[1]->text, "Bool"))
++      error(e->line, "expected object sort of arity zero");
++    const char *name = e->items[1]->text;
++    if (lookup(sorts, name)) error(e->line, "duplicate sort '%s'", name);
++    insert(sorts, copy(name), 1);
++    return;
++  }
++  size_t n = form(e, "declare-const") ? 3 : 4;
++  if (e->count != n) error(e->line, "invalid declaration");
++  const Expr *result = e->items[n-1];
++  if (!atom(result, "Bool") && (!sort_name || !*sort_name)) {
++    if (!result->text || !lookup(sorts, result->text))
++      error(result->line, "undeclared object sort");
++    free(sort_name);
++    sort_name = copy(result->text);
++  }
++  if (!sort_name) sort_name = copy(""); /* Boolean-only signature */
++  declaration(e);
++}
+ static void read_prepared(void (*begin)(void),UfClause add,bool source,void (*root)(Expr *)) {
+   Expr *e=expression(0);
+   if (!form(e,"set-logic") || e->count!=2 || !atom(e->items[1],"QF_UF"))
+@@ -45,25 +71,19 @@ static void read_prepared(void (*begin)(void),UfClause add,bool source,void (*ro
+         !atom(e->items[2],"true")) error(e->line,"missing prepared input references");
+     free_expr(e);
+   }
++  Index sorts={0};
+   bool started=false;
+   while (reader.kind!=END) {
+     e=expression(0);
+     bool constant=source && form(e,"declare-const");
+     if (!started && (form(e,"declare-sort") || form(e,"declare-fun") || constant)) {
+-      if (form(e,"declare-sort") && e->count==3 && e->items[1]->text && !*e->items[1]->text)
+-        error(e->line,"empty sort name");
+-      if (constant && (!sort_name || !*sort_name)) {
+-        if (e->count!=3 || !atom(e->items[2],"Bool")) error(e->line,"missing object sort");
+-        if (!sort_name) sort_name=copy("");
+-      }
+-      if (form(e,"declare-fun") && (!sort_name || !*sort_name)) {
+-        if (e->count!=4 || !atom(e->items[3],"Bool") || e->items[2]->text ||
+-            e->items[2]->count) error(e->line,"missing object sort");
+-        if (!sort_name) sort_name=copy(""); /* Boolean-only signature */
+-      }
+-      declaration(e);
++      prepared_declaration(e, &sorts);
+     } else {
+-      if (!started) { begin(); started=true; }
++      if (!started) {
++        for (size_t i=0; i<sorts.capacity; ++i) free((void *)sorts.entries[i].key);
++        free(sorts.entries);
++        begin(); started=true;
++      }
+       if (form(e,"check-sat") && e->count==1 && reader.kind==END) {
+         free_expr(e); return;
+       }
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index 5c6b03e..b647f83 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -69,6 +69,13 @@ def has_let(expr):
+ 
+ def statement(path, source=False):
+     signature, clauses = [], []
++    declared_sorts = {}
++    carrier = None
++
++    def sort_key(name):
++        require(isinstance(name, str), "expected sort identifier")
++        return name[1:-1] if name.startswith("|") else name
++
+     items = iter(commands(path))
+     require(next(items, None) == ("set-logic", "QF_UF"), "expected QF_UF statement")
+     if not source:
+@@ -78,6 +85,24 @@ def statement(path, source=False):
+             item = ("declare-fun", item[1], (), item[2])
+         if form(item, "declare-sort", 3) or form(item, "declare-fun", 4):
+             require(not clauses, "late declaration")
++            if item[0] == "declare-sort":
++                key = sort_key(item[1])
++                require(key and key != "Bool" and key not in declared_sorts and item[2] == "0",
++                        "invalid or duplicate object sort")
++                declared_sorts[key] = item
++                continue
++            _, symbol, domain, result = item
++            require(isinstance(domain, tuple), "expected function domain")
++            if result == "Bool":
++                require(not domain, "unsupported predicate")
++            else:
++                key = sort_key(result)
++                require(key in declared_sorts, "undeclared object sort")
++                require(carrier in (None, key) and all(sort_key(arg) == key for arg in domain),
++                        "expected one used object sort")
++                carrier = key
++                spelling = declared_sorts[key][1]
++                item = ("declare-fun", symbol, (spelling,) * len(domain), spelling)
+             signature.append(item)
+         elif form(item, "assert", 2):
+             if source:
+@@ -88,7 +113,11 @@ def statement(path, source=False):
+             clauses.append(("clause", *literals))
+         elif item == ("check-sat",):
+             require(next(items, None) is None, "command after check-sat")
+-            if not any(form(decl, "declare-sort") for decl in signature):
++            # Only the legacy serialization and proof-term view need a
++            # projected signature. Native replay still reads the original.
++            if declared_sorts:
++                signature.insert(0, declared_sorts[carrier or next(iter(declared_sorts))])
++            else:
+                 names = {decl[1] for decl in signature}
+                 unused = "primo_uf_sort"
+                 while unused in names:
+diff --git a/tests/test-prepared-uf.py b/tests/test-prepared-uf.py
+index 4bf6391..3fe58e4 100644
+--- a/tests/test-prepared-uf.py
++++ b/tests/test-prepared-uf.py
+@@ -111,3 +111,28 @@ with tempfile.TemporaryDirectory() as tmp:
+         body = f'(let ((x{i} (and x{i-1} x{i-1}))) {body})'
+     source_case('(let ((x0 p)) ' + body + ')')
+     assert b'let expansion limit' in run(*build[:-1], '--source', success=False).stderr
++
++    # Extra sort names must never identify two different object carriers.
++    for mode in ('--prepared', '--source'):
++        prefix = '(set-logic QF_UF)'
++        if mode == '--prepared':
++            prefix += '(set-info :primo-input-refs true)'
++        baseline = '(declare-sort I 0)(declare-fun a () I)(assert false)(check-sat)'
++        stmt.write_text(prefix + baseline)
++        run(*build[:-1], mode)
++        expected = challenge.read_bytes()
++        spare = '(declare-sort U 0)(declare-sort |Other| 0)'
++        stmt.write_text(prefix + spare + baseline)
++        run(*build[:-1], mode)
++        assert challenge.read_bytes() == expected
++        if mode == '--prepared':
++            run(*replay)
++        stmt.write_text(prefix + spare + '(declare-fun p () Bool)(assert false)(check-sat)')
++        run(*build[:-1], mode)
++        for invalid in ('(declare-fun dead (U) I)', '(declare-fun dead () U)',
++                        '(declare-sort |U| 0)', '(declare-sort Z 1)', '(declare-sort |Bool| 0)',
++                        '(declare-fun dead () Z)(declare-sort Z 0)'):
++            stmt.write_text(prefix + spare + baseline.replace('(assert false)', invalid+'(assert false)'))
++            run(*build[:-1], mode, success=False)
++            if mode == '--prepared':
++                run(*replay, success=False)
+-- 
+2.53.0
+

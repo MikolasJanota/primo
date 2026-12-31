@@ -19,7 +19,7 @@ give the detailed rules, implementation history and reproduction commands.
 
 | Requested output | What the producer writes | What still needs checking |
 |---|---|---|
-| [Checked export](options.md#checked-proof-export) | `--export-alethe FILE` publishes a complete proof against the original QF_LRA assertions. Explicit symmetry breaking selects [two specific QF_UF forms](options.md#two-value-uf-proof). | Carcara has checked the proof. Independent uM replay is separate. |
+| [Checked export](options.md#checked-proof-export) | `--export-alethe FILE` publishes a complete proof against the original QF_LRA assertions. Explicit symmetry breaking selects [three specific QF_UF forms](options.md#two-value-uf-proof). | Carcara has checked the proof. Independent uM replay is separate. |
 | [Theory fragments](../evidence/alethe-format.md#from-primo-to-the-um-kernel) | `--export-alethe-fragment FILE` writes a prepared statement and theory proofs in `FILE.alethe` for supported UF, LRA or LIA inputs. | Close the Boolean refutation. An original-input claim also needs a derivation of the prepared clauses from the source. |
 | [Source prefix](../evidence/alethe-prefix.md#replaying-a-source-prefix) | `--export-source-prefix FILE` records signed clauses, bindings and applicable witnesses for QF_LRA. | Replay the obligations against the original challenge and reconstruct the refutation. |
 | [UF v1](qf-uf-conflicts.md), [LRA v2](qf-lra-certificates.md), [LIA v3](qf-lia-certificates.md) | `--export-cnf FILE` records prepared clauses and theory conflicts. | Check the theory witnesses and propositional contradiction. This establishes the exported problem. The source conversion remains a separate obligation. |
@@ -108,7 +108,8 @@ and their substitutions before the kernel checks the resulting solution.
 The {download}`qualification script <../../scripts/qualification/uf_swap/check_nested.sh>`
 also changes a resolution premise, a substitution and the challenge to test rejection.
 
-For a **shared domain**, use the {ref}`separate test examples <uf-exchange-examples>`.
+For the [SEQ032 example](certificate-symmetry.md#starting-with-an-smt-lib-problem), use the public CLI and uM v64.
+For other **shared domains**, use the {ref}`separate test examples <uf-exchange-examples>`.
 That writer binds object parameters and discharges adjacent exchanges.
 The {ref}`object replay introduced in v61 <uf-object-replay>` also works in v62. It handles
 the ten archived proofs that v60 rejected. Both Carcara and the independent

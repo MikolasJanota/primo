@@ -183,7 +183,13 @@ The independent-pair form uses one local assumption per Boolean theorem.
 For kernel replay use [the v62 reader](certificate-symmetry.md#testing-a-smaller-proof).
 Versions through v61 reject the inner scope.
 
-In both cases Primo writes a proof only after Carcara checks the original input. This mode accepts
+The third form is a [single projected conjunction](certificate-symmetry.md#starting-with-an-smt-lib-problem)
+beginning with binary object `distinct`, optionally inside `let` bindings.
+It supports the SEQ032 example with unary and binary functions. It needs
+one two-value group, one exclusion (`c3 ≠ c_1` in SEQ032), clauses the writer can project
+directly, and external CaDiCaL. Use uM v64 for independent replay of both SEQ032 and SEQ015.
+
+In all three cases Primo writes a proof only after Carcara checks the original input. This mode accepts
 `--quiet` and has no SAT reporting path.
 An unsupported query, including a satisfiable control, returns an error
 without publishing a proof. See the

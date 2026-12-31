@@ -1,0 +1,265 @@
+From 1c7ce27e442de0e296a9a03ea2e2954e9e94c8bc Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 16:07:24 +0100
+Subject: [PATCH 24/25] UF Bool arguments 3/4: complete from source and lift
+ typed Boolean value slots
+
+---
+ smt/uf-alethe.c     | 64 ++++++++++++++++++++++++++++++++++++---------
+ smt/uf-complete.inc |  6 ++---
+ smt/uf-lemmas.inc   |  4 ++-
+ smt/uf-refine.inc   | 16 ++++++++----
+ smt/uf-source.inc   | 18 +++++++++++--
+ 5 files changed, 85 insertions(+), 23 deletions(-)
+
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index b95df06..0b2a36f 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -216,6 +216,20 @@ static void refs(const char* a, const char* b) {
+   if (b) expect(b);
+   expect(")");
+ }
++// PreparedUF.md v57. Slots are keyed by normalized source term ID.
++static bool* values;
++static size_t value_cap;
++static Terms arguments;
++static bool value_slot(Id id) { return id < value_cap && values[id]; }
++static void register_value(Id id) {
++  if (value_slot(id)) return;
++  values = grow(values, &value_cap, id + 1, sizeof(bool));
++  values[id] = true;
++  APPEND(arguments, id);
++}
++static bool value_comparison(Id id) {
++  return is(id, SMT_EQ) && value_slot(child(id, 0)) && value_slot(child(id, 1));
++}
+ static FILE* residual;
+ static void original_name(FILE* out, smt_span name) {
+   bool quoted = name.offset && source_data[name.offset - 1] == '|';
+@@ -247,7 +261,17 @@ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+     fputs(ops[x.op], out);
+   for (size_t i = 0; i < x.arity; ++i) {
+     fputc(' ', out);
+-    emit(out, x.children[i], depth + 1, left);
++    Id arg = x.children[i];
++    bool rounded = x.op == SMT_USER && !node(arg).sort;
++    if (out == residual && (rounded || value_comparison(id))) {
++      check(value_slot(arg), "unregistered Boolean value");
++      fprintf(out, "v%zu", arg);
++    } else {
++      bool wrap = rounded && out != generating;
++      if (wrap) fputs("(round ", out);
++      emit(out, arg, depth + 1, left);
++      if (wrap) fputc(')', out);
++    }
+   }
+   if (x.arity) fputc(')', out);
+ }
+@@ -255,15 +279,15 @@ static void print_term(FILE* out, Id t) {
+   size_t left = 1000000;
+   emit(out, t, 1, &left);
+ }
+-static void write_signature(void) {
++static void write_signature(bool query_mode) {
+   fputs("(set-logic QF_UF)\n(declare-sort U 0)\n", statement);
++  if (query_mode) fputs("(declare-sort V 0)\n", statement);
+   for (size_t i = 0; i < smt_signature_count(graph); ++i) {
+     smt_signature s = *smt_get_signature(graph, i);
+     if (s.kind != SMT_DECLARATION) continue;
+     fprintf(statement, "(declare-fun u%zu (", i);
+     for (size_t j = 0; j < s.arity; ++j) {
+-      check(s.domain[j] != 0, "Boolean domain replay unsupported");
+-      fputs(" U", statement);
++      fputs(query_mode && !s.domain[j] ? " V" : " U", statement);
+     }
+     fprintf(statement, ") %s)\n", s.result ? "U" : "Bool");
+   }
+@@ -427,21 +451,35 @@ static void run(char* const argv[], bool verify) {
+ #include "uf-complete.inc"
+ int main(int argc, char** argv) {
+   const char* tool = argv[0];
+-  const char* primo =
+-      argc == 8 && !strcmp(argv[1], "--complete") && !strcmp(argv[6], "--refine-with") ? argv[7]
+-                                                                                       : NULL;
+-  if (primo) argc -= 2;
+-  bool complete = argc == 6 && !strcmp(argv[1], "--complete");
++  // Start from the original graph without a prepared fragment. Refinement
++  // lifts only checked object lemmas and uses the normal completion reader.
++  file = tool;
++  bool direct = argc > 1 && !strcmp(argv[1], "--complete-source");
++  bool seeded = argc > 1 && !strcmp(argv[1], "--complete");
++  bool complete = direct || seeded;
+   bool refined = false;
++  const char* primo = NULL;
++  char* completion[6];
+   if (complete) {
+-    --argc;
+-    ++argv;
++    int end = direct ? 5 : 6;
++    if (argc == end + 2 && !strcmp(argv[end], "--refine-with")) primo = argv[end + 1];
++    check(primo || (seeded && argc == end), "invalid completion arguments");
++    // The internal completion tuple has an optional fragment at index 2.
++    completion[0] = argv[1];
++    completion[1] = argv[2];
++    completion[2] = direct ? NULL : argv[3];
++    completion[3] = argv[end - 2];
++    completion[4] = argv[end - 1];
++    completion[5] = NULL;
++    argv = completion;
++    argc = 5;
+   }
+   file = argv[0];
+   if (argc != 5 && !(argc == 6 && !strcmp(argv[5], "--raw")))
+     die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump [--raw]\n"
+         "       translate-typed-uf --complete STATEMENT FRAGMENT CADICAL OUTPUT.alethe "
+-        "[--refine-with PRIMO]");
++         "[--refine-with PRIMO]\n"
++         "       translate-typed-uf --complete-source STATEMENT CADICAL OUTPUT.alethe --refine-with PRIMO");
+   struct stat st;
+   check(lstat(argv[4], &st) < 0 && errno == ENOENT, "output already exists or is inaccessible");
+   size_t n, m;
+@@ -484,6 +522,8 @@ int main(int argc, char** argv) {
+   free(slots);
+   free(vars);
+   free(visited);
++  free(values);
++  free(arguments.v);
+   smt_uf_close(session);
+   munmap((void*)input, m);
+   munmap((void*)data, n);
+diff --git a/smt/uf-complete.inc b/smt/uf-complete.inc
+index 17a78f0..0463b35 100644
+--- a/smt/uf-complete.inc
++++ b/smt/uf-complete.inc
+@@ -36,9 +36,9 @@ static void prepare_prefix(const char* data, size_t n, const char* fragment) {
+     check(wait_child(pid) == 0, "prefix writer failed");
+     return;
+   }
+-  file = fragment;
+-  size_t m;
+-  const char* text = map_file(fragment, &m, true);
++  file = fragment ? fragment : "source prefix";
++  size_t m = 0;
++  const char* text = fragment ? map_file(fragment, &m, true) : "";
+   open_graph(data, n, text, m);
+   generating = output(prefix);
+   statement = rows = fopen("/dev/null", "w");
+diff --git a/smt/uf-lemmas.inc b/smt/uf-lemmas.inc
+index 746d09c..8d6722b 100644
+--- a/smt/uf-lemmas.inc
++++ b/smt/uf-lemmas.inc
+@@ -21,6 +21,7 @@ static Id local(const char* name, Terms facts, Terms derived) {
+ static void object(Id id, size_t depth, size_t* left) {
+   check(depth <= 1024 && *left, "object term bound");
+   --*left;
++  if (value_slot(id)) return;
+   smt_node x = node(id);
+   check(x.sort, "expected object term");
+   if (x.op == SMT_ITE) {
+@@ -108,7 +109,8 @@ static void lemma(size_t i) {
+       endpoint(atom);
+     } else {
+       equality(atom);
+-      check(node(child(atom, 0)).sort, "expected object equality assumption");
++      check(node(child(atom, 0)).sort || value_comparison(atom),
++            "expected object or argument equality assumption");
+     }
+     APPEND(facts, x);
+     end();
+diff --git a/smt/uf-refine.inc b/smt/uf-refine.inc
+index e4d9094..0009497 100644
+--- a/smt/uf-refine.inc
++++ b/smt/uf-refine.inc
+@@ -4,13 +4,15 @@
+ static void residual_query(const char* path) {
+   FILE* saved = statement;
+   statement = output(path);
+-  write_signature();
++  write_signature(true);
++  for (size_t i = 0; i < arguments.n; ++i)
++    fprintf(statement, "(declare-const v%zu V)\n", arguments.v[i]);
+   FILE* out = statement;
+   statement = saved;
+   Id* atoms = array((size_t)variables + 1, sizeof(Id));
+   for (Id i = 0; i < varcap; ++i)
+     if (vars[i]) {
+-      if (predicate(i) || (is(i, SMT_EQ) && node(child(i, 0)).sort))
++      if (predicate(i) || value_comparison(i) || (is(i, SMT_EQ) && node(child(i, 0)).sort))
+         atoms[vars[i]] = i + 1;
+       else
+         fprintf(out, "(declare-const b%d Bool)\n", vars[i]);
+@@ -38,8 +40,9 @@ static void residual_query(const char* path) {
+   check(!ferror(out) && !fclose(out), "cannot save residual query");
+ }
+ static void merge_fragment(const char* original, size_t count) {
+-  size_t n, m;
+-  const char *text = map_file(original, &n, true), *more = map_file(extra, &m, false);
++  size_t n = 0, m;
++  const char *text = original ? map_file(original, &n, true) : "";
++  const char *more = map_file(extra, &m, false);
+   generating = output(combined);
+   fwrite(text, 1, n, generating);
+   fputc('\n', generating);
+@@ -53,7 +56,7 @@ static void merge_fragment(const char* original, size_t count) {
+     if (e.kind != SMT_WORD) continue;
+     const char* key = more + e.offset;
+     bool label = e.length > 6 && !memcmp(key, "lemma.", 6);
+-    if (!label && key[0] != 'u' && key[0] != 'c') continue;
++    if (!label && key[0] != 'u' && key[0] != 'c' && key[0] != 'v') continue;
+     size_t k = label ? 6 : 1, i = 0;
+     if (k == e.length || key[k] < '0' || key[k] > '9') continue;
+     for (; k < e.length && key[k] >= '0' && key[k] <= '9'; ++k) {
+@@ -66,6 +69,9 @@ static void merge_fragment(const char* original, size_t count) {
+     if (label) {
+       check(i <= SIZE_MAX - count, "label overflow");
+       fprintf(generating, "lemma.%zu", count + i);
++    } else if (key[0] == 'v') {
++      check(value_slot(i), "unknown Boolean argument slot");
++      print_term(generating, i);
+     } else if (key[0] == 'u') {
+       const smt_signature* sig = smt_get_signature(graph, i);
+       check(sig && sig->kind == SMT_DECLARATION, "unknown object slot");
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+index 090e399..1d76497 100644
+--- a/smt/uf-source.inc
++++ b/smt/uf-source.inc
+@@ -179,7 +179,11 @@ static void visit(Id id) {
+   if (visited[id]) return;
+   visited[id] = true;
+   for (size_t i = 0; i < x.arity; ++i) visit(x.children[i]);
+-  if (x.op == SMT_USER) return;
++  if (x.op == SMT_USER) {
++    for (size_t i = 0; i < x.arity; ++i)
++      if (!node(x.children[i]).sort) register_value(x.children[i]);
++    return;
++  }
+   if (x.sort) {
+     check(x.op == SMT_ITE, "expected object ite");
+     APPEND(choices, id);
+@@ -272,7 +276,7 @@ static void choice(size_t i, bool left) {
+   free(r);
+ }
+ static const char* inputs(void) {
+-  write_signature();
++  write_signature(false);
+   size_t count = smt_assertion_count(graph);
+   Id* roots = array(count, sizeof(Id));
+   bool wide_xor = false;
+@@ -329,6 +333,16 @@ static const char* inputs(void) {
+   free(leaves.v);
+   for (size_t i = 0; i < pending.n; ++i) visit(pending.v[i]);
+   free(pending.v);
++  if (arguments.n) {
++    register_value(truth);
++    register_value(falsity);
++    for (size_t i = 0; i < arguments.n; ++i) {
++      Id arg = arguments.v[i];
++      if (arg == truth || arg == falsity) continue;
++      visit(eq(arg, truth));
++      visit(eq(arg, falsity));
++    }
++  }
+   for (size_t i = 0; i < choices.n; ++i) {
+     choice(i, true);
+     choice(i, false);

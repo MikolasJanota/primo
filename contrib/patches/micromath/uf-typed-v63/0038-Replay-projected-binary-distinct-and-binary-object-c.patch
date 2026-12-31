@@ -1,0 +1,283 @@
+From bc0945a034ba4e3596a820d9ff19132740a548d6 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 31 Dec 2026 01:52:38 +0100
+Subject: [PATCH] Replay projected binary distinct and binary object congruence
+
+---
+ smt/ObjectLemmas.md   | 23 ++++++++++-
+ smt/object-lemmas.inc | 90 +++++++++++++++++++++++++++++++++----------
+ smt/prove-uf-lemmas.c | 19 +++++----
+ 3 files changed, 103 insertions(+), 29 deletions(-)
+
+diff --git a/smt/ObjectLemmas.md b/smt/ObjectLemmas.md
+index 4494f07..2b4878d 100644
+--- a/smt/ObjectLemmas.md
++++ b/smt/ObjectLemmas.md
+@@ -2,7 +2,7 @@
+ 
+ Local design based on Primo's adjacent-exchange checklist in
+ docs/leads/uf-symmetry-composition.md, TypedUF.md and NestedLemmas.md.
+-Restrict the language to generated flat inputs. Reuse the typed ground
++For flat inputs and projected conjunctions, reuse the typed ground
+ reader for source assumptions and the exact challenge alignment.
+ 
+ * Pack formal object values followed by free constants as balanced
+@@ -25,3 +25,24 @@ reader for source assumptions and the exact challenge alignment.
+   pivots, invalid applications and unmatched challenges. Test original
+   predicate, shared-domain and pigeonhole proofs in both modes, mutation
+   controls and previous Boolean examples under the unchanged kernel.
++
++## A single projected conjunction
++
++For a source beginning with binary object distinct, typed-uf.inc builds
++Not(Eq). Check the distinct_elim, cong, equiv1 and resolution sequence
++including every unchanged conjunct. The normalized formula must compile
++to the original Symbol. Transfer the source theorem, then project through
++the balanced tree by index. Keep these proofs below the schema scratch
++mark until the final application. No source row may enter a binder.
++
++For a binary object function, combine the guarded argument equalities
++by Pair congruence and use the unary Let substitution on the tuple.
++Reflexivity uses eq_reflexive. Fold transitivity in premise order and
++check the final endpoints. These operations take linear work in the
++number of arguments or links apart from term comparisons and kernel
++proof construction. Local Boolean proof search can be exponential.
++Cap discharge at 14 assumptions and local resolution at 16 atoms.
++
++Exercise SEQ032_size2 with the Primo check_projected.py driver. Check
++the same bytes against the original query and reject changes to the
++normalization, projection, equality reasoning and final contradiction.
+diff --git a/smt/object-lemmas.inc b/smt/object-lemmas.inc
+index 1025ee3..ae9b8d9 100644
+--- a/smt/object-lemmas.inc
++++ b/smt/object-lemmas.inc
+@@ -108,7 +108,7 @@ static Theorem premise(Row* r) {
+   return from_outer(r->proof);
+ }
+ static Theorem consequence(Theorem t, Symbol target) {
+-  require(natoms <= 12, "local Boolean width");
++  require(natoms <= 16, "local Boolean width");
+   return small(t, target, natoms, atoms);
+ }
+ static void begin_frame(Expr* cmd) {
+@@ -134,7 +134,7 @@ static void close_frame(Expr* cmd, Row* r) {
+           "bad discharge");
+   size_t n = assumptions[level];
+   Expr* list = at(cmd, 6);
+-  require(n && n <= 10 && list->n == n && r->n == n + 1 && word(r->lit[n], "false") &&
++  require(n && n <= 14 && list->n == n && r->n == n + 1 && word(r->lit[n], "false") &&
+               count > first[level] && !rows[count - 1].n,
+           "subproof shape");
+   Theorem contradiction = premise(&rows[count - 1]);
+@@ -186,18 +186,20 @@ static Theorem join_units(Row* r) {
+   Theorem law = boolean_tautology(impl(impl(extra, boolean.False), goal), 2, vars);
+   return as_impl(apply_fact(law, proof_equation(absurd)), guard, r->clause);
+ }
+-// TypedUF.md and proving-conflicts.c. Congruence for a unary function
+-// is substitution into its Let body, then predicate rounding if needed.
++// TypedUF.md. A binary application packs the two arguments into Pair
++// before the same Let substitution used for unary applications.
+ static Theorem object_cong(Row* r) {
+-  require(r->m == 1 && form(unit(r), "=", 2), "unary congruence");
++  require((r->m == 1 || r->m == 2) && form(unit(r), "=", 2), "application congruence");
+   Expr *e = unit(r), *a = at(e, 1), *b = at(e, 2);
+-  require(a->n == 2 && b->n == 2 && same(at(a, 0), at(b, 0)) &&
+-              binary(unit(r->prem[0]), "=", at(a, 1), at(b, 1)),
+-          "congruence endpoints");
++  require(a->n == r->m + 1 && b->n == a->n && same(at(a, 0), at(b, 0)), "application head");
++  for (size_t i = 0; i < r->m; i++)
++    require(binary(unit(r->prem[i]), "=", at(a, i + 1), at(b, i + 1)), "congruence endpoints");
+   size_t fn = 0;
+   while (fn < declaration_count && !named(at(a, 0), smt_get_signature(graph, fn)->name)) fn++;
+-  require(fn < declaration_count && smt_get_signature(graph, fn)->arity == 1,
++  require(fn < declaration_count && smt_get_signature(graph, fn)->arity == r->m,
+           "declared application required");
++  Theorem args = premise(r->prem[0]);
++  if (r->m == 2) args = logic_eq_congruence(boolean.Pair, args, premise(r->prem[1]));
+   ThmBody h = children(r->clause, equality_axioms.Eq);
+   ThmBody l = *get_thm(theory_node(h.x).definition), rr = *get_thm(theory_node(h.y).definition);
+   require(l.f == decls[fn] && l.f == rr.f && l.y == Y && rr.y == Y, "application data");
+@@ -215,9 +217,8 @@ static Theorem object_cong(Row* r) {
+     Theorem x = proof_expand_once(f, l.x, Y), y = proof_expand_once(f, rr.x, Y);
+     t = logic_rewrite(t, proof_congruence(equality_axioms.Eq, proof_symm(x), proof_symm(y)));
+   }
+-  require(get_thm(t)->x == r->prem[0]->clause && get_thm(t)->y == r->clause,
+-          "congruence conclusion");
+-  return bool_implication_transitive(premise(r->prem[0]), t);
++  require(get_thm(t)->x == get_thm(args)->y && get_thm(t)->y == r->clause, "congruence conclusion");
++  return bool_implication_transitive(args, t);
+ }
+ static Theorem object_step(Row* r, Expr* rule) {
+   Row* p = r->prem[0];
+@@ -230,19 +231,27 @@ static Theorem object_step(Row* r, Expr* rule) {
+   }
+   if (word(rule, "resolution") && p && p->kind == WIDE) return join_units(r);
+   if (word(rule, "cong")) return object_cong(r);
++  if (word(rule, "refl")) {
++    require(!r->m && form(unit(r), "=", 2) && same(at(unit(r), 1), at(unit(r), 2)), "reflexivity");
++    ThmBody eq = children(r->clause, equality_axioms.Eq);
++    return logic_from_truth(guard, proof_equation(eq_reflexive(eq.x)));
++  }
+   if (word(rule, "symm") || word(rule, "trans") || word(rule, "not_symm")) {
+     bool neg = word(rule, "not_symm"), trans = word(rule, "trans");
+-    require(r->m == (trans ? 2u : 1u) && !r->args && r->n == 1, "equality step");
++    require((trans ? r->m >= 2 : r->m == 1) && !r->args && r->n == 1, "equality step");
+     Theorem path = premise(p);
+     Symbol q = p->clause;
+     if (neg) q = children(q, boolean.Not).x;
+     ThmBody a = children(q, equality_axioms.Eq);
+     Theorem law;
+     if (trans) {
+-      ThmBody b = children(r->prem[1]->clause, equality_axioms.Eq);
+-      require(b.x == a.y, "transitivity chain");
+-      path = bool_implications_conjoin(path, premise(r->prem[1]));
+-      law = eq_transitivity(a.x, a.y, b.y);
++      for (size_t i = 1; i < r->m; i++) {
++        ThmBody b = children(r->prem[i]->clause, equality_axioms.Eq);
++        require(a.y == b.x, "transitivity chain");
++        path = logic_eq_transitive(path, premise(r->prem[i]));
++        a.y = b.y;
++      }
++      return path;
+     } else if (neg) {
+       Theorem eq = proof_diagonal_congruence(boolean.Not, eq_symmetric_values(a.x, a.y));
+       require(get_thm(eq)->out == p->clause && get_thm(eq)->f == r->clause, "negative symmetry");
+@@ -285,7 +294,7 @@ static Theorem object_step(Row* r, Expr* rule) {
+   for (size_t i = 0; i < r->n; i++) literals(r->lit[i]);
+   for (size_t i = 0; i < r->m; i++)
+     for (size_t j = 0; j < r->prem[i]->n; j++) literals(r->prem[i]->lit[j]);
+-  require(natoms <= 12, "resolution width budget");
++  require(natoms <= 16, "resolution width budget");
+   if (!r->m) return weaken(boolean_tautology(r->clause, natoms, atoms), r->clause);
+   Theorem path = premise(p);
+   for (size_t i = 1; i < r->m; i++) path = bool_implications_conjoin(path, premise(r->prem[i]));
+@@ -465,9 +474,38 @@ static void apply_schema(Row* r) {
+   s->uses++;
+   object_apps++;
+ }
++// typed-uf.inc compiles binary object distinct as Not(Eq). Check the
++// entire Alethe bridge before reusing that same guarded proposition.
++static Expr* object_source(Expr* cmd) {
++  Row* src = rows;
++  Expr *before = unit(src), *d = at(before, 1);
++  require(conjunction(before) && form(d, "distinct", 2), "expected leading binary distinct");
++  Row* elim = fresh_row(cmd);
++  fields(cmd, elim);
++  Expr *eq = unit(elim), *after_d = at(eq, 2);
++  require(!elim->m && !elim->args && binary(eq, "=", d, after_d) && form(after_d, "not", 1) &&
++              binary(at(after_d, 1), "=", at(d, 1), at(d, 2)),
++          "distinct expansion");
++  visible[count++] = SIZE_MAX;
++  Row* cong = shell("cong", elim, NULL);
++  Expr* after = at(unit(cong), 2);
++  require(binary(unit(cong), "=", before, after) && conjunction(after) && after->n == before->n &&
++              same(at(after, 1), after_d),
++          "source congruence");
++  for (size_t i = 2; i < before->n; i++)
++    require(same(at(before, i), at(after, i)), "changed conjunct");
++  Row* link = shell("equiv1", cong, NULL);
++  require(link->n == 2 && negative(link->lit[0], before) && same(link->lit[1], after),
++          "source direction");
++  Row* normalized = shell("resolution", src, link);
++  require(same(unit(normalized), after) && formula(after) == src->clause, "source alignment");
++  normalized->proof = src->proof;
++  normalized->clause = src->clause;
++  visible[count - 1] = 0;
++  return command();
++}
+ static Theorem object_replay(Expr* cmd, Theorem aligned) {
+   Symbol original = guard;
+-  schema_mark = theory_scratch_mark();
+   free_slot = calloc(declaration_count, sizeof(size_t));
+   require(free_slot, "declaration slots");
+   for (size_t i = 0; i < declaration_count; i++)
+@@ -475,6 +513,18 @@ static Theorem object_replay(Expr* cmd, Theorem aligned) {
+       proof_recipes_add_constructor(decls[i]);
+     else
+       free_slot[i] = free_count++;
++  if (word(at(cmd, 0), "step")) cmd = object_source(cmd);
++  while (word(at(cmd, 0), "step") && word(at(cmd, 4), "and")) {
++    Row* r = fresh_row(cmd);
++    fields(cmd, r);
++    r->clause = object_clause(r);
++    r->proof = object_step(r, at(cmd, 4));
++    require(get_thm(r->proof)->y == r->clause, "projection alignment");
++    count++;
++    cmd = command();
++  }
++  require(word(at(cmd, 0), "anchor") && cmd->n == 5, "object binder required");
++  schema_mark = theory_scratch_mark();
+   for (;; cmd = command()) {
+     if (word(at(cmd, 0), "anchor")) {
+       if (level && count == first[level] + assumptions[level]) seal_frame();
+@@ -519,7 +569,7 @@ static Theorem object_replay(Expr* cmd, Theorem aligned) {
+     }
+     for (size_t i = 0; i < r->m; i++) {
+       Row* p = r->prem[i];
+-      require(visible[p - rows] <= level && (!in_schema || (size_t)(p - rows) >= input.count),
++      require(visible[p - rows] <= level && (!in_schema || (size_t)(p - rows) >= scope_first),
+               "escaped premise");
+     }
+     if (word(rule, "and_neg")) {
+diff --git a/smt/prove-uf-lemmas.c b/smt/prove-uf-lemmas.c
+index 057b41b..23420fa 100644
+--- a/smt/prove-uf-lemmas.c
++++ b/smt/prove-uf-lemmas.c
+@@ -179,8 +179,8 @@ static void fields(Expr* cmd, Row* r) {
+       require(word(key, ":premises") && !r->m, "invalid or duplicate field");
+       for (size_t j = 0; j < list->n; j++) {
+         Row* p = lookup(at(list, j));
+-        bool inherited = scope && j == 1 && p && p->kind == UNIVERSAL &&
+-                         r->prem[0]->kind == INSTANCE_PAIR;
++        bool inherited =
++            scope && j == 1 && p && p->kind == UNIVERSAL && r->prem[0]->kind == INSTANCE_PAIR;
+         require(p && !p->hidden && (p->scope == scope || inherited),
+                 "unknown or out-of-scope premise");
+         r->prem[r->m++] = p;
+@@ -336,9 +336,10 @@ static Symbol value(size_t id, unsigned depth) {
+   Symbol x = value(n->children[0], depth + 1);
+   if (n->op == SMT_NOT) return unary(boolean.Not, x);
+   Symbol y = value(n->children[1], depth + 1);
+-  if (n->op == SMT_EQ) {
++  if (n->op == SMT_EQ || n->op == SMT_DISTINCT) {
+     require(smt_get_node(graph, n->children[0])->sort, "expected object equality");
+-    return atom(eq_value(x, y));
++    Symbol eq = atom(eq_value(x, y));
++    return n->op == SMT_EQ ? eq : unary(boolean.Not, eq);
+   }
+   return term(op(n->op), x, y);
+ }
+@@ -844,6 +845,9 @@ static Theorem replay(void) {
+     location = e.offset;
+     require(!empty && e.kind == SMT_OPEN && count < row_limit, "unexpected command or row limit");
+     Expr* cmd = read_expr(e, 0);
++    if (count == 1 && inputs == input.count && word(at(cmd, 0), "step") &&
++        word(at(cmd, 4), "distinct_elim"))
++      return object_replay(cmd, aligned);
+     if (inputs == input.count && word(at(cmd, 0), "anchor")) {
+       if (scope) {
+         require(!closing && cmd->n == 3 && word(at(cmd, 1), ":step"),
+@@ -877,8 +881,7 @@ static Theorem replay(void) {
+       if (++inputs == input.count)
+         project(guard, 0, inputs, as_impl(proof_symm(bool_implies_refl(guard)), guard, guard));
+     } else if (closing && count == first) {
+-      require(form(cmd, "assume", 2) && !same(closing, r->label) &&
+-                  !same(scope->label, r->label),
++      require(form(cmd, "assume", 2) && !same(closing, r->label) && !same(scope->label, r->label),
+               "expected one local guard");
+       r->n = 1;
+       r->lit[0] = at(cmd, 2);
+@@ -891,8 +894,8 @@ static Theorem replay(void) {
+                   at(cmd, 6)->n == 1 && same(at(at(cmd, 6), 0), assumption->label),
+               "invalid guard discharge");
+       Expr* cl = at(cmd, 2);
+-      require(form(cl, "cl", 2) && negative(at(cl, 1), unit(assumption)) &&
+-                  last->kind == CLAUSE && same(at(cl, 2), unit(last)),
++      require(form(cl, "cl", 2) && negative(at(cl, 1), unit(assumption)) && last->kind == CLAUSE &&
++                  same(at(cl, 2), unit(last)),
+               "incorrect guard conclusion");
+       r->n = 2;
+       r->lit[0] = at(cl, 1);
+-- 
+2.53.0
+

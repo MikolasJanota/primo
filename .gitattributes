@@ -19,3 +19,5 @@ contrib/patches/micromath/uf-let-v46/*.patch -whitespace
 contrib/patches/micromath/uf-sort-v47/*.patch -whitespace
 contrib/patches/micromath/uf-typed-v61/*.patch -whitespace
 contrib/patches/micromath/uf-typed-v62/*.patch -whitespace
+contrib/patches/micromath/uf-typed-v63/*.patch -whitespace
+contrib/patches/micromath/uf-typed-v64/*.patch -whitespace

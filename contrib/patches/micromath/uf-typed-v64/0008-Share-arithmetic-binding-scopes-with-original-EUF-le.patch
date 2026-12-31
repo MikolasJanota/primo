@@ -1,0 +1,505 @@
+From 03bfb9ee08c8c1b470a712d912e50c9ec9251635 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Mon, 21 Dec 2026 01:45:31 +0100
+Subject: [PATCH] Share arithmetic binding scopes with original EUF let replay
+
+---
+ Makefile                  |   3 +-
+ smt/PreparedUF.md         |  20 ++++++++
+ smt/build-challenge.c     |  39 ++++++++++++++-
+ smt/lra-source-terms.inc  |  47 +++---------------
+ smt/prepared-uf.inc       |   9 ++++
+ smt/primo.c               |   1 +
+ smt/source-bindings.inc   |  44 +++++++++++++++++
+ smt/translate-alethe-uf   |  17 ++++++-
+ smt/uf-let.inc            | 101 ++++++++++++++++++++++++++++++++++++++
+ tests/test-prepared-uf.py |  26 +++++++++-
+ 10 files changed, 263 insertions(+), 44 deletions(-)
+ create mode 100644 smt/source-bindings.inc
+ create mode 100644 smt/uf-let.inc
+
+diff --git a/Makefile b/Makefile
+index 4564eb9..4d9eaa7 100644
+--- a/Makefile
++++ b/Makefile
+@@ -178,7 +178,8 @@ definitions/build-rational-challenge: build/kernel.o build/theorem-dump.o build/
+ prover/prove-rationals: $(COMMON) $(DEFINITIONS) build/prover/sets/theorems.o build/prover/arithmetic/theorems.o build/prover/rationals/theorems.o build/proof-stream.o build/proof-file.o build/prover/core/export.o build/prover/core/record.o build/prover/core/theory-cli.o build/prover/prove-rationals.o
+ 	$(CC) $(CFLAGS) $(LDFLAGS) $(RECORD_FLAGS) $^ -lgmp -o $@
+ 
+-build/smt/primo.o build/smt/build-challenge.o: smt/prepared-uf.inc
++build/smt/primo.o build/smt/build-challenge.o: smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc
++build/smt/lra-encoding.o: smt/lra-source-terms.inc smt/source-bindings.inc
+ 
+ build/smt/prove-lra.o: smt/alethe-body.inc smt/alethe-boolean.inc smt/alethe-resolution.inc smt/alethe-scope.inc smt/alethe-equality.inc smt/alethe-structural.inc smt/source-prefix.inc smt/source-formula.inc smt/source-substitution.inc smt/source-cases.inc smt/source-facts.inc smt/source-fact-reader.inc
+ 
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 08e20a0..63a23d2 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -163,3 +163,23 @@ Apply conditional_predicate to obtain the guarded equality, then
+ boolean_equation to match the signed clause. Only kernel-checked
+ theorems enter SAT replay. Check changed branch endpoints, mixed sorts,
+ nested choices, shared occurrences and both polarities.
++
++## Shared source let bindings
++
++Use the simultaneous scope rule in LRA.md and lra-source-terms.inc.
++Both frontends validate all pairs, evaluate each right hand side in
++the enclosing environment, then install one frame for the body.
++Use linked Local entries and borrowed names. Duplicate detection is
++quadratic in frame width, lookup linear in active bindings. Keep
++the LRA exact-value cache and macro call scopes local to arithmetic.
++
++EUF replaces local occurrences with already resolved expressions,
++including object terms. Reject local function heads and check even
++unused definitions. Keep borrowed tokens and application nodes alive
++through the assertion callback. Bound expanded size and depth before
++walking a shared term as a tree. The normalizer prints the same
++assertions for proof production and translation. Both native clients
++read the original statement independently. Never trust a supplied
++expansion as a challenge. Compare nested simultaneous shadowing with
++explicit substitution, reject duplicate and unbound names, and check
++original-source assumptions with Carcara and the kernel.
+diff --git a/smt/build-challenge.c b/smt/build-challenge.c
+index 717e808..6110882 100644
+--- a/smt/build-challenge.c
++++ b/smt/build-challenge.c
+@@ -383,6 +383,7 @@ static Symbol named_tree(Symbol op, const Symbol *items, size_t count, Symbol em
+   }
+   label(s,name,2,2); return s;
+ }
++#define uf_alloc allocate
+ #include "prepared-uf.inc"
+ static Symbol *clauses;
+ static size_t count, capacity;
+@@ -522,8 +523,33 @@ static Symbol named(const char *name) {
+   }
+   return s;
+ }
++static void print_term(Expr *e) {
++  if (e->text) {
++    if (e->quoted) putchar('|');
++    fputs(e->text, stdout);
++    if (e->quoted) putchar('|');
++    return;
++  }
++  putchar('(');
++  for (size_t i = 0; i < e->count; ++i) {
++    if (i) putchar(' ');
++    print_term(e->items[i]);
++  }
++  putchar(')');
++}
++static void print_assertion(Expr *e) {
++  fputs("(assert ", stdout);
++  print_term(e);
++  puts(")");
++}
++static void no_signature(void) {}
++static void clear_input(void) {
++  for (size_t i=0; i<declaration_count; ++i) free(declarations[i].name);
++  free(declarations); free(sort_name); free(source_names.entries);
++}
+ static void usage(FILE *out) {
+   fputs("Usage: smt/build-challenge AXIOMS.umd INPUT CHALLENGE.umd [--prepared|--source]\n"
++        "       smt/build-challenge --expand-lets INPUT (print source assertions only)\n"
+         "Use --prepared for Primo prepared QF_UF SMT-LIB.\n"
+         "Encode object equalities and Boolean-variable clauses from primo-conflicts version 1.\n"
+         "Load at least the equality fragment; trailing conflicts are optional and ignored.\n"
+@@ -531,6 +557,16 @@ static void usage(FILE *out) {
+ }
+ int main(int argc, char **argv) {
+   if (argc == 2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout); return 0; }
++  if (argc == 3 && !strcmp(argv[1], "--expand-lets")) {
++    FILE *file = cli_fopen(argv[2], "rb");
++    if (!file) return EXIT_FAILURE;
++    reader = (Reader){.file=file,.path=argv[2],.line=1};
++    take(); next();
++    read_prepared(no_signature, NULL, true, print_assertion);
++    free(reader.word);
++    clear_input();
++    return fclose(file) || fflush(stdout) || ferror(stdout) ? EXIT_FAILURE : 0;
++  }
+   bool prepared=argc==5 && !strcmp(argv[4],"--prepared");
+   bool source=argc==5 && !strcmp(argv[4],"--source");
+   if (!prepared && !source && argc != 4) { usage(stderr); return EXIT_FAILURE; }
+@@ -566,8 +602,7 @@ int main(int argc, char **argv) {
+   require(dump_theorem_snapshot_metadata(out,&metadata),"write challenge dump");
+   require(fflush(out) == 0,"flush challenge output");
+   if (out != stdout) require(fclose(out) == 0,"close challenge output");
+-  for (size_t i=0; i<declaration_count; ++i) free(declarations[i].name);
+-  free(declarations); free(sort_name); free(source_names.entries); free(output_names.entries); free(terms);
++  clear_input(); free(output_names.entries); free(terms);
+   free_theorem_metadata(&metadata);
+   return 0;
+ }
+diff --git a/smt/lra-source-terms.inc b/smt/lra-source-terms.inc
+index 982e59a..1692985 100644
+--- a/smt/lra-source-terms.inc
++++ b/smt/lra-source-terms.inc
+@@ -18,14 +18,6 @@ static size_t function_count, function_cap;
+ static bool keyword(const Expr *e) {
+   return e->text && !e->quoted && !e->string && e->text[0] == ':' && e->text[1];
+ }
+-static bool identifier_token(const Expr *e) {
+-  if (!e->text || e->string)
+-    return false;
+-  if (e->quoted)
+-    return true;
+-  return *e->text && !isdigit((unsigned char)*e->text) && *e->text != ':' && *e->text != '#' &&
+-         strcmp(e->text, "!") && strcmp(e->text, "let") && strcmp(e->text, "_");
+-}
+ static SourceFunction *source_function(const char *name) {
+   for (size_t i = function_count; i; i--)
+     if (!strcmp(functions[i - 1].command->items[1]->text, name))
+@@ -90,12 +82,9 @@ typedef struct Local {
+   bool attempted;
+   mpq_ptr cached;
+ } Local;
+-static Local *lookup_local(Local *scope, const char *name) {
+-  for (; scope; scope = scope->next)
+-    if (!strcmp(scope->name, name))
+-      return scope;
+-  return NULL;
+-}
++static size_t binding_count(const Expr *e) { return e->n; }
++static bool binding_string(const Expr *e) { return e->string; }
++#include "source-bindings.inc"
+ static bool boolean_op(const char *op) {
+   return !strcmp(op, "not") || !strcmp(op, "and") || !strcmp(op, "or") || !strcmp(op, "xor") ||
+          !strcmp(op, "=>");
+@@ -270,19 +259,6 @@ typedef struct {
+   bool exact;
+   EvalStage stage;
+ } EvalFrame;
+-static void validate_bindings(const Expr *list, bool formals) {
+-  if (list->text || (!formals && !list->n))
+-    fail(list->line, "expected binding list");
+-  for (size_t i = 0; i < list->n; i++) {
+-    Expr *pair = list->items[i];
+-    count(pair, 2);
+-    if (!identifier_token(pair->items[0]))
+-      fail(pair->line, "expected binding name");
+-    for (size_t j = 0; j < i; j++)
+-      if (!strcmp(pair->items[0]->text, list->items[j]->items[0]->text))
+-        fail(pair->line, "duplicate let binding or formal parameter");
+-  }
+-}
+ static Evaluated evaluate(const Expr *expr, Local *scope, bool exact, bool types) {
+   EvalFrame *stack = NULL;
+   size_t depth = 0, cap = 0;
+@@ -376,20 +352,13 @@ static Evaluated evaluate(const Expr *expr, Local *scope, bool exact, bool types
+       out = apply_values(e, f->args, f->count, f->exact, types);
+     else if (f->stage != BODY) {
+       bool call = f->stage == CALL_ARGS;
+-      Local *env = call ? NULL : f->scope;
++
+       const Expr *list = call ? f->fn->command->items[2] : e->items[1];
+       f->locals = resize(NULL, f->count, sizeof(*f->locals));
+-      for (size_t i = 0; i < f->count; i++) {
+-        Expr *pair = list->items[i];
+-        if (call)
+-          expect(f->args[i].value, sort(pair->items[1]), e->line);
+-        f->locals[i] = (Local){.name = pair->items[0]->text,
+-                               .value = f->args[i],
+-                               .next = env,
+-                               .rhs = call ? e->items[i + 1] : pair->items[1],
+-                               .outer = f->scope};
+-        env = f->locals + i;
+-      }
++      if (call)
++        for (size_t i = 0; i < f->count; i++)
++          expect(f->args[i].value, sort(list->items[i]->items[1]), e->line);
++      Local *env = bind_values(list, f->locals, f->args, f->scope, call ? e : NULL);
+       if (types && call)
+         out = (Evaluated){.value = {.sort = f->fn->result}};
+       else if (call && source_only && cached_call(f->fn, f->args, f->count, f->exact))
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+index 02d095c..0d295aa 100644
+--- a/smt/prepared-uf.inc
++++ b/smt/prepared-uf.inc
+@@ -1,3 +1,5 @@
++#include "uf-let.inc"
++#undef uf_alloc
+ /* PreparedUF.md. The two clients independently encode the same ordered
+  * assertion stream. No proof input is consulted by the challenge builder. */
+ /* Source mode distinguishes Boolean equivalence from object equality
+@@ -67,12 +69,19 @@ static void read_prepared(void (*begin)(void),UfClause add,bool source,void (*ro
+       }
+       if (!form(e,"assert") || e->count!=2) error(e->line,"expected assertion or final check-sat");
+       Expr *a=e->items[1];
++      Application *arena=NULL;
++      if (source && has_binding(a)) {
++        Evaluated result=resolve_source(a,NULL,&arena);
++        if (!result.boolean) error(a->line,"expected Boolean assertion");
++        a=result.term;
++      }
+       if (source && root) root(a);
+       else if (source) project_source(a,add);
+       else if (form(a,"or")) {
+         if (a->count<3) error(a->line,"expected at least two disjuncts");
+         add(a->items+1,a->count-1,a->line);
+       } else add(e->items+1,atom(a,"false") ? 0 : 1,a->line);
++      while (arena) { Application *next=arena->next; free(arena); arena=next; }
+     }
+     free_expr(e);
+   }
+diff --git a/smt/primo.c b/smt/primo.c
+index 01f479e..8f10d57 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -271,6 +271,7 @@ static PrimoLiteral literal(const Expr *e) {
+   size_t a=data_term(e->items[1],false), b=data_term(e->items[2],false);
+   return (PrimoLiteral){neg ? PRIMO_NEQ : PRIMO_EQ,a,b};
+ }
++#define uf_alloc primo_alloc
+ #include "prepared-uf.inc"
+ /* PreparedUF.md. Children are interned before the parent. No pointer
+  * into the gate array crosses a recursive call. */
+diff --git a/smt/source-bindings.inc b/smt/source-bindings.inc
+new file mode 100644
+index 0000000..9477632
+--- /dev/null
++++ b/smt/source-bindings.inc
+@@ -0,0 +1,44 @@
++/* LRA.md and PreparedUF.md. Clients supply their own Expr and evaluated
++ * payload. Only enter a frame after every RHS was checked in outer.
++ * Macro formals hide the caller scope but retain it for lazy arguments. */
++static bool identifier_token(const Expr *e) {
++  if (!e->text || binding_string(e))
++    return false;
++  if (e->quoted)
++    return true;
++  return *e->text && !isdigit((unsigned char)*e->text) && *e->text != ':' && *e->text != '#' &&
++         strcmp(e->text, "!") && strcmp(e->text, "let") && strcmp(e->text, "_");
++}
++static Local *lookup_local(Local *scope, const char *name) {
++  for (; scope; scope = scope->next)
++    if (!strcmp(scope->name, name))
++      return scope;
++  return NULL;
++}
++static void validate_bindings(const Expr *list, bool formals) {
++  if (list->text || (!formals && !binding_count(list)))
++    fail(list->line, "expected binding list");
++  for (size_t i = 0; i < binding_count(list); i++) {
++    Expr *pair = list->items[i];
++    if (binding_count(pair) != 2) fail(pair->line, "expected a binding pair");
++    if (!identifier_token(pair->items[0]))
++      fail(pair->line, "expected binding name");
++    for (size_t j = 0; j < i; j++)
++      if (!strcmp(pair->items[0]->text, list->items[j]->items[0]->text))
++        fail(pair->line, "duplicate let binding or formal parameter");
++  }
++}
++static Local *bind_values(const Expr *list, Local *locals, Evaluated *values,
++                          Local *outer, const Expr *call) {
++  Local *env = call ? NULL : outer;
++  for (size_t i = 0; i < binding_count(list); ++i) {
++    const Expr *pair = list->items[i];
++    locals[i] = (Local){.name = pair->items[0]->text,
++                        .value = values[i],
++                        .next = env,
++                        .rhs = call ? call->items[i + 1] : pair->items[1],
++                        .outer = outer};
++    env = locals + i;
++  }
++  return env;
++}
+diff --git a/smt/translate-alethe-uf b/smt/translate-alethe-uf
+index b2ea9ec..5c6b03e 100755
+--- a/smt/translate-alethe-uf
++++ b/smt/translate-alethe-uf
+@@ -14,11 +14,14 @@ def require(condition, message):
+ 
+ 
+ def commands(path):
++    yield from parse_commands(path.read_text())
++
++
++def parse_commands(source):
+     # The producer prints the quantifier-free subset without strings or binders.
+     token = re.compile(r'\s+|;[^\n]*|\(|\)|\|[^|\\]*\||[^\s();"|\\]+')
+     stack = []
+     pos = 0
+-    source = path.read_text()
+     for match in token.finditer(source):
+         require(pos == match.start(), f"unexpected token at offset {pos}")
+         pos = match.end()
+@@ -60,6 +63,10 @@ def complement(term):
+     return term[1] if form(term, "not", 2) else neg(term)
+ 
+ 
++def has_let(expr):
++    return isinstance(expr, tuple) and (form(expr, "let") or any(map(has_let, expr)))
++
++
+ def statement(path, source=False):
+     signature, clauses = [], []
+     items = iter(commands(path))
+@@ -87,6 +94,14 @@ def statement(path, source=False):
+                 while unused in names:
+                     unused += "_"
+                 signature.insert(0, ("declare-sort", unused, "0"))
++            if source and any(has_let(expr) for expr in clauses):
++                reader = Path(__file__).resolve().with_name("build-challenge")
++                expanded = subprocess.run([reader, "--expand-lets", path],
++                                          check=True, stdout=subprocess.PIPE, text=True)
++                roots = list(parse_commands(expanded.stdout))
++                require(len(roots) == len(clauses) and all(form(r, "assert", 2) for r in roots),
++                        "invalid expanded assertion stream")
++                clauses = [r[1] for r in roots]
+             return ("signature", *signature), ("cnf", *clauses)
+         else:
+             raise ValueError("unsupported prepared statement command")
+diff --git a/smt/uf-let.inc b/smt/uf-let.inc
+new file mode 100644
+index 0000000..0378c6b
+--- /dev/null
++++ b/smt/uf-let.inc
+@@ -0,0 +1,101 @@
++/* PreparedUF.md. A resolved application borrows its head and children.
++ * The arena is local to one assertion. No borrowed pointer escapes it. */
++typedef struct {
++  Expr *term;
++  bool boolean;
++  size_t size, depth;
++} Evaluated;
++typedef struct Local {
++  const char *name;
++  Evaluated value;
++  struct Local *next;
++  const Expr *rhs;
++  struct Local *outer;
++} Local;
++static size_t binding_count(const Expr *e) { return e->count; }
++static bool binding_string(const Expr *e) { (void)e; return false; }
++static void uf_count(const Expr *e, size_t n) {
++  if (e->count != n) error(e->line, "wrong argument count");
++}
++#define fail error
++#include "source-bindings.inc"
++#undef fail
++
++typedef struct Application {
++  Expr term;
++  struct Application *next;
++  Expr *args[];
++} Application;
++
++static bool has_binding(const Expr *e) {
++  if (form(e, "let")) return true;
++  for (size_t i = 0; i < e->count; ++i)
++    if (has_binding(e->items[i])) return true;
++  return false;
++}
++
++static Evaluated resolve_source(Expr *e, Local *scope, Application **arena) {
++  if (e->text) {
++    Local *local = lookup_local(scope, e->text);
++    if (local) return local->value;
++    if (atom(e, "true") || atom(e, "false")) return (Evaluated){e, true, 1, 1};
++    size_t id = lookup(&source_names, e->text);
++    if (!id || declarations[id-1].arity) error(e->line, "expected declared constant");
++    return (Evaluated){e, declarations[id-1].boolean, 1, 1};
++  }
++  if (form(e, "let")) {
++    uf_count(e, 3);
++    const Expr *list = e->items[1];
++    validate_bindings(list, false);
++    Evaluated *values = uf_alloc(list->count, sizeof(*values));
++    Local *locals = uf_alloc(list->count, sizeof(*locals));
++    for (size_t i = 0; i < list->count; ++i) {
++      Expr **pair = list->items[i]->items;
++      if (!strcmp(pair[0]->text, "true") || !strcmp(pair[0]->text, "false"))
++        error(pair[0]->line, "reserved binding name");
++      values[i] = resolve_source(pair[1], scope, arena);
++    }
++    Local *body = bind_values(list, locals, values, scope, NULL);
++    Evaluated result = resolve_source(e->items[2], body, arena);
++    free(locals);
++    free(values);
++    return result;
++  }
++  if (e->count < 2 || !identifier_token(e->items[0])) error(e->line, "expected application");
++  const char *op = e->items[0]->text;
++  if (lookup_local(scope, op)) error(e->line, "local value is not a function");
++  bool eq = form(e, "="), ite = form(e, "ite"), object = false;
++  if (ite) uf_count(e, 4);
++  else if (eq || form(e, "=>") || form(e, "xor")) uf_count(e, 3);
++  else if (form(e, "not")) uf_count(e, 2);
++  else if (form(e, "and") || form(e, "or")) {
++    if (e->count < 3) error(e->line, "expected at least two operands");
++  } else {
++    size_t id = lookup(&source_names, op);
++    if (!id || declarations[id-1].arity != e->count - 1 || declarations[id-1].boolean)
++      error(e->line, "expected declared object function");
++    object = true;
++  }
++  if (e->count > (SIZE_MAX - sizeof(Application)) / sizeof(Expr *))
++    error(e->line, "application size overflow");
++  Application *app = uf_alloc(1, sizeof(*app) + e->count * sizeof(Expr *));
++  app->next = *arena;
++  *arena = app;
++  app->term = *e;
++  app->term.items = app->args;
++  app->args[0] = e->items[0];
++  Evaluated out = {&app->term, !object, 1, 1};
++  bool expected = !object;
++  for (size_t i = 1; i < e->count; ++i) {
++    Evaluated child = resolve_source(e->items[i], scope, arena);
++    if (eq && i == 1) expected = child.boolean;
++    if (ite && i == 2) out.boolean = expected = child.boolean;
++    if (child.boolean != expected) error(e->line, "mixed let operand sorts");
++    if (child.size > 1000000 - out.size || child.depth >= 1024)
++      error(e->line, "let expansion limit");
++    out.size += child.size;
++    if (out.depth <= child.depth) out.depth = child.depth + 1;
++    app->args[i] = child.term;
++  }
++  return out;
++}
+diff --git a/tests/test-prepared-uf.py b/tests/test-prepared-uf.py
+index 4968abd..4bf6391 100644
+--- a/tests/test-prepared-uf.py
++++ b/tests/test-prepared-uf.py
+@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
+     root = Path(tmp)
+     smt = root / 'smt'
+     smt.mkdir()
+-    for tool in ('prove-cnf', 'prove-lrat'):
++    for tool in ('prove-cnf', 'prove-lrat', 'build-challenge'):
+         (smt / tool).symlink_to(Path('smt', tool).resolve())
+     driver = smt / 'translate-alethe-uf'
+     shutil.copy2('smt/translate-alethe-uf', driver)
+@@ -87,3 +87,27 @@ with tempfile.TemporaryDirectory() as tmp:
+     for invalid in ('(ite p a p)', '(ite a a b)', '(ite p a)'):
+         stmt.write_text(header+f'(assert (= {invalid} b))(check-sat)')
+         run(*build[:-1], '--source', success=False)
++
++    # Both x and p on the right refer to the enclosing frame.
++    def source_case(body):
++        stmt.write_text(header + '(assert ' + body + ')(check-sat)')
++
++    explicit = '(and p (= b a))'
++    source_case(explicit)
++    run(*build[:-1], '--source')
++    expected = challenge.read_bytes()
++    source_case('(let ((x a)) (let ((x b) (y |x|) (p (not p)) (q p)) (and q (= x y))))')
++    run(*build[:-1], '--source')
++    assert challenge.read_bytes() == expected
++    assert run(smt/'build-challenge', '--expand-lets', stmt).stdout == (
++        '(assert ' + explicit + ')\n').encode()
++    for bad in ('(let ((x a) (|x| b)) p)', '(let ((x a) (y x)) p)',
++                '(let ((x (and p a))) p)', '(let ((x p)) (x a))',
++                '(let () p)', '(let ((x a)) x)', '(let ((x)) p)'):
++        source_case(bad)
++        run(*build[:-1], '--source', success=False)
++    body = 'x20'
++    for i in reversed(range(1,21)):
++        body = f'(let ((x{i} (and x{i-1} x{i-1}))) {body})'
++    source_case('(let ((x0 p)) ' + body + ')')
++    assert b'let expansion limit' in run(*build[:-1], '--source', success=False).stderr
+-- 
+2.53.0
+

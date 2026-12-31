@@ -1,0 +1,218 @@
+From 2e947d98889f23ad4fc188942565844ea62fdb34 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 16:08:22 +0100
+Subject: [PATCH 25/25] UF Bool arguments 4/4: exercise both truth values,
+ corrupted links and SAT controls
+
+---
+ smt/NativeUF.md                 |  33 ++++++++-
+ smt/PreparedUF.md               |   2 +-
+ smt/TypedUF.md                  |   3 +-
+ tests/test-boolean-arguments.py | 115 ++++++++++++++++++++++++++++++++
+ 4 files changed, 149 insertions(+), 4 deletions(-)
+ create mode 100644 tests/test-boolean-arguments.py
+
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index 602edee..2868f67 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -55,7 +55,7 @@ premises of the original proof. This can cost a second full solve.
+ ## Entry points and limits
+ 
+ Use the matching Primo standalone C11 library at revision
+-c0aba606ba3ae8d5d6c63d9a94cdda484ae8303b. On a compute node, set
++8aa66f5faaaa8996c35ae1f08ed870592637e1bc. On a compute node, set
+ SMTLIBC_DIR to its absolute contrib/smtlibc path and build from uM.
+ 
+     make SMTLIBC_DIR="$SMTLIBC_DIR" build-axioms smt/build-typed-challenge smt/translate-typed-uf smt/prove-lrat check-solution
+@@ -83,12 +83,41 @@ Use ground object functions, Boolean constants, binary equality,
+ and the gate and object choice rules in PreparedUF.md. Sort checking
+ precedes erasure to the prover's single carrier. Positive-arity predicates
+ over objects use the same congruence proof as object-valued functions
+-(PreparedUF.md, v56). Boolean domains remain outside replay. See Core application
++(PreparedUF.md, v56). Boolean domains use the v57 route below. See Core application
+ normalization below. Arbitrary Alethe rule sets and arbitrary proof names
+ are unsupported. The producer can fail on incomplete fragments, SAT
+ abstractions or unsupported LRAT. A failure says nothing about the
+ satisfiability of the original problem.
+ 
++### Boolean arguments (v57)
++
++From the uM root, use absolute paths for the input and tools. Supply fresh
++output names. Start without a Primo fragment when a declaration has a Bool
++domain position, including when the function is unused.
++
++```sh
++smt/build-typed-challenge "$AX" "$INPUT" challenge --typed-source
++smt/translate-typed-uf --complete-source "$INPUT" "$CADICAL" full.alethe --refine-with "$PRIMO"
++"$CARCARA" check --expand-let-bindings --apply-function-defs full.alethe "$INPUT"
++smt/translate-typed-uf "$INPUT" full.alethe challenge out.ump --raw
++./check-solution challenge out.ump
++```
++
++The translator clausifies the source and tries CaDiCaL. If needed it asks
++Primo once for lemmas over a private query. For each distinct Boolean
++argument B the source graph records B and the two constants. For a
++nonconstant B it visits (= B true) and (= B false) as ordinary gates.
++The private query names argument values by v followed by the graph ID.
++The reader substitutes the original formulas back and checks the lemma
++against the typed graph. The private replay reader rounds each Boolean
++argument just as the challenge builder does. PreparedUF.md v57 specifies
++the separate proof equating a rounded comparison with its SAT gate.
++The existing seeded command and the kernel are unchanged.
++
++For regression testing set AX, PRIMO, Z3, CARCARA and CADICAL to absolute
++paths and run `python3 tests/test-boolean-arguments.py` on a compute node.
++Use `--seed N --count 50 --out DIR` for generated cases and failure capture.
++
+ The optional smt/prove-typed-lra target shares the proof lexer and command
+ heads. It builds the existing LraExpr trees including quoted names, line
+ numbers and arithmetic spellings. The arithmetic compiler owns exact
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index eeeea07..0604871 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -259,7 +259,7 @@ The native CC check independently proves the discharged clause. Neither
+ a matching symbol alone nor matching truth values justify equality.
+ Test reversed premises, object composition, different function heads,
+ incorrect signs and missing equalities. Only the typed source route
+-supports predicate replay. Boolean arguments remain unsupported.
++supports predicate replay. Boolean arguments remain unsupported in v56.
+ 
+ ## Boolean arguments (v57)
+ 
+diff --git a/smt/TypedUF.md b/smt/TypedUF.md
+index 70d02d6..7205cbf 100644
+--- a/smt/TypedUF.md
++++ b/smt/TypedUF.md
+@@ -45,7 +45,8 @@ as its raw result. A function on Boolean inputs only needs prescribed
+ values on these two argument values. The typed problem owns the domain
+ arrays until all assertions have been encoded. Check these shapes by
+ loading the emitted snapshot and inspecting the actual definition bodies.
+-This does not add predicate or Boolean-argument rules to the prover.
++The separate replay proofs for predicates and Boolean arguments are
++described in PreparedUF.md, v56 and v57.
+ 
+ Convert each assertion into views for the existing source encoder.
+ Bind formal node IDs to evaluated arguments in caller order. Enter a
+diff --git a/tests/test-boolean-arguments.py b/tests/test-boolean-arguments.py
+new file mode 100644
+index 0000000..aafb144
+--- /dev/null
++++ b/tests/test-boolean-arguments.py
+@@ -0,0 +1,115 @@
++"""SLURM integration test for PreparedUF.md v57. Run from the uM root."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import random
++import subprocess
++import tempfile
++
++HEADER = """(set-logic QF_UF)
++(declare-sort U 0)
++(declare-fun f (Bool) U)
++(declare-fun p (U Bool) Bool)
++(declare-const a Bool)
++(declare-const b Bool)
++(declare-const x U)
++"""
++FIXED = [
++    "(assert a)(assert (distinct (f a) (f true)))",
++    "(assert (not a))(assert (distinct (f a) (f false)))",
++    "(assert (distinct (f (or a b)) (f (or b a))))",
++    "(assert (distinct (f a) (f true)))(assert (distinct (f a) (f false)))",
++    "(assert (= a b))(assert (p x a))(assert (not (p x b)))",
++    "(assert (distinct (f (not a)) (f (= a false))))",
++    "(assert (p x a))(assert (distinct (f (p x a)) (f true)))",
++    "(assert (distinct (f (= x x)) (f true)))",
++    "(assert (distinct (f (p x (not a))) (f (p x (= false a)))))",
++    "(assert a)(assert (let ((v (ite b a true))) (distinct (f v) (f true))))",
++    "(declare-fun round (Bool Bool) Bool)(assert (round a a))"
++    "(assert (= a b))(assert (not (round b a)))",
++]
++
++
++def generated(rng, i):
++    # A fixed assignment makes each argument's value independently decidable.
++    a, b = rng.choices([True, False], k=2)
++    terms = [("a", a), ("b", b), ("(= x x)", True)]
++    for _ in range(rng.randint(2, 6)):
++        (s, v), (t, w) = rng.choices(terms, k=2)
++        terms.append(rng.choice([
++            (f"(not {s})", not v), (f"(and {s} {t})", v and w),
++            (f"(or {s} {t})", v or w), (f"(= {s} {t})", v == w),
++            (f"(ite a {s} {t})", v if a else w),
++        ]))
++    s, v = terms[-1]
++    t = str(v if i % 2 else not v).lower()
++    prefix = f"(assert (= a {str(a).lower()}))(assert (= b {str(b).lower()}))"
++    body = (f"(assert (p x {s}))(assert (not (p x {t})))" if i % 4 < 2 else
++            f"(assert (distinct (f {s}) (f {t})))")
++    return prefix + body, "unsat" if i % 2 else "sat"
++
++
++def run(*cmd, answer=None, reject=False):
++    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
++    if r.returncode != int(reject) or (answer and r.stdout.strip() != answer):
++        raise RuntimeError((cmd, r.returncode, r.stdout[-500:], r.stderr[-500:]))
++
++
++def check(d, body, expected, mutate):
++    src, proof, ch, cert = (d / name for name in ("input.smt2", "proof", "ch", "cert"))
++    source = HEADER + body + "\n(check-sat)\n"
++    src.write_text(source)
++    driver = "smt/translate-typed-uf"
++    run(os.environ["Z3"], src, answer=expected)
++    run(os.environ["PRIMO"], "--quiet", src, answer=expected)
++    run(driver, "--complete-source", src, os.environ["CADICAL"], proof,
++        "--refine-with", os.environ["PRIMO"], reject=expected == "sat")
++    if expected == "unsat":
++        run(os.environ["CARCARA"], "check", "--expand-let-bindings",
++            "--apply-function-defs", proof, src, answer="valid")
++        run("smt/build-typed-challenge", os.environ["AX"], src, ch, "--typed-source")
++        run(driver, src, proof, ch, cert, "--raw", answer="challenge proven")
++        run("./check-solution", ch, cert, answer="challenge proven")
++        if mutate:
++            original = proof.read_text()
++            bad = original.replace(":rule equiv_pos1", ":rule equiv_pos2", 1)
++            if bad == original:
++                raise RuntimeError("missing Boolean link")
++            proof.write_text(bad)
++            cert.unlink()
++            run(driver, src, proof, ch, cert, "--raw", reject=True)
++            if cert.exists():
++                raise RuntimeError("published corrupted replay")
++    elif proof.exists():
++        raise RuntimeError("published proof for SAT input")
++    if src.read_text() != source:
++        raise RuntimeError("changed original")
++    return hashlib.sha256(src.read_bytes()).hexdigest()
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--seed", type=int, default=0)
++    parser.add_argument("--count", type=int, default=0)
++    parser.add_argument("--out", type=Path)
++    args = parser.parse_args()
++    rng = random.Random(args.seed)
++    cases = ([generated(rng, i) for i in range(args.count)] if args.count else
++             [(body, "unsat") for body in FIXED] + [generated(rng, 0)])
++    if args.out:
++        args.out.mkdir(parents=True)
++    for i, (body, expected) in enumerate(cases):
++        with tempfile.TemporaryDirectory() as root:
++            try:
++                digest = check(Path(root), body, expected, not args.count and i == 0)
++            except Exception:
++                if args.out:
++                    (args.out / f"failure-{i}.smt2").write_bytes((Path(root) / "input.smt2").read_bytes())
++                raise
++        print(json.dumps(dict(seed=args.seed, case=i, answer=expected, sha256=digest)), flush=True)
++
++
++if __name__ == "__main__":
++    main()

@@ -1,0 +1,41 @@
+From 79e6146ad549be084f63dc9258ba8faa95914f96 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Thu, 31 Dec 2026 01:57:29 +0100
+Subject: [PATCH] Allow the sixteen assumptions of the SEQ015 object conflict
+
+---
+ smt/ObjectLemmas.md   | 4 ++--
+ smt/object-lemmas.inc | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/smt/ObjectLemmas.md b/smt/ObjectLemmas.md
+index 2b4878d..05f19a3 100644
+--- a/smt/ObjectLemmas.md
++++ b/smt/ObjectLemmas.md
+@@ -41,8 +41,8 @@ Reflexivity uses eq_reflexive. Fold transitivity in premise order and
+ check the final endpoints. These operations take linear work in the
+ number of arguments or links apart from term comparisons and kernel
+ proof construction. Local Boolean proof search can be exponential.
+-Cap discharge at 14 assumptions and local resolution at 16 atoms.
++Cap discharge at 16 assumptions and local resolution at 16 atoms.
+ 
+-Exercise SEQ032_size2 with the Primo check_projected.py driver. Check
++Exercise SEQ032_size2 and SEQ015_size2 with the Primo check_projected.py driver. Check
+ the same bytes against the original query and reject changes to the
+ normalization, projection, equality reasoning and final contradiction.
+diff --git a/smt/object-lemmas.inc b/smt/object-lemmas.inc
+index ae9b8d9..251bd5a 100644
+--- a/smt/object-lemmas.inc
++++ b/smt/object-lemmas.inc
+@@ -134,7 +134,7 @@ static void close_frame(Expr* cmd, Row* r) {
+           "bad discharge");
+   size_t n = assumptions[level];
+   Expr* list = at(cmd, 6);
+-  require(n && n <= 14 && list->n == n && r->n == n + 1 && word(r->lit[n], "false") &&
++  require(n && n <= 16 && list->n == n && r->n == n + 1 && word(r->lit[n], "false") &&
+               count > first[level] && !rows[count - 1].n,
+           "subproof shape");
+   Theorem contradiction = premise(&rows[count - 1]);
+-- 
+2.53.0
+

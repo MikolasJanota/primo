@@ -3,6 +3,97 @@
   "description": "Canonical lightweight ledger for Primo benchmark, fuzzing, profiling, tuning, and reference-comparison runs.",
   "entries": [
     {
+      "id": "uf-projected-source-v63",
+      "date": "2026-12-31",
+      "kind": "Checked symmetry export from a single source conjunction, v63 and v64 object readers",
+      "commit": "a9ee40a6ec399c93bf6c499ed123b9b1f43e0590",
+      "um_v63": "bc0945a034ba4e3596a820d9ff19132740a548d6",
+      "um_v64": "79e6146ad549be084f63dc9258ba8faa95914f96",
+      "environment": "SLURM. Clean release and ASan Primo builds via slurm_prepare_benchmark_workspace.py --build-via-slurm in 684072 and 684073. External LRAT CaDiCaL, Carcara 819f309, Z3. See jobs.psv for allocations. Sanitized projected tests used ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and UBSAN_OPTIONS=halt_on_error=1 for the C checker built with address and undefined sanitizers. Ordinary make asan-test used its own options.",
+      "sha256": {
+        "docs/evidence/data/uf-projected-source.tar.gz": "f5c3a7979328d113efbf6ed0ce22143e26de3705f34bc107d1db938713992f11",
+        "scripts/qualification/uf_swap/check_projected.py": "a62a1862ab1635b8e2d39aa0b85ff0d9c2f935f2a086e3af3a8f50c243428601"
+      },
+      "inputs": "Original SEQ032_size2.smt2, SEQ015_size2.smt2 and boundary control SEQ050_size2.smt2 from QF_UF/SEQ. Hashes and ordinary proof sizes in docs/evidence/data/uf-crafted-small.csv. Restricted refutation once with weak exclusion, two schemas and three applications.",
+      "reproduction": [
+        "Follow contrib/patches/micromath/uf-typed-v64/README.md. For v63 use its sibling v63 instructions with SEQ032 only. Set PRIMO, CADICAL, Z3, CARCARA, CORPUS, UM and AX. Use the script in this checkout with the indicated Primo binary. The final script also admits the SEQ015 hash and projection count.",
+        "Original jobs ran python3.11 scripts/qualification/uf_swap/check_projected.py \"$OUT/$n-$SLURM_JOB_ID\" \"$CORPUS/SEQ/$n.smt2\" for each supported name. 6 GiB and 6 min per job. Compare Z3, ordinary Primo, checked CLI export, Carcara check --strict-parsing --expand-let-bindings --apply-function-defs, build-typed-challenge --typed-source, translate-typed-uf --bool-lemmas on the same bytes and standalone check-solution. Reject seven translation mutations per proof with no publication.",
+        "Release and sanitizer archive recovery, git fsck, fresh C build, check_objects.py and historical Boolean replay in 684077/684078 (v63) and 684153/684154 (v64). Each accepted 10 object examples, rejected 9 controls and reproduced matching kernel solutions for four Boolean proofs. check_scopes.sh passed in 684102/684103 and 684156/684158.",
+        "v63 SEQ032 in 684098/684099. v64 both inputs in 684155/684157. 684188 ran the documented shell commands for SEQ032 and compared all three outputs. Archive stores one copy of identical outputs across builds. Unpack and run sha256sum -c SHA256SUMS.",
+        "684130 make -o contrib-required asan-test (55/55), 684187 make -o contrib-required check (55/55, Python 599 including four skips) against staged build-slurm-rel. Earlier 684129 and 684152 lacked Python tools and coverage fixtures. Restaged without source changes."
+      ],
+      "results": [
+        {
+          "input": "SEQ032_size2",
+          "projections": 23,
+          "alethe": 210679,
+          "challenge": 10339,
+          "solution": 1353029,
+          "plain_alethe": 90251,
+          "plain_solution": 428374
+        },
+        {
+          "input": "SEQ015_size2",
+          "projections": 27,
+          "alethe": 334517,
+          "challenge": 12259,
+          "solution": 2169138,
+          "plain_alethe": 180764,
+          "plain_solution": 638628
+        }
+      ],
+      "fuzz": [
+        {
+          "um": 63,
+          "array": 684101,
+          "tasks": "0-9%4",
+          "generator": "scripts/qualification/uf_swap/check_projected.py",
+          "command": "python3.11 scripts/qualification/uf_swap/check_projected.py \"$OUT/fuzz-$SLURM_JOB_ID\" \"$((630000+SLURM_ARRAY_TASK_ID))\" 100",
+          "seed": "630000-630009",
+          "reference": "$Z3 case.smt2",
+          "solver": "$PRIMO --quiet --uf-symmetry-breaking case.smt2",
+          "export": "$PRIMO --quiet --uf-symmetry-breaking --export-alethe case.alethe case.smt2",
+          "limits": "SLURM gpu CPU only, 3 GiB, 9 minutes per task, 45 s per subprocess",
+          "artifacts": "~/primo-guard-v62/seq63/fuzz-$SLURM_JOB_ID (failed files retained on error, no failures). See jobs.psv for array to raw job IDs.",
+          "count": 1000,
+          "passed": 1000,
+          "checked_unsat": 500,
+          "declined_sat": 500,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_errors": 0,
+          "timeout": 0,
+          "unexpected_unsupported": 0,
+          "reference_disagreement": 0
+        },
+        {
+          "um": 64,
+          "array": 684159,
+          "tasks": "0-9%4",
+          "generator": "scripts/qualification/uf_swap/check_projected.py",
+          "command": "python3.11 scripts/qualification/uf_swap/check_projected.py \"$OUT/fuzz-$SLURM_JOB_ID\" \"$((640000+SLURM_ARRAY_TASK_ID))\" 100",
+          "seed": "640000-640009",
+          "reference": "$Z3 case.smt2",
+          "solver": "$PRIMO --quiet --uf-symmetry-breaking case.smt2",
+          "export": "$PRIMO --quiet --uf-symmetry-breaking --export-alethe case.alethe case.smt2",
+          "limits": "SLURM gpu CPU only, 3 GiB, 9 minutes per task, 45 s per subprocess",
+          "artifacts": "~/primo-guard-v62/seq64/fuzz-$SLURM_JOB_ID (failed files retained on error, no failures). See jobs.psv for array to raw job IDs.",
+          "count": 1000,
+          "passed": 1000,
+          "checked_unsat": 500,
+          "declined_sat": 500,
+          "wrong_answer": 0,
+          "crash": 0,
+          "parser_type_errors": 0,
+          "timeout": 0,
+          "unexpected_unsupported": 0,
+          "reference_disagreement": 0
+        }
+      ],
+      "development": "684064 exposed an expired projection after schema scratch reset during archived SEQ032 replay. 684066 retained source proofs before that mark and passed. 684100 was a four-case pilot. 684141 tested the two neighboring cases. SEQ015 passed Carcara but reached the v63 14-assumption limit at byte 23122. 684150 proved the same bytes with 16 assumptions, then v64 repeated the entire route. SEQ050 changes the source conjunction during simplification, so Carcara refused the assumption and no file was published. This remains unsupported.",
+      "conclusion": "Accept the explicit projected route for the two checked problems. No solver default change. Both certificates are larger than ordinary proofs. The two gates vary names, declaration and clause order in the same narrow binary function family. No timing or corpus-wide claim."
+    },
+    {
       "id": "uf-crafted-small-v62",
       "date": "2026-12-31",
       "kind": "Exploratory SMT-LIB QF_UF finite-model proof coverage",

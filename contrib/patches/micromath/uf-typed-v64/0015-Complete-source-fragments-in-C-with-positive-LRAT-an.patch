@@ -1,0 +1,868 @@
+From ac52c376060ca2bc321394a5f53dec08620b833c Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 02:33:40 +0100
+Subject: [PATCH 15/15] Complete source fragments in C with positive LRAT and
+ one optional EUF refinement
+
+---
+ Makefile                |   2 +-
+ smt/NativeUF.md         |  77 ++++++++++
+ smt/prove-lrat.c        |   6 +
+ smt/uf-alethe.c         | 120 +++++++++++++---
+ smt/uf-complete.inc     | 303 ++++++++++++++++++++++++++++++++++++++++
+ smt/uf-refine.inc       | 108 ++++++++++++++
+ smt/uf-source.inc       |   2 +-
+ tests/test-native-uf.py |  45 +++++-
+ 8 files changed, 639 insertions(+), 24 deletions(-)
+ create mode 100644 smt/uf-complete.inc
+ create mode 100644 smt/uf-refine.inc
+
+diff --git a/Makefile b/Makefile
+index c2485c9..10ef15e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -79,7 +79,7 @@ smt/build-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o build/
+ # Optional independent C11 reader. Do not add a dependency to the default build.
+ SMTLIBC_DIR ?= ../../smtlibc
+ SMTLIBC_SRC = $(addprefix $(SMTLIBC_DIR)/,smtlib.c command.c typed.c)
+-smt/translate-typed-uf: smt/uf-alethe.c smt/uf-source.inc smt/uf-lemmas.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
++smt/translate-typed-uf: smt/uf-alethe.c smt/uf-source.inc smt/uf-lemmas.inc smt/uf-complete.inc smt/uf-refine.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(SMTLIBC_DIR) smt/uf-alethe.c $(SMTLIBC_SRC) $(LDFLAGS) -o $@
+ 
+ smt/build-typed-challenge: build/kernel.o build/theorem-dump.o build/snapshot.o smt/build-challenge.c smt/typed-uf.inc smt/prepared-uf.inc smt/uf-let.inc smt/source-bindings.inc $(SMTLIBC_SRC) $(SMTLIBC_DIR)/smtlib.h $(SMTLIBC_DIR)/typed.h
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index b759f1e..99c1e1e 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -20,3 +20,80 @@ and output suffice per binary pivot with a variable mark array. The sum
+ of intermediate residual lengths can be quadratic. Reject unsupported
+ rules and open terms including those in unused steps. Test malformed
+ anchors, out-of-scope references, altered signs and resolution order.
++
++## Native completion checklist
++
++Use Primo docs/leads/alethe-certificate-coverage.md, “Optional complete
++Alethe output from LRAT”. The producer is untrusted. Emit the same source
++prefix the consumer expects, replace reserved choice auxiliaries by their
++source expressions and reparse the prefix and fragment before numbering.
++Keep stable global clause IDs and a separate map from live trace IDs to
++those clauses, plus a reverse SAT variable map. Replay positive RUP hints
++against the negated target, recording each unit's reason. Starting at the
++first conflict, eliminate needed units in reverse order with ordered
++duplicate-free binary resolvents. Keep the stronger subclause, reject
++RAT, unknown IDs, invalid deletions, new variables and unresolved literals.
++Only publish after reaching an empty clause. Storage scales with the
++initial rows and emitted resolvents, time with visited hint literals,
++scanned residuals and printed terms. Test independently with Carcara
++and the ordinary complete-proof consumer. A satisfiable projection is
++a production failure, never a satisfiability result for the original.
++
++For SAT projections follow “Original EUF proofs after Basic or Auto
++preprocessing” in the same note. Add explicit reflexivity units for
++numbered object identities. An optional residual query retains the
++ordered source and lemma clauses. It maps each object equality to its
++terms over private object slots and each conditional to an opaque slot.
++Other atoms become independent Boolean constants constrained by the rows.
++Run Primo once with preprocessing and symmetry breaking disabled. Shift
++the new proof labels and lift the private object slots. A fresh completion
++process reparses the combined fragment and checks the lifted congruences
++before SAT. This process cannot request another refinement. Its fresh
++numbering is local to the final query. No residual assertions become
++premises of the original proof. This can cost a second full solve.
++
++## Entry points and limits
++
++Use the matching Primo standalone C11 library at revision
++c0aba606ba3ae8d5d6c63d9a94cdda484ae8303b. On a compute node, set
++SMTLIBC_DIR to its absolute contrib/smtlibc path and build from uM.
++
++    make SMTLIBC_DIR="$SMTLIBC_DIR" build-axioms smt/build-typed-challenge smt/translate-typed-uf smt/prove-lrat check-solution
++    ./build-axioms --fragment equality equality.umd
++    smt/build-typed-challenge equality.umd original.smt2 challenge.umd --typed-source
++    smt/translate-typed-uf --complete original.smt2 pre.alethe "$CADICAL" proof.alethe --refine-with "$PRIMO"
++    "$CARCARA" check --expand-let-bindings proof.alethe original.smt2
++    smt/translate-typed-uf original.smt2 proof.alethe challenge.umd answer.ump
++    ./check-solution challenge.umd answer.ump
++
++Use explicit executable paths. Require Carcara's valid verdict on the original.
++Skip completion for an existing complete proof. Completion takes the lemma
++fragment from Primo's --export-alethe-fragment. An empty fragment is allowed.
++The optional --refine-with path enables the single recovery query described
++above. Both modes require a fresh destination and a writable directory.
++The translator maps regular files, uses private scratch and publishes by
++hard link. Replay runs its sibling prove-lrat and the parent directory's
++check-solution. Only a successful exit and exact checker verdict permit
++certificate publication. A final --raw requests streaming instead of
++slicing. It can use substantial disk. For unusually wide Boolean gates
++set MICROMATH_UF_LARGE_GATES=1 to raise the source prover's search budget
++from 16384 to 1048576. This changes no inference or kernel rule.
++
++Use ground object functions, Boolean constants, binary equality,
++and the gate and object choice rules in PreparedUF.md. Sort checking
++precedes erasure to the prover's single carrier. Positive-arity predicates,
++Boolean domains, distinct, nonbinary equality, n-ary xor and n-ary implication
++are outside replay. Arbitrary Alethe rule sets and arbitrary proof names
++are unsupported. The producer can fail on incomplete fragments, SAT
++abstractions or unsupported LRAT. A failure says nothing about the
++satisfiability of the original problem.
++
++The optional smt/prove-typed-lra target shares the proof lexer and command
++heads. It builds the existing LraExpr trees including quoted names, line
++numbers and arithmetic spellings. The arithmetic compiler owns exact
++semantics. This reader holds a full buffer until it has copied the tokens.
++Its expression depth limit is 512. No combined theory calculus is included.
++
++The old Python smt/translate-alethe-uf remains a differential test oracle.
++The commands above use native executables throughout. Run
++python3 tests/test-native-uf.py for adversarial and empty-PATH controls.
+diff --git a/smt/prove-lrat.c b/smt/prove-lrat.c
+index 454b907..fe06274 100644
+--- a/smt/prove-lrat.c
++++ b/smt/prove-lrat.c
+@@ -204,6 +204,12 @@ static void usage(FILE *out) {
+ int main(int argc,char **argv) {
+   bool prepared=argc>1 && !strcmp(argv[1],"--prepared");
+   bool source=argc>1 && !strcmp(argv[1],"--source");
++  /* NativeUF.md. Large fan-in gates can exhaust the default Boolean search. */
++  const char *large=source ? getenv("MICROMATH_UF_LARGE_GATES") : NULL;
++  if(large) {
++    if(strcmp(large,"1")) { fputs("Expected MICROMATH_UF_LARGE_GATES=1\n",stderr);return 1; }
++    boolean_set_default_budget(1048576);
++  }
+   if(prepared || source) { --argc; ++argv; }
+   if(argc==2 && (!strcmp(argv[1],"-h") || !strcmp(argv[1],"--help"))) { usage(stdout); return 0; }
+   bool raw; int level;
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index 7181e5c..10ece48 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -13,6 +13,7 @@
+ #include <sys/wait.h>
+ #include <unistd.h>
+ 
++#include "smtlib.h"
+ #include "typed.h"
+ 
+ typedef size_t Id;
+@@ -25,7 +26,9 @@ static smt_uf_session* session;
+ static const smt_problem* graph;
+ static FILE *rows, *plan, *statement;
+ static Id truth, falsity;
+-static const char* file;
++static const char *file, *source_data;
++static FILE* generating;
++static void print_term(FILE*, Id);
+ 
+ static _Noreturn void die(const char* fmt, ...) {
+   fprintf(stderr, "%s byte %zu: ", file, proof.pos);
+@@ -123,9 +126,19 @@ static bool matches(smt_event e, const char* text) {
+   return e.length == strlen(text) && !memcmp(proof.data + e.offset, text, e.length);
+ }
+ static void expect(const char* text) {
++  if (generating) {
++    fprintf(generating, " %s", text);
++    return;
++  }
+   if (!matches(take(), text)) die("expected %s", text);
+ }
+-static void end(void) { check(take().kind == SMT_END_COMMAND, "unexpected command field"); }
++static void end(void) {
++  if (generating) {
++    fputs(")\n", generating);
++    return;
++  }
++  check(take().kind == SMT_END_COMMAND, "unexpected command field");
++}
+ static void index_arg(size_t i) {
+   char buf[32];
+   snprintf(buf, sizeof(buf), "%zu", i);
+@@ -144,6 +157,13 @@ static smt_proof_kind ready(void) {
+   }
+ }
+ static void begin(smt_proof_kind kind, const char* name) {
++  if (generating) {
++    if (kind == SMT_PROOF_ANCHOR)
++      fprintf(generating, "(anchor :step %s)\n", name);
++    else
++      fprintf(generating, "(%s %s ", kind == SMT_PROOF_STEP ? "step" : "assume", name);
++    return;
++  }
+   check(ready() == kind, "unexpected proof command");
+   check(smt_proof_head(&proof) == kind, "malformed proof head");
+   if (kind == SMT_PROOF_ANCHOR) {
+@@ -161,10 +181,23 @@ static void begin(smt_proof_kind kind, const char* name) {
+ }
+ static void assume(const char* label, Id expected) {
+   begin(SMT_PROOF_ASSUME, label);
+-  check(formula() == expected, "incorrect assumption");
++  if (generating)
++    print_term(generating, expected);
++  else
++    check(formula() == expected, "incorrect assumption");
+   end();
+ }
+ static void step(const char* label, const char* rule, const Id* lits, size_t n) {
++  if (generating) {
++    begin(SMT_PROOF_STEP, label);
++    fputs("(cl", generating);
++    for (size_t i = 0; i < n; ++i) {
++      fputc(' ', generating);
++      print_term(generating, lits[i]);
++    }
++    fprintf(generating, ") :rule %s", rule);
++    return;
++  }
+   if (!strcmp(rule, "subproof")) {
+     ready();
+     typed(smt_uf_pop(session));
+@@ -183,6 +216,13 @@ static void refs(const char* a, const char* b) {
+   if (b) expect(b);
+   expect(")");
+ }
++static FILE* residual;
++static void original_name(FILE* out, smt_span name) {
++  bool quoted = name.offset && source_data[name.offset - 1] == '|';
++  if (quoted) fputc('|', out);
++  fwrite(source_data + name.offset, 1, name.length, out);
++  if (quoted) fputc('|', out);
++}
+ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+   check(depth <= 1024 && *left, "expanded term limit");
+   --*left;
+@@ -192,8 +232,14 @@ static void emit(FILE* out, Id id, size_t depth, size_t* left) {
+   check(x.op <= SMT_ITE && x.op != SMT_DISTINCT &&
+             ((x.op != SMT_EQ && x.op != SMT_IMPLIES && x.op != SMT_XOR) || x.arity == 2),
+         "unsupported replay operator");
++  if (out == residual && x.op == SMT_ITE && x.sort) {
++    fprintf(out, "c%zu", id);
++    return;
++  }
+   if (x.arity) fputc('(', out);
+-  if (x.op == SMT_USER)
++  if (x.op == SMT_USER && generating && out == generating) {
++    original_name(out, smt_get_signature(graph, x.function)->name);
++  } else if (x.op == SMT_USER)
+     fprintf(out, "u%zu", x.function);
+   else
+     fputs(ops[x.op], out);
+@@ -310,8 +356,16 @@ static void initial(char* name, Id* lits, size_t n, const char* group) {
+ // Lemma validation uses the choice set constructed during source traversal.
+ #include "uf-lemmas.inc"
+ 
++static char *query, *prepared, *extra, *combined;
++static char *prefix, *cnf;
+ static char *dir, *src, *clauses, *trace, *solution;
+ static void cleanup(void) {
++  if (query) unlink(query);
++  if (prepared) unlink(prepared);
++  if (extra) unlink(extra);
++  if (combined) unlink(combined);
++  if (prefix) unlink(prefix);
++  if (cnf) unlink(cnf);
+   if (solution) unlink(solution);
+   if (trace) unlink(trace);
+   if (clauses) unlink(clauses);
+@@ -323,13 +377,17 @@ static FILE* output(const char* path) {
+   check(f != NULL, "cannot create replay files");
+   return f;
+ }
+-static const char* map_file(const char* path, size_t* size) {
++static const char* map_file(const char* path, size_t* size, bool allow_empty) {
+   int fd = open(path, O_RDONLY);
+   struct stat st;
+-  check(fd >= 0 && !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 &&
++  check(fd >= 0 && !fstat(fd, &st) && S_ISREG(st.st_mode) && (allow_empty || st.st_size > 0) &&
+             (uintmax_t)st.st_size <= SIZE_MAX,
+         "expected nonempty input file");
+   *size = (size_t)st.st_size;
++  if (!*size) {
++    close(fd);
++    return "";
++  }
+   void* data = mmap(NULL, *size, PROT_READ, MAP_PRIVATE, fd, 0);
+   check(data != MAP_FAILED && !close(fd), "cannot map input");
+   return data;
+@@ -365,39 +423,57 @@ static void run(char* const argv[], bool verify) {
+     fclose(verdict);
+   }
+ }
++#include "uf-complete.inc"
+ int main(int argc, char** argv) {
++  const char* tool = argv[0];
++  const char* primo =
++      argc == 8 && !strcmp(argv[1], "--complete") && !strcmp(argv[6], "--refine-with") ? argv[7]
++                                                                                       : NULL;
++  if (primo) argc -= 2;
++  bool complete = argc == 6 && !strcmp(argv[1], "--complete");
++  bool refined = false;
++  if (complete) {
++    --argc;
++    ++argv;
++  }
+   file = argv[0];
+   if (argc != 5 && !(argc == 6 && !strcmp(argv[5], "--raw")))
+-    die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump [--raw]");
++    die("usage: translate-typed-uf STATEMENT PROOF CHALLENGE OUTPUT.ump [--raw]\n"
++        "       translate-typed-uf --complete STATEMENT FRAGMENT CADICAL OUTPUT.alethe "
++        "[--refine-with PRIMO]");
+   struct stat st;
+   check(lstat(argv[4], &st) < 0 && errno == ENOENT, "output already exists or is inaccessible");
+   size_t n, m;
+   file = argv[1];
+-  const char* data = map_file(file, &n);
+-  file = argv[2];
+-  const char* input = map_file(file, &m);
+-  proof = smt_read_alethe(input, m);
+-  smt_diagnostic diag;
+-  session = smt_uf_open(data, n, input, m, &diag);
+-  if (!session) die("source byte %zu: %s", diag.offset, diag.message);
+-  graph = smt_uf_graph(session);
+-  check(smt_has_complete_query(graph), "expected complete QF_UF statement");
+-  truth = core(SMT_TRUE, 0, NULL);
+-  falsity = core(SMT_FALSE, 0, NULL);
++  const char* data = map_file(file, &n, false);
++  source_data = data;
+   dir = format("%s.XXXXXX", argv[4]);
+   check(mkdtemp(dir) != NULL, "cannot create private directory");
+   check(!atexit(cleanup), "cleanup registration");
++  if (complete) prepare_prefix(data, n, argv[2]);
++  file = complete ? prefix : argv[2];
++  const char* input = map_file(file, &m, false);
++  open_graph(data, n, input, m);
+   src = format("%s/source", dir);
+   trace = format("%s/trace", dir);
+   clauses = format("%s/clauses", dir);
+   solution = format("%s/out.ump", dir);
+   statement = output(src);
+   rows = output(clauses);
+-  plan = output(trace);
++  plan = complete ? tmpfile() : output(trace);
++  check(plan != NULL, "trace output");
+   const char* empty = inputs();
+   size_t count = 0;
+   while (ready() == SMT_PROOF_ANCHOR) lemma(count++);
+-  resolve_all(empty);
++  if (complete) {
++    check(smt_next(&proof).kind == SMT_EOF, "expected lemma fragment");
++    if (!finish_proof(argv[3], empty, count)) {
++      check(primo != NULL, "source abstraction was not refuted");
++      refine_once(argv, tool, primo, count);
++      refined = true;
++    }
++  } else
++    resolve_all(empty);
+   check(!fclose(statement) && !fclose(rows) && !fclose(plan), "cannot save replay");
+   for (size_t i = 0; i < db.n; ++i) {
+     free(db.v[i].name);
+@@ -410,6 +486,10 @@ int main(int argc, char** argv) {
+   smt_uf_close(session);
+   munmap((void*)input, m);
+   munmap((void*)data, n);
++  if (complete) {
++    check(!link(refined ? solution : prefix, argv[4]), "publication failed");
++    return 0;
++  }
+   char* slash = strrchr(argv[0], '/');
+   check(slash != NULL, "invoke via a path");
+   char* base = strndup(argv[0], (size_t)(slash - argv[0]));
+diff --git a/smt/uf-complete.inc b/smt/uf-complete.inc
+new file mode 100644
+index 0000000..17a78f0
+--- /dev/null
++++ b/smt/uf-complete.inc
+@@ -0,0 +1,303 @@
++// NativeUF.md, native completion checklist. The prefix producer has a
++// separate arena. The consumer reparses every generated step before SAT.
++static void open_graph(const char* data, size_t n, const char* input, size_t m) {
++  proof = smt_read_alethe(input, m);
++  smt_diagnostic diag;
++  session = smt_uf_open(data, n, input, m, &diag);
++  if (!session) die("source byte %zu: %s", diag.offset, diag.message);
++  graph = smt_uf_graph(session);
++  check(smt_has_complete_query(graph), "expected complete QF_UF statement");
++  truth = core(SMT_TRUE, 0, NULL);
++  falsity = core(SMT_FALSE, 0, NULL);
++}
++static int wait_child(pid_t pid) {
++  int status;
++  pid_t done;
++  do {
++    done = waitpid(pid, &status, 0);
++  } while (done < 0 && errno == EINTR);
++  check(done == pid && WIFEXITED(status), "child failed");
++  return WEXITSTATUS(status);
++}
++static bool reserved(const char* name) {
++  for (size_t i = 0; i < smt_signature_count(graph); ++i) {
++    smt_signature s = *smt_get_signature(graph, i);
++    if (s.kind == SMT_DECLARATION && s.name.length == strlen(name) &&
++        !memcmp(source_data + s.name.offset, name, s.name.length))
++      return true;
++  }
++  return false;
++}
++static void prepare_prefix(const char* data, size_t n, const char* fragment) {
++  prefix = format("%s/proof", dir);
++  pid_t pid = fork();
++  check(pid >= 0, "cannot fork prefix writer");
++  if (pid) {
++    check(wait_child(pid) == 0, "prefix writer failed");
++    return;
++  }
++  file = fragment;
++  size_t m;
++  const char* text = map_file(fragment, &m, true);
++  open_graph(data, n, text, m);
++  generating = output(prefix);
++  statement = rows = fopen("/dev/null", "w");
++  check(rows != NULL, "cannot open null device");
++  inputs();
++  // Match Primo's postorder fresh choice convention, skipping declarations.
++  // Substitution is a proposal only. The regular reader checks its result.
++  char** names = array(choices.n, sizeof(char*));
++  size_t serial = 0;
++  for (size_t i = 0; i < choices.n; ++i) {
++    char* name = NULL;
++    do {
++      free(name);
++      name = format("$primo_ite_%zu", serial++);
++    } while (reserved(name));
++    names[i] = name;
++  }
++  size_t at = 0;
++  for (;;) {
++    smt_event e = take();
++    if (e.kind == SMT_EOF) break;
++    if (e.kind != SMT_WORD || e.length < 12 || memcmp(text + e.offset, "$primo_ite_", 11)) continue;
++    for (size_t i = 0; i < choices.n; ++i)
++      if (matches(e, names[i])) {
++        fwrite(text + at, 1, e.offset - at, generating);
++        print_term(generating, choices.v[i]);
++        at = e.offset + e.length;
++        break;
++      }
++  }
++  fwrite(text + at, 1, m - at, generating);
++  fputc('\n', generating);
++  check(!ferror(generating) && !fclose(generating), "cannot save prefix");
++  _exit(0);
++}
++
++typedef struct {
++  int unit;
++  size_t parent;
++} Reason;
++typedef struct {
++  size_t *live, cap, last, serial;
++  Id* atoms;
++  size_t *blocked, *target, *seen;
++} Trace;
++
++static long field(char** p) {
++  char* end;
++  errno = 0;
++  long v = strtol(*p, &end, 10);
++  check(
++      !errno && end != *p && (!*end || *end == ' ' || *end == '\t' || *end == '\n' || *end == '\r'),
++      "invalid LRAT field");
++  *p = end;
++  return v;
++}
++static size_t reference(Trace* t, long key) {
++  check(key > 0 && (size_t)key <= t->last && t->live[key], "unknown LRAT reference");
++  return t->live[key];
++}
++static size_t resolve_reason(Trace* t, size_t left, Reason reason) {
++  Clause a = db.v[left - 1], b = db.v[reason.parent - 1];
++  size_t i = 0;
++  while (i < a.n && a.lits[i] != -reason.unit) ++i;
++  if (i == a.n) return left;
++  check(a.n <= SIZE_MAX - b.n, "resolvent overflow");
++  int* lits = array(a.n + b.n, sizeof(int));
++  size_t n = 0;
++  for (int side = 0; side < 2; ++side) {
++    Clause c = side ? b : a;
++    for (size_t j = 0; j < c.n; ++j) {
++      int x = c.lits[j];
++      if (x == (side ? reason.unit : -reason.unit) || t->seen[slot(x)] == db.n) continue;
++      t->seen[slot(x)] = db.n;
++      lits[n++] = x;
++    }
++  }
++  char* name = format("r%zu", t->serial++);
++  fprintf(generating, "(step %s (cl", name);
++  for (size_t j = 0; j < n; ++j) {
++    int x = lits[j];
++    fputs(x < 0 ? " (not " : " ", generating);
++    print_term(generating, t->atoms[abs(x)]);
++    if (x < 0) fputc(')', generating);
++  }
++  fprintf(generating, ") :rule resolution :premises (%s %s))\n", a.name, b.name);
++  store(name, lits, n);
++  return db.n;
++}
++static bool addition(Trace* t, size_t id, char* line) {
++  check(id > t->last && id - t->last == 1, "nonconsecutive LRAT addition");
++  for (long v; (v = field(&line));) {
++    check(v >= -variables && v <= variables, "unknown LRAT atom");
++    int x = (int)v;
++    check(t->blocked[slot(-x)] != id, "tautological LRAT target");
++    t->target[slot(x)] = t->blocked[slot(x)] = id;
++  }
++  size_t conflict = 0;
++  struct {
++    Reason* v;
++    size_t n, cap;
++  } reasons = {0};
++  for (long key; (key = field(&line));) {
++    size_t parent = reference(t, key);
++    if (conflict) continue;
++    Clause c = db.v[parent - 1];
++    int unit = 0;
++    bool satisfied = false, multiple = false;
++    for (size_t j = 0; j < c.n; ++j) {
++      int x = c.lits[j];
++      if (t->blocked[slot(-x)] == id) {
++        satisfied = true;
++        break;
++      }
++      if (t->blocked[slot(x)] == id) continue;
++      if (unit && unit != x) multiple = true;
++      unit = x;
++    }
++    if (satisfied) continue;
++    check(!multiple, "non-unit LRAT reason");
++    if (!unit) {
++      conflict = parent;
++      continue;
++    }
++    t->blocked[slot(-unit)] = id;
++    APPEND(reasons, ((Reason){unit, parent}));
++  }
++  check(!line[strspn(line, " \t\r\n")] && conflict, "expected LRAT conflict");
++  while (reasons.n) conflict = resolve_reason(t, conflict, reasons.v[--reasons.n]);
++  free(reasons.v);
++  Clause result = db.v[conflict - 1];
++  for (size_t j = 0; j < result.n; ++j)
++    check(t->target[slot(result.lits[j])] == id, "unresolved propagation");
++  t->live = grow(t->live, &t->cap, id + 1, sizeof(size_t));
++  t->live[id] = conflict;
++  t->last = id;
++  return !result.n;
++}
++static bool close_sat(char* solver) {
++  cnf = format("%s/query", dir);
++  FILE* out = output(cnf);
++  fprintf(out, "p cnf %d %zu\n", variables, db.n);
++  for (size_t i = 0; i < db.n; ++i) {
++    for (size_t j = 0; j < db.v[i].n; ++j) fprintf(out, "%d ", db.v[i].lits[j]);
++    fputs("0\n", out);
++  }
++  check(!ferror(out) && !fclose(out), "cannot save CNF");
++  pid_t pid = fork();
++  check(pid >= 0, "cannot fork SAT solver");
++  if (!pid) {
++    if (dup2(STDERR_FILENO, STDOUT_FILENO) < 0) _exit(126);
++    execl(solver, solver, "-q", "-n", "--lrat", "--no-binary", "--no-factor", cnf, trace,
++          (char*)NULL);
++    _exit(127);
++  }
++  int status = wait_child(pid);
++  if (status == 10) return false;
++  check(status == 20, "source abstraction was not refuted");
++  FILE* in = fopen(trace, "r");
++  check(in != NULL, "missing trace");
++  size_t slots_count = 2 * ((size_t)variables + 1);
++  Trace t = {.last = db.n,
++             .cap = db.n + 1,
++             .live = array(db.n + 1, sizeof(size_t)),
++             .atoms = array((size_t)variables + 1, sizeof(Id)),
++             .blocked = array(slots_count, sizeof(size_t)),
++             .target = array(slots_count, sizeof(size_t)),
++             .seen = array(slots_count, sizeof(size_t))};
++  for (size_t i = 1; i <= db.n; ++i) t.live[i] = i;
++  for (size_t i = 0; i < varcap; ++i)
++    if (vars[i]) t.atoms[vars[i]] = i;
++  size_t cap = 0;
++  char* line = NULL;
++  bool done = false;
++  while (!done && getline(&line, &cap, in) >= 0) {
++    char* p = line;
++    long key = field(&p);
++    check(key > 0, "invalid trace ID");
++    p += strspn(p, " \t");
++    if (*p == 'd') {
++      check((size_t)key == t.last, "invalid deletion ID");
++      ++p;
++      for (long v; (v = field(&p));) {
++        reference(&t, v);
++        t.live[v] = 0;
++      }
++      check(!p[strspn(p, " \t\r\n")], "trailing deletion fields");
++    } else
++      done = addition(&t, (size_t)key, p);
++  }
++  check(done && !ferror(in) && !fclose(in), "missing closing empty clause");
++  free(line);
++  free(t.live);
++  free(t.atoms);
++  free(t.blocked);
++  free(t.target);
++  free(t.seen);
++  return true;
++}
++// A reflexive object comparison is true even when preprocessing removed
++// the literal before producing a theory lemma. Use the existing atom ID.
++static void reflexive_units(size_t count) {
++  bool* unit = array((size_t)variables + 1, sizeof(bool));
++  for (size_t i = 0; i < db.n; ++i)
++    if (db.v[i].n == 1 && db.v[i].lits[0] > 0) unit[db.v[i].lits[0]] = true;
++  for (Id id = 0; id < varcap; ++id) {
++    if (!vars[id] || unit[vars[id]] || !is(id, SMT_EQ) || child(id, 0) != child(id, 1) ||
++        !node(child(id, 0)).sort)
++      continue;
++    char* name = format("lemma.%zu", count++);
++    char *a = format("%s.p0", name), *e = format("%s.e0", name), *empty = format("%s.empty", name),
++         *close = format("%s.discharge", name), *f = format("%s.false", name),
++         *dn = format("%s.p0.dn", name);
++    Id opposite = neg(id), twice = neg(opposite);
++    begin(SMT_PROOF_ANCHOR, close);
++    assume(a, opposite);
++    step(e, "refl", &id, 1);
++    end();
++    step(empty, "resolution", NULL, 0);
++    refs(e, a);
++    end();
++    step(close, "subproof", (Id[]){twice, falsity}, 2);
++    fprintf(generating, " :discharge (%s)", a);
++    end();
++    step(f, "false", (Id[]){neg(falsity)}, 1);
++    end();
++    step(dn, "not_not", (Id[]){neg(twice), id}, 2);
++    end();
++    step(name, "resolution", &id, 1);
++    fprintf(generating, " :premises (%s %s %s)", close, f, dn);
++    end();
++    int* lit = array(1, sizeof(int));
++    *lit = vars[id];
++    store(name, lit, 1);
++    free(a);
++    free(e);
++    free(empty);
++    free(close);
++    free(f);
++    free(dn);
++  }
++  free(unit);
++}
++#include "uf-refine.inc"
++static bool finish_proof(char* solver, const char* empty, size_t count) {
++  bool ok = true;
++  generating = fopen(prefix, "a");
++  check(generating != NULL, "cannot append to proof");
++  if (empty) {
++    step("f", "false", (Id[]){neg(falsity)}, 1);
++    end();
++    step("r0", "resolution", NULL, 0);
++    refs(empty, "f");
++    end();
++  } else {
++    reflexive_units(count);
++    ok = close_sat(solver);
++  }
++  check(!ferror(generating) && !fclose(generating), "cannot finish proof");
++  generating = NULL;
++  return ok;
++}
+diff --git a/smt/uf-refine.inc b/smt/uf-refine.inc
+new file mode 100644
+index 0000000..96660a1
+--- /dev/null
++++ b/smt/uf-refine.inc
+@@ -0,0 +1,108 @@
++// Original EUF proofs after preprocessing, see NativeUF.md. Only the
++// residual solver sees the private vocabulary uN (object heads), cN
++// (conditional terms), bN (uninterpreted Boolean atoms).
++static void residual_query(const char* path) {
++  FILE* saved = statement;
++  statement = output(path);
++  write_signature();
++  FILE* out = statement;
++  statement = saved;
++  Id* atoms = array((size_t)variables + 1, sizeof(Id));
++  for (Id i = 0; i < varcap; ++i)
++    if (vars[i]) {
++      if (is(i, SMT_EQ) && node(child(i, 0)).sort)
++        atoms[vars[i]] = i + 1;
++      else
++        fprintf(out, "(declare-const b%d Bool)\n", vars[i]);
++    }
++  for (Id i = 0; i < visited_capacity; ++i)
++    if (visited[i] && is(i, SMT_ITE) && node(i).sort) fprintf(out, "(declare-const c%zu U)\n", i);
++  residual = out;
++  for (size_t i = 0; i < db.n; ++i) {
++    Clause c = db.v[i];
++    fputs(c.n == 1 ? "(assert " : "(assert (or", out);
++    for (size_t j = 0; j < c.n; ++j) {
++      int x = c.lits[j], v = abs(x);
++      fputs(x > 0 ? " " : " (not ", out);
++      if (atoms[v])
++        print_term(out, atoms[v] - 1);
++      else
++        fprintf(out, "b%d", v);
++      if (x < 0) fputc(')', out);
++    }
++    fputs(c.n == 1 ? ")\n" : "))\n", out);
++  }
++  fputs("(check-sat)\n", out);
++  free(atoms);
++  residual = NULL;
++  check(!ferror(out) && !fclose(out), "cannot save residual query");
++}
++static void merge_fragment(const char* original, size_t count) {
++  size_t n, m;
++  const char *text = map_file(original, &n, true), *more = map_file(extra, &m, false);
++  generating = output(combined);
++  fwrite(text, 1, n, generating);
++  fputc('\n', generating);
++  if (n) munmap((void*)text, n);
++  smt_reader r = smt_read_alethe(more, m);
++  size_t at = 0;
++  for (;;) {
++    smt_event e = smt_next(&r);
++    if (e.kind == SMT_EOF) break;
++    check(e.kind != SMT_ERROR, "malformed refinement");
++    if (e.kind != SMT_WORD) continue;
++    const char* key = more + e.offset;
++    bool label = e.length > 6 && !memcmp(key, "lemma.", 6);
++    if (!label && key[0] != 'u' && key[0] != 'c') continue;
++    size_t k = label ? 6 : 1, i = 0;
++    if (k == e.length || key[k] < '0' || key[k] > '9') continue;
++    for (; k < e.length && key[k] >= '0' && key[k] <= '9'; ++k) {
++      size_t d = (size_t)(key[k] - '0');
++      check(i <= (SIZE_MAX - d) / 10, "oversized refinement index");
++      i = i * 10 + d;
++    }
++    check(k == e.length || (label && key[k] == '.'), "invalid refinement identifier");
++    fwrite(more + at, 1, e.offset - at, generating);
++    if (label) {
++      check(i <= SIZE_MAX - count, "label overflow");
++      fprintf(generating, "lemma.%zu", count + i);
++    } else if (key[0] == 'u') {
++      const smt_signature* sig = smt_get_signature(graph, i);
++      check(sig && sig->kind == SMT_DECLARATION, "unknown object slot");
++      original_name(generating, sig->name);
++    } else {
++      check(i < visited_capacity && visited[i] && is(i, SMT_ITE) && node(i).sort,
++            "unknown choice slot");
++      print_term(generating, i);
++    }
++    at = e.offset + k;
++  }
++  fwrite(more + at, 1, m - at, generating);
++  munmap((void*)more, m);
++  check(!ferror(generating) && !fclose(generating), "cannot merge fragments");
++  generating = NULL;
++}
++static void refine_once(char** args, const char* tool, const char* primo, size_t count) {
++  query = format("%s/residual.smt2", dir);
++  prepared = format("%s/reduced", dir);
++  extra = format("%s.alethe", prepared);
++  combined = format("%s/combined", dir);
++  residual_query(query);
++  pid_t pid = fork();
++  check(pid >= 0, "cannot fork Primo");
++  if (!pid) {
++    if (dup2(STDERR_FILENO, STDOUT_FILENO) < 0) _exit(126);
++    execl(primo, primo, "--quiet", "--preprocessing-mode=off", "--no-uf-symmetry-breaking",
++          "--export-cnf-reduction=core", "--export-alethe-fragment", prepared, query, (char*)NULL);
++    _exit(127);
++  }
++  check(wait_child(pid) == 0, "residual solver failed");
++  merge_fragment(args[2], count);
++  pid = fork();
++  check(pid >= 0, "cannot fork final completion");
++  if (!pid) {
++    execl(tool, tool, "--complete", args[1], combined, args[3], solution, (char*)NULL);
++    _exit(127);
++  }
++  check(wait_child(pid) == 0, "refined completion failed");
++}
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+index 54310cf..a3aa6df 100644
+--- a/smt/uf-source.inc
++++ b/smt/uf-source.inc
+@@ -183,6 +183,6 @@ static const char* inputs(void) {
+     choice(i, true);
+     choice(i, false);
+   }
+-  free(choices.v);
++  if (!generating) free(choices.v);
+   return empty;
+ }
+diff --git a/tests/test-native-uf.py b/tests/test-native-uf.py
+index be7c4ec..785a527 100644
+--- a/tests/test-native-uf.py
++++ b/tests/test-native-uf.py
+@@ -32,14 +32,18 @@ proof = """(assume i0 (let ((k a)) (= k b)))
+ 
+ 
+ def run(*args, ok=True):
+-    result = subprocess.run(args, capture_output=True, timeout=20, env=dict(os.environ, PATH=""))
++    result = subprocess.run(
++        args, capture_output=True, timeout=20, env=dict(os.environ, PATH="")
++    )
+     if result.returncode != (0 if ok else 1) or b"Sanitizer" in result.stderr:
+         raise AssertionError((args, result.returncode, result.stderr[:800]))
+     return result.stdout
+ 
+ 
+ with tempfile.TemporaryDirectory() as tmp:
+-    ax, src, pr, ch, out = (Path(tmp) / n for n in ("ax", "src", "proof", "ch", "out.ump"))
++    ax, src, pr, ch, out = (
++        Path(tmp) / n for n in ("ax", "src", "proof", "ch", "out.ump")
++    )
+     cmd = [os.getenv("UF_TRANSLATOR", "smt/translate-typed-uf"), src, pr, ch, out]
+     src.write_text(source)
+     pr.write_text(proof)
+@@ -77,3 +81,40 @@ with tempfile.TemporaryDirectory() as tmp:
+     assert not out.exists()
+     assert not list(Path(tmp).glob("out.ump.*"))
+ print("native EUF controls passed")
++
++# A test double supplies text LRAT. Even an UNSAT exit must have a valid trace.
++with tempfile.TemporaryDirectory() as tmp:
++    src, fragment, solver, target = (
++        Path(tmp) / n for n in ("src", "fragment", "sat", "out")
++    )
++    src.write_text(
++        "(set-logic QF_UF)(declare-const p Bool)(assert p)(assert (not p))(check-sat)"
++    )
++    fragment.write_bytes(b"")
++    cmd = [
++        os.getenv("UF_TRANSLATOR", "smt/translate-typed-uf"),
++        "--complete",
++        src,
++        fragment,
++        solver,
++        target,
++    ]
++    for trace in (
++        "3 0 1 0",
++        "3 0 -1 2 0",
++        "2 d 1 0\\n3 0 1 2 0",
++        "3 0 1 8 0",
++        "3 0 1 2 0",
++    ):
++        solver.write_text(f"#!/bin/sh\nprintf '{trace}\\n' > \"$7\"\nexit 20\n")
++        solver.chmod(0o700)
++        valid = trace == "3 0 1 2 0"
++        assert run(*cmd, ok=valid) == b""
++        assert target.exists() == valid
++    assert "(step r0 (cl)" in target.read_text()
++    target.unlink()
++    src.write_text("(set-logic QF_UF)(assert false)(check-sat)")
++    solver.unlink()
++    run(*cmd)
++    assert "(step r0 (cl)" in target.read_text()
++print("native completion controls passed")

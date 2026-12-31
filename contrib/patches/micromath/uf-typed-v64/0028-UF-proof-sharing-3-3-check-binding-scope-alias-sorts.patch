@@ -1,0 +1,87 @@
+From e014502c5e6161b07e6737bfe16ad5a927c074c7 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 17:02:36 +0100
+Subject: [PATCH 28/28] UF proof sharing 3/3: check binding scope, alias sorts
+ and original challenge replay
+
+---
+ smt/NativeUF.md         | 15 ++++++++++++++
+ tests/test-shared-uf.py | 46 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 61 insertions(+)
+ create mode 100644 tests/test-shared-uf.py
+
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index 2868f67..b540bdf 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -194,3 +194,18 @@ same affine identity constructor as product normalization. Both sides
+ must yield the same exact form. This covers division by nonzero numerals
+ and multiplication by the reciprocal. No general polynomial calculus
+ is assumed. Test a changed coefficient as a negative control.
++
++### Shared terms and repeated atoms (v58)
++
++Use the same commands and original challenge as v57. See PreparedUF.md
++for the traversal and scope invariants. The translator can introduce
++term-local simultaneous let bindings for large terms and closed Boolean
++definitions in the final resolution trace. Enable both let expansion and
++function definitions in Carcara. The typed reader checks expansions before
++pivot comparison. The one-million-node output guard still applies and
++private leaves and gates can still exceed reader limits.
++
++Run `python3 tests/test-shared-uf.py` from this checkout with AX, PRIMO,
++CADICAL and CARCARA set as for test-boolean-arguments.py. It checks a
++shared diamond with a quoted name collision, repeated resolution atoms,
++a broken binding and an incorrect result sort.
+diff --git a/tests/test-shared-uf.py b/tests/test-shared-uf.py
+new file mode 100644
+index 0000000..3f7b1ad
+--- /dev/null
++++ b/tests/test-shared-uf.py
+@@ -0,0 +1,46 @@
++"""Exercise v58 proof-local names against the unchanged typed challenge."""
++import os
++from pathlib import Path
++import re
++import runpy
++import tempfile
++
++run = runpy.run_path("tests/test-boolean-arguments.py")["run"]
++
++
++def check(body, pattern, replacement):
++    with tempfile.TemporaryDirectory() as root:
++        src, proof, ch, cert = (Path(root) / name for name in ("input.smt2", "proof", "ch", "cert"))
++        source = "(set-logic QF_UF)(declare-sort U 0)\n" + body + "\n(check-sat)\n"
++        src.write_text(source)
++        driver = "smt/translate-typed-uf"
++        run("smt/build-typed-challenge", os.environ["AX"], src, ch, "--typed-source")
++        run(driver, "--complete-source", src, os.environ["CADICAL"], proof,
++            "--refine-with", os.environ["PRIMO"])
++        text = proof.read_text()
++        if len(text.splitlines()[0]) > 3000:
++            raise RuntimeError("expanded diamond")
++        run(os.environ["CARCARA"], "check", "--expand-let-bindings",
++            "--apply-function-defs", proof, src, answer="valid")
++        run(driver, src, proof, ch, cert, "--raw", answer="challenge proven")
++        run("./check-solution", ch, cert, answer="challenge proven")
++        bad, count = re.subn(pattern, replacement, text, count=1)
++        if not count:
++            raise RuntimeError(("missing sharing", text[:500]))
++        proof.write_text(bad)
++        cert.unlink()
++        run(driver, src, proof, ch, cert, "--raw", reject=True)
++        if cert.exists() or src.read_text() != source:
++            raise RuntimeError("published corrupt replay or changed input")
++
++
++term = "b11"
++for i in range(11, 0, -1):
++    term = f"(let ((b{i} (f b{i-1} b{i-1}))) {term})"
++term = f"(let ((b0 |$0.d0|)) {term})"
++check("(declare-const |$0.d0| U)(declare-fun f (U U) U)"
++      f"(assert (not (= {term} {term})))", r"\$1\.d\d+", "damaged")
++check("(declare-fun f (Bool) U)(declare-const a Bool)(declare-const b Bool)"
++      "(assert (distinct (f (or a b)) (f (or b a))))",
++      r"(\(define-fun \$0\.r\d+ \(\) )Bool", r"\1U")
++print("shared UF proofs and corruptions passed")

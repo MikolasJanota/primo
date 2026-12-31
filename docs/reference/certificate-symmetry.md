@@ -86,12 +86,102 @@ exercise both modes against one unchanged challenge.
 |---|---|---|
 | [Two-value exclusion](options.md#two-value-uf-proof) | Experimental CLI with explicit symmetry breaking | A Boolean lemma for the two choices |
 | [Two to sixteen independent pairs](certificate-production.md#two-independent-uf-pairs) | Same CLI, separate one-assertion pattern | One restricted SAT refutation and a chain of Boolean theorems |
+| [SEQ032](#starting-with-an-smt-lib-problem) | Same CLI with a single conjunction | An object theorem for two values and one exclusion |
 | {ref}`Flat clauses with shared values <uf-exchange-examples>` | `primo_alethe_lrat_tests --weak` or `--exchange` | Object theorems specialized by adjacent exchanges |
 
 The CLI checks the candidate before publication. The test writer prints
 an unchecked candidate for UNSAT. Its qualification scripts call Carcara
 and the v61 translator separately. Each successful kernel check concerns
 the original challenge.
+
+## Starting with an SMT-LIB problem
+
+Open `SEQ/SEQ032_size2.smt2` in the SMT-LIB QF_UF collection.
+Its 1,638 bytes contain a single assertion. Seven nested `let` expressions
+name repeated applications of the binary function `f1` and the unary
+function `f4`. The body is a conjunction of 23 formulas. The first
+requires `c_0` and `c_1` to differ. The last two restrict `c3` and `c2`
+to those values.
+
+The first difficulty is deciding what the proof can assume. Only the
+whole assertion is available. For instance, to use the domain of `c3`,
+Primo has to prove the clause at position 21, counting from zero.
+The frontend expands the bindings and represents binary `distinct` as
+a negated equality. The {projectedsource}`writer <src/smt/alethe_symmetry.cpp#L492>` reconstructs the original comparison
+for the assumption and proves the change explicitly.
+
+```text
+(step cmp (cl (= (distinct c_0 c_1) (not (= c_0 c_1)))) :rule distinct_elim)
+```
+
+Congruence lifts this equality to the conjunction. The rules `equiv1`
+and `resolution` give the normalized conjunction. Now `and` can project
+each of its clauses. The frontend owns the terms. Before the detector
+allocates new terms, {projectedsource}`collect_restricted_uf <src/smt/alethe_symmetry.cpp#L384>` takes a copy of the child
+IDs. The resulting `RestrictedUfProof` retains the root ID and the
+clause order until the writer finishes.
+
+Primo excludes `c3 = c_1`. If that equality holds, distinctness gives
+`c3 ≠ c_0`, exactly the exclusion with the two values exchanged. The
+exchange preserves the clauses up to reversing the disequality and
+reordering disjuncts. For example, the domain clause for `c3` now lists
+`c_1` first. The next theorem uses
+the restricted refutation twice, once in the original order and once with the
+values exchanged. One final application returns to the input constants.
+That accounts for two schemas and three applications.
+
+Use the {download}`v64 build instructions <../../contrib/patches/micromath/uf-typed-v64/README.md>`.
+Set `CORPUS` to the QF_UF root and `PRIMO`, `CADICAL` and `CARCARA` to
+absolute executable paths. Run on a SLURM compute node with the
+equality axioms in `AX` and the recovered checkout in `UM`.
+
+```bash
+set -eu
+src="$CORPUS/SEQ/SEQ032_size2.smt2"
+out=$(mktemp -d)
+"$PRIMO" --quiet --uf-symmetry-breaking --export-alethe "$out/p.alethe" "$src"
+"$CARCARA" check --strict-parsing --expand-let-bindings --apply-function-defs "$out/p.alethe" "$src"
+"$UM/smt/build-typed-challenge" "$AX" "$src" "$out/p.umd" --typed-source
+"$UM/smt/translate-typed-uf" --bool-lemmas "$src" "$out/p.alethe" "$out/p.umd" "$out/p.ump"
+"$UM/check-solution" "$out/p.umd" "$out/p.ump"
+```
+
+The typed challenge already represents binary object `distinct` by
+negated equality. The {download}`reader introduced in v63 <../../contrib/patches/micromath/uf-typed-v64/0038-Replay-projected-binary-distinct-and-binary-object-c.patch>` checks all four normalization steps
+and verifies that the normalized formula denotes the same kernel term.
+It retains the projections until the final application and bars their
+use inside the binders. For `f1`, it proves equality of the argument
+pairs before substituting into the function body. Longer transitivity
+chains are checked one link at a time.
+
+The same command works with `SEQ015_size2.smt2`. Its first conflict
+discharges 16 assumptions. That explains why v63, which stops at 14,
+can replay SEQ032 but stops at `lemma.29.discharge` on SEQ015.
+The {download}`v64 change <../../contrib/patches/micromath/uf-typed-v64/0039-Allow-the-sixteen-assumptions-of-the-SEQ015-object-c.patch>`
+allows 16. Both versions limit local resolution to 16 atoms.
+
+Jobs `684155` and `684157` produced the same bytes in release and
+sanitizer builds. Each proof passed Carcara and the standalone kernel
+against the original input. The
+{download}`qualification script <../../scripts/qualification/uf_swap/check_projected.py>`
+also checks seven damaged copies of each proof. The translator rejected
+all of them. Job `684188` ran the commands above and reproduced the
+{download}`archived SEQ032 proof, challenge and solution <../evidence/data/uf-projected-source.tar.gz>`.
+
+| Input | Projections | Alethe bytes | Kernel solution bytes |
+|---|---:|---:|---:|
+| SEQ032 | 23 | 210,679 | 1,353,029 |
+| SEQ015 | 27 | 334,517 | 2,169,138 |
+
+Sharing avoids a second restricted search. Both files are still larger
+than the ordinary Alethe proofs, which measured 90,251 and 180,764
+bytes respectively in the {download}`initial comparison <../evidence/data/uf-crafted-small.csv>`.
+
+SEQ050 shows a different limit. The frontend simplifies repeated
+literals inside disjunctions. Reconstructing the assumption from those
+simpler clauses changes the original conjunction. Carcara rejects the
+assumption and Primo leaves the destination uncreated. Supporting this
+case requires a derivation of the simplified clauses.
 
 ## What sharing has achieved
 

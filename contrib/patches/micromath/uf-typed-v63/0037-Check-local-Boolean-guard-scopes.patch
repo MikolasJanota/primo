@@ -1,0 +1,135 @@
+From b0519b1a2d42e388d614eee964ad48377833c996 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Wed, 30 Dec 2026 15:11:57 +0100
+Subject: [PATCH] Check guard projection and local discharge inside a Boolean
+ binder
+
+---
+ smt/NestedLemmas.md   | 23 ++++++++++++++++++++++
+ smt/prove-uf-lemmas.c | 46 +++++++++++++++++++++++++++++++++++++++----
+ 2 files changed, 65 insertions(+), 4 deletions(-)
+
+diff --git a/smt/NestedLemmas.md b/smt/NestedLemmas.md
+index dc89500..29b125a 100644
+--- a/smt/NestedLemmas.md
++++ b/smt/NestedLemmas.md
+@@ -54,3 +54,26 @@ built uM tree on SLURM with a fresh absolute output path and AX,
+ PRIMO, Z3, CARCARA and CADICAL exported as absolute paths. This checks
+ 2 through 16 pairs at selected sizes, counts solves, and corrupts
+ the lifted pivot, substitution and challenge independently.
++
++## One guard scope per Boolean binder (v62)
++
++The new spelling of the same theorem uses an inner parameterless anchor.
++Under its single local assumption G, project conjuncts with indexed and
++steps, check the resolution trace and finish at the unit H. The subproof
++must discharge exactly that label to conclude the clause (not G), H.
++The reader remembers the start row and closing label. It hides every
++row of the block on closure. A later reference to any such label fails,
++even inside the same binder. No additional nesting or extra assumptions
++are supported. The original explicit and_pos encoding remains readable.
++
++This is a syntactic deduction check. The assumption never enters the
++challenge. At bind, independently reconstruct the implication as before
++using restricted or discharge, including both predecessor instances.
++The kernel checks that construction. Each row belongs to at most one
++guard block, so hiding rows is linear overall. Label lookup still scans
++the bounded row array. For the current writer, eliminating the repeated
++guard makes projection text proportional to the number of projections
++apart from name lengths. Other steps still print whole formulas.
++
++Current reader budgets supersede the historical limits above. See the
++constants in prove-uf-lemmas.c and the separate object replay limits.
+diff --git a/smt/prove-uf-lemmas.c b/smt/prove-uf-lemmas.c
+index dc8759f..057b41b 100644
+--- a/smt/prove-uf-lemmas.c
++++ b/smt/prove-uf-lemmas.c
+@@ -128,6 +128,7 @@ struct Row {
+   size_t n, m;
+   Schema *scope, *schema;
+   Kind kind;
++  bool hidden;
+   Theorem proof;
+   Symbol clause;
+   Symbol arguments[PARAMS];
+@@ -178,8 +179,9 @@ static void fields(Expr* cmd, Row* r) {
+       require(word(key, ":premises") && !r->m, "invalid or duplicate field");
+       for (size_t j = 0; j < list->n; j++) {
+         Row* p = lookup(at(list, j));
+-        require(p && (p->scope == scope || (scope && j == 1 && p->kind == UNIVERSAL &&
+-                                            r->prem[0]->kind == INSTANCE_PAIR)),
++        bool inherited = scope && j == 1 && p && p->kind == UNIVERSAL &&
++                         r->prem[0]->kind == INSTANCE_PAIR;
++        require(p && !p->hidden && (p->scope == scope || inherited),
+                 "unknown or out-of-scope premise");
+         r->prem[r->m++] = p;
+       }
+@@ -828,6 +830,10 @@ static void local_formula(Expr* x) {
+ }
+ #include "object-lemmas.inc"
+ static Theorem replay(void) {
++  // NestedLemmas.md: one deduction block inside a Boolean binder.
++  // Keep labels globally unique but make closed premises inaccessible.
++  Expr* closing = NULL;
++  size_t first = 0;
+   size_t inputs = 0;
+   Theorem aligned = align(input.cnf, 0);
+   guard = get_thm(aligned)->f;
+@@ -839,6 +845,14 @@ static Theorem replay(void) {
+     require(!empty && e.kind == SMT_OPEN && count < row_limit, "unexpected command or row limit");
+     Expr* cmd = read_expr(e, 0);
+     if (inputs == input.count && word(at(cmd, 0), "anchor")) {
++      if (scope) {
++        require(!closing && cmd->n == 3 && word(at(cmd, 1), ":step"),
++                "expected one Boolean guard scope");
++        closing = at(cmd, 2);
++        require(!lookup(closing) && !same(closing, scope->label), "reserved guard label");
++        first = count;
++        continue;
++      }
+       if (count == input.count && cmd->n == 5) {
+         Expr* params = at(cmd, 4);
+         bool objects = params->n != 0;
+@@ -862,13 +876,37 @@ static Theorem replay(void) {
+       r->clause = clause(r);
+       if (++inputs == input.count)
+         project(guard, 0, inputs, as_impl(proof_symm(bool_implies_refl(guard)), guard, guard));
++    } else if (closing && count == first) {
++      require(form(cmd, "assume", 2) && !same(closing, r->label) &&
++                  !same(scope->label, r->label),
++              "expected one local guard");
++      r->n = 1;
++      r->lit[0] = at(cmd, 2);
++      require(conjunction(r->lit[0]), "expected conjunctive guard");
++      local_formula(r->lit[0]);
++    } else if (closing && same(closing, r->label)) {
++      Row *assumption = &rows[first], *last = &rows[count - 1];
++      require(count > first + 1 && form(cmd, "step", 6) && word(at(cmd, 3), ":rule") &&
++                  word(at(cmd, 4), "subproof") && word(at(cmd, 5), ":discharge") &&
++                  at(cmd, 6)->n == 1 && same(at(at(cmd, 6), 0), assumption->label),
++              "invalid guard discharge");
++      Expr* cl = at(cmd, 2);
++      require(form(cl, "cl", 2) && negative(at(cl, 1), unit(assumption)) &&
++                  last->kind == CLAUSE && same(at(cl, 2), unit(last)),
++              "incorrect guard conclusion");
++      r->n = 2;
++      r->lit[0] = at(cl, 1);
++      r->lit[1] = at(cl, 2);
++      for (size_t i = first; i < count; i++) rows[i].hidden = true;
++      closing = NULL;
+     } else {
+       require(word(at(cmd, 0), "step"), "no additional assumptions");
+       fields(cmd, r);
+       Expr* rule = at(cmd, 4);
+-      if (word(rule, "bind"))
++      if (word(rule, "bind")) {
++        require(!closing, "unclosed guard scope");
+         bind_schema(r);
+-      else if (scope) {
++      } else if (scope) {
+         require(!same(scope->label, r->label), "reserved anchor label");
+         if (word(rule, "forall_inst") ||
+             (r->m && (r->prem[0]->kind == INSTANCE || r->prem[0]->kind == INSTANCE_PAIR)))
+-- 
+2.53.0
+

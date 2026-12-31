@@ -1,0 +1,493 @@
+From be883c5d792875586fa289c983c09d487e807bce Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 15:41:56 +0100
+Subject: [PATCH] Prove predicate conflicts by lifting function congruence
+ through Boolean rounding
+
+---
+ smt/NativeUF.md         |  8 ++---
+ smt/PreparedUF.md       | 24 +++++++++++++++
+ smt/congruence.c        | 15 ++++++++--
+ smt/congruence.h        |  2 +-
+ smt/prepared-uf.inc     | 15 +++++-----
+ smt/primo.c             |  8 +++--
+ smt/primo.h             |  2 +-
+ smt/proving-conflicts.c | 28 +++++++++++++++--
+ smt/uf-alethe.c         |  1 -
+ smt/uf-lemmas.inc       | 66 ++++++++++++++++++++++++++++++++++++-----
+ smt/uf-refine.inc       |  4 +--
+ tests/test-native-uf.py | 55 ++++++++++++++++++++++++++++++++++
+ 12 files changed, 197 insertions(+), 31 deletions(-)
+
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index 88206ea..602edee 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -42,8 +42,8 @@ a production failure, never a satisfiability result for the original.
+ For SAT projections follow “Original EUF proofs after Basic or Auto
+ preprocessing” in the same note. Add explicit reflexivity units for
+ numbered object identities. An optional residual query retains the
+-ordered source and lemma clauses. It maps each object equality to its
+-terms over private object slots and each conditional to an opaque slot.
++ordered source and lemma clauses. It keeps object equalities and predicates
++over private slots and maps each object conditional to an opaque slot.
+ Other atoms become independent Boolean constants constrained by the rows.
+ Run Primo once with preprocessing and symmetry breaking disabled. Shift
+ the new proof labels and lift the private object slots. A fresh completion
+@@ -82,8 +82,8 @@ from 16384 to 1048576. This changes no inference or kernel rule.
+ Use ground object functions, Boolean constants, binary equality,
+ and the gate and object choice rules in PreparedUF.md. Sort checking
+ precedes erasure to the prover's single carrier. Positive-arity predicates
+-and Boolean domains
+-are outside replay. For additional source applications see Core application
++over objects use the same congruence proof as object-valued functions
++(PreparedUF.md, v56). Boolean domains remain outside replay. See Core application
+ normalization below. Arbitrary Alethe rule sets and arbitrary proof names
+ are unsupported. The producer can fail on incomplete fragments, SAT
+ abstractions or unsupported LRAT. A failure says nothing about the
+diff --git a/smt/PreparedUF.md b/smt/PreparedUF.md
+index 8978ad0..4fb1ed4 100644
+--- a/smt/PreparedUF.md
++++ b/smt/PreparedUF.md
+@@ -236,3 +236,27 @@ Matching alone proves nothing. Copy each definition before constructing
+ theorems. The operand scan takes linear time per row and the path takes
+ logarithmically many lemma applications and stack frames. This does not
+ bound full-clause search or total certificate size.
++
++## Predicates over objects (v56)
++
++Reuse the v49 typed challenge encoding and the existing congruence
++explanation graph. A predicate contributes one term ID to the closure,
++and a signed PRIMO_BOOL literal to the SAT clause. No truth assignment
++is a merge. For a negative occurrence, scan for a positive occurrence
++in the same final class. This takes at most quadratically many class
++comparisons in the number of clause literals. Store both
++premise indices and explain positive to negative with the ordinary CC
++steps owned by the current workspace. Rebuild the argument tuple equality
++and lift through the raw Let function, then through ite.RoundBool by
++guarded congruence. Rewrite the positive assumption with this equality
++under the same guard and refute its negative counterpart. Projection must
++select both signed assumptions. Check endpoints before consuming the
++proof and retain original SAT polarity throughout.
++
++The typed Alethe reader validates a local equiv_pos2 clause and its
++resolution with the corresponding predicate equality and signed units.
++The native CC check independently proves the discharged clause. Neither
++a matching symbol alone nor matching truth values justify equality.
++Test reversed premises, object composition, different function heads,
++incorrect signs and missing equalities. Only the typed source route
++supports predicate replay. Boolean arguments remain unsupported.
+diff --git a/smt/congruence.c b/smt/congruence.c
+index 28dede5..3a22612 100644
+--- a/smt/congruence.c
++++ b/smt/congruence.c
+@@ -147,7 +147,7 @@ Congruence *cc_new(const Primo *p) {
+   return c;
+ }
+ CCResult cc_check(Congruence *c,const PrimoClause *clause,bool tracing) {
+-  CCResult result={.witness=NONE,.root=NONE};
++  CCResult result={.witness=NONE,.positive=NONE,.root=NONE};
+   for(size_t i=0;i<c->step_count;++i) free(c->steps[i].children);
+   c->step_count=c->queue_count=c->needed.count=c->cache_count=0;
+   if(c->cache_capacity) memset(c->cache,0,c->cache_capacity*sizeof(*c->cache));
+@@ -157,7 +157,7 @@ CCResult cc_check(Congruence *c,const PrimoClause *clause,bool tracing) {
+     if(l.kind==PRIMO_FALSE) { result.contradiction=true; result.witness=i; return result; }
+     if(l.kind<PRIMO_EQ) continue;
+     size_t ab[]={l.a,l.b};
+-    for(unsigned j=0;j<2;++j) if(c->stamp[ab[j]]!=c->epoch) { c->stamp[ab[j]]=c->epoch; push(&c->needed,ab[j]); }
++    for(unsigned j=0;j<(l.kind>=PRIMO_BOOL ? 1u : 2u);++j) if(c->stamp[ab[j]]!=c->epoch) { c->stamp[ab[j]]=c->epoch; push(&c->needed,ab[j]); }
+     if(l.kind==PRIMO_EQ) enqueue(c,l.a,l.b,i);
+   }
+   for(size_t i=0;i<c->needed.count;++i) {
+@@ -192,6 +192,17 @@ CCResult cc_check(Congruence *c,const PrimoClause *clause,bool tracing) {
+   result.terms=c->needed.count;
+   for(size_t i=0;i<clause->count;++i) {
+     PrimoLiteral l=clause->literals[i];
++    // PreparedUF.md. Seek opposite predicate units after ordinary saturation.
++    if(l.kind==PRIMO_NOT_BOOL) {
++      for(size_t j=0;j<clause->count;++j) {
++        PrimoLiteral p=clause->literals[j];
++        if(p.kind!=PRIMO_BOOL || find(c,p.a)!=find(c,l.a)) continue;
++        result.contradiction=true; result.witness=i; result.positive=j;
++        if(tracing) result.root=explain(c,p.a,l.a);
++        break;
++      }
++      if(result.contradiction) break;
++    }
+     if(l.kind==PRIMO_NEQ && find(c,l.a)==find(c,l.b)) {
+       result.contradiction=true; result.witness=i;
+       if(tracing) result.root=explain(c,l.a,l.b);
+diff --git a/smt/congruence.h b/smt/congruence.h
+index 6a3c1c3..b4da748 100644
+--- a/smt/congruence.h
++++ b/smt/congruence.h
+@@ -9,7 +9,7 @@ typedef struct {
+ } CCStep;
+ typedef struct {
+   bool contradiction;
+-  size_t witness,root,terms,merges,congruences,step_count;
++  size_t witness,positive,root,terms,merges,congruences,step_count;
+   const CCStep *steps;
+ } CCResult;
+ Congruence *cc_new(const Primo *problem);
+diff --git a/smt/prepared-uf.inc b/smt/prepared-uf.inc
+index a8f3d1b..6223ad5 100644
+--- a/smt/prepared-uf.inc
++++ b/smt/prepared-uf.inc
+@@ -35,9 +35,8 @@ static void project_source(Expr *e,UfClause add) {
+   } else add(&e,atom(e,"false") ? 0 : 1,e->line);
+ }
+ /* PreparedUF.md. Unlike the legacy reader, the SMT-LIB clients
+- * allow extra sort declarations. Only the first non-Boolean result
+- * chooses the carrier, since predicates are not supported. The
+- * existing declaration checker verifies every argument against it. */
++ * allow extra sort declarations. A predicate may introduce the
++ * carrier in its domain before any object-valued declaration. */
+ static void prepared_declaration(Expr *e, Index *sorts) {
+   if (form(e, "declare-sort")) {
+     if (e->count != 3 || !atom(e->items[2], "0") || !identifier_token(e->items[1]) ||
+@@ -56,11 +55,13 @@ static void prepared_declaration(Expr *e, Index *sorts) {
+       if (!identifier_token(e->items[2]->items[i])) error(e->line, "expected argument sort");
+   const Expr *result = e->items[n-1];
+   if (!identifier_token(result)) error(e->line, "expected result sort");
+-  if (!atom(result, "Bool") && (!sort_name || !*sort_name)) {
+-    if (!result->text || !lookup(sorts, result->text))
+-      error(result->line, "undeclared object sort");
++  const Expr *carrier = result;
++  if (atom(result, "Bool") && n == 4 && !e->items[2]->text && e->items[2]->count)
++    carrier = e->items[2]->items[0];
++  if (!atom(carrier, "Bool") && (!sort_name || !*sort_name)) {
++    if (!lookup(sorts, carrier->text)) error(carrier->line, "undeclared object sort");
+     free(sort_name);
+-    sort_name = copy(result->text);
++    sort_name = copy(carrier->text);
+   }
+   if (!sort_name) sort_name = copy(""); /* Boolean-only signature */
+   declaration(e);
+diff --git a/smt/primo.c b/smt/primo.c
+index 7609c24..e3efd7c 100644
+--- a/smt/primo.c
++++ b/smt/primo.c
+@@ -176,6 +176,7 @@ static char *sort_name;
+ static void same_sort(const Expr *e) {
+   if (!e->text || strcmp(e->text,sort_name)) error(e->line,"expected the single sort '%s'",sort_name);
+ }
++static bool source_mode;
+ static void declaration(Expr *e) {
+   if (form(e,"declare-sort")) {
+     if (sort_name || e->count != 3 || !e->items[1]->text || !atom(e->items[2],"0") || atom(e->items[1],"Bool"))
+@@ -193,7 +194,7 @@ static void declaration(Expr *e) {
+   } else error(e->line,"expected declare-fun or declare-const");
+   bool boolean=atom(result,"Bool");
+   if (boolean) {
+-    if (arity) error(result->line,"only zero-argument Boolean declarations are supported");
++    if (arity && !source_mode) error(result->line,"predicate requires source replay");
+   } else same_sort(result);
+   Expr *name=e->items[1];
+   if (!name->text || !*name->text) error(name->line,"expected a nonempty symbol name");
+@@ -240,7 +241,6 @@ static size_t intern(size_t function, size_t *args) {
+   problem.terms[id]=(PrimoTerm){function,args,hash}; term_table[slot]=id+1;
+   return id;
+ }
+-static bool source_mode;
+ static size_t choice_capacity;
+ static size_t choice_term(const Expr *);
+ static size_t data_term(const Expr *e, bool boolean) {
+@@ -417,7 +417,9 @@ static void read_conclusions(bool source) {
+     c.literals=primo_alloc(c.count,sizeof(*c.literals));
+     for (size_t i=0;i<c.count;++i) {
+       PrimoLiteral l=literal(e->items[i+1]);
+-      if (l.kind!=PRIMO_EQ && l.kind!=PRIMO_NEQ) error(e->line,"expected signed equality");
++      if (l.kind!=PRIMO_EQ && l.kind!=PRIMO_NEQ &&
++          !(source && (l.kind&~1u)==PRIMO_BOOL && declarations[problem.terms[l.a].function].arity))
++        error(e->line,"expected signed equality or predicate");
+       l.kind^=1;
+       c.literals[i]=l;
+     }
+diff --git a/smt/primo.h b/smt/primo.h
+index 33f6cc4..9a7b87f 100644
+--- a/smt/primo.h
++++ b/smt/primo.h
+@@ -10,7 +10,7 @@ typedef struct { size_t function, *args; uint64_t hash; } PrimoTerm;
+ enum { PRIMO_FALSE, PRIMO_TRUE, PRIMO_EQ, PRIMO_NEQ, PRIMO_BOOL, PRIMO_NOT_BOOL, PRIMO_GATE, PRIMO_NOT_GATE };
+ /* Paired kinds differ in their low bit. Boolean atoms use a as their
+  * zero-argument term ID, gates use a as descriptor index. Both leave b
+- * unused. Conflicts only admit kinds through NEQ. */
++ * unused. Source conflicts also admit signed predicate applications. */
+ typedef struct { unsigned kind; size_t a, b; } PrimoLiteral;
+ enum { UF_AND, UF_OR, UF_IMPL, UF_XOR, UF_ITE, UF_IFF, UF_TOP, UF_BOTTOM };
+ /* Operand signs reduce by parity for proof construction. Keep the full
+diff --git a/smt/proving-conflicts.c b/smt/proving-conflicts.c
+index 36b4ed2..8087376 100644
+--- a/smt/proving-conflicts.c
++++ b/smt/proving-conflicts.c
+@@ -2,6 +2,7 @@
+ #include "prover/logic/ite-rewrite.h"
+ #include "prover/logic/ctx.h"
+ #include "prover/logic/meet.h"
++#include "prover/logic/meet-equality.h"
+ #include "prover/core/recipes.h"
+ #include "prover/core/record.h"
+ #include <stdlib.h>
+@@ -16,6 +17,7 @@ static uint64_t costs[8];
+ enum { ASSUMPTIONS, SYMMETRY, TRANSITIVITY, PAIRS, FUNCTIONS, FUNCTION_PREP, CLOSURE, JOIN };
+ static Symbol literal(PrimoLiteral l) {
+   if(l.kind<PRIMO_EQ) return l.kind==PRIMO_TRUE ? boolean.True : boolean.False;
++  if((l.kind&~1u)==PRIMO_BOOL) return l.kind&1 ? unary(boolean.Not,values[l.a]) : values[l.a];
+   theory_require(l.kind<=PRIMO_NEQ,"object equality conflict literal");
+   Symbol e=eq_value(values[l.a],values[l.b]); return l.kind==PRIMO_NEQ ? unary(boolean.Not,e) : e;
+ }
+@@ -56,8 +58,11 @@ static Theorem complement_tree(Symbol node,const PrimoLiteral *lits,size_t count
+   ScratchMark mark=theory_scratch_mark(); Theorem t;
+   if(count<2) {
+     if(!count || lits[0].kind<PRIMO_EQ) t=proof_as_application(proof_symm(bool_evaluate(unary(boolean.Not,node))),boolean.Not,node,node);
+-    else if(lits[0].kind==PRIMO_EQ) t=proof_app(boolean.Not,node,node);
+-    else t=proof_instantiate(boolean.involution,eq_value(values[lits[0].a],values[lits[0].b]),Y);
++    else if(!(lits[0].kind&1)) t=proof_app(boolean.Not,node,node);
++    else {
++      PrimoLiteral positive=lits[0]; positive.kind^=1;
++      t=proof_instantiate(boolean.involution,literal(positive),Y);
++    }
+   } else {
+     ThmBody h=*get_thm(theory_node(node).definition); size_t left=(count+1)/2;
+     Theorem a=complement_tree(h.x,lits,left),b=complement_tree(h.y,lits+left,count-left);
+@@ -164,11 +169,22 @@ static Symbol expanded_body(Theorem expansion, Symbol argument) {
+ }
+ static Theorem function_eq_derive(Symbol f,Symbol a,Symbol b,Symbol data) {
+   uint64_t start=record_proof_input_steps(); ScratchMark mark=theory_scratch_mark();
+-  Theorem left=proof_expand(f,a,data),right=proof_expand(f,b,data);
++  // TypedUF.md. The named predicate wraps the same Let function as an
++  // object application. Lift its equality through the Boolean projection.
++  ThmBody def=*get_thm(theory_node(f).definition);
++  bool rounded=def.f==conditional.RoundBool;
++  if(rounded) theory_require(def.x==def.y,"predicate wrapper operands");
++  Symbol raw=rounded ? def.x : f;
++  Theorem left=proof_expand(raw,a,data),right=proof_expand(raw,b,data);
+   Symbol body=expanded_body(left,a);
+   theory_require(expanded_body(right,b)==body,"function body independent of value");
+   Theorem t=eq_let_substitution(a,b,body);
+   t=logic_rewrite(t,proof_congruence(equality_axioms.Eq,proof_symm(left),proof_symm(right)));
++  if(rounded) {
++    t=logic_eq_congruence(conditional.RoundBool,t,t);
++    Theorem l=proof_expand_once(f,a,data),r=proof_expand_once(f,b,data);
++    t=logic_rewrite(t,proof_congruence(equality_axioms.Eq,proof_symm(l),proof_symm(r)));
++  }
+   costs[FUNCTION_PREP]+=record_proof_input_steps()-start;
+   return theory_scratch_return(mark,t);
+ }
+@@ -256,6 +272,7 @@ Theorem smt_prove_conflict(size_t index,const CCResult *r) {
+   Theorem *assumptions=primo_alloc(c.count,sizeof(*assumptions));
+   size_t *leaves=primo_alloc(c.count+1,sizeof(*leaves));
+   leaves[r->witness+1]=1;
++  if(r->positive!=SIZE_MAX) leaves[r->positive+1]=1;
+   for(size_t i=0;i<r->step_count;++i) if(needed[i] && r->steps[i].kind==CC_ASSUME)
+     leaves[r->steps[i].first+1]=1;
+   for(size_t i=0;i<c.count;++i) leaves[i+1]+=leaves[i];
+@@ -306,6 +323,11 @@ Theorem smt_prove_conflict(size_t index,const CCResult *r) {
+       ConditionalEquation equality=proofs[r->root];
+       Theorem positive=equality.proof ? (equality.selection ? conditional_predicate_meet(equality) : equality.proof)
+         : meet_from_truth(guard,proof_equation(eq_reflexive(equality.left)));
++      if(witness.kind==PRIMO_NOT_BOOL) {
++        theory_require(r->positive<c.count && c.literals[r->positive].kind==PRIMO_BOOL,
++                       "positive predicate witness");
++        positive=meet_eq_rewrite(assumptions[r->positive],positive);
++      }
+       t=meet_refute(positive,assumptions[r->witness]);
+     }
+   } else if(witness.kind==PRIMO_FALSE) {
+diff --git a/smt/uf-alethe.c b/smt/uf-alethe.c
+index 27f96ca..b95df06 100644
+--- a/smt/uf-alethe.c
++++ b/smt/uf-alethe.c
+@@ -260,7 +260,6 @@ static void write_signature(void) {
+   for (size_t i = 0; i < smt_signature_count(graph); ++i) {
+     smt_signature s = *smt_get_signature(graph, i);
+     if (s.kind != SMT_DECLARATION) continue;
+-    check(!s.arity || s.result, "predicate replay unsupported");
+     fprintf(statement, "(declare-fun u%zu (", i);
+     for (size_t j = 0; j < s.arity; ++j) {
+       check(s.domain[j] != 0, "Boolean domain replay unsupported");
+diff --git a/smt/uf-lemmas.inc b/smt/uf-lemmas.inc
+index d60c36b..746d09c 100644
+--- a/smt/uf-lemmas.inc
++++ b/smt/uf-lemmas.inc
+@@ -30,11 +30,23 @@ static void object(Id id, size_t depth, size_t* left) {
+   check(x.op == SMT_USER, "expected object application");
+   for (size_t j = 0; j < x.arity; ++j) object(x.children[j], depth + 1, left);
+ }
++static bool predicate(Id id) {
++  smt_node x = node(id);
++  return x.op == SMT_USER && !x.sort && x.arity;
++}
++static void endpoint(Id id) {
++  size_t left = 1000000;
++  if (!predicate(id)) {
++    object(id, 1, &left);
++    return;
++  }
++  smt_node x = node(id);
++  for (size_t j = 0; j < x.arity; ++j) object(x.children[j], 1, &left);
++}
+ static void equality(Id id) {
+   check(is(id, SMT_EQ) && node(id).arity == 2, "expected binary equality");
+-  size_t left = 1000000;
+-  object(child(id, 0), 1, &left);
+-  object(child(id, 1), 1, &left);
++  endpoint(child(id, 0));
++  endpoint(child(id, 1));
+ }
+ static Id infer(const char* name, Terms facts, Terms derived) {
+   Id id = formula();
+@@ -91,16 +103,46 @@ static void lemma(size_t i) {
+     begin(SMT_PROOF_ASSUME, label);
+     free(label);
+     Id x = formula();
+-    equality(is(x, SMT_NOT) ? child(x, 0) : x);
++    Id atom = is(x, SMT_NOT) ? child(x, 0) : x;
++    if (predicate(atom)) {
++      endpoint(atom);
++    } else {
++      equality(atom);
++      check(node(child(atom, 0)).sort, "expected object equality assumption");
++    }
+     APPEND(facts, x);
+     end();
+   }
+   check(facts.n > 0, "missing local assumptions");
++  char* forward = format("%s.forward", name);
++  Id bridge = 0;
++  bool transfer = false;
+   for (;;) {
+     check(ready() == SMT_PROOF_STEP, "expected equality step");
+     smt_reader r = proof;
+     smt_proof_head(&r);
+-    if (matches(smt_next(&r), empty)) break;
++    smt_event label_event = smt_next(&r);
++    if (matches(label_event, empty)) break;
++    if (matches(label_event, forward)) {
++      // PreparedUF.md. Validate the whole equiv_pos2 clause, then bind
++      // its three pivots to the local resolution references below.
++      begin(SMT_PROOF_STEP, forward);
++      Id first = formula();
++      check(is(first, SMT_NOT), "expected negated predicate equality");
++      bridge = child(first, 0);
++      equality(bridge);
++      Id left = child(bridge, 0), right = child(bridge, 1);
++      check(predicate(left) && predicate(right), "expected predicate endpoints");
++      Id second = formula();
++      check(is(second, SMT_NOT) && child(second, 0) == left && formula() == right,
++            "wrong predicate implication");
++      expect(")");
++      expect(":rule");
++      expect("equiv_pos2");
++      end();
++      transfer = true;
++      break;
++    }
+     char* label = format("%s.e%zu", name, derived.n);
+     begin(SMT_PROOF_STEP, label);
+     free(label);
+@@ -110,8 +152,18 @@ static void lemma(size_t i) {
+   step(empty, "resolution", NULL, 0);
+   expect(":premises");
+   expect("(");
+-  Id a = local(name, facts, derived), b = local(name, facts, derived);
+-  check(is(a, SMT_EQ) && is(b, SMT_NOT) && child(b, 0) == a, "invalid local contradiction");
++  if (transfer) {
++    expect(forward);
++    check(local(name, facts, derived) == bridge, "wrong predicate equality");
++    check(local(name, facts, derived) == child(bridge, 0), "wrong positive predicate");
++    Id negative = local(name, facts, derived);
++    check(is(negative, SMT_NOT) && child(negative, 0) == child(bridge, 1),
++          "wrong negative predicate");
++  } else {
++    Id a = local(name, facts, derived), b = local(name, facts, derived);
++    check(is(a, SMT_EQ) && is(b, SMT_NOT) && child(b, 0) == a, "invalid local contradiction");
++  }
++  free(forward);
+   expect(")");
+   end();
+   free(derived.v);
+diff --git a/smt/uf-refine.inc b/smt/uf-refine.inc
+index 96660a1..e4d9094 100644
+--- a/smt/uf-refine.inc
++++ b/smt/uf-refine.inc
+@@ -1,5 +1,5 @@
+ // Original EUF proofs after preprocessing, see NativeUF.md. Only the
+-// residual solver sees the private vocabulary uN (object heads), cN
++// residual solver sees the private vocabulary uN (object and predicate heads), cN
+ // (conditional terms), bN (uninterpreted Boolean atoms).
+ static void residual_query(const char* path) {
+   FILE* saved = statement;
+@@ -10,7 +10,7 @@ static void residual_query(const char* path) {
+   Id* atoms = array((size_t)variables + 1, sizeof(Id));
+   for (Id i = 0; i < varcap; ++i)
+     if (vars[i]) {
+-      if (is(i, SMT_EQ) && node(child(i, 0)).sort)
++      if (predicate(i) || (is(i, SMT_EQ) && node(child(i, 0)).sort))
+         atoms[vars[i]] = i + 1;
+       else
+         fprintf(out, "(declare-const b%d Bool)\n", vars[i]);
+diff --git a/tests/test-native-uf.py b/tests/test-native-uf.py
+index 785a527..18b9267 100644
+--- a/tests/test-native-uf.py
++++ b/tests/test-native-uf.py
+@@ -118,3 +118,58 @@ with tempfile.TemporaryDirectory() as tmp:
+     run(*cmd)
+     assert "(step r0 (cl)" in target.read_text()
+ print("native completion controls passed")
++
++# TypedUF.md and PreparedUF.md. The predicate precedes the first object
++# declaration. The signed assumptions must pivot on the same application.
++predicate_source = """(set-logic QF_UF)
++(declare-sort U 0)
++(declare-fun p (U) Bool)
++(declare-fun q (U) Bool)
++(declare-const a U)
++(declare-const b U)
++(assert (= a b))
++(assert (p a))
++(assert (not (p b)))
++(check-sat)
++"""
++predicate_proof = """(assume i0 (= a b))
++(assume i1 (p a))
++(assume i2 (not (p b)))
++(anchor :step lemma.0.discharge)
++(assume lemma.0.p0 (= a b))
++(assume lemma.0.p1 (p a))
++(assume lemma.0.p2 (not (p b)))
++(step lemma.0.e0 (cl (= (p a) (p b))) :rule cong :premises (lemma.0.p0))
++(step lemma.0.forward (cl (not (= (p a) (p b))) (not (p a)) (p b)) :rule equiv_pos2)
++(step lemma.0.empty (cl) :rule resolution :premises (lemma.0.forward lemma.0.e0 lemma.0.p1 lemma.0.p2))
++(step lemma.0.discharge (cl (not (= a b)) (not (p a)) (not (not (p b))) false) :rule subproof :discharge (lemma.0.p0 lemma.0.p1 lemma.0.p2))
++(step lemma.0.false (cl (not false)) :rule false)
++(step lemma.0.p2.dn (cl (not (not (not (p b)))) (p b)) :rule not_not)
++(step lemma.0 (cl (not (= a b)) (not (p a)) (p b)) :rule resolution :premises (lemma.0.discharge lemma.0.false lemma.0.p2.dn))
++(step r0 (cl (not (p a)) (p b)) :rule resolution :premises (i0 lemma.0))
++(step r1 (cl (p b)) :rule resolution :premises (i1 r0))
++(step r2 (cl) :rule resolution :premises (r1 i2))
++"""
++with tempfile.TemporaryDirectory() as tmp:
++    ax, src, pr, ch, out = (Path(tmp) / n for n in ("ax", "src", "proof", "ch", "out"))
++    src.write_text(predicate_source)
++    pr.write_text(predicate_proof)
++    run("./build-axioms", "--fragment", "equality", ax)
++    run("smt/build-typed-challenge", ax, src, ch, "--typed-source")
++    cmd = [os.getenv("UF_TRANSLATOR", "smt/translate-typed-uf"), src, pr, ch, out]
++    run(*cmd)
++    assert run("./check-solution", ch, out).strip() == b"challenge proven"
++    out.unlink()
++    for before, after in (
++        ("(p b))) :rule cong", "(q b))) :rule cong"),
++        ("(not (p a)) (p b)) :rule equiv", "(p a) (p b)) :rule equiv"),
++        ("equiv_pos2", "equiv_pos1"),
++        ("cong :premises (lemma.0.p0)", "cong :premises ()"),
++        ("lemma.0.forward lemma.0.e0", "lemma.0.forward lemma.0.p0"),
++        ("lemma.0.e0 lemma.0.p1", "lemma.0.e0 lemma.0.p2"),
++    ):
++        assert before in predicate_proof
++        pr.write_text(predicate_proof.replace(before, after, 1))
++        run(*cmd, ok=False)
++        assert not out.exists()
++print("native predicate controls passed")

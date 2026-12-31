@@ -1,0 +1,105 @@
+From 681c84d35ae6cc651178066437b3f588d38f2d40 Mon Sep 17 00:00:00 2001
+From: mikolas <mikolas.janota@gmail.com>
+Date: Tue, 22 Dec 2026 12:35:22 +0100
+Subject: [PATCH] Match xor assumptions and prove affine poly_simp identities
+
+---
+ smt/NativeUF.md     | 20 ++++++++++++++++++++
+ smt/alethe-body.inc |  9 +++++++++
+ smt/uf-normalize.h  |  2 ++
+ smt/uf-source.inc   | 12 ++++++++++++
+ 4 files changed, 43 insertions(+)
+
+diff --git a/smt/NativeUF.md b/smt/NativeUF.md
+index 2ee07c0..88206ea 100644
+--- a/smt/NativeUF.md
++++ b/smt/NativeUF.md
+@@ -145,3 +145,23 @@ For a wide Real product, check the exact left fold against the written
+ operands. Prove equality of the two compiled sides through their common
+ affine form using the existing rational arithmetic normalizer. This
+ requires linear terms. It does not authorize reassociation by fiat.
++
++### Assumption spelling in v53
++
++Use the Core left-associative attribute for xor at the proof assumption
++boundary. Before emitting or matching an assumption, visit expanded terms
++bottom up and fold only wide xor applications to the left. Rebuild parents
++with the original signature and ordered child IDs. The graph owns the
++terms throughout. A null justification callback selects this spelling
++pass. The normal proof pass retains explicit steps for other operators.
++Each pass has the same depth and visit bounds. The independent original
++challenge builder already compiles xor as a left fold. Require the exact
++result on replay and test changed and missing operands. This change
++affects the proof spelling for inputs with wide xor only.
++
++For LRA `poly_simp`, accept only a premise-free unit equation between
++Real expressions in the supported linear fragment. Prove it with the
++same affine identity constructor as product normalization. Both sides
++must yield the same exact form. This covers division by nonzero numerals
++and multiplication by the reciprocal. No general polynomial calculus
++is assumed. Test a changed coefficient as a negative control.
+diff --git a/smt/alethe-body.inc b/smt/alethe-body.inc
+index 0a79cac..ad20d77 100644
+--- a/smt/alethe-body.inc
++++ b/smt/alethe-body.inc
+@@ -286,6 +286,15 @@ static Theorem whole_alethe(LraCertificate *cert,const char *path,DefinitionStat
+       } else if (lra_atom(rule,"cong") || lra_atom(rule,"trans") || lra_atom(rule,"eq_transitive") ||
+                  lra_atom(rule,"ite_simplify")) {
+         c.proof=equality_inference(cert,guard,&ids,&c,e,path);
++      } else if (lra_atom(rule,"poly_simp")) {
++        if (e->n!=5 || c.n!=1) body_error(path,e,id,"expected unit affine identity");
++        LraExpr *eq=proof_syntax(cert,cl->items[1]);
++        if (!lra_form(eq,"=") || eq->n!=3 || lra_compile(eq->items[1]).sort!=LRA_REAL ||
++            lra_compile(eq->items[2]).sort!=LRA_REAL) body_error(path,e,id,"expected Real equation");
++        c.body=body_formula(eq,path,id);
++        ThmBody target=checked_equation(c.body,path,e,id);
++        Theorem identity=affine_identity(normal,target.x,target.y);
++        c.proof=meet_from_truth(guard,proof_equation(eq_introduce(identity)));
+       } else if (lra_atom(rule,"distinct_elim") || lra_atom(rule,"nary_elim")) {
+         c.proof=elimination(normal,cert,guard,&c,e,path);
+       } else if (schema) {
+diff --git a/smt/uf-normalize.h b/smt/uf-normalize.h
+index ae0aa11..3874cee 100644
+--- a/smt/uf-normalize.h
++++ b/smt/uf-normalize.h
+@@ -4,6 +4,7 @@
+ 
+ typedef struct {
+   smt_uf_session* ctx;
++  // NULL selects assumption spelling, before the explicit elimination steps.
+   size_t (*justify)(size_t source, size_t middle, size_t result, const size_t* reasons);
+   size_t left;
+ } UfNormalizer;
+@@ -11,6 +12,7 @@ typedef struct {
+ static bool uf_lower(UfNormalizer* state, smt_node x, const size_t* args, size_t* result) {
+   size_t n = x.arity;
+   smt_uf_session* s = state->ctx;
++  if (!state->justify && x.op != SMT_XOR) return true;
+   if (x.op == SMT_DISTINCT || (x.op == SMT_EQ && n > 2)) {
+     bool pairwise = x.op == SMT_DISTINCT;
+     if (pairwise && n > SIZE_MAX / (n - 1)) return false;
+diff --git a/smt/uf-source.inc b/smt/uf-source.inc
+index 8b5a779..090e399 100644
+--- a/smt/uf-source.inc
++++ b/smt/uf-source.inc
+@@ -275,8 +275,20 @@ static const char* inputs(void) {
+   write_signature();
+   size_t count = smt_assertion_count(graph);
+   Id* roots = array(count, sizeof(Id));
++  bool wide_xor = false;
++  for (size_t i = 0; i < smt_node_count(graph); ++i) {
++    if (is(i, SMT_XOR) && node(i).arity > 2) {
++      wide_xor = true;
++      break;
++    }
++  }
+   for (size_t i = 0; i < count; ++i) {
+     roots[i] = expanded(smt_get_assertion(graph, i)->root);
++    if (wide_xor) {
++      UfNormalizer spelling = {session, NULL, 1000000};
++      size_t unused;
++      check(uf_normalize(&spelling, roots[i], 1, &roots[i], &unused), "invalid xor spelling");
++    }
+     char* label = format("i%zu", i);
+     assume(label, roots[i]);
+     free(label);
