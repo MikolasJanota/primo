@@ -25,6 +25,7 @@
 #include "smt/preprocessing.hpp"
 #include "smt/solver_error.hpp"
 #include "smt/solver_session.hpp"
+#include "smtlib/ast.hpp"
 #include "smtlib/commands.hpp"
 #include "smtlib/conflict_spool.hpp"
 #include "smtlib/parser.hpp"
@@ -469,10 +470,16 @@ class Exchange {
     for (auto n = entries_.size(); n > 0; --n) discharge(source + n - 1, n - 1);
     Names original;
     std::ostringstream prefix;
+    const bool projected = proof_.projected_source != core::kInvalidTermId;
+    if (projected) source_bridge(prefix, source);
     std::vector<string> assumptions;
     for (std::size_t i = 0; i < source; ++i) {
       const auto name = fresh();
-      prefix << "(assume " << name << ' ' << text(proof_.roots[i], original) << ")\n";
+      if (projected) {
+        prefix << "(step " << name << " (cl " << text(proof_.roots[i], original)
+               << ") :rule and :premises (normalized) :args (" << i << "))\n";
+      } else
+        prefix << "(assume " << name << ' ' << text(proof_.roots[i], original) << ")\n";
       assumptions.push_back(name);
     }
     contradict(source, original, assumptions);
@@ -480,6 +487,32 @@ class Exchange {
   }
 
  private:
+  // certificate-symmetry.md. Only the leading comparison changes spelling.
+  // Each original clause is derived from the resulting unit by position.
+  void source_bridge(std::ostream& out, std::size_t source) const {
+    const auto& root = terms_.get(proof_.projected_source);
+    require_pattern(root.kind == TermKind::And && root.children.size() == source && source >= 2);
+    const auto& first = terms_.get(root.children.front());
+    require_pattern(first.kind == TermKind::Not);
+    const auto& comparison = terms_.get(first.children.at(0));
+    require_pattern(comparison.kind == TermKind::Equality && comparison.children.size() == 2);
+    const auto distinct = "(distinct " + text(comparison.children[0], {}) + " " +
+                          text(comparison.children[1], {}) + ")";
+    string before = "(and " + distinct;
+    for (std::size_t i = 0; i < source; i++) {
+      require_pattern(root.children[i] == proof_.roots[i]);
+      if (i) before += " " + text(root.children[i], {});
+    }
+    before += ")";
+    const auto after = text(proof_.projected_source, {});
+    out << "(assume source " << before << ")\n"
+        << "(step cmp (cl " << eq(distinct, text(root.children.front(), {}))
+        << ") :rule distinct_elim)\n"
+        << "(step rewrite (cl " << eq(before, after) << ") :rule cong :premises (cmp))\n"
+        << "(step bridge (cl " << neg(before) << " " << after
+        << ") :rule equiv1 :premises (rewrite))\n"
+        << "(step normalized (cl " << after << ") :rule resolution :premises (source bridge))\n";
+  }
   string fresh() { return "exchange." + std::to_string(next_++); }
   string text(TermId id, const Names& names) const {
     std::ostringstream out;
@@ -828,6 +861,7 @@ string construct_symmetry_alethe(std::string_view input, const AletheSolve& solv
   std::vector<TermId> roots;
   std::unordered_set<string> names;
   bool exited = false;
+  bool functions = false, projected = false;
   while (auto cmd = parser.next_command()) {
     using Kind = smtlib::CommandKind;
     require_pattern(!exited);
@@ -842,15 +876,36 @@ string construct_symmetry_alethe(std::string_view input, const AletheSolve& solv
     } else {
       require_pattern(frontend.logic().has_value());
       if (cmd->kind == Kind::DeclareSort || cmd->kind == Kind::DeclareFun) {
-        require_pattern(cmd->arg_sorts.empty());
+        functions |= !cmd->arg_sorts.empty();
         names.insert(cmd->name);
       } else
         require_pattern(cmd->kind == Kind::Assert || cmd->kind == Kind::CheckSat);
+    }
+    if (cmd->kind == Kind::Assert) {
+      const auto* body = &cmd->assertion;
+      while (body->list.size() == 3 && body->list.front().is_atom("let")) body = &body->list.back();
+      projected = body->list.size() >= 3 && body->list.front().is_atom("and") &&
+                  body->list[1].list.size() == 3 && body->list[1].list.front().is_atom("distinct");
     }
     frontend.process_command(*cmd, roots);
   }
   require_pattern(frontend.saw_check_sat() && (roots.size() == 3 || roots.size() == 1));
   auto& terms = frontend.terms();
+  if (projected && roots.size() == 1) {
+    const auto root = roots.front();
+    require_pattern(terms.get(root).kind == TermKind::And);
+    // Copy children before the detector allocates restrictions. The weak
+    // exclusion needs just one exchange for a pair of object values.
+    RestrictedUfProof proof;
+    if (collect_restricted_uf(frontend, terms.get(root).children, false, solve, proof) !=
+        CheckSatResult::Unsat)
+      throw UnsupportedInput("expected a restricted UF refutation");
+    require_pattern(proof.symmetry.accepted_sets == 1 && proof.parameters.size() == 2 &&
+                    proof.symmetry.constraints.size() == 1);
+    proof.projected_source = root;
+    return render_restricted_uf(terms, proof, true);
+  }
+  require_pattern(!functions);
   // Run the real detector before borrowing any term children.
   const auto result = UfSymmetryBreaker(terms).break_symmetries(roots);
   if (roots.size() == 1) return NestedProof{}.construct(terms, roots.front(), result, names, solve);

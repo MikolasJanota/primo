@@ -27,6 +27,8 @@ struct RestrictedUfProof {
   std::vector<core::TermId> parameters;
   std::unordered_map<core::TermId, std::string> names;
   std::string explanations;
+  // A single source conjunction whose leading binary distinct lowered to Not(Eq).
+  core::TermId projected_source = core::kInvalidTermId;
 };
 
 CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<core::TermId> assertions,
@@ -38,7 +40,7 @@ CheckSatResult collect_restricted_uf(Frontend& frontend, std::vector<core::TermI
 std::string render_restricted_uf(const core::TermManager& terms, const RestrictedUfProof& proof,
                                  bool discharge = false);
 
-// Produce a candidate only for the two-value pattern in the coverage note.
+// Produce a candidate for the two-value patterns in the coverage note.
 // The checked exporter must validate this against the original input.
 std::string construct_symmetry_alethe(std::string_view input, const AletheSolve& solve);
 
